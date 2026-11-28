@@ -11,6 +11,8 @@
 --     [--model tools/gym/human-model.json] [--scatter 1] [--set path=value ...]
 --     [--rules kid] (the Kid rules, 0.15.0: every match by them, the human thrower on the
 --     Kid meter)
+--     [--plain] (no forensics: the games only) [--value FILE] (a line per baton for
+--     tools/value.mjs: the position before and after, as core/value reads it)
 --   lua5.4 tools/gym/match.lua ... --repro <match>:<throw> [--dump file] [--every 1]
 --   lua5.4 tools/gym/match.lua --selftest [--to 3]
 --   (any of them) --engine DIR   the engine's Lua from DIR instead of this checkout
@@ -91,6 +93,8 @@ while i <= #arg do
 	elseif a == "--swap" then opt.swap = tonumber(v); i = i + 1
 	elseif a == "--probe" then opt.probe = true
 	elseif a == "--rules" then opt.rules = v; i = i + 1
+	elseif a == "--value" then opt.value = v; i = i + 1
+	elseif a == "--plain" then opt.plain = true
 	else error("unknown argument " .. a) end
 	i = i + 1
 end
@@ -205,7 +209,7 @@ local function nearestTarget(s, P)
 	return best and best.id
 end
 
-local lastFacts
+local lastFacts, lastPlay, lastToss
 local function choose(s, r)
 	local a
 	local level, thrower, hand = opt.level, opt.thrower, opt.hand
@@ -223,9 +227,13 @@ local function choose(s, r)
 		a = human.choose(s, r, level, model, hand)
 	else a = autothrow.choose(s, r, opt.scatter, level) end
 	-- the computer's reason for a baton (cpu.last), for the king rows (field.king)
-	lastFacts = nil
+	lastFacts, lastPlay, lastToss = nil, nil, nil
 	if thrower ~= "human" and s.kind ~= "toss" and tw.cpu.last and tw.cpu.last.kind == "baton" then
-		lastFacts = tw.cpu.last.why.facts
+		lastFacts, lastPlay = tw.cpu.last.why.facts, tw.cpu.last.why.play
+	end
+	-- the inkast's reason (inkast.deep)
+	if thrower ~= "human" and s.kind == "toss" and tw.cpu.last and tw.cpu.last.kind == "toss" then
+		lastToss = tw.cpu.last.why
 	end
 	if not a.on and s.kind ~= "toss" then a.on = nearestTarget(s, a.plan) end
 	return a
@@ -387,6 +395,25 @@ local base = { year = 2026, month = 11, day = 20, hour = 9, min = 0 }
 -- The raising of both sides in a plain run (tools/gym/versus.lua's defaultRaise).
 local plainRaise = dofile(here .. "/versus.lua").defaultRaise(opt.level, opt.thrower)
 
+-- --value FILE (tools/value.mjs): one line per baton, the position before it and after it
+-- as core/value keys a position (value.features), so the table is counted from what the
+-- engine itself reads: "adv n g b k kingShot n2 g2 b2 kingDown legal".
+local valueLine, valueOut
+if opt.value then
+	import "core/value"
+	import "core/outcome"
+	valueOut = assert(io.open(opt.value, "w"))
+	valueLine = function(s, a, m, res)
+		if s.kind ~= "baton" then return end
+		local value = tw.value
+		local adv, n, g, b, k = value.features(s)
+		local after = { pieces = tw.outcome.pieces(m.game, s.side), side = s.side }
+		local _, n2, g2, b2 = value.features(after)
+		valueOut:write(fmt("%d %d %d %d %d %d %d %d %d %d %d\n", adv, n, g, b, k or 0, s.kingShot and 1 or 0,
+			n2, g2, b2, res.kingToppled and 1 or 0, a.legal and 1 or 0))
+	end
+end
+
 -- Plays match gi. each(s, a, ti) is called before every throw and returns how to
 -- throw it: "plain" (world.run), "forensics", or "stop".
 local function play(gi, each)
@@ -451,6 +478,7 @@ local function play(gi, each)
 		end
 		local turn = m.game.turn
 		match.resolve(m, res, not a.legal)
+		if valueLine then valueLine(s, a, m, res) end
 		if rec then
 			local P = a.plan or {}
 			local o = { m = gi, t = ti, turn = turn, side = s.side, team = teams and teamOf(s.side).label, k = targetRole(s, a), n = s.n, of = s.of,
@@ -475,6 +503,16 @@ local function play(gi, each)
 				o.kc = lastFacts.kingClear < 0 and 1 or 0
 				if lastFacts.kingBy == "king" then o.kb = 1 end
 				if lastFacts.wide then o.kw = lastFacts.kingSafe and 1 or 0 end
+			end
+			-- the turn planner (cpu.tune.plan): pl 1 it changed today's choice, 0 it weighed it
+			-- and kept it; pp the play the change carried out
+			if lastFacts and lastFacts.planned then
+				o.pl = lastFacts.kept and 0 or 1
+				if not lastFacts.kept then o.pp = lastPlay end
+			end
+			-- inkast.deep (cpu.tune.deep): dk 1 the kubb went deep, 0 the play weighed it
+			if lastToss and lastToss.facts and lastToss.facts.clear then
+				o.dk = lastToss.play == "inkast.deep" and 1 or 0
 			end
 			-- slimmer: drop what is empty
 			if #rec.hard == 0 then rec.hard = nil end
@@ -610,7 +648,8 @@ local jf = assert(io.open(fmt("%s/throws-%05d-%05d.jsonl", opt.out, opt.from, op
 local t0 = os.clock()
 local nThrows = 0
 for gi = opt.from, opt.to do
-	local m, throws = play(gi)
+	local m, throws = play(gi, opt.plain and function() return "plain" end or nil)
+	if valueOut then valueOut:write(fmt("end %d %s %s\n", gi, tostring(m.game.winner), tostring(m.game.how))) end
 	local bad = order.checkSheet(m.game)
 	if #bad > 0 then error("gym match " .. gi .. ": " .. bad[1]) end
 	local finish = notation.addMinutes(notation.addMinutes(base, (gi - 1) * 41), 5 + m.game.turn * 2)
@@ -666,4 +705,5 @@ for gi = opt.from, opt.to do
 end
 if teams then jf:write(json { reads = readsJson() }, "\n") end
 jf:close()
+if valueOut then valueOut:close() end
 print(fmt("gym: matches %d-%d, %d throws, %.2f s", opt.from, opt.to, nThrows, os.clock() - t0))

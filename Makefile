@@ -6,7 +6,7 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check gym mjref sync-notation clean
+.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue value physfuzz fuzz-check gym mjref sync-notation clean
 
 test: test-lua test-session test-pitch test-node test-wasm golden-check manifest-check refcheck names-check fuzz-check
 
@@ -134,6 +134,16 @@ realgames:
 batonvalue:
 	@test -d "$(PKSCORE)/games" || { echo "batonvalue: no games folder in a pk-kubb-score checkout (set PK_KUBB_SCORE)"; exit 1; }
 	"$(NODE)" tools/batonvalue.mjs "$(PKSCORE)/games" --tiers
+
+# The value table (tools/value.mjs, core/valuedata.lua; docs/notes/computer-player.md
+# "Value"): VALUE_N matches a level of the computer against itself, counted into the
+# table the turn planner reads, printed beside the real games' (when a pk-kubb-score
+# checkout is found) and written to core/valuedata.lua. Then `make manifest`. Run it
+# again after a change to the physics or the computer's play moves what a baton does.
+VALUE_N ?= 300
+VALUE_JOBS ?= 4
+value:
+	LUA="$(LUA)" PK_KUBB_SCORE="$(PKSCORE)" "$(NODE)" tools/value.mjs --n $(VALUE_N) --jobs $(VALUE_JOBS) --write
 
 # The physics fuzzer (tools/physfuzz.lua, docs/notes/physics-fuzz.md). A
 # measuring tool; its pinned cases and the small fixed-seed gate below are part of
