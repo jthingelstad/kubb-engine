@@ -30,7 +30,7 @@
     "core/debris.lua": "ccc8553bd70a231cc939adea8e511e842b5ab6ddd21b9afc45a904cce698fa17",
     "core/drill.lua": "ce52799e1941dcd5afaa1ffc26b1c0ba932f655c19cb2a27bcab7ec569f00f1b",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
-    "core/flight.lua": "04f3d9989d80c5184adb41b053f4eda43e272e3e92e7801e70b31da57fcd0ec7",
+    "core/flight.lua": "d44316ade0a6b3b9c9bbe3f8c8489dcdfb5dbe8514282cb637780438866528c2",
     "core/frame.lua": "3f9e4493c4b0663e90fb12ddd29a94b686d5f724f6d4c67cf2c886221dde8487",
     "core/gamefile.lua": "3a8d69a88db443f8de0a72dfca116dad1690efb0f11a5f5460ca8ce6fdd8b1e8",
     "core/history.lua": "348c26b776c431e467e35ea0263031045bb844f3df75b6a5a95636ac97c07565",
@@ -87,11 +87,12 @@
     "session/trust.lua": "f4c5bd1331bdb2712b925e95d155a2dc10d18d7a0b09ec80305c3416a4c621b9",
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
     "tune/faithful.lua": "78bda56acf7218acb78a725a930c959d6f31120badfe7925cc2f8a3c49b6a467",
+    "tune/faithfulplan.lua": "8136db23742ebb7528806338c3774da1121bc474ddef195086f3ddef91fea169",
     "tune/pointer.lua": "7b30c67adf47fb8387e5b0dd7f73af3c92c99116d05781885e7fc0157fcc9397",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
     "version.lua": "20e0b5a55859742f38fb9ac8325417d32bbdee6686737e1d16348b952671dddc"
   },
   "bundle": {
-    "sha256": "dce7cffbcf078c20514bc5ba6390d7c1ff580e1516482451b934f45a1ca4ebaa"
+    "sha256": "e193e39c63b9563474629d977f93aec5b2e388a88096544ce824b500679d9e17"
   }
 }

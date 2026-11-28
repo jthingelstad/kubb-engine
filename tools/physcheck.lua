@@ -444,8 +444,18 @@ end
 function physcheck.planState(p, tumble, id)
 	local sol = plan.solve({ projectile = p.projectile or "baton", px = p.px, py = p.py, tx = p.tx, ty = p.ty,
 		release = p.release, level = p.level or "club", aimZ = p.aimZ, surface = p.surface }, {})
-	local st = { kind = "baton", id = id or "baton",
-		world.batonLaunchState(p.px, p.py, sol.swivel, sol.loft, sol.speed, sol.tumble * (tumble or 1), p.tilt or 0) }
+	-- p.lean: launched leaning as the plan lets go of it (the square arrival's sol.squareTip,
+	-- from the hand plan.solve gives), as the session throws (2026-11-28); without it upright
+	-- from the feet, as every pinned case was recorded
+	local st
+	if p.lean then
+		st = { kind = "baton", id = id or "baton",
+			world.batonLaunchState(p.px, p.py, sol.swivel, sol.loft, sol.speed, sol.tumble * (tumble or 1), p.tilt or 0,
+				sol.handZ, sol.handFwd, sol.squareTip or sol.handTip) }
+	else
+		st = { kind = "baton", id = id or "baton",
+			world.batonLaunchState(p.px, p.py, sol.swivel, sol.loft, sol.speed, sol.tumble * (tumble or 1), p.tilt or 0) }
+	end
 	return st, sol
 end
 

@@ -1515,3 +1515,149 @@ at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.
     lua5.4 tools/arrivalprobe.lua --parts arrival --set plan.square=0
     lua5.4 tools/physfuzz.lua --only penetration --surface Grass --seed 7 --n 400 --set plan.square=0
     node tools/gym.mjs versus --a "level=pro" --b "level=pro;plan.levels.pro.square=0" --n 200 --seed 1
+
+## The aim with the real pieces (2026-11-28, current state; built switched off with them)
+
+The faithful set (docs/notes/physics.md "The real pieces": the weighed weights, the baton's
+flat end with its rim, the bevels, the seated base) is to be switched on for the web and the
+iPhone in 1.6.0; the Playdate keeps the core's pieces. Its notes reported that the plan's
+clean baton at 8 m landed about 20 cm short, end first, and that the flat end bounced over
+the kubb (tools/topprobe.lua: the clean baton missed at 7 to 8 m), and asked for the aim to
+be checked. Checked here, at every distance from 1 to 8 m and for the drive.
+
+**What was wrong: the tools, not the aim.** From 1.5.0 the square arrival's plan is solved
+for a baton that leaves the hand leaning (`plan.releaseTip`, the launch's `tip`): flat at 4
+o'clock, the 8 m release. The session (`throw.fire`) and the computer (`autothrow.launch`)
+launch with that lean. Six measuring tools did not: topprobe, aimsweep, meterprobe and
+driveprobe launched with the short throw's hand alone (`flight.handAt`'s tip, 0 from 2 m),
+and the fuzz's aim throw (`physcheck.planState`) upright from the feet. A square plan thrown
+upright arrives a quarter turn off: from 8 m it lands end first about 20 cm short and skips
+up into the kubb's top, which the dome forgave and the flat end, bouncing higher, does not.
+Thrown as the session throws it the same plan fells the kubb every time, with either set.
+All six now launch with the plan's lean (`L.tip`; physcheck's `p.lean`, which the pinned
+cases do not set, so they are unchanged; `--aim-upright` and aimsweep's `--notip` throw the
+old way). `test_faithfulaim` pins both: the plan with the set fells the kubb, and the same
+plan launched upright does not.
+
+**Where batons meet a lone kubb** (`tools/aimprobe.lua`, 200 throws a cell, seed 11, grass,
+the kubb turned 0 to 90 degrees and the turf seeded per throw; the core's pieces, then the
+faithful set with the plan's values for it, below). The share of throws that felled it:
+
+| thrower | 1 m | 2 m | 3 m | 4 m | 5 m | 5.27 m | 6 m | 7 m | 8 m | all |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| clean (the computer's plan, a clean swing) | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 |
+| kid | 97, 98 | 86, 86 | 78, 80 | 70, 76 | 51, 53 | 48, 53 | 39, 40 | 17, 20 | 8, 9 | 55, 57 |
+| beginner | 91, 92 | 76, 77 | 67, 69 | 55, 57 | 42, 43 | 45, 45 | 21, 22 | 12, 13 | 12, 9 | 46, 47 |
+| club | 97, 98 | 96, 97 | 92, 94 | 85, 90 | 74, 75 | 68, 68 | 47, 50 | 37, 42 | 27, 28 | 69, 71 |
+| pro | 100, 100 | 99, 99 | 99, 99 | 100, 99 | 87, 90 | 88, 91 | 81, 82 | 61, 64 | 42, 45 | 84, 86 |
+| a person, dead centre (standard meter) | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 | 100, 100 |
+| a person, the recorded hand | 74, 75 | 78, 81 | 82, 82 | 81, 81 | 64, 66 | 56, 58 | 57, 58 | 34, 37 | 22, 23 | 61, 62 |
+
+The clean baton's first touch is the kubb at every distance with either set: from 2 m out
+9 to 13 cm up its face (15 cm tall), 0.4 to 3 degrees off level end on; at 1 m the short
+throw's own bowl and turn (61 degrees off level, at the top edge), as before. A miss looks the same with either set: no baton goes over a
+kubb without touching the turf; the misses are short (rests short of the kubb: kid and
+beginner at 7 to 8 m, the recorded hand's soft flicks, 15 to 60 of 200) and, most of them,
+the turf first and then past or by it (a length or line error: 8 m club 125 and 126 of 200,
+pro 101 and 95). The set fells as often or a point or three more at every level.
+
+**With a turn off the plan** (the fuzz's aim throw: `tools/physfuzz.lua --only aim --n 2000
+--seed 1`, the clean plan with its tumble times 0.8 to 1.2 and the turf seeded, now leaning as
+planned): 3 m 54 of 54 either set; 5.27 m 28 of 34, 28 of 34 (82%); 8 m 27 of 47 (57%), 25
+of 47 (53%). Every miss is a tumble 1.2 or 0.8 times the plan's: a square plan's arrival
+turns with the rate (at 8 m a fifth more is 70 degrees off level), which the upright plan's
+half turn did not. The fuzz's claimed 100% and 98% were set for the plan before 1.5.0, with
+no turn error that size in mind; the set does not move them (one throw of 47 at 8 m).
+
+**The drive** (`tools/driveprobe.lua --plan`, the two tight groups): group1 from the
+baseline 2.10 kubbs a baton, 2.14 with the set (two or more 73%, 74%); group2's drive from
+an advantage line 2.06, 2.15 (96%, 98%), its baton resting in the group 91%, 83% (a heavier
+baton carries on a little more: past the group 5%, 14%). It still goes in low and level
+(group2's planned loft -2.9).
+
+**The person's meter** (`tools/meterprobe.lua --parts perfect,honest,hand --ranges 2,...,8
+--n 200`, each meter, the core's pieces then the faithful set with the plan's values). A
+perfect swing and every steady swing inside both bars fell the kubb at every range on every
+meter with either set (100%). The recorded hand (club baton part) at x2 (a newcomer), x1 and
+x0.5 (a master), the share felled, at 2 / 4 / 6 / 8 m:
+
+| meter | x2 | x1 | x0.5 |
+| --- | --- | --- | --- |
+| Easy | 77 / 69 / 56 / 28, 79 / 70 / 56 / 28 | 88 / 86 / 78 / 56, 88 / 87 / 79 / 58 | 97 / 96 / 90 / 78, 99 / 96 / 90 / 78 |
+| Standard | 62 / 54 / 22 / 15, 64 / 54 / 22 / 16 | 83 / 74 / 52 / 31, 84 / 74 / 52 / 33 | 91 / 90 / 80 / 58, 92 / 92 / 80 / 60 |
+| Hard | 52 / 30 / 17 / 12, 53 / 30 / 17 / 13 | 81 / 58 / 38 / 26, 82 / 59 / 38 / 27 | 91 / 86 / 74 / 45, 91 / 86 / 76 / 46 |
+| Kid | 94 / 81 / 80 / 61, 94 / 80 / 78 / 60 | 100 / 92 / 90 / 82, 100 / 92 / 90 / 83 | 100 / 96 / 97 / 92, 100 / 96 / 94 / 92 |
+
+No meter is harder to land with the set for the same swing: Easy, Standard and Hard move up
+by 0 to 2 points, the Kid meter (upright, square off) by -2 to +1, inside a cell's noise
+(200 throws: about 3 to 7 points). Nothing to adjust. Before this the tool launched every
+square plan upright, so its figures for the person's three meters since 1.5.0 were the
+upright throw's: Standard's steady swings inside both bars fell 79% at 8 m and a
+dead-centre swing with a steady shake 88%, where thrown as the session throws them both
+fall 100%; its recorded hand at 6 and 8 m read 42% and 24% where it is 52% and 31%.
+
+**The kid and beginner computers and the Kid meter** keep the upright plan (square off).
+The set changes nothing in their plan (no lean, the same turn) and they fell as often or
+more with it (the lone-kubb table above; the Kid meter just above); `test_faithfulaim` pins
+that their clean throw is still upright and still fells a kubb at 5 m.
+
+**The levels against the real ranges** (`node tools/gym.mjs run --n 400 --levels club,pro
+--throwers cpu,human --seed 1`, grass, 400 matches a configuration, ± the 95% half width; the
+core's pieces, then the faithful set with the plan's drag, `--set body.tune.realWeights=1
+body.tune.batonEnd=1 body.tune.rimPoints=8 body.tune.rimExact=1 body.tune.bevel=1
+world.tune.seatHold=1 flight.tune.dragK.baton=0.00921875 flight.tune.dragK.kubb=0.016869565`,
+each a `--set`; against `docs/reference/play-levels.json`):
+
+| row | cpu club | cpu pro | person, club | person, pro | real club | real pro |
+| --- | --- | --- | --- | --- | --- | --- |
+| field batons: three or more (%) | 3.5 ± 0.2, 5.5 ± 0.3 | 12.2 ± 0.6, 16.6 ± 0.8 | 2.3 ± 0.2, 2.8 ± 0.2 | 3.3 ± 0.2, 4.4 ± 0.3 | 3 to 7 | 12 to 18 |
+| field batons: took two (%) | 18.3 ± 0.4, 20.9 ± 0.5 | 27.7 ± 0.8, 27.6 ± 0.9 | 12.7 ± 0.4, 13.2 ± 0.4 | 16.4 ± 0.5, 16.8 ± 0.5 | | |
+| base kubbs from 8 m (%) | 26.5 ± 0.9, 27.5 ± 0.9 | 39.9 ± 1.1, 44.5 ± 1.2 | 24.8 ± 1.0, 26.3 ± 1.0 | 25.0 ± 0.9, 26.2 ± 1.0 | 19 to 27 | 39 to 48 |
+| turns with field kubbs cleared (%) | 66.1 ± 1.1, 70.4 ± 1.1 | 90.2 ± 1.0, 93.8 ± 0.9 | 61.7 ± 1.2, 63.4 ± 1.2 | 65.7 ± 1.2, 67.1 ± 1.2 | 68 to 80 | 87 to 94 |
+| field batons that missed (%) | 16.4 ± 0.4, 14.4 ± 0.4 | 7.9 ± 0.5, 7.0 ± 0.5 | 31.1 ± 0.5, 30.6 ± 0.6 | 32.6 ± 0.6, 31.8 ± 0.6 | | |
+| turns a game | 19.9 ± 1.0, 18.6 ± 1.0 | 9.30 ± 0.47, 7.91 ± 0.31 | 17.6 ± 0.9, 16.3 ± 0.9 | 16.0 ± 0.9, 15.6 ± 0.8 | | |
+
+The default columns are the physics note's off column bit for bit (this change moves
+nothing under the core's pieces). With the set every row of pro's is in its range (three or
+more 16.6, base kubbs 44.5, cleared 93.8: the last a few tenths under the range's top, to
+watch), and club's three or more (5.5) and cleared turns (70.4) come into or stay in theirs.
+One row leaves its range: **club's base kubbs from 8 m, 27.5 ± 0.9 against 19 to 27**, half a
+point over (it was 27.8 with the pieces alone and the old drag). The aim is not the cause
+(club's clean throw at 8 m fells every time; its 8 m misses are its nerves' line and length),
+so it is not retuned here. The lever is club's steadiness at the baseline: `plan.levels.club
+.nervesDeg` 0.5 to 0.55 (0.13's measurement: 0.8 gave 19.5% and 0.5 25%, about 1.8 points a
+tenth, so 0.55 puts it near 26.5 and moves the field rows by less, since nervesDeg scales
+with the throw's effort), measured in the pull request that switches the set on; not
+`swingScale` (it moves the drill and the field throws as much) nor the nerves' effort
+gain (pro's too). A person's rows move by one to two points, none out of its range. (A `gym versus` cannot
+put the faithful set against the core's pieces: both teams throw into one world, whose
+pieces are made once. The two runs above, seed for seed, are that comparison; `gym compare`
+of their scorecards gives the same rows.)
+
+**The strength gate with the set** (`node tools/gym.mjs versus ... --probe 0 --maxturns 40`
+with the same `--set`s, seed 1; the gate's own 40 seeds, then 300): club against beginner
+100.0%, 100.0% (100.0 to 100.0); pro against club 98.8%, 99.0% (98.2 to 99.8); the child (the
+human thrower, `hand=3`) against the Kid computer by the Kid rules 82.5%, 85.8% (83.2 to
+88.5). On 1.5.0's pieces the same were 100.0%, 98.7% and 85.8% (300 seeds), so the floors
+(90%, 85%, 65%) stand for the switch-on.
+
+**What the plan reads from the pieces** (`tune/faithfulplan.lua`). The aim needs no number
+of its own for the flat end: it times the arrival to the leading end's face at the tip,
+`hl + r`, the same for the dome and the flat end, and the square arrival brings it in level
+and end on, which is how the flat face meets a kubb. The one figure the pieces change is the
+air's drag, `k = 0.5 rho Cd A / m`: `flight.tune.dragK` was worked out for the core's masses,
+now named beside it (`flight.tune.dragMass`, read by nothing else), and
+`tw.tune.faithfulplan.apply()` scales it to the mass `body.massOf` gives each kind: a 320 g
+baton 0.00922, a 460 g kubb 0.0169. The aim (`flight.carry`, `plan.solve`, `drill.solveAt`,
+`autothrow.speedFor`) and the world's flight (`b.dragK`) read the same table, so they stay one
+figure and the power scale (`plan.speedFor`) follows; at the core's masses it is the core's
+figure exactly. The square arrival's numbers, the levels and the meters are the core's: none
+had to differ. Nothing in core/ changes what it does under the core's defaults: `make
+golden-check` passes with every hash as recorded and `tests/fixtures/cpu/choose.txt` is
+unchanged.
+
+**The hook the switch-on needs.** The pull request that switches the faithful set on adds,
+beside `tw.tune.faithful.apply()` in `tune/pointer.lua`'s apply (or at the end of
+`tune/faithful.lua`'s apply, with `import "tune/faithfulplan"` at its top), the one line
+`tw.tune.faithfulplan.apply()`, after the pieces' apply (it reads the masses they give) and
+before any world is made.
