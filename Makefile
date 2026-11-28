@@ -148,15 +148,16 @@ physfuzz:
 # The fixed-seed physics fuzz gate (part of `make test` and CI; docs/notes/physics-fuzz.md
 # "The CI check"): 300 throws a surface, seed 1, the per-step checks only (no mirror
 # or 480 Hz runs). The throws are fixed, so a count moves only when the physics, the
-# throw or a check changes; each ceiling is the count measured at 1.4.1 plus a margin
-# for another platform's maths, and finite (NaN, escape, impossible speed or spin) is
-# held at zero. A pull request that moves a count on purpose sets the ceiling again
-# and says why.
+# throw or a check changes; each ceiling is the count measured at 1.5.0 plus a margin
+# for another platform's maths (about half again, at least 3), and finite (NaN, escape,
+# impossible speed or spin) is held at zero. A pull request that moves a count on purpose
+# sets the ceiling again and says why (1.5.0: the square arrival took penetration from
+# 17/19/13 to 0/1/2; docs/notes/physics-fuzz.md "The CI check").
 FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
 fuzz-check:
-	$(FUZZ) --surface grass --max energy=3,penetration=26,rest=3,finite=0
-	$(FUZZ) --surface sand --max energy=10,penetration=29,rest=3,finite=0
-	$(FUZZ) --surface snow --max energy=4,penetration=20,rest=3,finite=0
+	$(FUZZ) --surface grass --max energy=3,penetration=3,rest=3,finite=0
+	$(FUZZ) --surface sand --max energy=6,penetration=3,rest=3,finite=0
+	$(FUZZ) --surface snow --max energy=3,penetration=3,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer
 # and the human thrower, every throw's forensics, the anomalies, the real-games

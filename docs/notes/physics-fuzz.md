@@ -417,3 +417,24 @@ finite is held at zero. It takes 11 s on this Mac.
 
 A pull request that moves a count on purpose (the fix above should take penetration down
 by most of its count) sets the ceilings in the `Makefile` again and says why.
+
+### 1.5.0: the square arrival (2026-11-28)
+
+1.5.0 switches on the square arrival for the club and pro computers and a person's three
+meters (docs/notes/throw.md "The square arrival"): the baton meets a kubb level and end on
+instead of lower end first, which is what drove an end into a kubb. The fuzzer throws
+through `autothrow.choose`, club for the clean and real classes and beginner (still
+upright) for the loose and wild. Measured the same way, 300 throws a surface, seed 1:
+
+| check | grass 1.4.1 / 1.5.0 / ceiling | sand | snow |
+|---|---|---|---|
+| energy | 0 / 0 / 3 | 6 / 4 / 6 | 1 / 0 / 3 |
+| penetration | 17 / 0 / 3 | 19 / 1 / 3 | 13 / 2 / 3 |
+| rest | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 3 |
+| finite | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Penetration fell from 49 throws in 900 to 3; the ceilings are the new counts plus about half
+again, at least 3 (energy on sand 6, from 10), and finite stays at zero. With club's switch
+set to 0 the counts are 1.4.1's to the throw (17, 19, 13), so the whole fall is the square
+arrival (field.king and Choose's own stream do not reach these single throws). The physics
+is unchanged: what changed is how the batons arrive.
