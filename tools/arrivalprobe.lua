@@ -59,9 +59,10 @@
 --     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who kid,beginner,club,pro,centre,hand]
 --     [--speeds 6,8,10] [--step 15] [--rate <rad/s>] [--phases 6]
 --     [--layouts lone,col5,loose] [--weights engine,real] [--set plan.name=value]
---   (--set plan.square=1: the square arrival, plan.tune.square, built switched off; also
---   --set world.|body.|collide.name=value: body.batonEnd=1 and world.atTouch=1, 1.5.0. With
---   body.realWeights=1 the core's own weights apply and --weights engine keeps them)
+--   (--set plan.square=1 or 0: the square arrival at every level and meter, plan.squareFor; on from
+--   1.5.0 at club, pro and a person's meters; also --set world.|body.|collide.name=value:
+--   body.batonEnd=1 and world.atTouch=1, built switched off. With body.realWeights=1 the
+--   core's own weights apply and --weights engine keeps them)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -113,12 +114,20 @@ while i <= #arg do
 	elseif a == "--layouts" then layouts = list(v)
 	elseif a == "--weights" then weights = list(v)
 	elseif a == "--set" then
-		-- --set plan.name=value: a plan tunable for this run (plan.square=1: the square arrival);
-		-- or world., body., collide. (body.batonEnd=1: the baton's real end, 1.5.0)
+		-- --set plan.name=value: a plan tunable for this run (plan.square=0|1: the square
+		-- arrival, per level and meter); or world., body., collide. (body.batonEnd=1: the
+		-- baton's real end, built switched off)
 		local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
-		local t = mod == "world" and world.tune or (mod and tw[mod] and tw[mod].tune)
-		assert(t and t[key] ~= nil, "--set plan|world|body|collide.name=value: " .. v)
-		t[key] = tonumber(val)
+		if mod == "plan" and key == "square" then
+			-- the square arrival's switch is per level and meter (1.5.0): set at every one
+			local n = assert(tonumber(val), "--set plan.square=0|1")
+			for _, set in ipairs { plan.levels, plan.meters } do for _, lv in pairs(set) do lv.square = n end end
+			for _, name in ipairs(plan.LEVELS) do autothrow.cpuLevel(name).square = n end
+		else
+			local t = mod == "world" and world.tune or (mod and tw[mod] and tw[mod].tune)
+			assert(t and t[key] ~= nil, "--set plan|world|body|collide.name=value: " .. v)
+			t[key] = tonumber(val)
+		end
 	else error("unknown argument " .. a) end
 	i = i + 2
 end

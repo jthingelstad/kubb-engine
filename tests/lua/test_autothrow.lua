@@ -321,7 +321,8 @@ test("the computer's swing mistakes do not grow with range; its nerves do", func
 	expect.near(clean.launch.lenShare, 0, 1e-12)
 end)
 
-test("computer spins a drill by its level's inkast and uses its thrower level for baton rotation", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("computer spins a drill by its level's inkast and uses its thrower level for baton rotation", function() squareAt(0, function()
 	for _, level in ipairs(plan.LEVELS) do
 		local s = toss()
 		s.thrower = { level = level }
@@ -338,7 +339,7 @@ test("computer spins a drill by its level's inkast and uses its thrower level fo
 		a = autothrow.choose(s, autothrow.rng(3), 0)
 		expect.near(a.tumbleRate * a.plan.flightT / (2 * math.pi), plan.levels[level].tumbleTurns, 0.01)
 	end
-end)
+end) end)
 
 -- 0.18.0: computer players on one team throw at their own levels (match.thrower's level
 -- reaches autothrow.choose as s.thrower.level), so each takes its own king scale and its

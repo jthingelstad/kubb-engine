@@ -41,6 +41,8 @@ local function fells(d, yaw, L)
 	local w = world.new { surface = "grass", stakes = false,
 		pieces = { { id = "k", kind = "kubb", x = 0, y = PY + d, yaw = yaw } } }
 	local h, fwd, _, _, tip = flight.handAt(d)
+	-- the square arrival's lean (launch.tip, 1.5.0), as the session throws it
+	if L.tip ~= nil then tip = L.tip end
 	world.launchBaton(w, 0, PY, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton", h, fwd, tip)
 	for _ = 1, 8 * 240 do
 		world.step(w)

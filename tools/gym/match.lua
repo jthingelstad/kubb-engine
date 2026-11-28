@@ -96,7 +96,7 @@ while i <= #arg do
 end
 
 -- --set: a number in tw's tune tables, by path
-local LEVEL_TO_CPU = { nervesDeg = true, nervesLen = true, tumbleTurns = true, tumbleSd = true }
+local LEVEL_TO_CPU = { nervesDeg = true, nervesLen = true, tumbleTurns = true, tumbleSd = true, square = true }
 for _, s in ipairs(opt.sets) do
 	local path, val = s:match("^([%w_%.]+)=(.+)$")
 	assert(path, "--set path=value, got " .. s)

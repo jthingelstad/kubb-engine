@@ -246,7 +246,8 @@ for name, lv in pairs(plan.levels) do
 	cpuLevels[name] = { powerHalf = pro.powerHalf, releaseHalf = pro.releaseHalf, inGain = pro.inGain,
 		shakeGain = pro.shakeGain, overGain = pro.overGain, nervesDeg = lv.nervesDeg,
 		nervesLen = lv.nervesLen, tumbleTurns = lv.tumbleTurns, tumbleSd = lv.tumbleSd,
-		drillScatter = lv.drillScatter }
+		drillScatter = lv.drillScatter,
+		square = lv.square } -- the square arrival (1.5.0, plan.squareFor): the level's own
 end
 -- A level table with its nerves times k (the king shot). One table per level and k is
 -- reused, and filled from the level on every call: the Gym serves each team's own nerves

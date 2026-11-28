@@ -122,7 +122,9 @@ test("field.line never throws through the king or past a kubb in front", functio
 	s = baton(own, { "t" }, 3.97)
 	_, _, _, _, bad = read.lineLane(s, read.byId(s), read.byId(s).t, 1.9, 3.87)
 	expect.eq(bad, true, "the own kubb beside the straight stance")
-	with("line", "pro", 1, function()
+	-- (field.line's own rule, field.king off: on from 1.5.0 it moves this line clear of the
+	-- own kubb too, tests/lua/test_cpu_king.lua)
+	with("king", "pro", 0, function() with("line", "pro", 1, function()
 		local d = cpu.decide(s, rng(1), "pro")
 		expect.eq(d.why.play, "field.roles", "no stance clears it: field.roles' throw")
 		own[2].x = 1.4
@@ -134,7 +136,7 @@ test("field.line never throws through the king or past a kubb in front", functio
 		expect.eq(d.why.play, "field.line")
 		expect.near(d.intent.stance.x, 1.9 - cpu.tune.line.step, 1e-12)
 		expect.near(d.intent.stance.y, 3.0, 0)
-	end)
+	end) end)
 	expect.truthy(pos.front, "pieces by id")
 end)
 

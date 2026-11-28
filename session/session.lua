@@ -1280,7 +1280,7 @@ function Session:throwAction(L, how, info)
 		launch = {
 			speed = L.speed, loft = L.loft, swivel = L.swivel, tilt = L.tilt or 0, tumble = L.tumble or 0,
 			legal = L.legal ~= false,
-			tip = L.tip,           -- a baton's lean at the release (plan.tune.square; nil: none, as before)
+			tip = L.tip,           -- a baton's lean at the release (plan.squareFor; nil: none, as before)
 			noseDown = L.noseDown, rollLand = L.rollLand, spin = L.spin, wobble = L.wobble,
 			scatter = L.scatter,   -- a drilled kubb's: the hand's steadiness (0.11; nil: 1)
 		},

@@ -171,7 +171,11 @@ plan.tune = {
 	-- Kubb", head on and level. Until this the baton left the hand upright at every
 	-- release (world.batonLaunchState with no tip) and the plan asked for tumbleTurns
 	-- whatever the distance, so at 4 m it came in mid-turn, lower end first, and from 5 m
-	-- out upright. With square = 1, a baton planned from flight.tune.nearM out:
+	-- out upright. Switched on (1.5.0) per thrower, not here: each level in plan.levels and
+	-- each meter in plan.meters carries square (1 on, 0 off; plan.squareFor), on for the
+	-- club and pro computers and a person's Easy, Standard and Hard meters, off for the kid
+	-- and beginner computers and the Kid meter (docs/notes/throw.md "The square arrival").
+	-- With square = 1, a baton planned from flight.tune.nearM out:
 	--   the release attitude  the baton leaves the hand leaning forward by
 	--              plan.releaseTip(the release as it counts): upright at squareUpDeg (6
 	--              o'clock), flat at squareFlatDeg (4 o'clock) and past it, a smoothstep
@@ -193,8 +197,8 @@ plan.tune = {
 	-- Every level plans the same turn; tumbleTurns is not read. A level's skill is how
 	-- closely it holds the arrival: tumbleSd, its scatter in turns, and its swing's release
 	-- (which tips the baton) as before. A deep drive (squareDrive) takes the least turn
-	-- that arrives level: no flip. A number, not a boolean, so the Gym can switch it by team
-	square = 0,
+	-- that arrives level: no flip. The switch is a number, not a boolean, so the Gym can set
+	-- it by path (--set plan.levels.pro.square=0)
 	squareUpDeg = 0,       -- release (degrees from 6 o'clock) where the baton leaves upright ...
 	squareFlatDeg = 60,    -- ... and where it leaves flat (4 o'clock; flat past it too)
 	squareTurnsPerM = 0.125, -- turns a metre the plan's level arrival is chosen nearest (one in 8 m)
@@ -254,6 +258,12 @@ plan.tune = {
 --                (drill.tune pitchSdDps, yawSdDps, spinSd, noseSdDeg) times this
 --                (0.11). It decides how often the kubb lands dead (world.tune
 --                deadLanding): pro nearly always, club about half, beginner seldom
+--   square       the square arrival (plan.tune "The square arrival", 1.5.0): 1 the baton
+--                leaves the hand leaning as its release lets go and is planned to arrive
+--                level, 0 upright and tumbleTurns as before. On for club and pro: on against
+--                off at the same level, 400 games each, pro scored 71.4% (67.2 to 75.6) and
+--                club 66.2% (61.9 to 70.6); off for kid and beginner, which lost with it
+--                (36.0%, 41.3%)
 -- club's nervesDeg 0.8 until 0.13: then its base kubbs from 8 m fell 19.5% (the bottom of
 -- club's reference row, 19 to 27) and the recorded people on the person's meter beat it
 -- about 60 games in 100; at 0.5 it is 25% and they win about 49 (docs/notes/gym.md)
@@ -264,13 +274,13 @@ plan.levels = {
 	-- kid (0.15.0, docs/notes/kid-mode.md): the Kid computer, gentle and a little clumsy, set
 	-- in the Gym so a child's hand on the Kid meter wins about three games in four
 	kid      = { powerHalf = 18, releaseHalf = 36, inGain = 0.1, shakeGain = 0.5,  overGain = 0.5,
-		nervesDeg = 1.8, nervesLen = 0.08, tumbleTurns = 0.62, tumbleSd = 0.12, drillScatter = 2.5 },
+		nervesDeg = 1.8, nervesLen = 0.08, tumbleTurns = 0.62, tumbleSd = 0.12, drillScatter = 2.5, square = 0 },
 	beginner = { powerHalf = 15, releaseHalf = 30, inGain = 0.1, shakeGain = 0.5,  overGain = 0.5,
-		nervesDeg = 1.6, nervesLen = 0.06, tumbleTurns = 0.62, tumbleSd = 0.10, drillScatter = 2 },
+		nervesDeg = 1.6, nervesLen = 0.06, tumbleTurns = 0.62, tumbleSd = 0.10, drillScatter = 2, square = 0 },
 	club     = { powerHalf = 8,  releaseHalf = 18, inGain = 0.3, shakeGain = 0.75, overGain = 0.75,
-		nervesDeg = 0.5, nervesLen = 0.03, tumbleTurns = 0.50, tumbleSd = 0.08, drillScatter = 1 },
+		nervesDeg = 0.5, nervesLen = 0.03, tumbleTurns = 0.50, tumbleSd = 0.08, drillScatter = 1, square = 1 },
 	pro      = { powerHalf = 4,  releaseHalf = 10, inGain = 0.6, shakeGain = 1,    overGain = 1,
-		nervesDeg = 0.5, nervesLen = 0.02, tumbleTurns = 0.50, tumbleSd = 0.035, drillScatter = 0.35 },
+		nervesDeg = 0.5, nervesLen = 0.02, tumbleTurns = 0.50, tumbleSd = 0.035, drillScatter = 0.35, square = 1 },
 }
 plan.LEVELS = { "kid", "beginner", "club", "pro" }
 
@@ -336,6 +346,7 @@ plan.meters = {
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.3,
 		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
+		square = 1,  -- the square arrival (1.5.0; plan.levels "square")
 	},
 	-- the player levels (1.3.0): a person's `throw`, easy and hard beside standard. The
 	-- same honest rules (no nerves, the release's pull, a kubb's), only the bars differ:
@@ -356,6 +367,7 @@ plan.meters = {
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.12,
 		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
+		square = 1,
 	},
 	-- hard: standard's power bar (2 at 8 m: the floor the meter keeps so a bar stays usable
 	-- on a phone and a crank; 1.5 in the 1.3.0 draft) and seven tenths of its release bar
@@ -367,6 +379,7 @@ plan.meters = {
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.3,
 		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
+		square = 1,  -- the square arrival (1.5.0; plan.levels "square")
 	},
 	-- the Kid meter (0.15.0): bars about five times the standard's at 6 m and three at 3 m,
 	-- an error inside them counting a fifth as much (a wider bar with the same inGain lets
@@ -380,6 +393,7 @@ plan.meters = {
 		nervesDeg = 0.12, nervesLen = 0.008, tumbleTurns = 0.50, tumbleSd = 0.015,
 		drillScatter = 0.35, scatterGain = 3, roughGain = 3, roughMax = 2,
 		flickIn = 0.3,
+		square = 0,  -- the Kid meter keeps the upright release (1.5.0; plan.levels "square")
 	},
 }
 
@@ -401,7 +415,7 @@ end
 -- or "kubb") is planned and launched on, from meter m (plan.meters). Fills and
 -- returns out (a new table when nil): powerHalf, releaseHalf, inGain (a kubb's:
 -- kubbInGain when the meter has one), shakeIn, pullPerDeg (a kubb's: kubbPull), edgeM, flickIn (the Kid meter's: a soft flick's shortfall counts this share), shakeGain, overGain, nervesDeg, nervesLen, tumbleTurns, tumbleSd, drillScatter,
--- scatterGain, roughGain, roughMax, and meter = m.
+-- scatterGain, roughGain, roughMax, square, and meter = m.
 function plan.meterLevel(m, d, projectile, out, speed)
 	out = out or {}
 	d = d or 8
@@ -442,6 +456,7 @@ function plan.meterLevel(m, d, projectile, out, speed)
 	out.flickIn = m.flickIn
 	out.nervesDeg, out.nervesLen, out.tumbleTurns, out.tumbleSd = m.nervesDeg, m.nervesLen, m.tumbleTurns, m.tumbleSd
 	out.drillScatter, out.scatterGain, out.roughGain, out.roughMax = m.drillScatter, m.scatterGain, m.roughGain, m.roughMax
+	out.square = m.square
 	out.meter = m
 	return out
 end
@@ -481,6 +496,13 @@ function plan.level(l)
 	return plan.levels[l or plan.tune.defaultLevel] or plan.levels[plan.tune.defaultLevel]
 end
 local levelOf = plan.level
+
+-- Is the square arrival on for level or meter lv (a table: plan.levels, plan.meters or
+-- plan.meterLevel's; a name: plan.level's)? Its square field, 1 on (1.5.0).
+function plan.squareFor(lv)
+	if type(lv) ~= "table" then lv = levelOf(lv) end
+	return lv.square == 1
+end
 
 -- The release's pull (a person's baton, 0.13; a thrown kubb and inside the bar, 1.3.0):
 -- degrees off the planned line, + = right, for a release er degrees off the release
@@ -637,7 +659,7 @@ function plan.tumbleFor(speed, loftDeg, T, level)
 	return r
 end
 
--- The square arrival (plan.tune.square): how far (rad) a baton released at rel degrees
+-- The square arrival (plan.squareFor): how far (rad) a baton released at rel degrees
 -- past 6 o'clock leans forward from upright as it leaves the hand. 0 at and under
 -- squareUpDeg, pi/2 (flat, the upper end forward) at and past squareFlatDeg, a smoothstep
 -- between. No tables.
@@ -649,7 +671,7 @@ function plan.releaseTip(rel)
 	return 0.5 * pi * x * x * (3 - 2 * x)
 end
 
--- The square arrival's turn (plan.tune.square): for a baton released leaning tip (rad)
+-- The square arrival's turn (plan.squareFor): for a baton released leaning tip (rad)
 -- at speed (m/s) that reaches the touch Tc (s) later, d (m) from the stance to the
 -- target: the angle (rad) it turns to arrive level and end on (tip + th a quarter turn
 -- plus a whole number of half turns) and the rate (rad/s). Of those angles, the one
@@ -970,7 +992,8 @@ end
 --              target at aimZ (plan.tumbleFor)
 --   handZ, handFwd    a baton's hand: height and how far ahead of the stance it lets
 --              go (flight.handAt of dist; handHeight and 0 from flight.tune.nearM out)
---   square, squareTip, squareTurn   with plan.tune.square on, a baton from nearM out: true,
+--   square, squareTip, squareTurn   with the square arrival on for the level or meter
+--              (plan.squareFor), a baton from nearM out: true,
 --              the planned release's lean (rad, plan.releaseTip) and the turn (rad) to a level
 --              arrival; else nil
 -- For a kubb also drill.solveAt's x, band and T.
@@ -1027,8 +1050,8 @@ function plan.solve(q, out)
 		out.swivel, out.dist, out.loft, out.aimZ = atan(dx, dy), d, loft, z
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
-		if pt.square == 1 and near == 0 and T and T > 0 then
-			-- the square arrival (plan.tune.square): the release's lean and the turn to a
+		if plan.squareFor(lv) and near == 0 and T and T > 0 then
+			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
 			-- near face at the piece's middle (from plan.aimZFor's height and the centre's
 			-- crossing by how level the arrival planned is), and the turn timed to that touch
@@ -1382,7 +1405,7 @@ function plan.launch(sol, r, opts, out)
 		rate = rate * flick + (T and T > 0 and zt * sdT * 2 * pi / T or 0)
 		if rate < t.tumbleMin then rate = t.tumbleMin end
 		out.tumble, out.sdTurns = rate, sdT
-		-- the square arrival (plan.tune.square, a plan that has it): the baton leans as the
+		-- the square arrival (plan.squareFor, a plan that has it): the baton leans as the
 		-- hand let go of it, at the release as it counts (plan.releaseTip); else nil, the
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil

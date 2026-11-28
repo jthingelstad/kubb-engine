@@ -43,7 +43,7 @@
 --   powerV       what that flick gives against the power target (the -2 rule too)
 --   tumble       a baton's: the plan's rate x the flick, plus at most ZMAX sds of turns
 --                over the planned flight, never under tumbleMin. A kubb's is 0
---   tip          a baton planned square (plan.tune.square): exactly plan.releaseTip of the
+--   tip          a baton planned square (the square arrival on for the thrower, plan.squareFor): exactly plan.releaseTip of the
 --                release as the meter forgives it (the stop), and absent on any other plan
 --   kubb         noseDown, spin, wobble and rollLand exactly drill.body's for the shake,
 --                the pull, the planned spin (any value in -spinSteps..spinSteps taps since
@@ -319,7 +319,7 @@ local function tryPlan(ctx, rel, tilts, taps)
 	if abs(launchLoft(sol, plan.launchLoft(sol.release, effRel, kubb), ctx.back, kubb) - L.loft) > TOL then
 		return false, 2, "the loft is not one the stop gives"
 	end
-	-- the release's lean (plan.tune.square): exactly plan.releaseTip of the release as it
+	-- the release's lean (the square arrival on for the thrower, plan.squareFor): exactly plan.releaseTip of the release as it
 	-- counts when the plan is square, and none otherwise
 	if not kubb and sol.square then
 		if not num(L.tip) or abs(L.tip - plan.releaseTip(effRel)) > TOL then
