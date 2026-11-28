@@ -26,7 +26,7 @@
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
     "core/cards.lua": "ce65806a21fb8154de39396f50eff48aac9566a10f26afb0daaebd906811e922",
     "core/collide.lua": "336d17840bf9abcf98323bdf94302f28c5b76ac7be774d85e6378f758a997b2d",
-    "core/cpu.lua": "d96ec18a2941cf6695788d6f8901545091852d4e8edfa67f7bbe1032094635fb",
+    "core/cpu.lua": "088bbd09ac24f87502cc57875298bc143e5cdce3ea27109c873de8204692ec49",
     "core/debris.lua": "ccc8553bd70a231cc939adea8e511e842b5ab6ddd21b9afc45a904cce698fa17",
     "core/drill.lua": "ce52799e1941dcd5afaa1ffc26b1c0ba932f655c19cb2a27bcab7ec569f00f1b",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
@@ -47,10 +47,10 @@
     "core/outcome.lua": "6d5694f45e49ac26fece9379f7d94ecb4cd5213821ef6bcd2a41d4ff9c6c210c",
     "core/pitch.lua": "d3f9ff7dfdc4ded3ecd5dbf638ab9c88e49396ea14cc127236c120eec73073c4",
     "core/playback.lua": "78d514e82e5d5b5fa6c471881977226c8c692ba34537f0f7a4c72bb82128e2a3",
-    "core/plays.lua": "728c49ee066732386928bc358ffa4ab80752b6e38e16509f0219624b4e0b23dd",
+    "core/plays.lua": "3fa6f28b897e7b9bc796266512c853476e2dbb6933746d97ecd34e65c193c8fb",
     "core/quat.lua": "b337eaaf99083d8aa3c6334eaad82ec6729cc6dc6128552ba2b61459a2993eee",
     "core/raising.lua": "0f0f88ab850c26668701d683c98f146a27856e9aa325132e2ade37c3520b206a",
-    "core/read.lua": "8ba5c3ef6e55642386e1427789425a83dbd07f0db8c9209438cf21d3cf1f9446",
+    "core/read.lua": "48c7f9154879cd5075ac33a99bf7061ce1e9e544de425e6eb56ef3942512a6eb",
     "core/record.lua": "56c935132f2cef74581cc4b96d6904c384338791570514a299b67f8ca8b7f26b",
     "core/rect.lua": "9a89203a29c6c8bc6fbea6cc6b393399622c9eaf9072a4ff47f05faa650c4619",
     "core/roster.lua": "ea99aba74cfc6456d3b6875bfdd64d8b50e3a23ec515835306d5ab95e97072cd",
@@ -88,6 +88,6 @@
     "version.lua": "eb3ab5a780171f7a5d57013dfca49a28e84a40dd1c3af02767c68981d86118f6"
   },
   "bundle": {
-    "sha256": "73fe3b89c565346340869b230d82bdb124270b5ffb7aa4da780fde875cac1027"
+    "sha256": "53e61641fb23d3cea98246aa99032623bdc37b4d6c16eab1791cbaa8655c120b"
   }
 }

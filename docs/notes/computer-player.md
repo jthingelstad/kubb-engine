@@ -427,6 +427,55 @@ against 15 to 22) and almost never rethrows a kubb (0.9% against 11 to 18). Thos
 the inkast's and the field's plays, a change of how club plays rather than of its hand, for
 the play reference and the Gym in their own pull request.
 
+## The king in the line (field.king, built switched off in 1.4.3)
+
+In kubb, toppling the king before the field and base are cleared loses the game (I.D).
+Until now only pro's `field.line` read the king (`read.lineLane`, `lineKing` 0.2 m), and when
+straight behind its kubb was no good it tried two steps of 0.35 m either way, then fell
+back to `field.roles`, whose lane read has no king in it; club and beginner never read it.
+With a field kubb straight behind the king every level threw straight through it
+(docs/reference/plays/field.md `field.king` has the probe).
+
+`field.king` (`core/cpu` kingWide, `read.kingMargin`, `cpu.tune.king`) checks every baton
+at a field or base kubb, whatever play chose it: the line from the stance to the aim
+point must pass the king by the king's reach across the line, which grows near the kubb
+and past it, and every field kubb of the thrower's own half by `lineOwn` (II.B.11). When
+it does not, the whole throwing line is tried (`step` 0.15 m, the stakes' width), scored as
+`field.line` scores a stance; then the other targets of the same kind; then the line that
+passes widest, with `why.facts.kingSafe` false. Its facts: `kingClear` (the margin of the
+level's own line, at every level, switched on or not), `kingBy`, `kingMargin`, `retarget`
+and `wide`. The king shot is never weighed. Every level is 0 in this release: the play goes
+in by "How a play gets in". Cost, ten field kubbs huddled behind the king (the worst case:
+every stance at every kubb tried), on a desktop: about 1 ms a decision against 0.01
+to 0.09 ms with it off; at ten kubbs whose line is clear it costs one margin read.
+
+The Gym, `gym versus --a "level=L;cpu.tune.king.L=1" --b "level=L"`, 300 seeds both ways
+round, grass, the switch on against off (on's paired score; each team's rows: on / off):
+
+| level, seed | on's score (95%) | lost on an early king, of games | turns a game | field kubbs a field baton | own line not safe, of field batons | ... the king |
+| --- | --- | --- | --- | --- | --- | --- |
+| beginner, 1 | 51.0% (49.3 to 52.7) | 0.0 / 0.0 | 13.1 / 13.1 | 0.733 / 0.726 | 12.4 / 11.7 | 2.0 / 1.5 |
+| beginner, 2 | 51.2% (49.7 to 52.8) | 0.0 / 0.0 | 13.4 / 13.4 | 0.724 / 0.722 | 12.1 / 11.7 | 1.0 / 1.7 |
+| club, 1 | 54.7% (52.5 to 56.9) | 0.0 / 0.0 | 9.1 / 9.0 | 1.022 / 1.009 | 8.7 / 8.7 | 0.7 / 0.8 |
+| club, 2 | 54.2% (51.8 to 56.6) | 0.0 / 0.3 | 9.7 / 9.7 | 1.016 / 1.002 | 8.8 / 8.5 | 0.7 / 0.5 |
+| pro, 1 | 49.2% (47.8 to 50.5) | 0.0 / 0.0 | 5.3 / 5.4 | 1.324 / 1.327 | 0.2 / 0.3 | 0 / 0 |
+| pro, 2 | 49.3% (47.7 to 50.9) | 0.0 / 0.0 | 5.5 / 5.5 | 1.317 / 1.321 | 0.5 / 0.4 | 0 / 0 |
+| stress, both baskets 0.5 m from the middle, seed 1: | | | | | | |
+| beginner | 62.7% (59.9 to 65.5) | 13.2 / 42.3 | 8.9 / 9.1 | 0.657 / 0.658 | 26.2 / 19.4 | 60.3 / 44.0 |
+| club | 73.7% (70.6 to 76.7) | 5.3 / 51.3 | 6.2 / 6.4 | 0.964 / 0.945 | 19.5 / 15.5 | 70.1 / 57.3 |
+| pro | 50.6% (48.4 to 52.8) | 3.0 / 4.5 | 6.0 / 6.0 | 1.215 / 1.219 | 4.4 / 2.9 | 93.9 / 90.0 |
+
+"The king" is the share of the unsafe lines the king made unsafe (the rest: a kubb of the
+thrower's own half). So in the Gym as shipped the position hardly arises: about one field
+baton in 600 at beginner and one in 1800 at club has the king in its line, because the
+computer's baskets are by the sidelines; a person who throws in by the middle (the two
+reports) makes it common. What does arise is a club or beginner line over a kubb of its own
+half (8 to 12% of field batons), and moving off it is club's 54 to 55%. Pro's `field.line`
+already reads both, so pro's own line is unsafe at 0.3 to 0.5% of field batons and the
+play neither wins nor loses; even with the kubbs by the king pro loses few games early
+(4.5%), where no stance clears the king for about one moved baton in five. The `k.*` rows
+and "lost by toppling the king early" (`g.kingEarly`) are the Gym's (docs/notes/gym.md).
+
 ## Computer players in teams (0.17.0)
 
 Since 0.17.0 the computer is a player, not only a side: a team may hold people and

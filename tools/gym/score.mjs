@@ -51,12 +51,14 @@ const GAME_KEYS = [
   ['g.field1', 'field batons: took one', 'p'],
   ['g.field2', 'field batons: took two', 'p'],
   ['g.field3', 'field batons: took three or more', 'p'],
+  ['g.fieldTake', 'field batons: field kubbs taken a baton', 'm'],
   ['g.cleared', 'turns with field kubbs: cleared them', 'p'],
   ['g.btc', 'batons to clear, when cleared', 'm'],
   ['g.advTurns', 'turns from an advantage line', 'p'],
   ['g.baseLine', 'base kubb from the baseline (8 m)', 'p'],
   ['g.baseAdv', 'base kubb from an advantage line', 'p'],
   ['g.kingHit', 'king shots that toppled it', 'p'],
+  ['g.kingEarly', 'lost by toppling the king early (I.D), of games', 'p'],
   ['g.rethrown', 'kubbs rethrown, of kubbs thrown in', 'p'],
   ['g.punish', 'punishment kubbs, of kubbs thrown in', 'p'],
 ];
@@ -78,6 +80,9 @@ export function addGameText(o, analyze, text, side) {
   const resigned = /^resign/.test(g.winHow || '');
   hit(o['g.king'], g.winHow === 'king' && (!side || g.winner === side));
   hit(o['g.resigned'], resigned && (!side || g.winner !== side));
+  // the king toppled before the field and base were cleared: a baton or a kubb (kubb.js's
+  // "illegal king" ends), counted for the side that lost by it
+  hit(o['g.kingEarly'], /^illegal king/.test(g.winHow || '') && (!side || g.winner !== side));
   for (const r of rows) {
     if (r.startField > 0) {
       const cleared = r.btc !== null && r.btc !== undefined;
@@ -103,6 +108,7 @@ export function addGameText(o, analyze, text, side) {
         hit(o['g.field1'], took === 1);
         hit(o['g.field2'], took === 2);
         hit(o['g.field3'], took >= 3);
+        add(o['g.fieldTake'], f);
       } else if (base > 0) {
         if (r.advantage) hit(o['g.baseAdv'], k > 0); else hit(o['g.baseLine'], k > 0);
       }
@@ -140,6 +146,11 @@ for (const k of KINDS) {
   FKEYS.push([`f.${k}.hit`, `${KLABEL[k]}: target toppled`, 'p']);
   FKEYS.push([`f.${k}.ground1`, `${KLABEL[k]}: met the ground first`, 'p']);
 }
+FKEYS.push(['The king in the line (the computer\'s field batons; field.king, read.kingMargin)']);
+FKEYS.push(['k.line', 'field batons whose own line passed too near the king or an own-half kubb', 'p']);
+FKEYS.push(['k.byKing', '... of those, the king (the rest: a kubb of the thrower\'s own half)', 'p']);
+FKEYS.push(['k.moved', '... of those, moved along the line or to another kubb (field.king on)', 'p']);
+FKEYS.push(['k.unsafe', '... of those moved, no safe line at any kubb (passed widest)', 'p']);
 FKEYS.push(['f.good', 'meter all good (power, release, steady), of batons', 'p']);
 FKEYS.push(['f.goodMiss', 'meter all good, the kubb stood (field and base)', 'p']);
 FKEYS.push(['Batons that missed their target: how (field and base kubbs)']);
@@ -261,6 +272,12 @@ function missKind(f) {
 // One throw line into the counters; returns its anomalies.
 export function addThrow(o, t) {
   const f = t.f;
+  if (t.k === 'field' && t.kc !== undefined) {
+    hit(o['k.line'], t.kc === 1);
+    if (t.kc === 1) hit(o['k.byKing'], t.kb === 1);
+    if (t.kc === 1) hit(o['k.moved'], t.kw !== undefined);
+    if (t.kw !== undefined) hit(o['k.unsafe'], t.kw === 0);
+  }
   add(o['f.rest'], f.rest);
   if (t.k === 'drill') {
     if (t.drill) {

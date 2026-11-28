@@ -1042,6 +1042,16 @@ a side attacks the field kubbs it threw in itself, so a person whose groups are 
 than the model's would take more of them a baton and score higher against club than 48.0%. The
 computer's rows are measured against `docs/reference/play-levels.json` as they stand.
 
+## The king in the line (1.4.3)
+
+Rows for `field.king` (docs/notes/computer-player.md "The king in the line"):
+"lost by toppling the king early (I.D), of games" (`g.kingEarly`: the game kubb.js ends
+on an illegal king, counted for the side that lost by it), "field batons: field kubbs taken
+a baton" (`g.fieldTake`), and from the computer's reason for each field baton (`cpu.last`,
+recorded by `tools/gym/match.lua` as `kc`, `kb` and `kw`), "field batons whose own line
+passed too near the king or an own-half kubb" (`k.line`), the share of those the king made
+unsafe (`k.byKing`), moved by the play (`k.moved`) and with no safe line (`k.unsafe`).
+
 ## The strength gate
 
 `make test` (and CI) pins the order of the computer's levels with `tests/node/strength.test.mjs`

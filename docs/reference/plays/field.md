@@ -244,3 +244,61 @@ Every `Levels` line is a proposal of ours, not a source's.
   first, with the nearest front kubb on a tie. Every thrower on a team throws alike:
   there are no roles.
 - **Gym:** `g.btc`.
+
+## field.king: Throw wide of the king
+
+- **When:** field (and baseline), a baton at a field or base kubb whose line from the
+  thrower's stance passes near the king, short of the kubb or beyond it, or over a field
+  kubb standing in the thrower's own half.
+- **Play:** Move along the throwing line until the baton's line passes wide of the king
+  (and of the kubbs in your own half), and throw from there at the same kubb. When no
+  stance along the line is wide enough, throw at another kubb. When every kubb's line is
+  too near, throw the line that passes the king widest.
+- **Why:** A team that topples the king with a baton before every field and base kubb is
+  down loses at once (web-us-rules-v4#p2.2, I.D; web-vm-rules-2003#p4.2). Chris Hodges
+  found no game in his data or his simulations where the better team lost except by
+  toppling the king early (ko-2014-advantage2#p1.31), and ranks it the move that most
+  drains a team (ko-2011-punishment#p1.1). A baton that touches a field kubb in the
+  thrower's own half is forfeit (web-us-rules-v4#p6.3, II.B.11). The rules fix only that
+  the feet stay behind the line and between the sidelines, so any stance along it is
+  open (web-us-rules-v4#p5.3).
+- **Says who:** the rules (web-us-rules-v4#p2.2, web-vm-rules-2003#p4.2,
+  web-us-rules-v4#p6.3, web-us-rules-v4#p5.3); Chris Hodges on what an early king costs
+  (ko-2014-advantage2#p1.31, ko-2011-punishment#p1.1). The nearest thing a player says
+  about where to throw is about the inkast, not the baton: throwing kubbs in away from the
+  king lowers the chance of knocking it over early (pk-drilling#p1.8). No observation
+  covers choosing a baton's stance around the king, so the stance search and how wide is
+  wide enough are ours: the rule plus engineering. How far the king's reach runs across
+  the line was measured in the engine's physics (below), not taken from players or
+  scored games.
+- **Basis:** estimate
+- **Against:** nothing found.
+- **Levels:** Proposed: every level, once the Gym shows it does not lose. A beginner who
+  knows the rule still throws at what is in front of them; that is a product question for
+  beginner and Kid.
+- **Engine:** built switched off (1.4.3; `core/cpu` kingWide, `read.kingMargin`,
+  `cpu.tune.king`, every level 0). At a level that knows it, every baton at a field or base
+  kubb (never the king shot) is checked: the line from the stance to the aim point must
+  pass the king by its reach across the line, which depends on where along the line the
+  king stands (0.12 m well short of the kubb, rising to 0.3 m at it, 0.4 m up to 1 m past
+  it, falling to 0.18 m at 1.5 m and held to 2.5 m), and every field kubb of the thrower's
+  own half by 0.3 m (`lineOwn`). Those reaches were measured with the club and pro computer
+  throwing at a kubb 0.3 to 2 m short of or past the king from stances along the baseline
+  (60 throws each): at them the king fell in about 5 throws in 100 or fewer. When the
+  level's own line is not safe, the whole throwing line is tried 0.15 m apart, scored as
+  `field.line` scores a stance (the lane along that line times the chance of hitting from
+  there); then the other kubbs; then the widest line, said in `why` (`kingSafe` false).
+  Probe, the king at the centre and one field kubb straight behind it, 100 seeded throws
+  from the baseline, king toppled off / on: gap 0.3 m beginner 54 / 18, club 85 / 18, pro
+  99 / 12 (no stance is safe there: the widest); gap 0.6 m 41 / 5, 56 / 4, 75 / 0; gap
+  1.0 m 26 / 6, 24 / 4, 15 / 0.
+- **Gym:** `gym versus` with `cpu.tune.king.<level>=1` against the level without, the
+  rows "lost by toppling the king early" (`g.kingEarly`) and "field batons whose own line
+  passed too near the king" (`k.line`). 300 seeds both ways round, grass (on's paired
+  score; docs/notes/computer-player.md "The king in the line" has the rows): beginner
+  51.0% (49.3 to 52.7) and 51.2% (49.7 to 52.8), club 54.7% (52.5 to 56.9) and 54.2%
+  (51.8 to 56.6), pro 49.2% (47.8 to 50.5) and 49.3% (47.7 to 50.9). In the shipped game
+  the king almost never stands in a computer's line (the baskets are by the sidelines):
+  club's gain is the kubbs of its own half. With both teams' baskets 0.5 m from the middle
+  (a stress test), early king losses a game fall from 42% to 13% at beginner, 51% to 5% at
+  club and 4.5% to 3.0% at pro, and on wins 62.7%, 73.7% and 50.6%.
