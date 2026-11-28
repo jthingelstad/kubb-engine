@@ -10,7 +10,7 @@
 --   lua5.4 tools/physfuzz.lua --repro <seed>:<i> [--surface ...] [--dump file] [--every 1] [--case]
 --   lua5.4 tools/physfuzz.lua --selftest [--n 40]
 --   lua5.4 tools/physfuzz.lua --grid drill|tilt [--seeds 24] [--surface ...]
---   --set world.name=value (or collide., check., drill., plan.) tries a tunable;
+--   --set world.name=value (or collide., body., check., drill., plan.) tries a tunable;
 --   --dist prints the distribution of each check's worst value a throw (set
 --   the check's thresholds to 0 to see every throw's)
 --   --max energy=3,finite=0,... exits 1 when a check fails more throws than
@@ -108,8 +108,8 @@ assert(world.surfaces[surface], "unknown surface " .. surface)
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")
 	local tabs = { world = world.tune, collide = tw.collide.tune, check = physcheck.tune, drill = tw.drill.tune,
-		plan = plan.tune }
-	assert(mod and tabs[mod] and tabs[mod][key] ~= nil, "--set world|collide|check|drill|plan.name=value: " .. kv)
+		plan = plan.tune, body = tw.body.tune }
+	assert(mod and tabs[mod] and tabs[mod][key] ~= nil, "--set world|collide|body|check|drill|plan.name=value: " .. kv)
 	tabs[mod][key] = tonumber(val)
 end
 local function on(check) return not only or only[check] end

@@ -59,7 +59,9 @@
 --     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who kid,beginner,club,pro,centre,hand]
 --     [--speeds 6,8,10] [--step 15] [--rate <rad/s>] [--phases 6]
 --     [--layouts lone,col5,loose] [--weights engine,real] [--set plan.name=value]
---   (--set plan.square=1: the square arrival, plan.tune.square, built switched off)
+--   (--set plan.square=1: the square arrival, plan.tune.square, built switched off; also
+--   --set world.|body.|collide.name=value: body.batonEnd=1 and world.atTouch=1, 1.5.0. With
+--   body.realWeights=1 the core's own weights apply and --weights engine keeps them)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -111,10 +113,12 @@ while i <= #arg do
 	elseif a == "--layouts" then layouts = list(v)
 	elseif a == "--weights" then weights = list(v)
 	elseif a == "--set" then
-		-- --set plan.name=value: a plan tunable for this run (plan.square=1: the square arrival)
-		local key, val = v:match("^plan%.([%w_]+)=(.+)$")
-		assert(key and plan.tune[key] ~= nil, "--set plan.name=value: " .. v)
-		plan.tune[key] = tonumber(val)
+		-- --set plan.name=value: a plan tunable for this run (plan.square=1: the square arrival);
+		-- or world., body., collide. (body.batonEnd=1: the baton's real end, 1.5.0)
+		local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
+		local t = mod == "world" and world.tune or (mod and tw[mod] and tw[mod].tune)
+		assert(t and t[key] ~= nil, "--set plan|world|body|collide.name=value: " .. v)
+		t[key] = tonumber(val)
 	else error("unknown argument " .. a) end
 	i = i + 2
 end
@@ -364,7 +368,7 @@ if parts.sweep then
 		phases, rate))
 	for _, wname in ipairs(weights) do
 		setWeights(wname)
-		print(fmt(" weights %s: kubb %.0f g, baton %.0f g", wname, 1000 * K.mass, 1000 * B.mass))
+		print(fmt(" weights %s: kubb %.0f g, baton %.0f g", wname, 1000 * body.massOf("kubb", K), 1000 * body.massOf("baton", B)))
 		for _, lname in ipairs(layouts) do
 			local lay = assert(LAYOUTS[lname], "no layout " .. lname)
 			local head = fmt("  %-6s v  |", lname)

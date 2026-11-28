@@ -393,6 +393,10 @@ contact solver are not the cause.
   phase for a baton and a box at the pose after `w * dt` when `|w| * hl * dt` passes the
   baton's radius (58 rad/s gives 31 mm a step against 22). Either changes what a seeded
   match does, so it moves the golden hashes and needs a minor version.
+- **Built switched off (2026-11-28):** the second narrow phase, `atEnd` behind
+  `world.tune.atTouch` (docs/notes/physics.md "The real pieces"). With it alone 7:2 reads
+  5.7 mm and 7:77 and 1:135 pass; at seed 1 penetration falls from 7.46 to 3.30% on grass, 6.89 to 1.86 on sand
+  and 6.64 to 3.01 on snow with the real pieces' three switches on.
 
 ## The CI check (2026-11-28)
 
