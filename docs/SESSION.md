@@ -891,13 +891,14 @@ The actions:
   degrees, taps). Every client applies `launch`, never `plan`; the kubb's `spin` is what
   the side's next kubb starts from (below), and `checkThrow` holds the throw to it. The
   computer's throws and older actions have none.
-  `launch.tip` (built switched off, `plan.tune.square`; docs/notes/throw.md "The square
+  `launch.tip` (switched on in 1.5.0 for the club and pro computers and a person's Easy, Standard and Hard meters, off for kid, beginner and the Kid meter: `plan.squareFor`; docs/notes/throw.md "The square
   arrival"): with the square arrival on, a baton's launch carries how far (radians) it
   leans forward from upright as the hand lets go, and every client launches it so; a
-  launch without it (every action today) leans as the short throw's hand does, as
-  before. It is an added field: an engine that does not know it would launch upright, so
-  the release that switches it on moves the golden hashes and needs its minor version,
-  and clients share a match only on the same major.minor.
+  launch without it (a kid or beginner computer's, the Kid meter's, and every 1.4 action)
+  leans as the short throw's hand does, as before. The engine sets it in the action it
+  makes; a client passes the action through unchanged. It is an added field: an engine
+  that does not know it would launch upright, so 1.5.0, which switches it on, moved the
+  golden hashes, and clients share a match only on the same major.minor.
 - `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
   ("Raising in any order", below).
 - `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").

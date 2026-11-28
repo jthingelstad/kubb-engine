@@ -123,6 +123,74 @@ Every client shows its own version with the engine's beside it, in one form:
 
 ## Release notes
 
+- **1.5.0** (minor; **in progress, not yet tagged**: the first pull request of 1.5, which
+  may take several). What a seeded match does changes on purpose, so the golden hashes
+  move (`make golden` at 1.5.0) and **1.5 does not share a match with 1.4**: a client
+  carries 1.5 beside 1.4 while builds on 1.4 are out (docs/CLIENTS.md "1.5 on top"). So far:
+  - **field.king, switched on at every level** (kid, beginner, club, pro; `cpu.tune.king`;
+    built switched off in 1.4.3; docs/reference/plays/field.md `field.king`): no baton at a
+    field or base kubb on a line that passes within reach of the king or over a kubb of the
+    thrower's own half; the stance moves along the throwing line, or to another kubb.
+  - **The square arrival, switched on per thrower** (docs/notes/throw.md "The square
+    arrival"; `field.square`): the baton leaves the hand leaning as its release lets go of it
+    and is planned to arrive level and end on. On for the club and pro computers and a
+    person's Easy, Standard and Hard meters; off for the kid and beginner computers and the
+    Kid meter. The switch is data in the level and meter tables (`square` in `plan.levels`
+    and `plan.meters`, `plan.squareFor`), not one flag. A baton's throw action carries the
+    lean as `launch.tip` (an added field; the engine sets it), and `check.throw` requires it
+    exactly where the switch is on for that thrower and refuses it where it is off.
+  - **Choose's own random stream** (docs/notes/computer-player.md "Choose's own stream"):
+    the inkast's coin no longer draws from the throw's stream (`plan.rng`'s `r.fork`,
+    `cpu.tune.stream`), so a changed decision does not move later swings.
+  - **Gates set again**: the choose fixture rewritten (243 of 480 setups changed); the fuzz
+    gate's penetration on grass, sand and snow 17/19/13 -> 0/1/2 in 300, its ceilings
+    tightened (docs/notes/physics-fuzz.md); the strength gate re-measured, floors unchanged
+    (docs/notes/gym.md "The strength gate"); the golden corpus grown to 27 matches and 1127
+    actions (the throw to go with a tie, raising in any order, cpuPlay, frame speed, both
+    resignations, a field.king position, a record-mode game).
+  - **The Gym**, each level against itself with 1.4.2's settings (`cpu.tune.king.L=0`,
+    `cpu.tune.stream.on=0`, and at club and pro `plan.levels.L.square=0`: the engine as
+    v1.4.2 plays), 300 seeds each played both ways round, grass, turn limit 40; 1.5.0's paired
+    score with its 95% interval:
+
+    | level | 1.5.0's score | games won 1.5 / 1.4 / at the limit |
+    | --- | --- | --- |
+    | pro | 67.5% (64.0 to 71.0) | 405 / 195 / 0 |
+    | club | 66.0% (62.4 to 69.6) | 370 / 178 / 52 |
+    | beginner | 49.0% (45.6 to 52.4) | 224 / 236 / 140 |
+    | kid (Kid rules) | 48.7% (45.3 to 52.1) | 292 / 308 / 0 |
+
+    Each team's own rows, 1.5 / 1.4 (± the 95% half width): pro's field batons that missed
+    7.9 / 14.6, took two 27.7 / 23.7, three or more 11.3 / 10.6, base kubbs from 8 m 40.5 /
+    35.9, turns that cleared the field 90.5 / 84.3, batons to clear 3.36 / 3.51; club's
+    missed 16.3 / 22.4, three or more 3.3 / 3.6, base kubbs from 8 m 24.8 / 22.6, cleared
+    70.6 / 63.2, batons to clear 3.80 / 3.96.
+  - **Against real play** (`node tools/gym.mjs --throwers cpu --levels club,pro --n 300
+    --seed 1`, the computer against itself, on v1.4.2's engine and on 1.5.0's; the target is
+    docs/reference/play-levels.json's measured range). A team set to 1.4.2's settings gives
+    v1.4.2's scorecard to the figure (40 matches, pro), so the versus above is 1.5.0 against
+    v1.4.2.
+
+    | level | row | 1.4.2 | 1.5.0 | target |
+    | --- | --- | --- | --- | --- |
+    | pro | field batons that took three or more | 10.6 | 12.2 | 12 to 18 |
+    | pro | base kubbs from 8 m | 35.0 | 40.1 | 39 to 48 |
+    | pro | turns that cleared the field | 84.5 | 90.9 | 87 to 94 |
+    | pro | batons to clear, when cleared | 3.47 | 3.33 | |
+    | pro | field batons that missed | 14.2 | 7.8 | 12 to 19 |
+    | pro | ... took two | 22.7 | 27.4 | 17 to 23 |
+    | pro | turns a game | 10.8 | 9.0 | 6 to 10 |
+    | club | field batons that took three or more | 3.4 | 3.6 | 3 to 7 |
+    | club | base kubbs from 8 m | 23.6 | 26.8 | 19 to 27 |
+    | club | turns that cleared the field | 66.3 | 66.3 | 68 to 80 |
+    | club | batons to clear, when cleared | 3.87 | 3.95 | |
+    | club | field batons that missed | 21.8 | 16.2 | 30 to 40 |
+    | club | turns a game | 18.7 | 19.3 | 8 to 14 |
+
+    Pro's three or more, base kubbs from 8 m, cleared turns and game length all enter their
+    ranges; its misses fall under theirs and its doubles go further over. Club's rows that
+    were in range stay in; its cleared turns stay just under, and its misses, already under,
+    fall further: the club computer misses less than club players do.
 - **1.4.2** (patch). The session and the pitch refuse what another client should never
   send, and the test suite gains three gates (2026-11-28, from a review of the engine and a
   security review). No call, argument, field or hash changes for an honest client (`make

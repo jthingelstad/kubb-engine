@@ -195,9 +195,20 @@ Every `Levels` line is a proposal of ours, not a source's.
   baton halfway between upright and flat (ko-2017-blasting#p1.13, ko-2017-blasting#p1.14).
   The owner's half turn at 4 m against a coach's half turn or whole one at 8 m
   (`baseline.rotation`, yt-Rl8PNnjDidQ#0:32) is a difference of distance, not of kind.
-- **Levels:** Proposed: club and pro aim for it; a beginner arrives as the turn falls.
-- **Engine:** built, switched off (2026-11-28, `plan.tune.square`; docs/notes/throw.md "The
-  square arrival"): the baton leaves the hand leaning as its release lets go of it
+- **Levels:** club and pro aim for it, and a person's Easy, Standard and Hard meters plan it;
+  a beginner and the Kid computer arrive as the turn falls, and so does a child on the Kid
+  meter (1.5.0).
+- **Engine:** switched on in 1.5.0 for the club and pro computers and a person's three
+  meters, off for kid, beginner and the Kid meter (`square` in `plan.levels` and
+  `plan.meters`, `plan.squareFor`; built switched off on 2026-11-28 behind
+  `plan.tune.square`; docs/notes/throw.md "The square arrival"). Which end leads follows
+  from the turn: the held end at 4 m after about half a turn, the far end at 8 m after one
+  turn from a flat release, as the owner says of the 8 m throw ("The far end",
+  owner-2026-11-28#s18; the held end that "hits the kubb squarely" in owner-2026-11-28#s7 is
+  the 4 m throw's). In the 1.5.0 release (with field.king and Choose's own stream) pro beats
+  itself with 1.4.2's settings 67.5% (64.0 to 71.0) and club 66.0% (62.4 to 69.6), 300 seeds
+  both ways round (docs/VERSIONING.md "1.5.0"); the fuzz gate's baton-in-kubb penetration on
+  grass, sand and snow fell from 17, 19 and 13 throws in 300 to 0, 1 and 2. The baton leaves the hand leaning as its release lets go of it
   (`plan.releaseTip`: upright at 6 o'clock, flat from 4), the plan turns it to arrive
   level and end on (of the turns that do, the one nearest one turn in 8 m), and aims its
   leading end at the kubb's face. Switched on, 91 to 99% of the pro computer's first
@@ -212,7 +223,7 @@ Every `Levels` line is a proposal of ours, not a source's.
   the same engine a level, head-on arrival into a touching column of five at 8 m/s fells
   4.3 to 5.0 kubbs against 1.3 to 1.5 upright and 1.0 to 1.3 mid-turn with the lower end leading,
   and gives a lone kubb 0.43 of the baton's energy against 0.24 upright.
-- **Gym:** `gym versus --a "level=pro;plan.tune.square=1" --b "level=pro"` (docs/notes/throw.md
+- **Gym:** `gym versus --a "level=pro" --b "level=pro;plan.levels.pro.square=0"` (docs/notes/throw.md
   "The square arrival"). Still wanted: kubbs taken per baton at a group by the attitude at
   first touch (the forensics record the arrival, docs/notes/gym.md "Arrival").
 
@@ -280,11 +291,14 @@ Every `Levels` line is a proposal of ours, not a source's.
   scored games.
 - **Basis:** estimate
 - **Against:** nothing found.
-- **Levels:** Proposed: every level, once the Gym shows it does not lose. A beginner who
-  knows the rule still throws at what is in front of them; that is a product question for
-  beginner and Kid.
-- **Engine:** built switched off (1.4.3; `core/cpu` kingWide, `read.kingMargin`,
-  `cpu.tune.king`, every level 0). At a level that knows it, every baton at a field or base
+- **Levels:** every level: kid, beginner, club and pro (1.5.0). The Gym showed it does not
+  lose at any of them.
+- **Engine:** switched on at every level in 1.5.0 (`cpu.tune.king`, every level 1; built
+  switched off in 1.4.3; `core/cpu` kingWide, `read.kingMargin`). In the 1.5.0 release (with
+  the square arrival and Choose's own stream) each level against itself with 1.4.2's
+  settings, 300 seeds both ways round: kid 48.7% (45.3 to 52.1, Kid rules), beginner 49.0%
+  (45.6 to 52.4), club 66.0%, pro 67.5% (docs/VERSIONING.md "1.5.0"); kid and beginner,
+  which have only field.king and the stream, neither win nor lose. At a level that knows it, every baton at a field or base
   kubb (never the king shot) is checked: the line from the stance to the aim point must
   pass the king by its reach across the line, which depends on where along the line the
   king stands (0.12 m well short of the kubb, rising to 0.3 m at it, 0.4 m up to 1 m past

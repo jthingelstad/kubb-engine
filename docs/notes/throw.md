@@ -1328,13 +1328,19 @@ change what an end-on hit passes on; they should be measured again with this too
       [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--speeds 6,8,10] [--step 15]
       [--layouts lone,col5,loose] [--weights engine,real]
 
-## The square arrival (2026-11-28, built switched off)
+## The square arrival (2026-11-28, built switched off; switched on in 1.5.0)
 
-The planner change "How batons arrive" asks for, built behind `plan.tune.square` (0, off,
-at every level and on every meter: `make golden-check` passes with the hashes as they
-were). Switched on with `--set plan.square=1` (arrivalprobe, physfuzz) or
-`plan.tune.square=1` in a Gym spec. With it on, a baton planned from `flight.tune.nearM`
-out (under it the short throw's own hand and turn are as before):
+The planner change "How batons arrive" asks for. Built switched off behind one flag
+(`plan.tune.square`, 0 at every level and on every meter), it is switched on in 1.5.0 per
+thrower: the switch is now data in the level and meter tables, `square` (1 on, 0 off) in
+each of `plan.levels` and `plan.meters`, read by `plan.squareFor` (plan.meterLevel's table
+and the computer's own level tables, `autothrow.cpuLevel`, copy it). **On** for the club and
+pro computers and a person's Easy, Standard and Hard meters; **off** for the kid and
+beginner computers and the Kid meter, which lost with it (below). `--set plan.square=0|1`
+(arrivalprobe, physfuzz) sets it at every level and meter; a Gym spec sets one level's
+(`plan.levels.pro.square=0`, copied to the computer's table as the nerves are). With it
+on, a baton planned from `flight.tune.nearM` out (under it the short throw's own hand and
+turn are as before):
 
 - **The release attitude** (`plan.releaseTip`). The baton leaves the hand leaning forward
   from upright by a smoothstep of the release as it counts: upright at `squareUpDeg` (0, 6
@@ -1372,7 +1378,11 @@ out (under it the short throw's own hand and turn are as before):
   held-end arrival at 8 m is one and a half turns. So the plan holds the attitude (level,
   end on) and his turn counts, and the end follows from them: the held end from 3.5 or 4
   m to 6 m (0.54 to 0.72 turns), the free end from 6.5 m out (about one turn) and at 3 m
-  and under (a quarter turn or less).
+  and under (a quarter turn or less). Asked later the same day which end hits the kubb on
+  an 8 m throw, the owner said "The far end" (owner-2026-11-28#s18): the plan as built, a
+  whole turn from a flat release with the free end leading. So his held end that "hits the
+  kubb squarely" (owner-2026-11-28#s7) is the 4 m throw's, after half a turn, which the
+  plan gives too.
 - **The aim.** At a piece the line is solved again so the leading end meets the near face
   `squareMidShare` (0.7) up the piece, moving from `plan.aimZFor`'s height (an upright
   arrival) by how level the arrival planned is: 10.5 cm up a kubb for a level one, its
@@ -1394,9 +1404,11 @@ out (under it the short throw's own hand and turn are as before):
 **Replay and check.** A launch without `tip` launches as before whatever the switch, so
 an action recorded before this change replays bit for bit with the switch on or off
 (`tests/lua/session/test_square.lua` replays a match recorded off, hash for hash, with it
-on). With the switch on, `check.throw` requires a baton's `launch.tip` to be exactly
-`plan.releaseTip` of the release as the meter forgives it (the stop is in the action) and
-refuses one the plan does not give, so with it off any `tip` is refused. The computer's
+on). `check.throw` solves the thrower's own plan again (its meter, or the computer's
+level), so where the switch is on for that thrower it requires a baton's `launch.tip` to
+be exactly `plan.releaseTip` of the release as the meter forgives it (the stop is in the
+action), and a throw without it is refused; where it is off (the Kid meter, the kid and
+beginner computers) any `tip` is refused and an action without one fires as before. The computer's
 throws are made again and compared whole, `tip` included. An engine without this code
 reads an action with `tip` and launches it upright: the pull request that switches it on
 moves the golden hashes, needs its minor version, and clients share a match only on the
@@ -1493,6 +1505,13 @@ request that switches it on should turn it on at club and pro and on the person'
 kid and beginner on the turn they have: a per-level switch, or the plan's tumbleTurns kept
 for them. That pull request moves the golden hashes and needs a minor version.
 
-    lua5.4 tools/arrivalprobe.lua --parts arrival --set plan.square=1
-    lua5.4 tools/physfuzz.lua --only penetration --surface Grass --seed 7 --n 400 --set plan.square=1
-    node tools/gym.mjs versus --a "level=pro;plan.tune.square=1" --b "level=pro" --n 200 --seed 1
+**Switched on (1.5.0).** As that reading said: on at club and pro and on a person's three
+meters, off at kid and beginner and on the Kid meter, the switch per level and per meter
+(above). The fuzz gate's penetration on grass, sand and snow fell from 17, 19 and 13 throws
+in 300 to 0, 1 and 2 (docs/notes/physics-fuzz.md "1.5.0: the square arrival"). In the 1.5.0
+release, which also switches on field.king and gives Choose its own stream, the computer
+at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.5.0 entry.
+
+    lua5.4 tools/arrivalprobe.lua --parts arrival --set plan.square=0
+    lua5.4 tools/physfuzz.lua --only penetration --surface Grass --seed 7 --n 400 --set plan.square=0
+    node tools/gym.mjs versus --a "level=pro" --b "level=pro;plan.levels.pro.square=0" --n 200 --seed 1

@@ -107,10 +107,19 @@ assert(world.surfaces[surface], "unknown surface " .. surface)
 -- --set world.name=value, collide.name=value or check.name=value: try a tunable
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")
+	if mod == "plan" and key == "square" then
+		-- the square arrival's switch is per level and meter (1.5.0, plan.squareFor): set at
+		-- every one, the computer's own level tables too
+		local n = assert(tonumber(val), "--set plan.square=0|1")
+		for _, group in ipairs { plan.levels, plan.meters } do for _, lv in pairs(group) do lv.square = n end end
+		for _, name in ipairs(plan.LEVELS) do tw.autothrow.cpuLevel(name).square = n end
+		goto next
+	end
 	local tabs = { world = world.tune, collide = tw.collide.tune, check = physcheck.tune, drill = tw.drill.tune,
 		plan = plan.tune, body = tw.body.tune }
 	assert(mod and tabs[mod] and tabs[mod][key] ~= nil, "--set world|collide|body|check|drill|plan.name=value: " .. kv)
 	tabs[mod][key] = tonumber(val)
+	::next::
 end
 local function on(check) return not only or only[check] end
 local withControls
