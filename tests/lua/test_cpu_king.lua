@@ -1,14 +1,14 @@
 -- field.king (core/cpu kingWide, read.kingMargin; built switched off): a baton at a field
 -- or base kubb on a line that passes too near the king is moved along the throwing line,
--- or to another kubb, at a level that knows the play. Off at every level as shipped, so
--- nothing a seeded match does changes; these tests switch it on.
+-- or to another kubb, at a level that knows the play. Built switched off in 1.4.3 and
+-- switched on at every level in 1.5.0; these tests switch it off and on to compare.
 import "core/tw"
 import "core/world"
 import "core/cpu"
 import "core/throwplan"
 
 local cpu, autothrow, read, world = tw.cpu, tw.autothrow, tw.read, tw.world
-local LEVELS = { "beginner", "club", "pro" }
+local LEVELS = { "kid", "beginner", "club", "pro" }
 
 local function k(id, half, x, y, role)
 	return { id = id, kind = "kubb", role = role or "field", half = half, x = x, y = y, toppled = false }
@@ -29,9 +29,9 @@ local function withKing(on, fn)
 	if not ok then error(err, 0) end
 end
 
-test("field.king: off at every level as shipped", function()
+test("field.king: on at every level as shipped (1.5.0)", function()
 	for _, l in ipairs({ "kid", "beginner", "club", "pro" }) do
-		expect.eq(cpu.knows("king", l), false, l)
+		expect.eq(cpu.knows("king", l), true, l)
 	end
 	expect.eq(tw.plays["field.king"].phase, "field")
 end)
