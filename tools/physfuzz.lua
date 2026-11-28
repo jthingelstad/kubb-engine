@@ -13,6 +13,8 @@
 --   --set world.name=value (or collide., check., drill., plan.) tries a tunable;
 --   --dist prints the distribution of each check's worst value a throw (set
 --   the check's thresholds to 0 to see every throw's)
+--   --max energy=3,finite=0,... exits 1 when a check fails more throws than
+--   its ceiling (`make fuzz-check`, the fixed-seed gate in make test and CI)
 --
 -- --repro re-runs iteration i of seed's run verbosely (the throw is the same
 -- whatever --n, --only or --kind were). --dump writes its trace in
@@ -68,6 +70,7 @@ local only, kindOnly, repro, dumpPath, every, asCase, selftest = nil, nil, nil, 
 local top = 20
 local sets = {}
 local dist = false
+local maxFails = nil   -- --max check=count,...: exit 1 when a check fails more throws than this
 local grid, gridSeeds, surfaceGiven = nil, 24, false
 do
 	local i = 1
@@ -87,6 +90,10 @@ do
 		elseif a == "--top" then top = tonumber(arg[i + 1]); i = i + 1
 		elseif a == "--set" then sets[#sets + 1] = arg[i + 1]; i = i + 1
 		elseif a == "--dist" then dist = true
+		elseif a == "--max" then
+			maxFails = {}
+			for c, k in arg[i + 1]:gmatch("(%a+)=(%d+)") do maxFails[c] = tonumber(k) end
+			i = i + 1
 		elseif a == "--grid" then grid = arg[i + 1]; i = i + 1
 		elseif a == "--seeds" then gridSeeds = tonumber(arg[i + 1]); i = i + 1
 		elseif a == "--case" then asCase = true
@@ -476,8 +483,8 @@ local function runReference(T, each)
 	end
 	local b = w.projectile
 	T.v0 = sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz)
-	local res, findings = physcheck.run(w, { launchSpeed = T.v0 }, each)
-	return res, findings, w
+	local res, findings, events = physcheck.run(w, { launchSpeed = T.v0 }, each)
+	return res, findings, w, events
 end
 
 -- The same launch replayed into a fresh world: opts.texture, opts.mirror,
@@ -516,10 +523,14 @@ local function iterate(i)
 	local T = drawThrow(i)
 	if T.unsettled then return { T = T, skipped = true } end
 	local out = { T = T, fails = {}, infos = {} }
-	local res, findings = runReference(T)
+	local res, findings, _, events = runReference(T)
 	T.verdict = verdictOf(T, res)
 	for _, f in ipairs(findings) do
 		if on(f.check) then out.fails[#out.fails + 1] = f end
+	end
+	-- designed steps a check leaves out (the dead landing's energy): informational
+	for _, f in ipairs(events) do
+		if on(f.check) then out.infos[#out.infos + 1] = f end
 	end
 	-- the time step: a throw whose verdict flips within a 0.3% change of its
 	-- launch speed is marginal (fair: it grazes); one that holds its verdict
@@ -646,7 +657,7 @@ local function doRepro(spec)
 	local fh
 	if dumpPath then fh = assert(io.open(dumpPath, "w")) end
 	local eLast
-	local res, findings, w = runReference(T, function(w)
+	local res, findings, w, events = runReference(T, function(w)
 		if fh and w.steps % every == 0 then dumpWorld(fh, "fuzz", w) end
 		if verbose then
 			local pd, pa, pb, gd, gb = physcheck.deepest(w, true)
@@ -665,6 +676,9 @@ local function doRepro(spec)
 		res.firstContact and fmt("%.3f s with %s", res.firstContact.t, tostring(res.firstContact.with)) or "none",
 		T.verdict))
 	if #findings == 0 then print("  checks: all pass") end
+	for _, f in ipairs(events) do
+		print(fmt("  NOTE %s / %s at %.3f s, %d steps: %s", f.check, f.sub, f.t, f.steps or 1, f.detail))
+	end
 	for _, f in ipairs(findings) do
 		print(fmt("  FAIL %s / %s at %.3f s: %s", f.check, f.sub, f.t, f.detail))
 	end
@@ -941,6 +955,7 @@ local t0 = os.clock()
 local CHECKS = { "energy", "penetration", "rest", "finite", "dt", "mirror" }
 local tally = { ran = 0, skipped = 0, weight = 0, byClass = {} }
 local failsBy, wFailsBy, infosBy = {}, {}, {}
+local deadN, deadW = 0, 0   -- throws whose dead landing gave energy by design (not failures)
 for _, c in ipairs(CHECKS) do failsBy[c], wFailsBy[c], infosBy[c] = 0, 0, 0 end
 local clusters, order = {}, {}
 local aim = {}
@@ -1007,7 +1022,9 @@ for i = 1, n do
 		end
 		if #res.fails > 0 then anyFailW = anyFailW + T.cls.weight end
 		for _, f in ipairs(res.infos) do
-			if infosBy[f.check] then infosBy[f.check] = infosBy[f.check] + 1 end
+			if f.sub == "dead landing" then
+				deadN, deadW = deadN + 1, deadW + T.cls.weight
+			elseif infosBy[f.check] then infosBy[f.check] = infosBy[f.check] + 1 end
 			addCluster(f, T, true)
 		end
 		if verbose and (#res.fails > 0) then
@@ -1038,6 +1055,11 @@ for _, c in ipairs(CHECKS) do
 	end
 end
 print(fmt("| any | | | %.2f%% | |", pct(anyFailW, tally.weight)))
+if on("energy") then
+	-- (its own line: the rule's designed energy, left out of energy and of any)
+	print(fmt("| dead landing (designed energy, not a failure) | %d | %.2f%% | %.2f%% | |", deadN, pct(deadN, tally.ran),
+		pct(deadW, tally.weight)))
+end
 if tally.dtThrows then
 	print(fmt("pieces toppled over %d throws: %d at 240 Hz, %d at 480 Hz", tally.dtThrows, tally.top240, tally.top480))
 end
@@ -1099,4 +1121,25 @@ for k, c in ipairs(order) do
 		local e = c.ex[j]
 		print(fmt("      %s   # %s, %s%s: %s", reproCmd(e.i), e.cls, e.layout, e.ctl and ", " .. e.ctl or "", e.detail))
 	end
+end
+
+-- --max: the fixed-seed gate (`make fuzz-check`). Each named check may fail at most
+-- this many throws; one over is a regression. (The throws are fixed by the seed, so
+-- a count only moves when the physics, the throw or a check does.)
+if maxFails then
+	local over = {}
+	for c, k in pairs(maxFails) do
+		assert(failsBy[c], "--max: unknown check " .. c)
+		if failsBy[c] > k then over[#over + 1] = fmt("%s %d (ceiling %d)", c, failsBy[c], k) end
+	end
+	table.sort(over)
+	print("")
+	if #over > 0 then
+		print(fmt("fuzz-check FAILED on %s: %s", surface, table.concat(over, ", ")))
+		os.exit(1)
+	end
+	local ok = {}
+	for c, k in pairs(maxFails) do ok[#ok + 1] = fmt("%s %d of %d", c, failsBy[c], k) end
+	table.sort(ok)
+	print(fmt("fuzz-check passed on %s: %s", surface, table.concat(ok, ", ")))
 end
