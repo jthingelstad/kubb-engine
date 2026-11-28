@@ -29,6 +29,9 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/replay.lua`  | `tw.web.replay`: a finished match played again from its options and its log, read only.                            |
 | `session/check.lua`   | `tw.web.check`: a shared match's throws checked: the computer's made again, a person's held to the dial.           |
 | `session/wide.lua`    | `tw.web.wide`: the wide view, one camera for the whole pitch.                                                      |
+| `session/trust.lua`   | `tw.web.trust`: a shared match you do not have to trust: who may send an action, the checked apply, the rebuild from the log (since 1.5.0). |
+| `session/shape.lua`   | `tw.web.shape`: the shape a snapshot is held to before a restore uses it, and its engine (since 1.5.0). |
+| `session/sha256.lua`  | `tw.web.sha256`: SHA-256 in pure Lua, the blind throw to go's commitments (since 1.5.0). |
 | `session/names.lua`   | `tw.web.names`: generated names, `kubbCall("names.<name>")` (below, "Names"; docs/NAMES.md).                       |
 | `session/namecheck.lua` | `tw.web.namecheck`: the names in a match from outside, `names.check` and the strict doors (below, "Names"; since 0.13.4). |
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
@@ -74,7 +77,12 @@ Each Lua state holds one session.
 Before the first `new` or `restore`, a host makes these calls:
 
 - `engineVersion()` returns `{ version }`: `version.lua`'s, to check against the
-  release the host vendored and to compare with a peer's (docs/VERSIONING.md).
+  release the host vendored and to compare with a peer's (docs/VERSIONING.md). Since 1.5.0
+  also `{ name: "kubb-engine", match: "1.5", snapshotVersion: 2, features: [...] }`: the
+  major.minor its matches are pinned to (what a snapshot names), and what it offers a
+  shared match (`"applyFrom"`, `"rebuild"`, `"togoBlind"`, `"reasons"`,
+  `"snapshotEngine"`; "A shared match you do not have to trust", below). Feature-detect by
+  `features`, never by comparing versions.
 - `useTune({ name })` returns `{ tune }`. Required: `new` and `restore` refuse to run
   before it. It loads `tune/<name>.lua` and puts its values into the core's tables;
   `"pointer"` is a mouse or a finger on the web's dial. Once per Lua state: the same
@@ -109,9 +117,9 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 | Call                         | Returns           | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `newPractice(opts)`          | view              | `{ scene, surface: "grass" \| "sand" \| "snow" \| "grid", level, set, drill, throw }`. The practice pitch (scenes/drills.lua's free throw); `drill: true` throws kubbs at the circle. Since 0.14 a `scene` named decides the surface and the set as for a match (below), and `setSurface` then takes only a surface the scene allows.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo }`. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below). `rules: "kid"` (since 0.15): the Kid rules whatever the computer (pass and play with two children); absent, a match has them only with the Kid computer. `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"kid"` (since 0.15), `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; `"kid"` with a computer side makes the match a Kid match ("Kid matches", below); absent, unknown or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
-| `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
-| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo }`. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` (since 1.5.0) makes it blind, commit then reveal ("The blind throw to go", below). `rules: "kid"` (since 0.15): the Kid rules whatever the computer (pass and play with two children); absent, a match has them only with the Kid computer. `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"kid"` (since 0.15), `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; `"kid"` with a computer side makes the match a Kid match ("Kid matches", below); absent, unknown or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
+| `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
+| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`) and is version 2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, surfaces, surface, sets, set, dark, ring, mono, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `setImpacts({ on })`         | `{ on }`          | Since 0.14: while on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -902,6 +910,9 @@ The actions:
 - `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
   ("Raising in any order", below).
 - `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").
+- `{ type: "togoCommit", side, round, commit }` and `{ type: "togoReveal", side, round,
+  salt, baton }` (since 1.5.0): the blind throw to go's commitment and reveal ("The blind
+  throw to go").
 - `{ type: "raise", choice }`: the index into `need.choices` (leave it out for
   `need.default`, the engine's advice). Raised automatically (the match option
   `raising: "auto"`), a person's kubbs go up by the same advice and the computer's by its
@@ -1126,6 +1137,283 @@ While it is on:
   - `at` stamps every action it makes.
   - It does nothing while the throw to go is undecided: the computer's baton to go is
     made with the person's.
+
+## A shared match you do not have to trust (1.5.0)
+
+On a shared pitch every member applies every action (docs/PITCH.md). Until 1.5 the engine
+took any action from anyone, held no live throw to the dial, and a client that fell out of
+step took the head snapshot the last actor uploaded. A security review proved, each with a
+probe, that a player could throw the other team's baton at the king and win, resign for the
+other team, throw anything inside crash bounds, make every computer throw as host, replace
+the whole match with a made-up finished one (a forged "Team A won" snapshot passed the
+strict name check and wrote a game file with `[Win "Team A"]`; an impossible board restored
+too), and see the other side's baton to go before choosing its own. 1.5.0 gives a client
+what it needs to refuse each of those. Every addition is additive: a client that does not
+call them plays exactly as before.
+
+| Call | Returns |
+| --- | --- |
+| `applyFrom({ a, from, ctx, check? })` | `apply`'s `{ ok, recording?, need, why?, label? }`, plus `refused` on a refusal |
+| `rebuild({ start \| setup, h0?, log, ctx, check?, head?, use? })` | `{ ok, applied, total, hash, snap, over, outOfStep, refusedAt?, why?, refused?, differsAt?, h0ok, verified? }` |
+| `togoSeal({ salt })` | `{ ok, action, reveal, need }` (or `{ ok: false, why, need }`) |
+| `reasons()` | `{ kind, play, facts, text, side, seq }`, or `{}` |
+| `restore({ snap, names?, strict? })` | the view, or an error saying why |
+
+### The checked apply: `applyFrom`
+
+`applyFrom({ a, from, ctx, check })` applies action `a` as `apply` does, after it has
+checked who sent it and, with `check: true`, the throw itself. A refusal is an ordinary
+`{ ok: false, refused, why, need }` and changes nothing: the snapshot and hash are what
+they were.
+
+- `from` is the member id the pitch says sent it (the pitch server's `m` on an `act`
+  frame). For the actor's own action it is its own id.
+- `ctx` is `{ host, players? }`. `host` is the pitch's host as the client last heard it
+  (the `host` frames), a member id, or a list of every member who has been host during the
+  match. `players` (`doc.match.players`, `[{ id, cpu? }]` a side) is read only for a side
+  whose players in the match's start carry no `key`: the engine takes each person's member
+  id from the match itself, the `key` that `pitch.matchOptions` gave every player, which is
+  in the start and so in `h0`.
+- `refused` is `"sender"` (who sent it), `"dial"` (a person's throw or baton to go the dial
+  could not make), `"computer"` (not the computer's own throw: `why` names the first field
+  that differs) or `"engine"` (the engine's own refusal, as `apply` gives it: out of step,
+  not this round, a bad spot).
+
+Who may send what. The rule is `pitch.actorsFor`'s for every set of connected members at
+once: it never reads presence, which two clients can see differently for a moment, so
+every client and every rebuild from the log decides the same.
+
+| Action | May be sent by |
+| --- | --- |
+| a person's `throw`, `thrower` | a person of the throwing side (`need.side`), or a host |
+| `raise`, `punish` | a person of the defending side (`need.side`), or a host |
+| `togo`, `togoCommit`, `togoReveal` | a person of that action's `side`, or a host |
+| `resign` | a person of the side resigning (`side`, or the side throwing when absent); never a host for a side it is not on |
+| the computer's `throw` (`need.cpu`) | a host; or, with `check`, anyone, when it is exactly the engine's own throw |
+
+- A member who plays neither side and is not a host (an observer, a stranger) sends
+  nothing: `"not a player of this match"`.
+- An action for a need that is not the match's now is refused: `"no throw now"`,
+  `"no raise now"`, `"no throw to go now"`.
+- The other refusals: `"a throw for the other side"`, `"a raise for the other side"`,
+  `"a punishment kubb for the other side"`, `"a baton to go for the other side"`,
+  `"a resignation for a side the sender is not on"`, `"the computer's throw is the
+  host's"`, `"the computer's throw has no thrower to change"`.
+- **The computer's actions are the host's.** A client proves "this came from the host" by
+  passing the host it heard in `ctx.host`: the pitch server stamps `m` on every relayed
+  action and sends `host` frames in the same order (`s`), so every client has the same host
+  at each action. With `check: true` the computer's throw is also made again from the
+  snapshot and compared exactly, so it is taken from any player when it is the very throw
+  the engine makes (a host change while it was on its way changes nothing), and refused
+  from the host when it is not.
+- **A host stands in** for players who have gone (that is what `actorsFor` does), so a host
+  may act for either person's side. The engine cannot know whether that side's own player
+  was there: the pitch server, which knows presence, must refuse a host's action for a side
+  whose own member is connected.
+
+### The live check
+
+`check: true` holds a person's throw and baton to go to what the dial could give
+(`checkThrow`, "What a server can prove", above) and makes the computer's throw again and
+compares it field for field, before anything is applied. A reveal's baton is checked once
+its commitment holds.
+
+- **Honest play passes.** Every throw and baton to go of the golden corpus is held to it as
+  the corpus is played (`tests/golden/drive.lua`, in `make golden-check`: 876 computer
+  throws, 110 dial throws and 5 batons to go natively, none refused; m13 to m17's scripted
+  stand-ins for a person, built from the plan and not swung, are not the dial's and are
+  passed over), and so is every throw of the Gym's recorded hand at x2, x1 and x0.5
+  (`tests/lua/session/test_honest.lua`, 274 throws; `lua5.4 tools/trustcheck.lua` plays
+  both and times them). The same throws bent a little (speed x1.08, loft x1.05, the line
+  1.7 degrees off) are refused.
+- **Its cost per action**, desktop Lua (`tools/trustcheck.lua`, an Apple M-series laptop;
+  WebAssembly and a phone are slower by a factor to measure there):
+
+  | Action | mean | 95th percentile | most |
+  | --- | --- | --- | --- |
+  | the computer's throw (made again from a restored snapshot) | 2.1 ms | 3.7 ms | 5.6 ms |
+  | a person's honest throw | 0.4 ms | 0.7 ms | 1.7 ms |
+  | a baton to go | 0.5 ms | 0.6 ms | 0.6 ms |
+  | a forged person's throw (no plan fits, so every release and tilt is tried) | 17 ms | 29 ms | 36 ms |
+
+  Every action is checked once, on arrival, and an honest throw is cheap. A forged throw
+  costs the most because the search for a plan that fits it runs to its end; a client that
+  must keep a frame under 16 ms may check on a worker or between frames.
+- **What it cannot do**: tell a cheat who throws well inside the dial from a good player.
+  The bounds are the largest the engine can give ("What a server can prove": "What it
+  cannot prove").
+
+### Rebuilding a match: `rebuild`
+
+A client that is out of step (a gap, a refused action, a hash that differs) used to take
+the head snapshot as it came. `rebuild` makes the match again instead, from its start and
+its log, under the same checks:
+
+```
+rebuild({
+  start: "<the match's first snapshot>" | setup: { newMatch options },   // meta.setup
+  h0: "<hash at the start>",               // the pitch's h0
+  log: [{ a, from, h? }, ...],             // the actions in order; `m` is read as `from`
+  ctx: { host: "<id>" | ["<id>", ...] },   // every member who was host during the match
+  check: true,                             // the default; false checks the sender only
+  head: { h, snap? },                      // optional: the head a client is offered
+  use: true,                               // optional: the rebuilt match becomes the session
+})
+-> { ok, applied, total, hash, snap, over, outOfStep, refusedAt, why, refused,
+     differsAt, h0ok, verified }
+```
+
+- The start is restored strictly (its shape, its engine, no field the engine never writes),
+  or the match is made new from `setup`; with `h0` its hash must be `h0` (`h0ok`), or
+  nothing is applied.
+- Each action goes through `applyFrom` with its `from`, in order, and the rebuild **stops
+  at the first refused one**: the match is out of step there (`outOfStep`, `refusedAt` its
+  0-based index, `why` and `refused` its refusal), and `snap` and `hash` are the state after
+  the last good action (`applied` of them). An entry whose `h` is not the hash the engine
+  made is taken (the action itself is good: the sender's engine disagreed, or its `h` was
+  a lie) and marks `differsAt`, its index, and `outOfStep`.
+- `verified` (with `head`): the rebuilt hash is `head.h`, and the rebuilt snapshot is
+  `head.snap` when given. A forged head (a "Team A won" snapshot after one baton) is never
+  verified.
+- `use: true` makes the rebuilt match this Lua state's session, as `restore` would (a
+  loaded replay ends; `setControl` again after it), out of step or not.
+- Bounded as a replay is: a log of at most 10,000 actions (else an error before anything
+  is made), and it stops at turn 2,001 (`refusedAt` the next action).
+- `ok` is true when nothing was refused, every `h` agreed and the start was `h0`.
+
+What a client does with it ("Out of step"):
+
+1. Offered a head snapshot it did not make (a resync's `full: true` answer, a gap):
+   rebuild from `h0` (and `meta.setup`, or the start) and the log, with `head` the offered
+   `{ h, snap }`. `verified`: take it (or keep the rebuilt state: it is the same). Not
+   verified: keep the rebuilt state (`use: true`) and do not take the head.
+2. `outOfStep`: the match's own log holds an action the engine refuses. Nothing after it
+   can be trusted. The match is out of step: the client shows it ("This match is out of
+   step: an action from <member> was refused"), stays on the rebuilt state (the last good
+   action), stops sending actions for it, and offers to leave or to start again. It never
+   adopts the head.
+
+### The snapshot names its engine (1.5.0)
+
+The snapshot is version 2 (`session.snapshotVersion`, `engineVersion().snapshotVersion`)
+and carries `engine: { name: "kubb-engine", match: "1.5" }`: the engine and the
+major.minor its match is pinned to. Not the patch: a patch is hash-neutral, so 1.5.0 and
+1.5.1 must write the same bytes for the same match. Keep the full version
+(`engineVersion().version`) beside a save if you need it (the iPhone app does).
+
+Every `restore` (and `checkStart`, a replay's `start`, a rebuild's) first holds what it is
+given to the engine's shape (`session/shape.lua`), before any of it is used or the rules'
+tables are put back on it, and refuses with a `why`:
+
+- version 1 (every snapshot from 0.1 to 1.4, which names no engine): `"a snapshot from
+  engine 1.4 or older (snapshot version 1, which names no engine); this engine is 1.5.0:
+  restore it on the engine that made it"`. No 1.5 snapshot was ever version 1 (1.5.0 was
+  not released before this), so none is lost;
+- another engine's name; another major.minor: `"a snapshot of an engine 1.4 match; this
+  engine (1.5.0) plays 1.5 matches: restore it on 1.4"`;
+- a number that is not finite, nesting past 24 or more than 200,000 values;
+- a phase the rules do not know; attacker and defender not one side each; a turn past
+  2,000, batons past 6, throws past 10,000, settle counts past 10, a round past 1,000;
+- not exactly the kubbs a game has (five a side, three by the Kid rules, `a1`.. and `b1`..),
+  a kubb of no known kind, half or place, a base kubb out of its own half or out of play (a
+  base kubb is on the pitch, or in hand once knocked down); queues naming kubbs the game
+  does not have, or one twice;
+- a winner when the game is not over, or none when it is; a side that is not A or B; a
+  finish that is not a stamp; teams not of 1 to 6 named players.
+- `strict: true` also refuses a top-level field the engine never writes. A client
+  restoring a match that came from someone else passes `{ snap, names: "check", strict:
+  true }`.
+
+The shape check cannot know that the match was played: a well-formed "over, Team A won"
+snapshot is well formed. Only a rebuild from the log can tell, which is why a client
+verifies a head it is offered instead of adopting it.
+
+### The blind throw to go (1.5.0)
+
+The throw to go is meant to be blind, but on a pitch the second thrower received the
+first baton's action before choosing its own. In a match started with `togo: true,
+togoBlind: true` it is thrown by commit and reveal:
+
+1. A person's release does not send the baton. `frame` returns `held: { side, round }`
+   and no `action`; the baton is held in the session.
+2. The client calls `togoSeal({ salt })` with a fresh salt: 32 to 128 lowercase hex
+   characters (16 or more bytes) from the platform's secure random source
+   (`crypto.getRandomValues`, `SecRandomCopyBytes`), never reused. It returns
+   `{ ok, action, reveal, need }`: `action` is the commitment, already applied here, to send
+   now; `reveal` is the reveal, to keep (and send later). The engine makes no salt: it has
+   no randomness an opponent could not work out.
+3. Every member applies the commitment. `need.blind` is `{ committed: { A, B }, reveal:
+   [...], held }` and `need.reveal` lists the sides whose reveal this client holds and may
+   send now: once every person's side has committed.
+4. Each client sends its reveal; every member applies both, in either order. A reveal is
+   refused (`"waiting for the other side's commitment"`) until every person's side has
+   committed, and (`"not the baton committed"`) unless it is exactly the baton and salt
+   committed. Then the baton is taken as an open one is (its own refusals too), and the
+   computer's baton, if any, is made after the people's, as before.
+
+The two actions:
+
+```
+{ type: "togoCommit", side: "A" | "B", round, commit: "<64 lowercase hex>" }
+{ type: "togoReveal", side: "A" | "B", round, salt: "<32 to 128 lowercase hex>",
+  baton: "<the baton action's JSON text, exactly as committed>" }
+commit = SHA-256("kubb-togo-commit-1|" + side + "|" + round + "|" + salt + "|" + baton)
+```
+
+as lowercase hex, over the UTF-8 bytes. The baton travels as text so that no JSON
+re-encoding on the way (a JavaScript `3.0` becoming `3`) changes the bytes committed. It
+is at most 3,072 bytes and must decode to `{ type: "togo", side, round, ... }` for the same
+side and round.
+
+- **The hash.** The engine's own FNV-1a 32 is too weak for a commitment: a sender could
+  find two batons with the same 32-bit commitment in about 65,000 tries and reveal
+  whichever suited it once it had seen the other's. The commitment is SHA-256
+  (`session/sha256.lua`), in pure Lua 5.4 (64-bit integers and bit operations, masked to 32
+  bits), the same bytes on every client with no platform call; `tests/node/trust.test.mjs`
+  checks it against Node's own under wasmoon. Hiding comes from the salt (16 bytes or more:
+  the opponent cannot try every salt), binding from SHA-256.
+- **Refusals** (each `{ ok: false, why, need }`, the match as it was): `"not a blind throw
+  to go"` (a commitment or reveal in a match that is not blind), `"not this round"`, `"no
+  such side"`, `"thrown"`, `"the computer's"`, `"committed"` (twice), `"not a commitment:
+  64 lowercase hex characters"`, `"not committed"`, `"not a salt: ..."`, `"not a baton's
+  text"`, `"the baton committed is not this side's baton to go"`; and in a blind match an
+  open `togo` from a person is refused, `"blind: commit, then reveal"`.
+- **The snapshot** keeps the round's commitments (`togo.commits`) while it is undecided, so
+  a restore resumes there. The held baton and the reveals are this client's only, never in
+  the snapshot: a client that restarts mid-round must have kept its reveal (store it beside
+  the match), or the round waits.
+- **A side that commits and never reveals** holds the match: the other side may resign.
+- **When to use it**: a client passes `togoBlind: true` in a pitch match's `newMatch` options
+  when the match's engine lists `"togoBlind"` in `engineVersion().features`
+  (`pitch.features` says the same). Every player of a match runs its major.minor
+  (`pitch.mayPlay`), so either all have it or none, and the option is in the start, so every
+  member's engine plays the same form. A solo match and a pass and play match keep the open
+  form; so does a match on an engine without the feature.
+
+### The computer's reasons
+
+`reasons()` gives the computer's reasons for its last choice, when the last action the
+session applied was the computer's throw: `{ kind: "baton" | "toss", play, facts, text,
+side, seq }`. `play` is the play's id in core/plays (absent when no play covers it),
+`facts` the facts it chose by (the target, the lane, how far the line passes the king, ...),
+`text` the play's sentence with its facts in it, `side` the computer's side and `seq` the
+throw. `{}` after a person's action (a throw, a raise, a baton to go) and after a restore.
+It is read only, made again from the throw's set-up and seed when asked, so every client
+gives the same reasons whoever threw; never in the snapshot or hash. The raise's reasons
+(`cpu.raise`) are not given yet.
+
+### What the engine cannot do
+
+- **Know that `from` is genuine.** The engine believes the member id it is handed. The
+  pitch server must authenticate its members (a member's id must be unforgeable on the
+  wire, its `m` stamped from the connection, not the message): that is the server's next
+  change. Until then a member who can send as another member's id can act as them.
+- **Tell a cheat from a good player.** A throw a program chooses well inside the dial's
+  bounds passes, whoever made it.
+- **Prove the match was played from a snapshot alone.** Only a rebuild from the start and
+  the log proves it; the shape check refuses only what the engine never writes.
+- **Know presence.** A host may stand in for either side; only the server knows whether
+  that side's player was connected.
 
 ## The frame (per-frame call pattern)
 
@@ -1462,9 +1750,20 @@ the sequential random generators.
   with mixed teams, each computer at its own level, team decisions, the thrower action,
   Kid and the refusals, the old `cpu` option, the game file and names.check, one device,
   and a host change mid-throw.
+- A shared match you do not have to trust (1.5.0): `tests/lua/session/test_trust.lua`
+  (each attack of the security review refused: a throw, a raise and a baton to go for the
+  other side, a resignation for the other team, an observer's action, a forged computer
+  throw, a throw off the dial, a forged head, an impossible board, version 1 and another
+  match engine's snapshot; the blind throw to go's lies; and honest play taken, rebuilt
+  and in step), `tests/lua/session/test_honest.lua` (the Gym's recorded hand through the
+  live check), `tests/lua/pitch/test_decide_verify.lua` (decide's verify and
+  `tests/pitch/vectors-1.5/`) and `tests/node/trust.test.mjs` (the calls from the bundle
+  under wasmoon, between two Lua states, and SHA-256 against Node's).
 - `make golden-check`: the golden hashes, the gate for hash-neutral changes
   (docs/DETERMINISM.md). m20 and m21 (0.17.0) are a person with a computer partner and a
-  team of computers at mixed levels.
+  team of computers at mixed levels. Since 1.5.0 every throw and baton to go of the corpus
+  is held to the live check as it is played; m28 and m29 are the checked apply with a
+  rebuild and the blind throw to go.
 
 For private throw reports, `reportThrow` returns the last action sequence, result and
 settled piece poses in the thrower’s frame. For practice it also returns

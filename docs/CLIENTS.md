@@ -596,12 +596,89 @@ with it. What a client must do so far (docs/VERSIONING.md "1.5.0"):
   field must keep `tip`; one that drops it gets the action refused by `checkThrow` (where the
   thrower's switch is on, a throw without its lean is not the plan's), and a remote action
   without it would be thrown upright.
-- **Nothing else**: no call, argument or need changes. The Playdate shares no match; it
+- **The snapshot changed format (version 2, it names its engine).** A 1.4 snapshot is
+  refused by 1.5 with a why that says to restore it on the engine that made it, and a 1.5
+  snapshot by any other engine: restore a kept match on the engine its save names (the
+  iPhone keeps the version beside each save already). Nothing else to change for it: the
+  snapshot is opaque and passed through.
+- **A shared match you do not have to trust** (docs/SESSION.md, docs/PITCH.md, both "...
+  you do not have to trust"): new calls a pitch client must use, below. A solo match needs
+  none of them. The Playdate shares no match; it
   takes 1.5's core when its own work is scheduled. Its throw scene launches batons itself
   (`scenes/throw.lua`, `flight.launch` and `phys.launchBaton` with `handTip` from
   `flight.handAt`): with 1.5's core it must use the launch's `L.tip` in place of `handTip`
   when there is one, as the session's `throw.fire` does, or a square plan's baton leaves
   upright and arrives as the plan did not mean.
+
+### 1.5: what the web and the iPhone change on a pitch
+
+Each change is additive: on an engine that does not list it in `engineVersion().features`
+(a match played on a carried 1.4 engine), keep the 1.4 behaviour. Feature-detect, never
+compare versions.
+
+1. **Apply every incoming action with `applyFrom`.** Where the web's `drain`
+   (`src/net/pitch.js`) and the iPhone's match loop call `apply(e.action)` for an action
+   another member committed, call
+   `applyFrom({ a: e.action, from: e.m, ctx: { host }, check: true })`: `e.m` is the
+   relayed `act` frame's sender, `host` the host as of that frame (track the `host` frames
+   in `s` order; for a rebuild, keep every member who was host). Keep the hash comparison
+   after it. A refusal (`ok: false`, `refused`, `why`) is not a resync: it is "out of step"
+   (item 4). The actor's own action, made by `frame` (or `cpuPlay`'s steps), is already
+   applied; do not apply it again. Actions this client makes and applies with `apply`
+   itself (a raise, a punishment kubb, a resignation) may go through `applyFrom` with its
+   own id, which also stops the UI sending what the engine will refuse elsewhere.
+   - The match's people are taken from its start: each player's `key` must be the member
+     id (`pitch.matchOptions` does this); pass `ctx.players` only for an old start without
+     keys.
+   - A resignation is only for the sender's own side: the UI should offer "Resign" for the
+     member's own team only.
+   - `check: true` costs about 2 ms for the computer's throw and under 1 ms for a person's
+     honest throw (desktop); a forged throw up to about 40 ms. Apply on arrival, as now;
+     a client that must keep a frame under 16 ms on a slow phone may apply between frames.
+2. **Rebuild instead of adopting.** Pass `verify: true` to `pitch.decide`, and wherever a
+   client now takes a snapshot it did not make (the web's `adoptMatch`, the resync's
+   `full: true`, a gap, a hash that differs after an apply), call
+   `rebuild({ setup: meta.setup, h0, log, ctx: { host: [every host] }, head: { h, snap },
+   use: true })`, with `log` the actions this client holds (`this.acts`, as `{ a, from: m,
+   h }`). `verified` true: in step (the rebuilt state is the head's). Not verified: stay on
+   the rebuilt state, never `restore` the head. Keep the log for the whole match (the web
+   drops `this.acts` when it arrives part way: such a client cannot rebuild until the
+   server sends the log on a full resync, the server's change; until then it watches and
+   says it cannot check the match). Restores of anything that came from another member use
+   `restore({ snap, names: "check", strict: true })`.
+3. **The blind throw to go.** When the pitch's throw to go is on and the match's engine
+   lists `togoBlind`, the host adds `togoBlind: true` to the match's `newMatch` options
+   (beside `togo: true`). Then, on every client:
+   - On a baton to go's release `frame` returns `held: { side, round }` and no `action`.
+     Call `togoSeal({ salt })` with 16 random bytes as 32 lowercase hex characters (web:
+     `crypto.getRandomValues`; iPhone: `SecRandomCopyBytes`), a fresh salt every time. Send
+     `action` (the `togoCommit`) as the `act`, and keep `reveal` (the `togoReveal`) with the
+     match, in memory and in the saved match state, until it is sent.
+   - Show "Waiting for the other side's throw" while `need.blind.committed` lacks a side.
+     When `need.reveal` lists a side this client holds, send that `reveal` as the next
+     `act` (both sides may reveal at once: a reveal refused as `seq` by the server is sent
+     again on the new head, and `"thrown"` from the engine means it is in). The commitment
+     `togoSeal` made is already applied here; the reveal is not: apply it here too
+     (`applyFrom` with this client's own id) when it is sent.
+   - Apply both kinds with `applyFrom` like any action. The recording comes with the last
+     reveal, as it came with the last open baton.
+   - Pass and play and a solo match keep the open form; nothing changes there.
+4. **Show "out of step".** When `applyFrom` refuses another member's action, or `rebuild`
+   answers `outOfStep`, the match cannot go on as it is: show a sheet ("This match is out of
+   step. An action from <name> was refused: <why>"), stay on the last good state, stop
+   sending actions for this match, and offer Leave (and, for the host, a new match). Log
+   `refused`, `why` and the action's `seq` in the client's diagnostics. Do not resync into
+   the head.
+5. **The computer's reasons** (optional): after the computer's throw, `reasons()` gives the
+   play, its facts and a sentence (`text`) a client may show ("Why this throw") or hand to
+   on-device language as the narrator's facts. `{}` after a person's action.
+6. **Snapshots name their engine**: nothing to do but restore a saved match on the engine
+   its save names; a refused restore's error says which engine wrote it.
+
+What the clients cannot fix: the engine believes the `from` it is given, so until the pitch
+server authenticates members (docs/PITCH.md "A match you do not have to trust", the
+server's job), a member able to send as another's id can act as them; and a host may still
+stand in for a side whose player is connected until the server refuses that.
 
 ## 1.4.2 on top
 

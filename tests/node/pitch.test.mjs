@@ -106,6 +106,16 @@ test('every committed vector matches under wasmoon', () => {
   assert.equal(n, index.steps);
 });
 
+// (1.5.0) the engine's own vectors beside the frozen corpus: decide's verify
+test('the 1.5 vectors (decide with verify) match under wasmoon', () => {
+  const dir = path.join(root, 'tests/pitch/vectors-1.5');
+  const idx = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  let n = 0;
+  for (const file of idx.scenarios) n += run(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
+  assert.equal(n, idx.steps);
+  assert.equal(lua('features', {}).value.togoBlind, true);
+});
+
 test('the constants are the JavaScript\'s, plus the engine\'s', () => {
   assert.equal(constants.ENGINE, VERSION.split('.').slice(0, 2).join('.'));
   assert.equal(constants.TEAM_MAX, 6);

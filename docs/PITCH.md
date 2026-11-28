@@ -321,7 +321,7 @@ several engines"), and their behaviour is unchanged:
 
 | Call        | Fields                                  | Value                                                                                                                                                                                                                                         |
 | ----------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `decide`    | `local, doc, with, mine`                | What to do with a document version that arrived: `{ kind: "lobby" }`, `{ kind: "start", match }`, `{ kind: "same", match }`, `{ kind: "old" }`, `{ kind: "apply", match, action }`, `{ kind: "adopt", match, why: "own" \| "gap" \| "no-action" }`. |
+| `decide`    | `local, doc, with, mine, verify?`       | What to do with a document version that arrived: `{ kind: "lobby" }`, `{ kind: "start", match }`, `{ kind: "same", match }`, `{ kind: "old" }`, `{ kind: "apply", match, action }`, `{ kind: "adopt", match, why: "own" \| "gap" \| "no-action" }`. Since 1.5.0 `verify: true` answers `{ kind: "rebuild", match, why: "gap" \| "no-action" }` where it said adopt for another member's snapshot ("own" stays adopt); without it every answer is as before ("A match you do not have to trust"). |
 | `rider`     | `n, seq, action, bytes, client, engine` | The `with` for a commit, or null when it would not fit `bytes` (default 4096) less 64, counted as `asciiSize`. `client` defaults to `"web"`; `engine`, when given, rides as `e`.                                                             |
 | `asciiSize` | `value`                                 | The characters of `JSON.stringify(value)`, each above U+007E counted as 6.                                                                                                                                                                    |
 | `nextHost`  | `members, host`                         | When the host has gone, the earliest-joined connected member; null while the host is here. The pitch server now picks the host itself.                                                                                                        |
@@ -341,9 +341,63 @@ several engines"), and their behaviour is unchanged:
    input now, `shownActor` who to show.
 4. Actions go through the server (`act`), never through these calls. A client that
    receives one applies it and compares the hash; a gap or a hash that differs asks for
-   the whole pitch and restores its snapshot.
+   the whole pitch and restores its snapshot. Since 1.5.0 a client applies each one with
+   the session's `applyFrom` (the sender's id and the host, the live check) and, offered a
+   snapshot it did not make, rebuilds the match from its log and takes the snapshot only
+   when its hash is the rebuilt one ("A match you do not have to trust", below).
 5. The end: the server builds the kept replay from `meta` and its log. `backToLobby(doc,
    n)` for a rematch.
+
+## A match you do not have to trust (1.5.0)
+
+The session's calls that let members of a pitch stop trusting each other are in
+docs/SESSION.md "A shared match you do not have to trust": `applyFrom` (an action checked
+for its sender and, live, held to the dial), `rebuild` (the match made again from its log
+instead of adopting a snapshot), the snapshot that names its engine and holds its shape,
+and the blind throw to go (`togoCommit`, `togoReveal`). What they need from the pitch:
+
+| Call | Fields | Value |
+| --- | --- | --- |
+| `features` | | Since 1.5.0: `{ applyFrom, rebuild, togoBlind, reasons, snapshotEngine, decideVerify, engine }`, what this engine offers a shared match (each true) and its major.minor. |
+| `decide` | `local, doc, with, mine, verify` | With `verify: true`, `"rebuild"` in place of `"adopt"` for another member's snapshot (above). |
+
+- **Who sent it.** Each `act` frame the pitch server relays carries `m`, the sender's member
+  id, and every member sees the `act`, `host`, `member` and `left` frames in one order
+  (`s`). A client passes `m` as `applyFrom`'s `from` and the host it last heard as
+  `ctx.host`. The rule of who may send what is `actorsFor`'s for every set of connected
+  members at once (docs/SESSION.md, the table there), so presence, which clients may see a
+  moment apart, never decides it, and a rebuild from the log (which keeps no presence)
+  decides the same. A computer seat is never a sender: its throws are the host's.
+- **Verify or rebuild, never adopt.** `decide` with `verify` says `"rebuild"` where it said
+  `"adopt"`. The pitch server's `resync` answer `{ full: true, h0, meta, snap }` is a head to
+  verify, not a state to take: rebuild from `meta.setup` (and `h0`) and the log, with `head`
+  the offered `{ h, snap }`, and take it only when `verified`. A rebuild needs the log: a
+  client that holds it (it saw every action from START) rebuilds alone; one that joined
+  part way needs the server's log (below).
+- **The blind throw to go is negotiated by the match's engine.** Every player of a match runs
+  `match.engine`'s major.minor (`mayPlay`), so a host whose match engine's `features` has
+  `togoBlind` passes `togoBlind: true` with `togo` in the match's `newMatch` options
+  (`matchOptions`' setup, plus that one field), and every member's engine plays commit and
+  reveal because the option is in the start. A host starting on an older engine (a client
+  that carries several and speaks down) does not, and the match plays the open form.
+  `pitch.announce` and `engineFor` need nothing new: the engine they choose decides.
+  Who may commit or reveal is who may throw that side's baton (`togoActor`'s side), and
+  `controlFor`'s `togo` works as before: a side that has committed no longer owes a baton
+  (`need.owe`), so a client's next baton to aim is the next side it throws for.
+
+What remains the pitch server's job (its next change; the web repository's
+`backend/pitch-server/PROTOCOL.md`):
+
+1. **Authenticate members.** The engine believes the `m` it is handed. The server must make
+   a member id unforgeable (a secret per member, given at `join` and checked on every
+   frame) and stamp `m` from the connection, never from the message.
+2. **Send the log on a full resync.** `full: true` carries `h0`, `meta` and the head's
+   `snap` but no actions: add `acts: [{ m, a, h }]` (the server keeps them, `acts` in
+   storage) so a client that joined part way can rebuild.
+3. **Refuse a host's act for a side whose member is connected.** Only the server knows
+   presence: the engine lets a host stand in for either side.
+4. Optionally, run the engine's checks itself on each `act` (the session is pure Lua: a
+   Worker can load the bundle), so a refused action is never relayed or stored.
 
 ## Engines in one match
 

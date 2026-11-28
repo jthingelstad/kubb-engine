@@ -1,0 +1,7 @@
+{
+ "note": "Vectors written for the engine from 1.5.0, by the rule each file names; not recorded from the JavaScript. tests/pitch/vectors/ stays frozen.",
+ "scenarios": [
+  "001-decide-verify.json"
+ ],
+ "steps": 40
+}
