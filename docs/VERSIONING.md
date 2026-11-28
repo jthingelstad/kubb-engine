@@ -26,6 +26,14 @@ A change that moves a golden hash needs a minor bump (or major) and `make golden
 rewrites the corpus on purpose, in the same pull request. Never run `make golden` to
 make a failing check pass without bumping the version.
 
+The gate enforces it (`tests/golden/rule.mjs`). Against the base the change is made from
+(CI: the pull request's base branch; locally the merge-base with `origin/main`, else the
+newest `v*` tag), `make golden` refuses to move a hash unless `version.lua`'s major.minor
+is higher, and `make golden-check` fails when `hashes.json` moves a hash without that bump
+or claims a version newer than the engine. The corpus's `"version"` is the engine that last
+moved a hash, so it may be older than the engine: 1.4.0 added without moving one, and 1.4.x
+passes on the 1.3.0 corpus. Adding a golden match moves no hash.
+
 ## Playing together
 
 A match belongs to the engine major.minor it was started on, for its whole life: its

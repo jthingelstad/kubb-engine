@@ -34,13 +34,18 @@ test-node:
 	"$(LUA)" tools/recordgames.lua --out build/recordgames
 	"$(NODE)" tests/node/notation-gate.mjs build/recordgames
 
-# The session under wasmoon (the reference platform), loaded from the bundle.
+# The session under wasmoon (the reference platform), loaded from the bundle, and the
+# Node tests, the strength gate among them (tests/node/strength.test.mjs, docs/notes/gym.md).
 test-wasm:
 	LUA="$(LUA)" "$(NODE)" --test tests/node/*.test.mjs
 
 # The golden hashes (docs/DETERMINISM.md): tests/golden/drive.lua's matches under
 # wasmoon must give every hash in tests/golden/hashes.json. A change that moves one
 # needs a minor version bump and `make golden`, which rewrites the corpus on purpose.
+# Both hold the version rule (tests/golden/rule.mjs): `make golden` refuses to move a hash
+# unless version.lua's major.minor is above the base's (GOLDEN_BASE, else the merge-base
+# with origin/main, else the newest v* tag), and the check fails on a corpus newer than
+# the engine or on hashes moved against the base without that bump.
 # `make golden-native` plays the same matches under desktop Lua and says how many
 # actions agree: stock native Lua is for logic tests only.
 golden-check:
