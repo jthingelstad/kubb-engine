@@ -78,7 +78,7 @@ Before the first `new` or `restore`, a host makes these calls:
 
 - `engineVersion()` returns `{ version }`: `version.lua`'s, to check against the
   release the host vendored and to compare with a peer's (docs/VERSIONING.md). Since 1.5.0
-  also `{ name: "kubb-engine", match: "1.5", snapshotVersion: 2, features: [...] }`: the
+  also `{ name: "kubb-engine", match: "1.5", snapshotVersion: 1, features: [...] }`: the
   major.minor its matches are pinned to (what a snapshot names), and what it offers a
   shared match (`"applyFrom"`, `"rebuild"`, `"togoBlind"`, `"reasons"`,
   `"snapshotEngine"`; "A shared match you do not have to trust", below). Feature-detect by
@@ -119,7 +119,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 | `newPractice(opts)`          | view              | `{ scene, surface: "grass" \| "sand" \| "snow" \| "grid", level, set, drill, throw }`. The practice pitch (scenes/drills.lua's free throw); `drill: true` throws kubbs at the circle. Since 0.14 a `scene` named decides the surface and the set as for a match (below), and `setSurface` then takes only a surface the scene allows.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo }`. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` (since 1.5.0) makes it blind, commit then reveal ("The blind throw to go", below). `rules: "kid"` (since 0.15): the Kid rules whatever the computer (pass and play with two children); absent, a match has them only with the Kid computer. `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"kid"` (since 0.15), `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; `"kid"` with a computer side makes the match a Kid match ("Kid matches", below); absent, unknown or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
 | `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
-| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`) and is version 2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`, an added field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, surfaces, surface, sets, set, dark, ring, mono, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `setImpacts({ on })`         | `{ on }`          | Since 0.14: while on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1263,7 +1263,10 @@ rebuild({
      differsAt, h0ok, verified }
 ```
 
-- The start is restored strictly (its shape, its engine, no field the engine never writes),
+- The start must be a match's first snapshot, exactly what `newMatch` makes from the
+  options inside it (`checkStart`; a forged finished match handed as the start is an
+  error, never a verified head), and is restored strictly (its shape, its engine, no field
+  the engine never writes),
   or the match is made new from `setup`; with `h0` its hash must be `h0` (`h0ok`), or
   nothing is applied.
 - Each action goes through `applyFrom` with its `from`, in order, and the rebuild **stops
@@ -1295,8 +1298,9 @@ What a client does with it ("Out of step"):
 
 ### The snapshot names its engine (1.5.0)
 
-The snapshot is version 2 (`session.snapshotVersion`, `engineVersion().snapshotVersion`)
-and carries `engine: { name: "kubb-engine", match: "1.5" }`: the engine and the
+The snapshot keeps version 1 (`session.snapshotVersion`, `engineVersion().snapshotVersion`):
+its format is the one every engine reads, with one added field, `engine: { name:
+"kubb-engine", match: "1.5" }`: the engine and the
 major.minor its match is pinned to. Not the patch: a patch is hash-neutral, so 1.5.0 and
 1.5.1 must write the same bytes for the same match. Keep the full version
 (`engineVersion().version`) beside a save if you need it (the iPhone app does).
@@ -1305,10 +1309,10 @@ Every `restore` (and `checkStart`, a replay's `start`, a rebuild's) first holds 
 given to the engine's shape (`session/shape.lua`), before any of it is used or the rules'
 tables are put back on it, and refuses with a `why`:
 
-- version 1 (every snapshot from 0.1 to 1.4, which names no engine): `"a snapshot from
-  engine 1.4 or older (snapshot version 1, which names no engine); this engine is 1.5.0:
-  restore it on the engine that made it"`. No 1.5 snapshot was ever version 1 (1.5.0 was
-  not released before this), so none is lost;
+- no `engine` (every snapshot from 0.1 to 1.4): `"a snapshot from engine 1.4 or older (it
+  names no engine); this engine is 1.5.0: restore it on the engine that made it"`. No
+  snapshot made by a 1.5 engine lacks it (1.5.0 was not released before this), so none is
+  lost; a version other than 1 is refused too;
 - another engine's name; another major.minor: `"a snapshot of an engine 1.4 match; this
   engine (1.5.0) plays 1.5 matches: restore it on 1.4"`;
 - a number that is not finite, nesting past 24 or more than 200,000 values;
@@ -1753,7 +1757,7 @@ the sequential random generators.
 - A shared match you do not have to trust (1.5.0): `tests/lua/session/test_trust.lua`
   (each attack of the security review refused: a throw, a raise and a baton to go for the
   other side, a resignation for the other team, an observer's action, a forged computer
-  throw, a throw off the dial, a forged head, an impossible board, version 1 and another
+  throw, a throw off the dial, a forged head, an impossible board, a start that is not a start, a 1.4 snapshot and another
   match engine's snapshot; the blind throw to go's lies; and honest play taken, rebuilt
   and in step), `tests/lua/session/test_honest.lua` (the Gym's recorded hand through the
   live check), `tests/lua/pitch/test_decide_verify.lua` (decide's verify and

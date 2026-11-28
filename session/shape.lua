@@ -7,10 +7,11 @@
 --   tw.web.shape.snapshot(d, strict) -> nil, or why (a sentence a client can show or log)
 --
 -- What it holds (each as the engine writes it):
---   v                  session.snapshotVersion (2); 1, every snapshot before 1.5, is refused
---                      with a why that says to restore it on the engine that made it
---   engine             { name = "kubb-engine", match = this engine's major.minor }: another
---                      engine, or a match of another major.minor, is refused saying so
+--   v                  session.snapshotVersion (1)
+--   engine             { name = "kubb-engine", match = this engine's major.minor } (since
+--                      1.5.0): absent, as in every snapshot before 1.5, the snapshot is
+--                      refused with a why that says to restore it on the engine that made
+--                      it; another engine, or a match of another major.minor, likewise
 --   every number       finite, anywhere (no NaN, no infinity), nested at most DEPTH deep and
 --                      at most NODES values in all
 --   throws             a whole number, 0 to MAX_THROWS
@@ -204,13 +205,13 @@ function shape.snapshot(d, strict)
 	local session = tw.web.session
 	if not tbl(d) then return "not a snapshot" end
 	if d.v ~= session.snapshotVersion then
-		if d.v == 1 then
-			return "a snapshot from engine 1.4 or older (snapshot version 1, which names no engine); this engine is "
-				.. tw.engine.version .. ": restore it on the engine that made it"
-		end
 		return "not a snapshot of this version (" .. tostring(session.snapshotVersion) .. ")"
 	end
 	local e = d.engine
+	if e == nil then
+		return "a snapshot from engine 1.4 or older (it names no engine); this engine is "
+			.. tw.engine.version .. ": restore it on the engine that made it"
+	end
 	if not tbl(e) or type(e.name) ~= "string" or type(e.match) ~= "string" then
 		return "a snapshot that does not name its engine"
 	end

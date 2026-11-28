@@ -72,7 +72,7 @@ test("the host's start-up calls: version, tune, client label", async () => {
   assert.equal(ev.version, engineJson.version);
   assert.equal(ev.name, 'kubb-engine');
   assert.equal(ev.match, engineJson.version.split('.').slice(0, 2).join('.'));
-  assert.equal(ev.snapshotVersion, 2);
+  assert.equal(ev.snapshotVersion, 1);
   assert.ok(ev.features.includes('applyFrom') && ev.features.includes('togoBlind'));
   assert.throws(() => bare.newPractice({ surface: 'grass' }), /no tune: call useTune first/);
   assert.throws(() => bare.call('useTune', { name: 'missing' }), /no module tune\/missing/);
