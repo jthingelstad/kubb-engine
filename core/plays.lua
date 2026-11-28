@@ -3,7 +3,8 @@
 -- decision from core/cpu names one in why.play, with its facts in why.facts; `say` is
 -- one plain sentence a game can show as it is, its {name}s filled from those facts
 -- (cpu.text). `levels` are the levels that use the play today, `phase` the phase of
--- SITUATIONS.md it belongs to.
+-- SITUATIONS.md it belongs to; `off` marks a play built switched off (no level uses it
+-- yet: docs/notes/computer-player.md "How a play gets in").
 --
 -- It held what 0.11.0 already did and grows one play at a time, by "How a play gets
 -- in" (raise.par: 0.12.0). `make refcheck` fails on an id here that is not a play in
@@ -54,6 +55,39 @@ local plays = {
 		phase = "inkast",
 		levels = { "pro" },
 		say = "Laid one behind another down the baton's path, in the {basket} basket.",
+	},
+	-- core/cpu planField, the turn planner (built switched off): named when the planner moved
+	-- the baton off today's choice to the kubb it was surer of, for fewer kubbs; levels:
+	-- cpu.tune.plan (none yet)
+	["field.sure"] = {
+		phase = "field",
+		levels = {},
+		off = true,
+		say = "Took the sure kubb: {batons} batons left, a {hitPct}% chance of it.",
+	},
+	-- core/cpu planField: named when the planner chose the baton that leaves the better
+	-- chance of clearing the field and base with a baton left for the king
+	["king.spare"] = {
+		phase = "king",
+		levels = {},
+		off = true,
+		say = "Took them in the order that keeps a baton for the king: {batons} batons for {fieldN} field and {baseN} base kubbs.",
+	},
+	-- core/cpu planField: named when the planner changed the baton for what it leaves
+	-- (core/value) and none of the plays above says why
+	["levels.value"] = {
+		phase = "levels",
+		levels = {},
+		off = true,
+		say = "Chose the baton by what it leaves: {batons} batons for {fieldN} field and {baseN} base kubbs.",
+	},
+	-- core/cpu deepSpot (built switched off): a kubb past the level's clear count thrown
+	-- deep; levels: cpu.tune.deep (none yet)
+	["inkast.deep"] = {
+		phase = "inkast",
+		levels = {},
+		off = true,
+		say = "Thrown deep: {face} field kubbs to face next turn and {clear} it can clear.",
 	},
 	-- core/cpu.raise (0.12.0); also a person's automatic raising and the end offered
 	-- first by hand (cpu.advice), which are not the computer's and give no reason

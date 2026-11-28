@@ -49,9 +49,11 @@ test("every play is a phase's play with levels and a sentence", function()
 	for id, p in pairs(plays) do
 		n = n + 1
 		expect.eq(id:match("^([a-z]+)%."), p.phase, id .. "'s phase")
-		expect.truthy(type(p.levels) == "table" and #p.levels > 0 and type(p.say) == "string" and #p.say > 0, id)
+		expect.truthy(type(p.levels) == "table" and (#p.levels > 0 or p.off) and type(p.say) == "string" and #p.say > 0, id)
+		if p.off then expect.eq(#p.levels, 0, id .. " is built switched off") end
 	end
-	expect.eq(n, 8, "1.5.0 carries out eight plays (field.drive since 0.18.0, field.king switched on in 1.5.0)")
+	expect.eq(n, 12, "1.5.0 carries out eight plays (field.drive since 0.18.0, field.king switched on in 1.5.0); "
+		.. "field.sure, king.spare, levels.value and inkast.deep are built switched off")
 end)
 
 test("a toss beside a kubb already down: inkast.roll, with the basket and the kubb", plain(function()

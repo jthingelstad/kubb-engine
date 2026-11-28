@@ -59,6 +59,8 @@ const GAME_KEYS = [
   ['g.baseAdv', 'base kubb from an advantage line', 'p'],
   ['g.kingHit', 'king shots that toppled it', 'p'],
   ['g.kingEarly', 'lost by toppling the king early (I.D), of games', 'p'],
+  ['g.kingReach', 'turns that cleared field and base: a baton left for the king', 'p'],
+  ['g.kingTwo', '... two or more left for the king', 'p'],
   ['g.rethrown', 'kubbs rethrown, of kubbs thrown in', 'p'],
   ['g.punish', 'punishment kubbs, of kubbs thrown in', 'p'],
 ];
@@ -115,6 +117,20 @@ export function addGameText(o, analyze, text, side) {
       field = Math.max(0, field - f);
       base = Math.max(0, base - k);
     }
+    // the field and base cleared (king.spare): how many batons were left for the king (the
+    // king shots and the batons left unthrown, X, after the baton that cleared them)
+    if (r.startField + r.startBase > 0 && field === 0 && base === 0) {
+      let f2 = r.startField, b2 = r.startBase, left = 0, clear = false;
+      for (const b of r.batons) {
+        if (b.void || b.kind === 'resign') continue;
+        if (clear) { if (b.kind !== 'win') left++; continue; }
+        if (b.kind === 'unthrown') continue;
+        f2 = Math.max(0, f2 - (b.f || 0)); b2 = Math.max(0, b2 - (b.b || 0));
+        if (f2 === 0 && b2 === 0) clear = true;
+      }
+      hit(o['g.kingReach'], left > 0);
+      if (left > 0) hit(o['g.kingTwo'], left > 1);
+    }
   }
 }
 
@@ -151,6 +167,11 @@ FKEYS.push(['k.line', 'field batons whose own line passed too near the king or a
 FKEYS.push(['k.byKing', '... of those, the king (the rest: a kubb of the thrower\'s own half)', 'p']);
 FKEYS.push(['k.moved', '... of those, moved along the line or to another kubb (field.king on)', 'p']);
 FKEYS.push(['k.unsafe', '... of those moved, no safe line at any kubb (passed widest)', 'p']);
+FKEYS.push(['The turn planner and inkast.deep (the computer\'s choices; cpu.tune.plan, cpu.tune.deep)']);
+FKEYS.push(['p.changed', 'field batons the planner weighed: it changed today\'s choice', 'p']);
+FKEYS.push(['p.sure', '... of those changed, to the sure kubb (field.sure)', 'p']);
+FKEYS.push(['p.spare', '... of those changed, to keep a baton for the king (king.spare)', 'p']);
+FKEYS.push(['d.deep', 'kubbs the inkast weighed for inkast.deep: thrown deep', 'p']);
 FKEYS.push(['f.good', 'meter all good (power, release, steady), of batons', 'p']);
 FKEYS.push(['f.goodMiss', 'meter all good, the kubb stood (field and base)', 'p']);
 FKEYS.push(['Batons that missed their target: how (field and base kubbs)']);
@@ -278,6 +299,11 @@ export function addThrow(o, t) {
     if (t.kc === 1) hit(o['k.moved'], t.kw !== undefined);
     if (t.kw !== undefined) hit(o['k.unsafe'], t.kw === 0);
   }
+  if (t.pl !== undefined) {
+    hit(o['p.changed'], t.pl === 1);
+    if (t.pl === 1) { hit(o['p.sure'], t.pp === 'field.sure'); hit(o['p.spare'], t.pp === 'king.spare'); }
+  }
+  if (t.dk !== undefined) hit(o['d.deep'], t.dk === 1);
   add(o['f.rest'], f.rest);
   if (t.k === 'drill') {
     if (t.drill) {

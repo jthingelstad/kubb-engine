@@ -32,8 +32,9 @@ import "core/read"     -- before autothrow: read finishes loading it (core/read'
 import "core/autothrow"
 import "core/plays"
 import "core/raising"
+import "core/value"
 
-local plan, autothrow, read, plays = tw.plan, tw.autothrow, tw.read, tw.plays
+local plan, autothrow, read, plays, value = tw.plan, tw.autothrow, tw.read, tw.plays, tw.value
 
 local cpu = {}
 
@@ -110,6 +111,36 @@ cpu.tune = {
 		pastEnd = 2.5,
 		step = 0.15,       -- m between the stances tried along the throwing line (its whole width)
 	},
+	-- The turn planner (built switched off; docs/notes/computer-player.md "The turn
+	-- planner"): before a baton at the field, every front kubb and stance the level knows is
+	-- weighed by what it leaves (core/value: the chance the turn ends the game, less lambda
+	-- times the field kubbs it leaves standing), after a hit and after a miss, by the level's
+	-- hit chance (lineHit) and the batons left. It carries out field.sure (the sure kubb when
+	-- batons are short), king.spare (the order that keeps a baton for the king) and
+	-- field.roles (the group when there are batons for it). `use` is the share of batons a
+	-- level plans (Choose's own stream draws it), `err` the sd of the error in its reading of
+	-- a position's worth (the same units: a chance). Off at every level; kid and beginner
+	-- keep today's choice
+	plan = {
+		on = 1, kid = 0, beginner = 0, club = 0, pro = 0,
+		use = { club = 0.6, pro = 1 },
+		err = { club = 0.04, pro = 0.01 },
+		lambda = 0.03,   -- worth of one field kubb left standing when the batons run out
+		carry = 0.6,     -- share of the lane's weight behind the front kubb a hit takes with it
+		margin = 0.002,  -- the planner's choice must read this much better than today's to change it
+	},
+	-- inkast.deep (built switched off): with more field kubbs to face next turn than the level
+	-- can clear (core/value C: the chance of clearing them in six batons at least `sure`), the
+	-- kubbs past that clear count go deep, `y` m from the baseline, beside each other by the
+	-- basket's sideline. The level reads its clear count with error `err` (a chance). Off at
+	-- every level
+	deep = {
+		on = 1, kid = 0, beginner = 0, club = 0, pro = 0,
+		use = { club = 1, pro = 1 },
+		sure = 0.6,
+		y = 6.9,         -- m from the thrower's baseline: 1.1 m in front of the far baseline
+		err = { club = 0.08, pro = 0.02 },
+	},
 }
 
 -- Does level lname know play `name` of cpu.tune?
@@ -118,6 +149,22 @@ local function knows(name, lname)
 	return p.on ~= 0 and (p[lname] or 0) ~= 0
 end
 cpu.knows = knows
+
+-- A normal draw from Choose's own stream r (Box-Muller; two uniforms).
+local function gauss(r)
+	local u = r.next()
+	if u < 1e-12 then u = 1e-12 end
+	return math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * r.next())
+end
+
+-- The level's share of uses and error for a planned play (cpu.tune[name].use, .err).
+local function judged(name, lname)
+	local p = cpu.tune[name]
+	local use = p.use and p.use[lname] or 1
+	local err = p.err and p.err[lname] or 0
+	return use, err
+end
+
 
 -- The level a throw is made at: the one given, else the thrower's, else
 -- autothrow.tune.level (and that when either is not a name).
@@ -343,10 +390,73 @@ function cpu.spot(s, side, ik, lname)
 	return bestX, bestY, "clear"
 end
 
+-- inkast.deep (built switched off; kn-drill-2012 p2.16 to p2.18, pk-deep p1.3): when the
+-- thrower will face more field kubbs next turn than it is sure to clear with its six
+-- batons, it throws short only as many as it can clear and the rest deep, so one left
+-- standing gives the other team almost no advantage line. Next turn's field: the far
+-- half's field kubbs standing now, those lying in bounds from this turn and the kubbs
+-- still in hand (this one among them). The clear count: the most field kubbs, grouped, the
+-- level clears in six batons with a chance of at least deep.sure (core/value C; from an
+-- advantage line when a field kubb of the thrower's own half stands, since the other team
+-- would leave it one), read with the level's error. A kubb past the clear count rests
+-- deep.y from the baseline by the basket's sideline, beside the innermost one already
+-- deep. Returns nil (throw short as today) or x, y, the deep kubb it is laid beside, and
+-- the facts.
+local function deepSpot(s, side, lname, t, r)
+	local dt = cpu.tune.deep
+	local c = value.level(lname)
+	if not c then return nil end
+	local use, err = judged("deep", lname)
+	if use < 1 and r.next() >= use then return nil end
+	local deepFrom = s.lineY + dt.y - 0.6
+	local standing, short, deep, inner = 0, 0, 0, nil
+	local own = 0
+	for _, p in ipairs(s.pieces) do
+		if p.role == "field" then
+			if p.half ~= s.side then
+				if not p.toppled then
+					standing = standing + 1
+				elseif read.inNow(p) then
+					if p.y >= deepFrom then
+						deep = deep + 1
+						if not inner or side * p.x < side * inner.x then inner = p end
+					else
+						short = short + 1
+					end
+				end
+			elseif not p.toppled then
+				own = own + 1
+			end
+		end
+	end
+	local left = (s.of or 1) - (s.n or 1) + 1
+	local face = standing + short + deep + left
+	local adv = own > 0 and 1 or 0
+	local clear = 0
+	local e = (err > 0) and err * gauss(r) or 0
+	for m = 1, value.NMAX do
+		if value.C(c, adv, m, 2, 6) + e >= dt.sure then clear = m end
+	end
+	local facts = { face = face, clear = clear, short = standing + short, deep = deep, inHand = left }
+	if face <= clear or standing + short < clear then return nil, nil, nil, facts end
+	local x, y = side * t.basketX, s.lineY + dt.y
+	if inner then x, y = inner.x - side * t.rowStep, inner.y end
+	if x * side < 0.3 then x = side * 0.3 end
+	facts.deep = deep + 1
+	return x, y, inner, facts
+end
+
 local function decideToss(s, r, lname, t)
 	local ik = t.inkast[lname]
 	local side, near, other, coin = cpu.basket(s, r)
 	local tx, ty, how, beside = cpu.spot(s, side, ik, lname)
+	-- inkast.deep (built switched off), at a level that knows it
+	local dfacts
+	if ik and r and knows("deep", lname) then
+		local dx, dy, dinner, df = deepSpot(s, side, lname, t, r)
+		dfacts = df
+		if dx then tx, ty, how, beside = dx, dy, "deep", dinner end
+	end
 	-- inkast.roll: spun to roll toward the sideline (the plan aims short of the spot by
 	-- the roll); a level the inkast table does not name spins drillSpin
 	local spin = ik and ik.spin * side or t.drillSpin
@@ -358,8 +468,12 @@ local function decideToss(s, r, lname, t)
 	-- basket or the clear spot nearest it, inkast.corner
 	local play = (how == "row" or how == "into") and "inkast.roll" or "inkast.corner"
 	if how == "depth" or how == "column" then play = "inkast.depth" end
+	if how == "deep" then play = "inkast.deep" end
 	local facts = { basket = side < 0 and "left" or "right", near = near, other = other, coin = coin,
 		spot = how, beside = beside and beside.id, spin = spin, inHand = s.of, kubb = s.n }
+	if dfacts then
+		facts.face, facts.clear, facts.short, facts.deep = dfacts.face, dfacts.clear, dfacts.short, dfacts.deep
+	end
 	return { kind = "toss", intent = intent, why = { play = play, facts = facts } }
 end
 
@@ -531,7 +645,167 @@ local function kingWide(s, pos, first, lname, t, kt)
 	return nil
 end
 
-local function decideBaton(s, t, lname)
+-- ---------- the turn planner (built switched off) ----------
+
+-- Scratch for the planner: the standing field kubbs (x, y, piece) and the ones a candidate
+-- takes. Kept between decisions, so a decision makes no table but its result and facts.
+local PX, PY, PP, OFF = {}, {}, {}, {}
+
+-- What a position after this baton is worth: the chance the turn still ends the game, less
+-- lambda for each field kubb expected standing when the batons run out (core/value).
+local function worth(c, adv, n, g, b, k, lambda)
+	return value.W(c, adv, n, g, b, k) - lambda * value.L(c, adv, n, g, k)
+end
+
+-- One candidate: front kubb PP[i] from stance (sx, sy). Returns nil when the stance is no
+-- good, else the worth after it (hit and miss weighed), the hit chance, the kubbs expected
+-- taken, the lane (n, lo, hi, range) and the hit outcomes' worth (front only, whole lane).
+local function weigh(s, pos, i, n, sx, sy, ctx)
+	local f = PP[i]
+	local nl, lo, hi, range, bad, w = read.lineLane(s, pos, f, sx, sy)
+	if bad or nl == 0 or range < 1e-6 then return nil end
+	local t, c, pt = ctx.t, ctx.c, ctx.pt
+	local h = lineHit(range, ctx.lname, cpu.tune.line, t)
+	-- the lane's kubbs along this line (read.lineLane's test), front among them
+	local ux, uy = (f.x - sx) / range, (f.y - sy) / range
+	for j = 1, n do OFF[j] = false end
+	local taken = 0
+	for j = 1, n do
+		local rx, ry = PX[j] - f.x, PY[j] - f.y
+		local across = rx * uy - ry * ux
+		local along = rx * ux + ry * uy
+		if across < t.laneHalf and across > -t.laneHalf and along >= -1e-9 and along <= t.laneDeep then
+			OFF[j] = true
+			taken = taken + 1
+		end
+	end
+	local adv, b, k, lambda = ctx.adv, ctx.b, ctx.k - 1, pt.lambda
+	local gl, ml = value.classOf(PX, PY, n, OFF)
+	local ub = worth(c, adv, ml, gl, b, k, lambda)
+	for j = 1, n do OFF[j] = (j == i) end
+	local ga, ma = value.classOf(PX, PY, n, OFF)
+	local ua = worth(c, adv, ma, ga, b, k, lambda)
+	local pb = 0
+	if taken > 1 then
+		pb = pt.carry * w / (taken - 1)
+		if pb > 1 then pb = 1 elseif pb < 0 then pb = 0 end
+	end
+	local uh = (1 - pb) * ua + pb * ub
+	local u = h * uh + (1 - h) * ctx.umiss
+	local win = h * ((1 - pb) * value.W(c, adv, ma, ga, b, k) + pb * value.W(c, adv, ml, gl, b, k)) + (1 - h) * ctx.wmiss
+	local kingBaton = h * ((1 - pb) * value.P(c, adv, ma, ga, b, k) + pb * value.P(c, adv, ml, gl, b, k)) + (1 - h) * ctx.pmiss
+	return u, h, h * (1 + pb * (taken - 1)), nl, lo, hi, range, win, kingBaton
+end
+
+-- The planner's choice for a baton at the field: every standing front kubb from straight
+-- behind it (clamped to the throwing line), and at a level that knows field.line also its
+-- stances along the line (lineChoice's: the pairs within reach, two steps either way when
+-- straight is no good), each weighed (weigh) with the level's error added; today's choice
+-- (front `cur` from stance cx, cy) is weighed the same way and kept unless the best reads
+-- margin better. At ten field kubbs that is at most 10 x (1 + 4 + 9) lane reads, each with
+-- two grouping reads (O(n^2), n <= 10). Returns nil (keep today's) or the choice: front,
+-- stance x and y, aim x and y, lane n, the play it carries out and its facts.
+local function planField(s, pos, lname, t, r, cur, cx, cy)
+	local pt = cpu.tune.plan
+	local c = value.level(lname)
+	if not c then return nil end
+	local use, err = judged("plan", lname)
+	if use < 1 and r.next() >= use then return nil end
+	local adv, _, _, b, k = value.features(s)
+	if not k or k < 1 then return nil end
+	local n = 0
+	for _, id in ipairs(s.targets) do
+		local p = pos[id]
+		if p and p.role == "field" and not p.toppled then
+			n = n + 1
+			PX[n], PY[n], PP[n] = p.x, p.y, p
+		end
+	end
+	if n == 0 then return nil end
+	if n > value.NMAX then return nil end
+	for j = 1, n do OFF[j] = false end
+	local g0 = value.classOf(PX, PY, n, nil)
+	local ctx = { t = t, c = c, pt = pt, lname = lname, adv = adv, b = b, k = k,
+		umiss = worth(c, adv, n, g0, b, k - 1, pt.lambda), wmiss = value.W(c, adv, n, g0, b, k - 1),
+		pmiss = value.P(c, adv, n, g0, b, k - 1) }
+	local hw, lt = t.halfWidth, cpu.tune.line
+	local reach = t.laneDeep + lt.reach
+	local line = knows("line", lname)
+	local best, bu, bi, bsx, bsy, bh, btake, bn, blo, bhi, brange, bwin, bking
+	local curU, curH, curTake, curWin, curKing, curN
+	local function try(i, sx, sy)
+		if sx < -hw or sx > hw then return false end
+		local u, h, take, nl, lo, hi, range, win, kb = weigh(s, pos, i, n, sx, sy, ctx)
+		if not u then return false end
+		local ur = u
+		if err > 0 then ur = u + err * gauss(r) end
+		if not best or ur > best + 1e-9 then
+			best, bu, bi, bsx, bsy, bh, btake, bn, blo, bhi, brange, bwin, bking = ur, u, i, sx, sy, h, take, nl, lo, hi, range, win, kb
+		end
+		return true
+	end
+	for i = 1, n do
+		local f = PP[i]
+		local py = standY(s, f, t)
+		local x0 = f.x
+		if x0 < -hw then x0 = -hw elseif x0 > hw then x0 = hw end
+		local ok = try(i, x0, py)
+		if line then
+			if not ok then
+				for step = 1, 2 do
+					try(i, x0 - step * lt.step, py)
+					try(i, x0 + step * lt.step, py)
+				end
+			end
+			for j = 1, n do
+				local g = PP[j]
+				if j ~= i and g.y > f.y and f.y > py + 1e-6 then
+					local dx, dy = g.x - f.x, g.y - f.y
+					if dx * dx + dy * dy <= reach * reach then try(i, f.x - dx * (f.y - py) / dy, py) end
+				end
+			end
+		end
+	end
+	if not best then return nil end
+	-- today's choice, weighed the same way (with the same error: what the level reads of it)
+	local ci
+	for i = 1, n do if PP[i] == cur then ci = i end end
+	local curRead
+	if ci then
+		local u, h, take, nl, _, _, _, win, kb = weigh(s, pos, ci, n, cx, cy, ctx)
+		if u then
+			curU, curH, curTake, curWin, curKing, curN = u, h, take, win, kb, nl
+			curRead = u
+			if err > 0 then curRead = u + err * gauss(r) end
+		end
+	end
+	local f = PP[bi]
+	local facts = { planned = true, batons = k, fieldN = n, grouped = g0, baseN = b, adv = adv,
+		worth = bu, win = bwin, kingBaton = bking, hit = bh, hitPct = math.floor(bh * 100 + 0.5), take = btake,
+		planLane = bn, overWorth = curU, overWin = curWin, overKing = curKing, overHit = curH, overTake = curTake, overLane = curN }
+	local same = ci and bi == ci and math.abs(bsx - cx) < 0.01
+	if same or (curRead and best < curRead + pt.margin) then
+		facts.kept = true
+		return nil, facts
+	end
+	-- which play the change carries out
+	-- (king.spare: it leaves a better chance of the game this turn, with a baton left for the
+	-- king; field.sure: a surer kubb, in a lane of fewer than today's; field.roles: a lane of
+	-- more; levels.value: what it leaves, by the table, when none of those says why)
+	local play = "levels.value"
+	if curWin and bwin > curWin + 0.002 and bking > 0.05 then
+		play = "king.spare"
+	elseif curH and bh > curH + 1e-6 and bn < curN then
+		play = "field.sure"
+	elseif not curN or bn > curN then
+		play = "field.roles"
+	end
+	local mid = (blo + bhi) / 2
+	local ux, uy = (f.x - bsx) / brange, (f.y - bsy) / brange
+	return { f = f, sx = bsx, sy = bsy, tx = f.x + uy * mid, ty = f.y - ux * mid, lane = bn, play = play }, facts
+end
+
+local function decideBaton(s, t, lname, r)
 	local pos = read.byId(s)
 	local target = pos[s.targets[1]]
 	-- the nearest target to the line
@@ -589,6 +863,19 @@ local function decideBaton(s, t, lname)
 	else
 		st = plan.stance(tx, ty, s.lineY, py, t.halfWidth, {})
 	end
+	-- the turn planner (built switched off), at a level that knows it: the front and stance
+	-- weighed by what each leaves (planField). pfacts: its reading, kept or not
+	local pfacts
+	if target.role == "field" and not king and r and knows("plan", lname) then
+		local pc
+		pc, pfacts = planField(s, pos, lname, t, r, target, st.x, st.y)
+		if pc then
+			target, tx, ty, lane, py = pc.f, pc.tx, pc.ty, pc.lane, pc.sy
+			st = { x = pc.sx, y = pc.sy }
+			lx, ly = pc.sx, pc.sy
+			play = pc.play
+		end
+	end
 	-- field.king (1.4.3), at a level that knows it: a line at a field or base kubb that passes
 	-- within reach of the king, or over a kubb of the thrower's own half, is moved along the
 	-- throwing line, or to another kubb (kingWide). kingClear, the margin of the level's own
@@ -621,7 +908,7 @@ local function decideBaton(s, t, lname)
 	if knows("drive", lname) and not king then
 		arc = plan.arcFor("baton", dist)
 		drive = target.role == "field" and not king and arc < plan.tune.driveKneeDeg
-		if drive and play ~= "field.line" and play ~= "field.king" then play = "field.drive" end
+		if drive and play ~= "field.line" and play ~= "field.king" and not (pfacts and not pfacts.kept) then play = "field.drive" end
 	end
 	local intent = { on = target.id, tx = tx, ty = ty, aimZ = aimZ, standY = py, stance = st, arc = arc }
 	local facts = { on = target.id, target = king and "king" or target.role, targets = #s.targets, lane = lane }
@@ -630,6 +917,7 @@ local function decideBaton(s, t, lname)
 	end
 	if drive then facts.drive = true end
 	if kclear then facts.kingClear, facts.kingBy = kclear, kby end
+	if pfacts then for key, v in pairs(pfacts) do facts[key] = v end end
 	if kwide then
 		-- kingSafe false: no stance at any target was safe, and this one passes widest
 		facts.stanceX, facts.kingMargin, facts.kingSafe, facts.retarget = lx, kwide.margin, kwide.safe, kwide.retarget
@@ -650,7 +938,7 @@ function cpu.decide(s, r, level)
 	local st = cpu.tune.stream
 	if st.on ~= 0 and r and r.fork then r = r.fork(st.purpose) end
 	local d
-	if s.kind == "toss" then d = decideToss(s, r, lname, t) else d = decideBaton(s, t, lname) end
+	if s.kind == "toss" then d = decideToss(s, r, lname, t) else d = decideBaton(s, t, lname, r) end
 	cpu.last = d
 	return d
 end
