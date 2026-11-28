@@ -1231,3 +1231,99 @@ the top the owner's estimate describes: such a touch topples the kubb 95% of the
 with the turn), and the take is the same within noise (two 10.7% and 10.3%, three or more
 1.7% and 1.3%). The no-flip drive is the owner's (owner-2026-11-22#s3), so it stays; the
 owner's 3 to 5 is a turning baton's.
+
+## How batons arrive (2026-11-28, engine 1.4.2)
+
+The owner, 2026-11-28: a hit "is ALL about how the baton hits the Kubb"; players time the
+turn so the baton meets the kubb head on and parallel with the ground, which passes on more
+of its energy, and a baton mid-turn or landing on an end passes on less
+(owner-2026-11-28#s8). The release sets the attitude (lower, more upright; at 3 or 4
+o'clock, flat: owner-2026-11-28#s6), and a good player's baton turns half a turn at 4 m and
+one turn at 8 m (owner-2026-11-28#s7). `lua5.4 tools/arrivalprobe.lua` (a measuring tool;
+nothing in the engine changed) asks two things of today's engine: how its batons arrive,
+and whether its physics rewards the owner's arrival. Attitude is the baton's line in its
+turning plane at the first touch of a standing kubb: 0 upright, 90 level and end on along
+the flight, 180 upright again (under 90 the upper end leads, over 90 the lower end).
+
+**How today's throws arrive.** 200 throws a cell, seed 11, grass; at a lone kubb 2 to 8 m
+from the stance and at the two drive positions (`tests/fixtures/drive/positions.lua`:
+group1 4.2 m from the baseline, group2 1.4 m from an advantage line). The computer as
+autothrow.choose plans and throws at the kubb (its level's arc, swing and nerves); the
+person on the standard meter with a dead-centre swing (centre) and with the recorded hand
+(hand). Each cell: degrees off level end on at the first touch, median (0 is level, 90
+upright), then the share within 20 degrees of level.
+
+| thrower | 2 m | 3 m | 4 m | 5 m | 6 m | 8 m | group1 | group2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| kid | 50, 15% | 45, 14% | 40, 21% | 38, 32% | 33, 34% | 24, 40% | 37, 26% | 66, 2% |
+| beginner | 45, 14% | 42, 17% | 43, 26% | 33, 33% | 39, 41% | 17, 53% | 35, 35% | 62, 3% |
+| club | 87, 0% | 18, 56% | 47, 3% | 71, 6% | 60, 12% | 57, 11% | 74, 4% | 66, 0% |
+| pro | 90, 0% | 19, 53% | 49, 0% | 82, 1% | 80, 3% | 75, 11% | 83, 2% | 68, 0% |
+| centre | 90, 0% | 21, 0% | 50, 0% | 87, 0% | 87, 0% | 88, 0% | 87, 0% | 70, 0% |
+| hand | 90, 4% | 21, 33% | 51, 4% | 87, 4% | 87, 10% | 88, 15% | 87, 1% | 70, 6% |
+
+What makes it so: the baton leaves the hand upright at every release
+(`world.batonLaunchState`; only a short throw's hand leans it, `flight.handAt`), and the
+plan asks club and pro for half a turn (`plan.levels.tumbleTurns` 0.50). From 5 m out a
+clean half turn arrives upright again, upside down (the person's dead-centre swing at 177
+degrees at 5, 6 and 8 m, 0.49 turns). At 4 m the short throw's lean and the drive's eased
+turn (0.39 turns) bring it in at 140 degrees, mid-turn with the lower end first. Under the
+knee the drive barely turns: at 2 m and at group2 the baton arrives upright or a little
+leaning (0 and 20 degrees, no turn). Only at 3 m (0.19 turns from a leaning hand, 69 to 73
+degrees) does about half the computer's arrive near level, and the person's clean swing
+just misses the band (21 off). Beginner and kid arrive nearest level from 5 m out because
+they over-turn (0.62 to 0.75 turns) and scatter: their medians are luck, not aim. The
+computer's batons from 5 m out also touch on the baton's side or the rim of its end
+most of the time (club and pro: side 40 to 51%, rim 32 to 52%, the end's face 8 to 19%,
+as the engine's dome is split by a real end's 15 mm face), 12 to 14 cm up the kubb's 15,
+near its top; the struck lone kubb falls 92 to 99% whatever the attitude.
+
+**Whether the physics rewards a level, head-on arrival.** The arrival set directly: the
+baton launched level 0.35 m before the kubb's face, its tip chosen for the attitude at
+contact, its lowest point above the ground all the way (an upright baton's centre is then
+at the kubb's top, 15.5 cm, a level one's at mid-height), turning at 3.58 rad/s (the pro
+plan's at 8 m), six throws a cell with the gap stepped a millimetre so the 240 Hz step
+falls six ways. At 8 m/s, the engine's weights (400 g kubb, 250 g baton) and then a
+weighed tournament set's (460 g and 320 g, owner-2026-11-28#s1, set in the tool's copy
+of the body table):
+
+| attitude at contact | 0 | 30 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 | 180 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lone kubb: energy it takes | 0.24, 0.24 | 0.31, 0.31 | 0.23, 0.24 | 0.39, 0.38 | 0.43, 0.44 | 0.29, 0.30 | 0.18, 0.19 | 0.12, 0.12 | 0.15, 0.15 | 0.15, 0.16 | 0.23, 0.23 |
+| lone kubb: travel (cm) | 68, 52 | 106, 115 | 74, 89 | 155, 164 | 97, 107 | 78, 89 | 55, 63 | 36, 41 | 32, 39 | 17, 18 | 37, 51 |
+| touching column of five: felled | 1.3, 2.0 | 1.7, 4.0 | 1.0, 1.0 | 4.3, 4.2 | 5.0, 5.0 | 4.3, 5.0 | 2.0, 2.0 | 1.3, 1.5 | 1.0, 1.2 | 1.0, 1.0 | 1.5, 2.3 |
+| loose group of five: felled | 2.2, 2.8 | 5.0, 5.0 | 2.0, 2.0 | 2.5, 3.0 | 2.0, 3.7 | 3.2, 4.0 | 2.7, 3.0 | 2.0, 1.8 | 3.2, 2.0 | 1.5, 1.0 | 3.0, 3.0 |
+
+(Energy: the most kinetic energy the front kubb holds in the 0.05 s after the touch, a
+share of the baton's at the touch. A lone kubb falls at every attitude; the column's front
+kubb takes 0.02 to 0.23, since it passes the blow on.) By speed: at 6 m/s a touching column
+passes almost nothing at any attitude (0 to 1.3 felled); at 10 m/s it falls whole or nearly at most
+attitudes (4 to 5), about 2 at 45 and 60 degrees, and 1.0 to 3.0 mid-turn with the lower
+end first (135 to 165). The
+real weights move the energy shares by a hundredth or two and the travels by about a tenth;
+the column at 8 m/s falls a little more at some attitudes (30 degrees 1.7 to 4.0).
+
+**Reading.** The engine's physics already rewards the owner's arrival: level and head on,
+a lone kubb takes 0.43 of the baton's energy against 0.24 upright and 0.12 to 0.15
+mid-turn with the lower end first, and a touching column of five falls whole at 8 m/s
+against one or two kubbs at either. The worst band, 120 to 165 degrees, is the owner's
+baton "mid-turn ... hitting on an end" (owner-2026-11-28#s8), and it is where today's 4 m
+throws arrive. A loose group shows no trend: there the baton must reach each kubb itself,
+which `field.power` says too. Today's planned throws are far from it: from 5 m out the
+clean throw arrives 87 to 88 degrees off level (upright), the pro computer 75 to 82
+(1 to 11% near level); at 4 m 49 to 50 off, the wrong way round; at 2 m upright; only 3 m
+is near (19 to 21 off). The planner, not the physics, is what stands between the engine
+and a square hit: a release attitude that goes with the release (upright at the bottom of
+the swing, flat at 3 or 4 o'clock: owner-2026-11-28#s6) and turns by distance (half at
+4 m, one at 8 m: owner-2026-11-28#s7), so that a clean throw arrives within a few degrees
+of level at every distance; a spread of turn that keeps most of a level's throws inside
+20 degrees; and the aim height the plan solves with (`plan.aimZFor`, `aimByTurn`) made to
+follow the arrival, since a level baton's centre belongs at the kubb's middle, not a half
+length over its lower end. The real weights and the real end and edge shapes (a flat end
+with a rim, bevelled long edges: owner-2026-11-28#s2 to #s4) are 1.5.0's impact work and
+change what an end-on hit passes on; they should be measured again with this tool then
+(docs/reference/QUESTIONS.md Q14, Q16; plays `field.square`, `field.through`).
+
+    lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--n 200] [--who pro,centre]
+      [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--speeds 6,8,10] [--step 15]
+      [--layouts lone,col5,loose] [--weights engine,real]
