@@ -84,8 +84,7 @@ physcheck.pairDepth = pairDepth
 
 -- How far below the ground the body's lowest point is (m, > 0 below).
 local function groundDepth(b)
-	if b.shape == 1 then return -body.lowestZ(b) end
-	return -(b.z - b.hl * abs(b.r33) - b.r)
+	return -body.lowestZ(b)   -- (a box's corners, a capsule's end sphere or a rim baton's rim)
 end
 physcheck.groundDepth = groundDepth
 
@@ -452,7 +451,31 @@ end
 
 -- Run a pinned case (tests/lua/physcases/*.lua): each throw in a fresh world
 -- of the case's pieces. Returns { { result, findings, state }, ... }.
+-- A case's `tune` = { world = {...}, body = {...}, collide = {...} } is set for its run and
+-- put back after (a case pinned with a switch on, 1.5.0).
+local function tuneTables()
+	return { world = world.tune, body = tw.body.tune, collide = tw.collide.tune }
+end
 function physcheck.runCase(case)
+	if case.tune then
+		local tabs, saved = tuneTables(), {}
+		for mod, kv in pairs(case.tune) do
+			local t = assert(tabs[mod], "no tune " .. mod)
+			saved[mod] = {}
+			for k, v in pairs(kv) do
+				assert(t[k] ~= nil, "no " .. mod .. ".tune." .. k)
+				saved[mod][k] = t[k]
+				t[k] = v
+			end
+		end
+		local inner = {}
+		for k, v in pairs(case) do inner[k] = v end
+		inner.tune = nil
+		local ok, res = pcall(physcheck.runCase, inner)
+		for mod, kv in pairs(saved) do for k, v in pairs(kv) do tabs[mod][k] = v end end
+		if not ok then error(res, 0) end
+		return res
+	end
 	local out = {}
 	for i, th in ipairs(case.throws) do
 		local st = th.state or physcheck.planState(th.plan, th.tumble)

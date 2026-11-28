@@ -6,6 +6,7 @@
 --     pieces = { { id, kind, x, y, z?, qw..qz? | yaw?, toppled? }, ... },
 --     throws = { { groundSeed = n, state = { ... } }          -- a captured launch
 --              | { groundSeed = n, plan = { px, py, tx, ty, release, aimZ }, tumble? } },
+--     tune = { world = {...}, body = {...}, collide = {...} },   -- (optional) switches for the run
 --     expect = { toppled = { ids }   -- exactly these toppled, every throw
 --              | hits = id,          -- at least this one toppled, every throw
 --              clean = true,         -- and no check found anything
