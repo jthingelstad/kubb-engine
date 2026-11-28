@@ -74,7 +74,7 @@ cpu.tune = {
 		                 -- two columns grown to the centre line stand a hand apart, and a baton
 		                 -- at the far one's front kubb touches the near one (II.B.11, forfeit)
 	},
-	-- field.king (built switched off in 1.4.3): no baton at a field or base kubb on a line that
+	-- field.king (built switched off in 1.4.3, on at every level in 1.5.0): no baton at a field or base kubb on a line that
 	-- passes within reach of the king (toppling it before the field is cleared loses the
 	-- game, I.D) or over a field kubb of the thrower's own half (II.B.11). When the level's
 	-- own line is not safe (read.kingMargin), the whole throwing line is searched for a safe
@@ -82,10 +82,15 @@ cpu.tune = {
 	-- across the line, by where along it the king stands (read.kingMargin), was measured with
 	-- the baton thrown at club and pro from stances along the baseline at a kubb 0.3 to 2 m
 	-- from the king, 60 throws each: a kubb short of the king or past it, and the king toppled
-	-- in under about 5 in 100 at these clearances. Every level is off until the Gym has
-	-- played it side against side (docs/reference/plays/king.md field.king)
+	-- in under about 5 in 100 at these clearances. Switched on at every level in 1.5.0, after
+	-- the Gym played it side against side (docs/reference/plays/field.md field.king): with a
+	-- field kubb straight behind the king 0.3 m on, the king toppled 54/85/99 times in 100 at
+	-- beginner/club/pro off and 18/18/12 on (0.6 m: 41/56/75 against 5/4/0); the side with it
+	-- on scored 51.0% at beginner, 54.7% at club and 49.2% at pro (300 seeds both ways). The
+	-- position is rare between computers and common against a person who throws kubbs near
+	-- the middle
 	king = {
-		on = 1, beginner = 0, club = 0, pro = 0,
+		on = 1, kid = 1, beginner = 1, club = 1, pro = 1,
 		shortFar = 0.12,   -- m across: a king this far or more short of the aim point (shortFrom) ...
 		shortFrom = 1.0,
 		shortNear = 0.3,   -- ... rising to this at the aim point
