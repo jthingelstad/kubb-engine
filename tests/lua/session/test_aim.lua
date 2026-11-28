@@ -51,7 +51,8 @@ test("practice aim defaults", function()
 	expect.eq(back.need.kind, "throw")
 end)
 
-test("the aim arc ends at the target kubb's face, at its aim height", function()
+-- (the upright release's plan, the square arrival off; the square plan's arc below)
+test("the aim arc ends at the target kubb's face, at its aim height", function() squareAt(0, function()
 	local s = session.new { mode = "practice" }
 	local ts = s.ts
 	expect.eq(ts.markerOnId, "b3")
@@ -68,6 +69,23 @@ test("the aim arc ends at the target kubb's face, at its aim height", function()
 	expect.near(last[1], 0, 1e-6, "across")
 	expect.near(last[2], face, 1e-6, "ends at the near face")
 	expect.truthy(last[3] >= zAim - 1e-6 and last[3] < zAim + 0.03, "at the aim height: " .. last[3])
+end) end)
+
+-- 1.5.0, the square arrival on the person's meter: the plan aims the leading end at the
+-- kubb's face 0.7 up it, so the centre lower than an upright baton's; the arc still ends at
+-- the near face, at the plan's aim height
+test("the square plan's aim arc ends at the target kubb's face, below the upright aim", function()
+	local s = session.new { mode = "practice" }
+	local ts = s.ts
+	local sol = ts.sol
+	expect.eq(sol.square, true, "the Standard meter plans square")
+	expect.truthy(sol.aimZ > 0 and sol.aimZ < tw.plan.aimZFor("kubb"), "aimed lower: " .. sol.aimZ)
+	local pts = tw.web.throw.arcPoints(ts)
+	local last = pts[#pts]
+	expect.near(last[1], 0, 1e-6, "across")
+	expect.near(last[2], 8 - tw.body.kinds.kubb.hx, 1e-6, "ends at the near face")
+	print(string.format("      arc ends %.4f m up, the plan aims %.4f", last[3], sol.aimZ))
+	expect.truthy(last[3] >= sol.aimZ - 0.03 and last[3] < sol.aimZ + 0.05, "near the aim height: " .. last[3])
 end)
 
 test("an arc onto an empty spot ends on the ground", function()

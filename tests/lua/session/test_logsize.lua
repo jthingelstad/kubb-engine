@@ -158,8 +158,9 @@ end
 test("natural matches: the measure is 0.7.2's at every action", function()
 	-- (seed 13 from 1.0.0, 406 actions: the propped corner's fix made seed 12's match long
 	-- enough to cross LOG_BUDGET, as the beginner computer's harder king shot made seed 8's
-	-- and the baton's blow seed 21's in 0.18.0; the test below covers the crossing)
-	for _, seed in ipairs { 13, 11 } do
+	-- and the baton's blow seed 21's in 0.18.0, and field.king and Choose's own stream seed
+	-- 13's in 1.5.0, 964 actions; seed 16 since, 508; the test below covers the crossing)
+	for _, seed in ipairs { 16, 11 } do
 		local s, doc, n = replayed("natural " .. seed, seed, 200)
 		expect.eq(s.measured, n, "every action measured")
 		expect.eq(#s.drops, 0)

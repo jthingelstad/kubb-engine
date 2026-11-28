@@ -1160,6 +1160,12 @@ function plan.rng(seed)
 		return (s - 1) / 2147483646
 	end
 	for _ = 1, 8 do r.next() end
+	-- A stream of its own for another purpose (an integer), seeded from where this one
+	-- stands and the purpose, drawing nothing from this one (1.5.0: Choose's, core/cpu
+	-- cpu.decide), so what the other stream draws never moves this one's later draws.
+	function r.fork(purpose)
+		return plan.rng((s ~ ((purpose * 0x85EBCA6B) & 0x7fffffff)) & 0x7fffffff)
+	end
 	function r.uniform(a, b) return a + (b - a) * r.next() end
 	function r.normal(sd)
 		local u1 = r.next()
