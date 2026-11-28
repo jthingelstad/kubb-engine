@@ -1064,7 +1064,12 @@ rules; beginner's swing scale 2.2 makes helicopters, Kid's 1.5 does not), becaus
 tuned to be beaten by a child on the Kid meter, not to sit under beginner; its gate is that
 child (docs/notes/kid-mode.md). Measured on 1.4.1 (desktop Lua, 300 seeds, 600 games a
 pair): club 100.0%, pro 98.8%, the child 83.8%; on the gate's 40 seeds 100.0%, 97.5% and
-87.5%. The seeds are fixed, so on one platform the gate gives the same result every run and
+87.5%. Measured again on 1.5.0 (field.king at every level, the square arrival at club and
+pro, Choose's own stream; the same 300 seeds): club 100.0% (600 of 600: beginner now faces a
+club that throws square), pro 98.7% (97.8 to 99.6), the child 85.8% (83.0 to 88.6); on the
+gate's 40 seeds 100.0%, 100.0% and 81.3%. The floors stand at 90%, 85% and 65%: each is
+still well under its measurement, and a level that no longer beats the one below scores
+far under it. The seeds are fixed, so on one platform the gate gives the same result every run and
 never fails by chance; the floors leave room for desktop Lua's libm on another platform and
 for ordinary tuning, not for a level that no longer beats the one below. About 10 s alone on a
 14-core Mac. To re-measure (and move a floor only with a reason in the pull request):
