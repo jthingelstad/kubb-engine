@@ -205,6 +205,7 @@ local function nearestTarget(s, P)
 	return best and best.id
 end
 
+local lastFacts
 local function choose(s, r)
 	local a
 	local level, thrower, hand = opt.level, opt.thrower, opt.hand
@@ -221,6 +222,11 @@ local function choose(s, r)
 		if opt.rules ~= "kid" then human.meterName = teams and teamOf(s.side).throw or nil end
 		a = human.choose(s, r, level, model, hand)
 	else a = autothrow.choose(s, r, opt.scatter, level) end
+	-- the computer's reason for a baton (cpu.last), for the king rows (field.king)
+	lastFacts = nil
+	if thrower ~= "human" and s.kind ~= "toss" and tw.cpu.last and tw.cpu.last.kind == "baton" then
+		lastFacts = tw.cpu.last.why.facts
+	end
 	if not a.on and s.kind ~= "toss" then a.on = nearestTarget(s, a.plan) end
 	return a
 end
@@ -462,6 +468,13 @@ local function play(gi, each)
 				if s.n == s.of then o.lying = lyingOf(s, w) end
 			elseif s.n == 1 and not s.kingShot then
 				o.group = groupOf(s)
+			end
+			-- field.king: the level's own line passed too near the king (kc 1), and what the
+			-- play did with it (kw: 1 a safe line, 0 none, the widest; absent: not moved)
+			if lastFacts and lastFacts.kingClear then
+				o.kc = lastFacts.kingClear < 0 and 1 or 0
+				if lastFacts.kingBy == "king" then o.kb = 1 end
+				if lastFacts.wide then o.kw = lastFacts.kingSafe and 1 or 0 end
 			end
 			-- slimmer: drop what is empty
 			if #rec.hard == 0 then rec.hard = nil end
