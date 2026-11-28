@@ -77,6 +77,19 @@ import "core/throwplan"
 import "core/autothrow"
 import "core/flight"
 import "core/collide"
+-- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
+-- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
+for k = #arg, 1, -1 do
+	if arg[k] == "--faithful" or arg[k] == "--pieces" then
+		local a = table.remove(arg, k)
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		if a == "--faithful" then
+			import "tune/faithfulplan"
+			tw.tune.faithfulplan.apply()
+		end
+	end
+end
 
 local world, plan, autothrow, flight, body = tw.world, tw.plan, tw.autothrow, tw.flight, tw.body
 local fmt, sqrt, abs, pi, atan, floor = string.format, math.sqrt, math.abs, math.pi, math.atan, math.floor

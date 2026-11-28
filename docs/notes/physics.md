@@ -1577,7 +1577,11 @@ switch off (1.5.0 as shipped); "on" is the faithful set.
   against 0.70) and passes over it. MuJoCo with a cylinder for the flat end does the
   same kind of thing (the end-first landing at 75 degrees: its first rebound 0.47 m/s up
   against the capsule's -0.75), so it is the plan's aim, made on the dome, that wants
-  checking with the flat end on (core/throwplan, outside this change).
+  checking with the flat end on (core/throwplan, outside this change). Checked
+  (2026-11-28, docs/notes/throw.md "The aim with the real pieces"): the aim was right; the
+  tools launched the square plan upright, without the lean it was solved for. Thrown as
+  the session throws it, the clean baton fells a lone kubb every time from 1 to 8 m with
+  the set as without it.
 - **Kubb on kubb against MuJoCo** (the columns of `tests/fixtures/contact/columns.lua`,
   `export.lua --cases column`, `mjsim.py --variants ref,dt2,stiff,soft,hard`,
   `tools/mjref/q16.py`; MuJoCo given the same pieces: masses, a cylinder for the flat

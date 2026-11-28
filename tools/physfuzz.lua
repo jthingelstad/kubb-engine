@@ -35,7 +35,11 @@
 -- Clusters keep spun drills and tilted batons on rows of their own. Layouts with anything
 -- lying or leaning are run to rest first, so the pitch is a settled one.
 -- An aim iteration instead throws the plan's clean baton at a lone kubb from
--- 3, 5.27 or 8 m (tools/aimsweep.lua's set-up) for the claimed hit rates.
+-- 3, 5.27 or 8 m (tools/aimsweep.lua's set-up) for the claimed hit rates, leaning as
+-- the plan's square arrival lets go of it (2026-11-28; --aim-upright launches it upright
+-- from the feet, as before, when every square plan arrived a quarter turn off).
+-- --faithful applies tune/faithful.lua and tune/faithfulplan.lua (the real pieces and the
+-- plan's values for them), --pieces the pieces alone.
 --
 -- --grid sweeps a control exhaustively instead (doGrid below): every spin
 -- tap (drill) or tilt (baton at a lone kubb), at a few releases and
@@ -60,6 +64,19 @@ import "core/throwplan"
 import "core/outcome"
 import "core/quat"
 import "core/raising"
+-- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
+-- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
+for k = #arg, 1, -1 do
+	if arg[k] == "--faithful" or arg[k] == "--pieces" then
+		local a = table.remove(arg, k)
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		if a == "--faithful" then
+			import "tune/faithfulplan"
+			tw.tune.faithfulplan.apply()
+		end
+	end
+end
 local world, autothrow, plan, outcome, quat, body = tw.world, tw.autothrow, tw.plan, tw.outcome, tw.quat, tw.body
 local raising = tw.raising
 local physcheck = assert(loadfile(here .. "/physcheck.lua"))()
@@ -72,6 +89,7 @@ local sets = {}
 local dist = false
 local maxFails = nil   -- --max check=count,...: exit 1 when a check fails more throws than this
 local grid, gridSeeds, surfaceGiven = nil, 24, false
+local aimUpright = false -- --aim-upright: the aim throw launched upright, as before 2026-11-28
 do
 	local i = 1
 	while i <= #arg do
@@ -99,6 +117,7 @@ do
 		elseif a == "--case" then asCase = true
 		elseif a == "--selftest" then selftest = true
 		elseif a == "-v" then verbose = true
+		elseif a == "--aim-upright" then aimUpright = true
 		else error("unknown argument " .. a) end
 		i = i + 1
 	end
@@ -371,7 +390,7 @@ local function drawThrow(i)
 		T.pieces = { { id = "k", kind = "kubb", x = 0, y = T.d } }
 		T.stakes = false
 		local st = physcheck.planState({ px = 0, py = 0, tx = 0, ty = T.d, release = plan.sharedArcFor(T.d),
-			level = "club", aimZ = plan.aimZFor("kubb") }, T.tumble)
+			level = "club", aimZ = plan.aimZFor("kubb"), lean = not aimUpright }, T.tumble)
 		st.groundSeed = T.groundSeed
 		T.state = st
 		return T

@@ -141,6 +141,12 @@ Kubb: Pitchside (`pitchside`, record mode).
   `--cases column` and `column.py` (docs/notes/physics.md "A blow down a column").
 - `lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--weights engine,real] [--set plan.square=0|1]`: how batons arrive at
   a kubb (attitude, turns), and what each attitude passes on when set (docs/notes/throw.md "How batons arrive").
+- `lua5.4 tools/aimprobe.lua [--n 100] [--ranges 1,2,...,8] [--who clean,kid,beginner,club,pro,centre,hand]
+  [--faithful | --pieces]` (2026-11-28): where each thrower's batons meet a lone kubb (the kubb or the turf
+  first, how high or how short, the attitude) and what a miss looks like, thrown as the session throws
+  (docs/notes/throw.md "The aim with the real pieces"). `--faithful` (here and in topprobe, meterprobe,
+  driveprobe, arrivalprobe, aimsweep, physfuzz) applies tune/faithful.lua and tune/faithfulplan.lua;
+  `--pieces` the pieces alone.
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").

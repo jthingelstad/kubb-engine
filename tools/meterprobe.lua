@@ -58,6 +58,19 @@ import "core/autothrow"
 import "core/flight"
 import "core/collide"
 import "core/drill"
+-- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
+-- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
+for k = #arg, 1, -1 do
+	if arg[k] == "--faithful" or arg[k] == "--pieces" then
+		local a = table.remove(arg, k)
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		if a == "--faithful" then
+			import "tune/faithfulplan"
+			tw.tune.faithfulplan.apply()
+		end
+	end
+end
 
 local world, plan, autothrow, flight, drill = tw.world, tw.plan, tw.autothrow, tw.flight, tw.drill
 local fmt, sqrt, abs, min, max = string.format, math.sqrt, math.abs, math.min, math.max
@@ -125,7 +138,10 @@ local function throwAt(d, yaw, L)
 	local w = world.new { surface = SURFACE, stakes = false,
 		pieces = { { id = "k", kind = KING and "king" or "kubb", x = 0, y = PY + d, yaw = yaw } } }
 	local h, fwd, _, _, tip = flight.handAt(d)
-	world.launchBaton(w, 0, PY, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton", h, fwd, tip)
+	-- leaning as the plan's square arrival lets go of it (L.tip), as the session throws
+	-- (2026-11-28: until then upright, so from 1.5.0 every square plan arrived a quarter
+	-- turn off and this tool's person's figures were too low)
+	world.launchBaton(w, 0, PY, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton", h, fwd, L.tip or tip)
 	local k = w.byId.k
 	local touched = false
 	for _ = 1, 8 * 240 do

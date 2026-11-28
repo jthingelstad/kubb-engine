@@ -39,6 +39,19 @@ import "core/tw"
 import "core/world"
 import "core/throwplan"
 import "core/flight"
+-- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
+-- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
+for k = #arg, 1, -1 do
+	if arg[k] == "--faithful" or arg[k] == "--pieces" then
+		local a = table.remove(arg, k)
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		if a == "--faithful" then
+			import "tune/faithfulplan"
+			tw.tune.faithfulplan.apply()
+		end
+	end
+end
 local world, plan, flight, body = tw.world, tw.plan, tw.flight, tw.body
 local fmt = string.format
 local POS = dofile(sourceDir .. "/tests/fixtures/drive/positions.lua")
@@ -181,7 +194,9 @@ for _, name in ipairs(names) do
 		local sol = plan.solve({ projectile = "baton", px = st.x, py = st.y, tx = tg.x, ty = tg.y,
 			release = release, meter = plan.meter(), aimZ = plan.aimZFor("kubb") }, {})
 		sweep(pos, { speed = sol.speed, loft = sol.loft, swivel = sol.swivel, tumble = sol.tumble, T = sol.flightT },
-			{ h = sol.handZ, fwd = sol.handFwd, tip = sol.handTip }, label)
+			-- the square arrival's lean where the plan has one (sol.squareTip, a clean swing's
+			-- plan.launch tip), as the session throws; until 2026-11-28 the hand's alone
+			{ h = sol.handZ, fwd = sol.handFwd, tip = sol.squareTip or sol.handTip }, label)
 		return sol
 	end
 	planRow("plan (0.15)", plan.sharedArcFor(d))
