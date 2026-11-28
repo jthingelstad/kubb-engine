@@ -33,8 +33,10 @@ plays alone.
 The desktop `lua5.4` links the system libm. The Lua tests (`make test-lua`,
 `make test-session`) run on it and check outcomes with tolerances, never against the
 golden hashes. `make golden-native` plays the golden matches under it and counts how
-many actions agree with the reference. On macOS with Apple's libm (measured 2026-11-17,
-engine 0.2.0, 12 matches, 453 actions):
+many actions agree with the reference. The one measurement here is old: it was taken on
+engine 0.2.0 and its corpus, and has not been made again since; the figures for today's
+engine and corpus will differ, and the conclusion stands. On macOS with Apple's libm
+(measured 2026-11-17, engine 0.2.0, 12 matches, 453 actions):
 
 - every match starts on the same hash, and 75 actions agree before each match's first
   difference (the first one is the 4th action of the first match);

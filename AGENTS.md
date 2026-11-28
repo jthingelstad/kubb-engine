@@ -1,9 +1,10 @@
 # The Kubb Engine
 
-The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Three
+The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Four
 clients vendor it byte for byte at a tagged release: the Playdate game (`playdate-kubb`,
-`core/`), the web game (`kubb.thingelstad.xyz`, at throwingwood.com) and the coming
-iPhone app (the bundle: core, pitch, session and tune).
+`core/` only), and with the whole engine (core, pitch, session and tune) the web game
+(`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app (`throwingwood-ios`) and
+Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
 
 ## Repo and pull requests
@@ -68,6 +69,10 @@ iPhone app (the bundle: core, pitch, session and tune).
 - Bump the version in `version.lua` and `engine.json` together (`make test` checks).
 - The golden corpus is generated under wasmoon only, the reference platform
   (docs/DETERMINISM.md). Stock desktop Lua is for logic tests, never for hashes.
+- A release's notes go in `CHANGELOG.md` at the root, newest first: a `## X.Y.Z (date)`
+  section that opens with its Throws, Shares a match with and For clients lines, then the
+  notes. What it asks of each client goes in docs/CLIENTS.md (its own section, and
+  "Taking the newest release").
 - After the release's pull request merges, tag `vX.Y.Z` on `main` and push the tag.
   Tags are never moved.
 
@@ -179,7 +184,9 @@ player, scenes, Kid mode, and the Tournament's neighbouring pitches, built in 0.
 the part it covers. `docs/SESSION.md` is the session's API, `docs/PITCH.md` the pitch's, `docs/RECORD.md`
 record mode's,
 `docs/VERSIONING.md` and `docs/DETERMINISM.md` the version rules and the reference
-platform, and `docs/CLIENTS.md` what each client (web, iPhone, Playdate) changes to move
-from engine 0.9.0 to this release. Code comments also
+platform, `CHANGELOG.md` the release notes, `docs/CLIENTS.md` what each client (web,
+iPhone, Playdate, Pitchside) does to take the newest release and each release before it,
+and `docs/SECURITY.md` the trust model (who the engine believes in a shared match, what it
+checks, what is the pitch server's job). Code comments also
 cite `docs/DESIGN.md` and `docs/PLAYERS.md`, which are in `playdate-kubb`, and the
 session's cite `docs/CLIENT.md`, which is in `kubb.thingelstad.xyz`.

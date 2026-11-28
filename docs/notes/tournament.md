@@ -5,8 +5,8 @@ are all live", the only scene with the USA kubb set's colouring, and no champion
 name or logo anywhere. 0.14 shipped the scene itself (core/scenes `tournament`: grass, the
 `usa` set) with the player's own pitch only. 0.15.1 builds the pitches around it:
 `session/neighbours.lua`, behind `kubbCall("neighbours.<name>")`. The calls and their
-shapes are docs/SESSION.md "Neighbours"; what each client does is docs/CLIENTS.md "0.15.1
-on top". This note is why it is built the way it is, and what it costs.
+shapes are docs/SESSION.md "Neighbours"; what each client does is docs/CLIENTS.md
+"0.15.1". This note is why it is built the way it is, and what it costs.
 
 ## What the player sees
 

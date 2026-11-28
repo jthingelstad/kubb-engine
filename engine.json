@@ -20,7 +20,7 @@
   },
   "files": {
     "core/autothrow.lua": "f5e07b779058556c93c09a39a8ce2247fe6e1ad61e8973171e4ee74b1386dc97",
-    "core/bench.lua": "763ad4227dbc59ac8279b42165afbd2945ed951b5ad00e8934f239f534194e7f",
+    "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "54f6acfbfb2139720387a487b8c832b5fda5562f99036f0ff7ce98338ea47a39",
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
@@ -92,6 +92,6 @@
     "version.lua": "20e0b5a55859742f38fb9ac8325417d32bbdee6686737e1d16348b952671dddc"
   },
   "bundle": {
-    "sha256": "03756f16ca0ac0f9bc8b0322a9e4d4ddac9aff164eb75b764b4bbffb5c365893"
+    "sha256": "dce7cffbcf078c20514bc5ba6390d7c1ff580e1516482451b934f45a1ca4ebaa"
   }
 }
