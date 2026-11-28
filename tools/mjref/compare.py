@@ -83,7 +83,13 @@ def rowcol(a):
 
 def lowest(a, k):
     r31, r32, r33 = rowcol(a)
-    if k["shape"] in ("box", "bevelbox"):
+    if k["shape"] == "bevelbox":
+        # the octagon's lowest vertex (body.lowestZ): the square's corners are cut away
+        c = k["bevel"]
+        p = k["hx"] * abs(r31) + (k["hy"] - c) * abs(r32)
+        q = (k["hx"] - c) * abs(r31) + k["hy"] * abs(r32)
+        return a[:, 2] - k["hz"] * abs(r33) - np.maximum(p, q)
+    if k["shape"] == "box":
         return a[:, 2] - (k["hx"] * abs(r31) + k["hy"] * abs(r32) + k["hz"] * abs(r33))
     if k["shape"] == "cylinder":
         # a flat end (body.tune.batonEnd): the face's rim, its rounding left out
