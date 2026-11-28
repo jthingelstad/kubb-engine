@@ -57,11 +57,12 @@ local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
 
 local session = {}
 session.version = tw.engine.version
--- 2 (1.5.0): the snapshot names its engine (`engine`, below) and restore holds its shape
--- (session/shape). 1 was every snapshot from 0.1 to 1.4, which names none: refused, with a
--- why that says to restore it on the engine that made it (docs/SESSION.md "The snapshot
+-- 1 since 0.1. Since 1.5.0 the snapshot also names its engine (`engine`, below: an added
+-- field, so the format is the one older engines read) and restore holds its shape
+-- (session/shape); one that names no engine, every snapshot from 0.1 to 1.4, is refused with
+-- a why that says to restore it on the engine that made it (docs/SESSION.md "The snapshot
 -- names its engine").
-session.snapshotVersion = 2
+session.snapshotVersion = 1
 -- The major.minor a match is pinned to (docs/VERSIONING.md "Playing together"): what the
 -- snapshot carries as engine.match. The patch is not in it: a patch is hash-neutral, so
 -- 1.5.0 and 1.5.1 must write the very same snapshot of the same match.

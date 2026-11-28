@@ -270,6 +270,22 @@ test("rebuild: an honest log gives the actor's hash; a forged head is not verifi
 	expect.eq(r2.over, false)
 end)
 
+test("rebuild: a start that is not a match's first is refused, whatever head comes with it", function()
+	-- Codex on the pull request: a forged finished match handed as the start, an empty log
+	-- and itself as the head
+	local X = honestLog({ cpu = "B", seed = 12, maxTurns = 3 })
+	local d = json.decode(X:snapshot())
+	local forged = json.encode(d)
+	local ok, why = pcall(trust.rebuild, { start = forged, log = {}, ctx = { host = ANN },
+		head = { h = session.fnv(forged), snap = forged } })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("not a start", 1, true), tostring(why))
+	-- a real start passes
+	local start = newMatch { cpu = "B", seed = 12, maxTurns = 3 }:snapshot()
+	local _, r = trust.rebuild { start = start, log = {}, ctx = { host = ANN } }
+	expect.truthy(r.ok)
+end)
+
 test("rebuild: a refused action puts the match out of step at the last good action", function()
 	local X, log = honestLog({ seed = 13 }, 12)
 	local bad = copy(log)
@@ -325,7 +341,7 @@ end)
 test("the snapshot names its engine; another engine's, an old one and a forged board are refused", function()
 	local s = newMatch {}
 	local d = json.decode(s:snapshot())
-	expect.eq(d.v, 2)
+	expect.eq(d.v, 1)
 	expect.eq(d.engine.name, "kubb-engine")
 	expect.eq(d.engine.match, session.matchEngine)
 	local function refused(x, find)
@@ -333,7 +349,7 @@ test("the snapshot names its engine; another engine's, an old one and a forged b
 		expect.eq(ok, false)
 		if find then expect.truthy(tostring(why):find(find, 1, true), tostring(why)) end
 	end
-	local v1 = copy(d); v1.v = 1; v1.engine = nil
+	local v1 = copy(d); v1.engine = nil
 	refused(v1, "engine 1.4 or older")
 	local other = copy(d); other.engine.match = "1.4"
 	refused(other, "restore it on 1.4")
@@ -370,7 +386,7 @@ test("engineVersion names the engine, its match and what it offers", function()
 	local r = json.decode(kubbCall("engineVersion", ""))
 	expect.eq(r.name, "kubb-engine")
 	expect.eq(r.match, session.matchEngine)
-	expect.eq(r.snapshotVersion, 2)
+	expect.eq(r.snapshotVersion, 1)
 	local f = {}
 	for _, x in ipairs(r.features) do f[x] = true end
 	expect.truthy(f.applyFrom and f.rebuild and f.togoBlind and f.reasons)

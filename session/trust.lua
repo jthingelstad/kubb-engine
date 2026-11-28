@@ -191,7 +191,8 @@ trust.MAX_TURNS = 2000    -- replay.MAX_TURNS
 
 -- The match made again (docs/SESSION.md "Rebuilding a match"). d = { start | setup, h0?,
 -- log = [{ a, from (or m, the pitch's), h? }], ctx, check (default true), head? = { h,
--- snap? } }. From the start (a snapshot, restored strictly) or the setup (newMatch's
+-- snap? } }. From the start (a snapshot: refused unless it is a match's first, exactly
+-- what newMatch makes from its options, session.startCheck; then restored strictly) or the setup (newMatch's
 -- options), every action of the log through trust.apply in order, stopping at the first
 -- that is refused: the match is out of step there, and the state is the last good
 -- action's. Returns the session and { ok, applied, total, hash, snap, over, outOfStep,
@@ -207,6 +208,10 @@ function trust.rebuild(d)
 	assert(#d.log <= trust.MAX_ACTIONS, "rebuild: a log is at most " .. trust.MAX_ACTIONS .. " actions")
 	local s
 	if type(d.start) == "string" then
+		-- a start, exactly what newMatch makes from the options in it (session.startCheck):
+		-- never a match part way or finished, whatever its hash
+		local ok, why = session.startCheck(d.start)
+		if not ok then error("rebuild: the start is " .. tostring(why), 0) end
 		s = session.restore(d.start, trust.NOBODY, { strict = true })
 	else
 		local o = copy(d.setup)

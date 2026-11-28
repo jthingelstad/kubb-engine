@@ -596,10 +596,11 @@ with it. What a client must do so far (docs/VERSIONING.md "1.5.0"):
   field must keep `tip`; one that drops it gets the action refused by `checkThrow` (where the
   thrower's switch is on, a throw without its lean is not the plan's), and a remote action
   without it would be thrown upright.
-- **The snapshot changed format (version 2, it names its engine).** A 1.4 snapshot is
-  refused by 1.5 with a why that says to restore it on the engine that made it, and a 1.5
-  snapshot by any other engine: restore a kept match on the engine its save names (the
-  iPhone keeps the version beside each save already). Nothing else to change for it: the
+- **The snapshot names its engine** (an added field, `engine`; still version 1). A 1.4
+  snapshot is refused by 1.5 with a why that says to restore it on the engine that made it,
+  and a 1.5 snapshot by any other 1.5-or-later engine of another major.minor: restore a kept
+  match on the engine its save names (the iPhone keeps the version beside each save
+  already). Nothing else to change for it: the
   snapshot is opaque and passed through.
 - **A shared match you do not have to trust** (docs/SESSION.md, docs/PITCH.md, both "...
   you do not have to trust"): new calls a pitch client must use, below. A solo match needs

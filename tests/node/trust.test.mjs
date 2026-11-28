@@ -116,20 +116,20 @@ test('applyFrom: the other side refused, honest play checked live and in step, a
   assert.equal(ro.hash, k > 0 ? log[k - 1].h : ro.hash);
 });
 
-test('the snapshot names its engine; restore refuses another match engine, version 1 and a forged board', async () => {
+test('the snapshot names its engine; restore refuses another match engine, an older one and a forged board', async () => {
   const e = await engine();
   e.call('new', { ...setup(), mode: 'match' });
   const snap = e.text('snapshot');
   const d = JSON.parse(snap);
   const ev = e.call('engineVersion');
   assert.deepEqual(d.engine, { match: ev.match, name: 'kubb-engine' });
-  assert.equal(d.v, 2);
+  assert.equal(d.v, 1);
   const refused = (x, re) => {
     const out = JSON.parse(e.text('restore', JSON.stringify({ snap: JSON.stringify(x), names: 'check', strict: true })));
     assert.ok(out.error, 'refused');
     assert.match(out.error, re);
   };
-  refused({ ...d, v: 1, engine: undefined }, /engine 1\.4 or older/);
+  refused({ ...d, engine: undefined }, /engine 1\.4 or older/);
   refused({ ...d, engine: { name: 'kubb-engine', match: '1.4' } }, /restore it on 1\.4/);
   const board = structuredClone(d);
   for (const id of ['b1', 'b2', 'b3', 'b4', 'b5']) board.save.game.kubbs[id].where = 'out';

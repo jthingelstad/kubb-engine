@@ -152,18 +152,14 @@ Every client shows its own version with the engine's beside it, in one form:
     step at the first refused action), `togoSeal` and the blind throw to go's two actions,
     `togoCommit` and `togoReveal` (SHA-256 commitments, `session/sha256.lua`), `reasons`,
     `pitch.features`, `pitch.decide`'s `verify` ("rebuild" for "adopt"), and
-    `engineVersion`'s `name`, `match`, `snapshotVersion` and `features`. **The snapshot's
-    format changed**: version 2, it names its engine (`engine: { name, match }`, the
-    major.minor and never the patch, so patches stay hash-neutral), and every `restore`
+    `engineVersion`'s `name`, `match`, `snapshotVersion` and `features`. **The snapshot names
+    its engine**: an added field, `engine: { name, match }` (the major.minor and never the
+    patch, so patches stay hash-neutral), with the snapshot's version still 1, so the
+    format is the one older engines read: a minor, by the rule above. Every `restore`
     holds its shape first (`session/shape.lua`), `strict` also refusing a top-level field
-    the engine never writes. A version 1 snapshot (every one before 1.5) is refused with a
-    why that says to restore it on the engine that made it; no 1.5 snapshot was ever
-    version 1. Every hash moves with it (the snapshot holds the field), so `make golden`
-    again at 1.5.0. It is a format change made in a minor, not a major: a snapshot is read
-    only by the major.minor that wrote it (a match is pinned to it, a kept match restores
-    on the engine its save names, and 1.5 shares no match with 1.4), so no older client is
-    handed one in play; the version and the engine's name are there so that one handed by
-    mistake is refused saying why instead of misread. The corpus grows to
+    the engine never writes, and a snapshot without the field (every one before 1.5) is
+    refused with a why that says to restore it on the engine that made it. Every hash
+    moves with the field, so `make golden` again at 1.5.0. The corpus grows to
     29 matches and 1173 actions (m28: a match applied again through `applyFrom` with the
     live check, then rebuilt; m29: the blind throw to go), and every throw and baton to go
     of every match is held to the live check as it is played (none refused). A new match's
