@@ -9,13 +9,16 @@
 --   local physcheck = dofile("tools/physcheck.lua")   -- after core/world is imported
 --   local mon = physcheck.monitor(w, { launchSpeed = v })
 --   while not world.isAtRest(w) do world.step(w); mon:step() end
---   local findings = mon:finish()   -- { { check, sub, value, t, detail }, ... }
+--   local findings, events = mon:finish()   -- { { check, sub, value, t, detail }, ... }
+--   (events: designed steps a check leaves out, such as the dead landing's, so they stay visible)
 --
 -- Checks (thresholds in physcheck.tune, each measured: docs/notes/physics-fuzz.md "Physics fuzz"):
 --   energy       kinetic + potential never rises from one step to the next by
 --                more than energyStep after the projectile's first contact
 --                (in flight only gravity and the air act: flightStep), nor
---                climbs energyCum above its lowest since that contact
+--                climbs energyCum above its lowest since that contact; the
+--                dead landing's rule's own change to the caught kubb is left
+--                out (deadRuleDE) and reported as an event
 --   penetration  no piece stays deeper than penStep inside another piece or
 --                the ground (penGround) for penHold, or ends any step deeper
 --                than penDeep, and none is at rest deeper than
@@ -24,7 +27,8 @@
 --                (moves creepDist while slower than creepSpeed for creepTime)
 --                or falls asleep and is woken again more than wakeCycles times
 --   finite       no NaN or inf; no piece faster than the launch could make it,
---                spinning faster than spinMax, or far off the pitch
+--                spinning faster than spinMax (a baton about its long axis:
+--                faster than rolling at that speed), or far off the pitch
 import "core/world"
 import "core/throwplan"
 local world, body, collide, plan, quat = tw.world, tw.body, tw.collide, tw.plan, tw.quat
@@ -50,7 +54,8 @@ physcheck.tune = {
 	creepTime = 1.0,     -- s: ... for this long ...
 	creepDist = 0.02,    -- m: ... and moved this far: it creeps
 	wakeCycles = 3,      -- asleep and woken again more often than this: it jitters
-	spinMax = 200,       -- rad/s
+	spinMax = 200,       -- rad/s (for a baton, its spin across its long axis; about the axis
+	                     -- the limit is a roll at the speed limit, vMax / r)
 	speedGain = 1.25,    -- no piece faster than this times the fastest the launch could get ...
 	speedExtra = 3,      -- ... plus this (m/s)
 	farX = 12, farY0 = -6, farY1 = 20, farZ = 12, -- m: a centre past these has escaped
@@ -85,6 +90,44 @@ end
 physcheck.groundDepth = groundDepth
 
 local function finite(v) return v == v and v ~= huge and v ~= -huge end
+
+-- The energy the dead landing's rule (world.tune.deadLanding; docs/notes/physics.md
+-- "The dead landing") will give the caught kubb at the top of the next world.step, J.
+-- While the turf holds a caught kubb's nose it sets the kubb's spin back to what it
+-- kept every step, and once the kubb lies it sets the roll: each by design, and each
+-- worth up to about 0.5 J in one step after a corner of the spinning kubb slaps the
+-- ground. This repeats the rule's arithmetic on the kubb as world.step will find it
+-- (the fields are put back exactly, so the throw is unchanged), so the energy check
+-- can leave out the rule's own change and still see everything else in that step.
+-- When the rule in core/world.lua changes, this must follow it, or the energy check
+-- fails loudly on every caught drill (it never hides a rise).
+local function deadRuleDE(w)
+	local t, pj = world.tune, w.projectile
+	if not (t.deadLanding > 0 and pj and pj.dead) then return 0 end
+	if w.time - pj.deadAt > t.deadHold then return 0 end   -- let go: the rule changes nothing
+	local vx, vy, vz, wx, wy, wz = pj.vx, pj.vy, pj.vz, pj.wx, pj.wy, pj.wz
+	local e0 = body.kinetic(pj)
+	if -pj.r33 > t.deadFlat then
+		local ux, uy, uz = pj.r13, pj.r23, pj.r33
+		local hl = sqrt(ux * ux + uy * uy)
+		local px, py = -uy / hl, ux / hl
+		local wp = wx * px + wy * py
+		local k = pj.dead
+		pj.wx, pj.wy, pj.wz = k * ux + wp * px, k * uy + wp * py, k * uz
+		local fx, fy = ux / hl, uy / hl
+		local vf = vx * fx + vy * fy
+		pj.vx, pj.vy = vf * fx, vf * fy
+	else
+		local k = pj.dead * t.deadRoll
+		local ux, uy = pj.r13, pj.r23
+		pj.wx, pj.wy, pj.wz = k * ux, k * uy, 0
+		pj.vx, pj.vy, pj.vz = k * 0.035 * uy, -k * 0.035 * ux, 0
+	end
+	local e1 = body.kinetic(pj)
+	pj.vx, pj.vy, pj.vz, pj.wx, pj.wy, pj.wz = vx, vy, vz, wx, wy, wz
+	return e1 - e0
+end
+physcheck.deadRuleDE = deadRuleDE
 
 -- The deepest pair and ground overlaps in the world now. awakeOnly: only
 -- pairs with an awake body (a step moves nothing else). over (optional):
@@ -144,6 +187,9 @@ function physcheck.monitor(w, opts)
 	local m = {
 		w = w, worst = {}, order = {},
 		e = world.energy(w), eMin = nil, pairRuns = {}, groundRuns = {}, over = {}, seenAwake = {},
+		-- the dead landing's own energy (deadRuleDE): what the rule will give at the top
+		-- of the next step, and all it has given so far, left out of the energy check
+		ruleNext = deadRuleDE(w), ruleSum = 0, events = {},
 		vMax = speedLimit(opts.launchSpeed or 10),
 		slow = {}, asleep = {}, cycles = {},
 	}
@@ -176,16 +222,45 @@ function physcheck.monitor(w, opts)
 					if v > m.vMax then note("finite", "speed " .. b.kind, v - m.vMax,
 						string.format("%s at %.1f m/s (limit %.1f)", b.id, v, m.vMax)) end
 					local s = sqrt(b.wx * b.wx + b.wy * b.wy + b.wz * b.wz)
-					if s > t.spinMax then note("finite", "spin " .. b.kind, s - t.spinMax,
-						string.format("%s at %.0f rad/s", b.id, s)) end
+					-- a baton rolling on its side spins about its long axis at its speed over
+					-- its radius (22 mm: 5 m/s is 230 rad/s), so that part of a capsule's
+					-- spin is held to the speed limit's roll; the rest to spinMax
+					local lim, sp = t.spinMax, s
+					if b.shape == 2 and b.r > 0 then
+						local wa = b.wx * b.r13 + b.wy * b.r23 + b.wz * b.r33
+						sp = sqrt(math.max(0, s * s - wa * wa))
+						if abs(wa) > m.vMax / b.r then sp, lim = abs(wa), m.vMax / b.r end
+					end
+					if sp > lim then note("finite", "spin " .. b.kind, sp - lim,
+						string.format("%s at %.0f rad/s (limit %.0f)", b.id, s, lim)) end
 					if b.x > t.farX or b.x < -t.farX or b.y < t.farY0 or b.y > t.farY1 or b.z > t.farZ then
 						note("finite", "escape " .. b.kind, 1, string.format("%s at (%.1f, %.1f, %.1f)", b.id, b.x, b.y, b.z))
 					end
 				end
 			end
 		end
-		-- energy
-		local e = world.energy(w)
+		-- energy (less what the dead landing's rule gave the caught kubb this step,
+		-- which is designed; each such step over energyStep is an event, not a finding)
+		local rule = m.ruleNext
+		if rule ~= 0 then
+			m.ruleSum = m.ruleSum + rule
+			if rule > t.energyStep then
+				local ev = m.events[1]
+				if not ev then
+					m.events[1] = { check = "energy", sub = "dead landing", value = rule, t = w.time, steps = 1,
+						detail = string.format("the dead landing's rule gave %s %.4f J in a step (designed, not counted)",
+							w.projectile.id, rule) }
+				else
+					ev.steps = ev.steps + 1
+					if rule > ev.value then
+						ev.value, ev.t = rule, w.time
+						ev.detail = string.format("the dead landing's rule gave %s %.4f J in a step (designed, not counted)",
+							w.projectile.id, rule)
+					end
+				end
+			end
+		end
+		local e = world.energy(w) - m.ruleSum
 		local de = e - m.e
 		if not w.firstContact then
 			if de > t.flightStep then note("energy", "in flight", de,
@@ -199,6 +274,7 @@ function physcheck.monitor(w, opts)
 				string.format("climbed %.4f J above its lowest since the first contact", up)) end
 		end
 		m.e = e
+		m.ruleNext = deadRuleDE(w)
 		-- penetration, pairs and ground that this step could move
 		-- (an overlap over the bar counts once it has lasted penHold, or at once
 		-- past penDeep: a one-step dip the next step pushes out is not seen)
@@ -296,7 +372,7 @@ function physcheck.monitor(w, opts)
 		end
 		local out = {}
 		for _, k in ipairs(m.order) do out[#out + 1] = m.worst[k] end
-		return out
+		return out, m.events
 	end
 	return m
 end
@@ -384,14 +460,15 @@ function physcheck.runCase(case)
 			{ groundSeed = th.groundSeed, stakes = case.stakes, texture = case.texture })
 		local b = physcheck.launch(w, st)
 		local v = math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz)
-		local r, f = physcheck.run(w, { launchSpeed = v })
-		out[i] = { result = r, findings = f, state = st }
+		local r, f, ev = physcheck.run(w, { launchSpeed = v })
+		out[i] = { result = r, findings = f, events = ev, state = st }
 	end
 	return out
 end
 
 -- Run w to rest with a monitor; each(w) after every step if given.
--- Returns world.result and the findings.
+-- Returns world.result, the findings and the events (designed steps the checks
+-- leave out, such as the dead landing's: { check, sub, value, t, steps, detail }).
 function physcheck.run(w, opts, each)
 	local mon = physcheck.monitor(w, opts)
 	-- world.run's stop: at rest, or within 1e-9 s of maxTime

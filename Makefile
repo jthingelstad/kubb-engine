@@ -6,9 +6,9 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz gym mjref sync-notation clean
+.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check gym mjref sync-notation clean
 
-test: test-lua test-session test-pitch test-node test-wasm golden-check manifest-check refcheck names-check
+test: test-lua test-session test-pitch test-node test-wasm golden-check manifest-check refcheck names-check fuzz-check
 
 # The core's tests, then the session's in a Lua state of their own: the session's
 # tests load the pointer tune, which changes the core's swing and autothrow tables.
@@ -130,13 +130,27 @@ batonvalue:
 	"$(NODE)" tools/batonvalue.mjs "$(PKSCORE)/games" --tiers
 
 # The physics fuzzer (tools/physfuzz.lua, docs/notes/physics-fuzz.md). A
-# measuring tool, not part of `make test`; its pinned cases are.
+# measuring tool; its pinned cases and the small fixed-seed gate below are part of
+# `make test`.
 N       := 2000
 SEED    := 1
 SURFACE := Grass
 
 physfuzz:
 	"$(LUA)" tools/physfuzz.lua --n $(N) --seed $(SEED) --surface $(SURFACE)
+
+# The fixed-seed physics fuzz gate (part of `make test` and CI; docs/notes/physics-fuzz.md
+# "The CI check"): 300 throws a surface, seed 1, the per-step checks only (no mirror
+# or 480 Hz runs). The throws are fixed, so a count moves only when the physics, the
+# throw or a check changes; each ceiling is the count measured at 1.4.1 plus a margin
+# for another platform's maths, and finite (NaN, escape, impossible speed or spin) is
+# held at zero. A pull request that moves a count on purpose sets the ceiling again
+# and says why.
+FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
+fuzz-check:
+	$(FUZZ) --surface grass --max energy=3,penetration=26,rest=3,finite=0
+	$(FUZZ) --surface sand --max energy=10,penetration=29,rest=3,finite=0
+	$(FUZZ) --surface snow --max energy=4,penetration=20,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer
 # and the human thrower, every throw's forensics, the anomalies, the real-games

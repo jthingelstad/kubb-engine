@@ -8,7 +8,8 @@
 --              | { groundSeed = n, plan = { px, py, tx, ty, release, aimZ }, tumble? } },
 --     expect = { toppled = { ids }   -- exactly these toppled, every throw
 --              | hits = id,          -- at least this one toppled, every throw
---              clean = true },       -- and no check found anything
+--              clean = true,         -- and no check found anything
+--              deadLanding = true }, -- and the dead landing's designed energy was seen (an event)
 --   }
 --
 -- How to make one from a fuzz failure or a replayed report: docs/notes/physics-fuzz.md,
@@ -56,6 +57,11 @@ for _, file in ipairs(caseFiles()) do
 				local lines = {}
 				for _, f in ipairs(out.findings) do lines[#lines + 1] = describe(f) end
 				expect.truthy(#lines == 0, what .. " is clean: " .. table.concat(lines, "; "))
+			end
+			if ex.deadLanding then
+				local seen = false
+				for _, f in ipairs(out.events or {}) do if f.sub == "dead landing" then seen = true end end
+				expect.truthy(seen, what .. " has a dead landing event")
 			end
 		end
 	end)

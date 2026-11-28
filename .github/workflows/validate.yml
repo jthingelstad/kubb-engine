@@ -2,7 +2,8 @@ name: validate
 
 # The engine's check: the core's, the session's and the pitch's Lua tests on Lua 5.4, the
 # notation gate and its refusal cases, the session under wasmoon, the golden
-# hashes and the engine.json check (`make test`), then the headless games
+# hashes, the engine.json check and the fixed-seed physics fuzz gate (`make test`),
+# then the headless games
 # (`make games`). The job's name is the check a main ruleset would
 # require: rename them together.
 on:
@@ -55,6 +56,8 @@ jobs:
         run: make refcheck NODE=node
       - name: Generated names
         run: make names-check LUA=lua5.4
+      - name: Physics fuzz gate
+        run: make fuzz-check LUA=lua5.4
       - name: Headless games
         run: make games LUA=lua5.4 NODE=node
 
