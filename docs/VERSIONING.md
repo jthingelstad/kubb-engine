@@ -120,6 +120,29 @@ Every client shows its own version with the engine's beside it, in one form:
 
 ## Release notes
 
+- **1.4.2** (patch). The session and the pitch refuse what another client should never
+  send, and the test suite gains three gates (2026-11-28, from a review of the engine and a
+  security review). No call, argument, field or hash changes for an honest client (`make
+  golden-check` passes on the 1.3.0 corpus), so 1.4.2 shares a match with 1.4.1 and 1.4.0.
+  - **An action is checked before anything changes.** A throw's and a baton to go's
+    numbers must be finite and inside plain bounds (`session.throwProblem`); every
+    action's `at` goes through `stampOf`, a throw's and a resignation's too, and each
+    field must be a whole number a clock can show; a resignation's `side` is `"A"`, `"B"`
+    or absent. A refused action answers `ok = false` and leaves the snapshot and hash as
+    they were. Before, a resignation with a malformed `at` left the session unable to
+    answer any later call.
+  - **A baton to go keeps only typed fields** in each of its parts, so a field a client
+    added cannot make every strict restore refuse the match.
+  - **Names in the pitch path**: `lobby.cleanName` treats invalid UTF-8 as empty and drops
+    control, direction-override and zero-width characters (docs/PITCH.md).
+  - **Game-file headers** go through `notation.cleanName`: a crafted save cannot write a
+    second header line.
+  - **A replay's log** is refused over 10,000 actions and stops at turn 2,001.
+  - **Gates in `make test`**: `make golden` refuses, and the check fails, when a hash
+    moves without a higher major.minor (`tests/golden/rule.mjs`); a fixed-seed strength
+    gate holds club over beginner, pro over club and a child over the Kid computer
+    (`tests/node/strength.test.mjs`); a fixed-seed physics fuzz holds a ceiling per check
+    and surface (`make fuzz-check`, docs/notes/physics-fuzz.md).
 - **1.4.1** (patch). The cameras of a view from one side, from the owner's TestFlight
   notes on build 284 (2026-11-27). View only: no call, argument, field, snapshot, action
   or hash changes (`make golden-check` passes on the 1.4.0 corpus), so 1.4.1 and 1.4.0

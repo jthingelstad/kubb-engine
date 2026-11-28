@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "extractedFrom": {
     "repository": "jthingelstad/playdate-kubb",
     "path": "source/core",
@@ -85,9 +85,9 @@
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
     "tune/pointer.lua": "7b30c67adf47fb8387e5b0dd7f73af3c92c99116d05781885e7fc0157fcc9397",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
-    "version.lua": "6bdb1441104044c85190384edde51561fa077da3dee1c0238ea3a6f996f6c6d4"
+    "version.lua": "eb3ab5a780171f7a5d57013dfca49a28e84a40dd1c3af02767c68981d86118f6"
   },
   "bundle": {
-    "sha256": "8d55bb9cadcccd1b6b2aa2de2e3d30c42390c457931d7f22b539f0369b2d1f59"
+    "sha256": "73fe3b89c565346340869b230d82bdb124270b5ffb7aa4da780fde875cac1027"
   }
 }

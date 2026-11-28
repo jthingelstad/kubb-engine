@@ -574,6 +574,23 @@ differs): web and iPhone move together.
 - **The rest**: nothing to change. pairRoll from the first step and the propped contacts
   change how throws settle (a few throws in thousands no longer run to the 12 s limit).
 
+## 1.4.2 on top
+
+A patch on 1.4.1: the session and the pitch refuse malformed actions cleanly
+(docs/VERSIONING.md "1.4.2"). No call, field or hash changes for an honest client, and
+1.4.2 shares a match with 1.4.1 and 1.4.0. Sync `v1.4.2` in place of `v1.4.1` (web `npm
+run vendor:sync -- --tag v1.4.2`, iPhone `TAG=v1.4.2`, Playdate `make vendor-sync
+TAG=v1.4.2`). The web's carried 1.4 engine moves to the patch; its ENGINES.md row for 1.4
+names 1.4.2.
+
+- **Nothing to change in a client that sends what it sends today.** An action from
+  another member that the engine refuses now answers `ok = false` where it could throw or
+  leave the session unusable; the web and the iPhone already resync on a refused remote
+  action.
+- **Still the client's job**: the engine does not know who sent an action. Checking that
+  the sender may act (`pitch.mayAct`) and holding a live throw to the dial
+  (`checkThrow`) come with 1.5.0's calls.
+
 ## 1.4.1 on top
 
 A patch on 1.4.0: the cameras of a view from one side only (docs/VERSIONING.md "1.4.1").
