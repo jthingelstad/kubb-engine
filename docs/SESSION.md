@@ -454,7 +454,10 @@ that start `@`, `~`, `^` or `*` and a half, `core/gamefile.isPosition`), in orde
 
 A finished match played again (`session/replay.lua`): `replayLoad({ setup, h0, log })`
 (`setup` the match's options, or `start` its first snapshot; `log` `[{ a, h }]`, each
-action and the hash after it) sets it out again; `replayStep()`, `replayBack()` (the start
+action and the hash after it; since 1.4.2 at most `replay.MAX_ACTIONS`, 10,000, the most
+any host keeps, or it is refused before anything is set out, and a replay that reaches
+turn `replay.MAX_TURNS` + 1, 2,001, stops there as at its end, `differs` and `refusedAt`
+set) sets it out again; `replayStep()`, `replayBack()` (the start
 of the previous turn), `replayRewind()`, `replayInfo()` and `replayEnd()`. Every result
 carries `replay: { i, total, turn, thrown, throws, differs, done, over, refusedAt, ... }`.
 While a replay is loaded every action from outside is refused; `new` or `restore` ends it.
@@ -900,7 +903,8 @@ The actions:
 - `{ type: "punish", x, y }`: the spot in the defender's view frame. Refused spots come
   back `{ ok: false, why, label }` (label e.g. "TOO NEAR THE KING") and change nothing.
 - `{ type: "resign", side, at? }`: waits for that side's own turn (the rules allow it
-  only then), as on the Playdate.
+  only then), as on the Playdate. `side` is `"A"`, `"B"` or absent (the side throwing);
+  since 1.4.2 anything else is refused, `{ ok: false, why: "no such side" }`.
 - `{ type: "thrower", id }`: who throws next for the side to throw (`need.candidates`).
 
 `at` (optional) is the finish time stamp the game file uses: `{ year, month, day, hour,
@@ -923,7 +927,21 @@ and a pitch's match header; given, it is in the snapshot, so a new match that gi
 other hashes than one that does not (an old match, and every golden match, gives none and
 keeps its hashes); a value that is not whole minutes in range is dropped. A stamp that is
 not five whole numbers is dropped, a stamp before the start is no finish (never negative
-minutes), and nothing is ever stamped for a host that passes none.
+minutes), and nothing is ever stamped for a host that passes none. Since 1.4.2 every
+action's stamp is held to that (a throw's and a resignation's were kept as they came, so a
+junk one could stop the match being finished), and each field must be one a clock shows:
+year 1 to 9999, month 1 to 12, day 1 to 31, hour 0 to 23, min 0 to 59.
+
+A throw's numbers (1.4.2). Before a throw or a baton to go changes anything, every launch,
+stance, target, swing and verdict number in it must be a finite number inside bounds far
+wider than any throw (launch and swing within 10,000, a stance or target within 1,000 m,
+a verdict within 1,000), and `target.on` a string when given. A throw outside them comes
+back `{ ok: false, why }` from `apply`, the session exactly as it was (`applyThrow` called
+directly raises an error, also before changing anything). It is a crash guard, not a check
+of what the dial allows (that is session/check). A baton to go also keeps, of each part of
+the action, only the fields the engine reads and of the type it writes them (`input` only
+`"pointer"` or `"touch"`), so a field a client added cannot make a strict restore refuse
+the match.
 `check.same` and `checkThrow` leave `at` aside.
 
 ### The throw to go (1.4.0)

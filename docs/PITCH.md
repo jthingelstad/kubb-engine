@@ -228,7 +228,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `moveComputer` | `doc, id, side, index`                                         | Since 0.17: a seat to `side` at place `index` in its throwing order (0 first; absent, null or past the end: last); the same side reorders. Nothing for a full side, while a match runs, or when it would not move.             |
 | `removeComputer` | `doc, id`                                                    | Since 0.17: a seat taken off its team and out of `computers` (which goes when the last does). Nothing for an unknown seat or while a match runs.                                                                              |
 | `isSeat`       | `id`                                                           | Since 0.17: is `id` a computer seat's id?                                                                                                                                                                                      |
-| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most 16 UTF-16 units. `""` for a non-string.                                                                                                                                                  |
+| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most 16 UTF-16 units. `""` for a non-string or (1.4.2) a string that is not UTF-8; control, bidirectional and zero-width characters left out (Differences 6).                                                                                                                                                  |
 | `cleanOptions` | `options`                                                      | Known keys with known values; the rest the defaults.                                                                                                                                                                            |
 | `optionsOf`    | `doc`                                                          | Every match option the pitch holds, defaults filled in: `options`' five and `computer` and `scene` from `settings`. The one place a client reads them all. Since 0.9. Since 0.14, with a scene named, its surface and set as the scene allows (a kept id this engine does not list reads as `day`). |
 | `optionLabel`  | `key, value`                                                   | The label shown for an option's value, or the value as text.                                                                                                                                                                    |
@@ -445,6 +445,13 @@ are where the Lua decides otherwise, each deliberate and tested
 6. **`cleanName` never leaves half a character.** Where the JavaScript's 16-unit cut
    splits a character beyond U+FFFF (an emoji), the whole character goes; the
    JavaScript left a lone surrogate.
+   Since 1.4.2 a string that is not UTF-8 (or holds a surrogate or a code point past
+   U+10FFFF) is `""` (it raised an error), and the control characters (C0 and C1 but white
+   space), the bidirectional embeddings, overrides and isolates, the zero-width space, the
+   word joiner and the direction marks are left out; the zero-width joiner and non-joiner
+   stay. No vector's name holds one. A typed name is otherwise kept as the JavaScript
+   kept it: the vectors' lineups carry typed names ("Hanna"), so holding a member's name
+   to the generated names would change them; markup is text, for a client to escape.
 7. **`ctx.connected` is a list**, not a `Set`.
 8. **Results are wrapped** in `{"value": ...}`, and `undefined` comes back as `null`.
 9. **The engine's own options** (since 0.9) live in a top-level `settings` object, not
