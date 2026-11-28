@@ -123,10 +123,11 @@ Every client shows its own version with the engine's beside it, in one form:
 
 ## Release notes
 
-- **1.5.0** (minor; **in progress, not yet tagged**: the first pull request of 1.5, which
-  may take several). What a seeded match does changes on purpose, so the golden hashes
+- **1.5.0** (minor, 2026-11-28). What a seeded match does changes on purpose, so the golden hashes
   move (`make golden` at 1.5.0) and **1.5 does not share a match with 1.4**: a client
-  carries 1.5 beside 1.4 while builds on 1.4 are out (docs/CLIENTS.md "1.5 on top"). So far:
+  carries 1.5 beside 1.4 while builds on 1.4 are out (docs/CLIENTS.md "1.5 on top"). The real
+  pieces (weighed weights, the baton's flat end, bevels: docs/notes/physics.md "The real
+  pieces") are in the code switched off and are not part of 1.5.0.
   - **field.king, switched on at every level** (kid, beginner, club, pro; `cpu.tune.king`;
     built switched off in 1.4.3; docs/reference/plays/field.md `field.king`): no baton at a
     field or base kubb on a line that passes within reach of the king or over a kubb of the

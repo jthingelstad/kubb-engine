@@ -576,8 +576,7 @@ differs): web and iPhone move together.
 
 ## 1.5 on top
 
-**In progress**: 1.5.0 is not tagged yet, and more of 1.5 may follow; this section grows
-with it. What a client must do so far (docs/VERSIONING.md "1.5.0"):
+What a client must do to take `v1.5.0` (docs/VERSIONING.md "1.5.0"):
 
 - **Throws: changed.** 1.5 plays a seeded match differently from 1.4 (field.king at every
   level, the square arrival at club, pro and a person's three meters, Choose's own stream),
