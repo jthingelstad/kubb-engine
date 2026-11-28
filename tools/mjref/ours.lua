@@ -13,7 +13,7 @@ local i = 2
 while arg[i] do
 	if arg[i] == "--every" then every = tonumber(arg[i + 1]); i = i + 2
 	elseif arg[i] == "--only" then only = arg[i + 1]; i = i + 2
-	elseif arg[i] == "--cases" or arg[i] == "--per" then i = i + 2 -- M.list reads them
+	elseif arg[i] == "--cases" or arg[i] == "--per" or arg[i] == "--set" then i = i + 2 -- M.list and common.lua read them
 	else error("unknown option " .. arg[i]) end
 end
 

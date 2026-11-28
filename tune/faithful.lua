@@ -1,0 +1,49 @@
+-- The faithful pieces (built switched off; on in 1.6.0 at the earliest; docs/notes/physics.md "The real pieces"):
+-- the physics switches that make the pieces as a weighed tournament set has them, and
+-- the turf's hold on a raised kubb's base, at no step-cost limit. Pure Lua. Not a host's tune
+-- of its own: no host applies it yet. The pull request that switches the set on adds
+-- `tw.tune.faithful.apply()` to tune/pointer.lua's apply (tune/touch.lua takes pointer's
+-- apply, so the web and the iPhone stay alike, hash for hash), with a minor version and
+-- `make golden`. The Playdate vendors core/ alone and sets none of these, so it keeps the
+-- core's defaults: the 1.4 pieces, which its step budget can carry.
+--
+-- What each switch is, its numbers and its cost: docs/notes/physics.md "The real pieces".
+-- world.tune.atTouch stays out of the set (measured not to make grazes independent of the
+-- step's phase).
+import "core/tw"
+import "core/body"
+import "core/world"
+
+local body, world = tw.body, tw.world
+
+local tune = {}
+
+tune.body = {
+	realWeights = 1,   -- kubb 460 g, baton 320 g, the king at the kubb's density (weighed)
+	batonEnd = 1,      -- the baton's flat end with a rounded rim (batonRim, 7 mm)
+	rimPoints = 8,     -- eight points round each rim (4: up to 4.3 mm of an edge unseen; 8: 1.8)
+	rimExact = 1,      -- the rim's deepest point found against a box (0.04 mm)
+	bevel = 1,         -- a kubb's and the king's long edges chamfered (bevelSize, 7 mm)
+}
+tune.world = {
+	seatHold = 1,      -- a standing kubb's base held by the turf until it slides or lifts
+}
+
+-- Put the set into the core's tune tables. Bodies made before it keep their shapes, so a
+-- host applies it once, at start-up, before any world is made. Idempotent.
+local applied = false
+function tune.apply()
+	if applied then return end
+	applied = true
+	for k, v in pairs(tune.body) do
+		assert(body.tune[k] ~= nil, "no body.tune." .. k)
+		body.tune[k] = v
+	end
+	for k, v in pairs(tune.world) do
+		assert(world.tune[k] ~= nil, "no world.tune." .. k)
+		world.tune[k] = v
+	end
+end
+
+tw.tune = tw.tune or {}
+tw.tune.faithful = tune

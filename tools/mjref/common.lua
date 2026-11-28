@@ -16,6 +16,18 @@ import "core/flight"
 import "core/drill"
 import "core/throwplan"
 
+-- --set mod.key=value (anywhere in arg, as often as wanted): a tune for this run, put in
+-- before anything is made (world., body., collide., plan., ...): with body.batonEnd or
+-- body.bevel on, export.lua gives MuJoCo the matching shapes (a cylinder, a bevelled box)
+for i = 1, #arg do
+	if arg[i] == "--set" then
+		local mod, key, v = arg[i + 1]:match("^(%w+)%.([%w_]+)=(.+)$")
+		local t = assert(tw[mod] and tw[mod].tune, "no tune table " .. tostring(mod))
+		assert(t[key] ~= nil, "no " .. mod .. ".tune." .. key)
+		t[key] = tonumber(v) or v
+	end
+end
+
 local M = {}
 M.json = dofile(here .. "/json.lua")
 M.cases = dofile(here .. "/cases.lua")

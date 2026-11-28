@@ -54,8 +54,40 @@ def geom_xml(name, kind):
     if k["shape"] == "box":
         return '<geom name="%s" type="box" size="%s" contype="0" conaffinity="0"/>' % (
             name, fmt([k["hx"], k["hy"], k["hz"]]))
+    if k["shape"] == "bevelbox":
+        return '<geom name="%s" type="mesh" mesh="m_%s" contype="0" conaffinity="0"/>' % (name, kind)
+    if k["shape"] == "cylinder":
+        # a baton's flat end (body.tune.batonEnd): the face at the capsule's tip
+        return '<geom name="%s" type="cylinder" size="%s" contype="0" conaffinity="0"/>' % (
+            name, fmt([k["r"], k["hl"] + k["r"]]))
     return '<geom name="%s" type="capsule" size="%s" fromto="0 0 %.10g 0 0 %.10g" contype="0" conaffinity="0"/>' % (
         name, fmt([k["r"]]), -k["hl"], k["hl"])
+
+
+def multi_flag():
+    """A cylinder or a mesh meets a box through MuJoCo's general convex collider, one
+    point a pair unless multiccd is on (a face on a face needs several)."""
+    if any(k["shape"] in ("cylinder", "bevelbox") for k in P["kinds"].values()):
+        return ' multiccd="enable"'
+    return ""
+
+
+def mesh_assets():
+    """The convex meshes of bevelled boxes (body.tune.bevel: the four long edges cut flat
+    by `bevel` each way, an octagonal prism)."""
+    out = []
+    for kind, k in P["kinds"].items():
+        if k["shape"] != "bevelbox":
+            continue
+        hx, hy, hz, c = k["hx"], k["hy"], k["hz"], k["bevel"]
+        ring = [(hx, hy - c), (hx - c, hy), (-hx + c, hy), (-hx, hy - c),
+                (-hx, -hy + c), (-hx + c, -hy), (hx - c, -hy), (hx, -hy + c)]
+        v = []
+        for z in (-hz, hz):
+            for x, y in ring:
+                v += [x, y, z]
+        out.append('<mesh name="m_%s" vertex="%s"/>' % (kind, fmt(v)))
+    return "<asset>%s</asset>" % "".join(out) if out else ""
 
 
 def build(case, var, calib, static_box=False):
@@ -99,16 +131,17 @@ def build(case, var, calib, static_box=False):
             pairs.append('<pair geom1="g_%s" geom2="g_%s" condim="3" friction="%s" solref="%.6g %.10g" solimp="%s"/>' % (
                 ids[i], ids[j], fmt([w["pairMu"], w["pairMu"], 0, 0, 0]), tc, dr[pair_e], SOLIMP))
     return """<mujoco>
+%s
 <option timestep="%.10g" gravity="0 0 -%.10g" cone="elliptic" impratio="10" solver="Newton"
   iterations="200" ls_iterations="50" tolerance="1e-12" integrator="implicitfast">
-  <flag gravity="enable"/>
+  <flag gravity="enable"%s/>
 </option>
 <worldbody>
 <geom name="floor" type="plane" size="0 0 1" contype="0" conaffinity="0"/>
 %s
 </worldbody>
 <contact>%s</contact>
-</mujoco>""" % (VARIANTS[var]["dt"], w["g"], "\n".join(bodies), "\n".join(pairs))
+</mujoco>""" % (mesh_assets(), VARIANTS[var]["dt"], w["g"], multi_flag(), "\n".join(bodies), "\n".join(pairs))
 
 
 def set_state(m, d, case):
@@ -255,7 +288,7 @@ def drop_bounce(var, dr, e_key, v0=2.0, on_box=False, kind="kubb"):
 
 def drop_bounce1(var, dr, e_key, v0, on_box, kind, gap):
     k = P["kinds"][kind]
-    half = k["hy"] if k["shape"] == "box" else k["r"]
+    half = k["hy"] if k["shape"] in ("box", "bevelbox") else k["r"]
     base = 0.0
     case = {"surface": "grass", "bodies": [{
         "id": "k", "kind": kind, "pos": [0, 1, base + half + gap], "quat": [0.5, 0.5, 0.5, 0.5],

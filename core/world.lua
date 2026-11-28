@@ -125,6 +125,14 @@ world.tune = {
 	atTouch = 0,           -- 1 (1.5.0, built switched off): a fast baton's contacts with a box are met
 	                       -- again at the moment of touch (atTouch), and a footing a blow drives into
 	                       -- the ground inside the step bounces (docs/notes/physics.md "The real pieces")
+	seatHold = 0,          -- 1 (built switched off; 1.6.0 at the earliest): a standing kubb set on the turf is seated in
+	                       -- it (the owner, owner-2026-11-28#s14, #s15: a raised kubb is pressed into
+	                       -- the grass, its bottom 2 to 3 cm in the turf): the ground contacts of its
+	                       -- base hold it sideways with the surface's seatMu more friction, until the
+	                       -- base has slid seatSlide or lifted seatLift (the turf torn), for good
+	                       -- (docs/notes/physics.md "The real pieces")
+	seatSlide = 0.005,     -- m the base slides before the turf lets it go
+	seatLift = 0.003,      -- m it lifts
 	seatOn = 1,            -- 1 (as shipped from 1.0.0): a kubb standing plumb leans in its seat in
 	                       -- the turf, up to its surface's `seat` (world.seat). 0: kubbs stand
 	                       -- plumb, as before 1.0. The owner, 2026-11-22: "yes turn on the kubbs
@@ -193,6 +201,7 @@ world.surfaces = {
 		bite = 0.7, biteTime = 0.05,
 		roll = 0.01,
 		seat = 2,         -- degrees: a standing kubb leans up to this in its seat (tune.seatOn; an estimate: a lawn's dips under a 7 cm foot, 1 to 3 mm)
+		seatMu = 0.6,     -- (tune.seatHold) the turf round a seated base: more friction at its foot (an estimate)
 		texture = { cell = 0.25, muVar = 0.3, eVar = 0.5, digVar = 0.5, bump = 0.12, bumpSpeed = 0.8,
 			drag = 2.5, grip = 12, gripSpeed = 0.5 },
 	},
@@ -206,6 +215,7 @@ world.surfaces = {
 		bite = 2, biteTime = 0.1,
 		roll = 0.03,
 		seat = 3,         -- degrees: a standing kubb leans up to this in its seat (tune.seatOn; an estimate: a foot pressed into loose sand)
+		seatMu = 0.6,     -- (tune.seatHold) loose sand round a pressed base (an estimate; sand's own mu is 0.9)
 		texture = { cell = 0.2, muVar = 0.25, eVar = 0.4, digVar = 0.7, bump = 0.18, bumpSpeed = 0.6,
 			drag = 6, grip = 20, gripSpeed = 0.6 },
 	},
@@ -219,6 +229,7 @@ world.surfaces = {
 		bite = 0, biteTime = 0.05,
 		roll = 0.004,
 		seat = 1.5,       -- degrees: a standing kubb leans up to this in its seat (tune.seatOn; an estimate: packed snow, a foot set down in a footprint)
+		seatMu = 0.45,    -- (tune.seatHold) a footprint in packed snow holds the base (an estimate: snow's own mu is 0.25)
 		texture = { cell = 0.3, muVar = 0.5, eVar = 0.3, digVar = 0.8, bump = 0.1, bumpSpeed = 0.8,
 			drag = 0.6, grip = 4, gripSpeed = 0.3, plough = 1.5,
 			footMu = 0.3, footSpeed = 0.3 },
@@ -238,6 +249,7 @@ world.surfaces = {
 		bite = 0, biteTime = 0.05,
 		roll = 0.002,
 		seat = 0,         -- degrees: a standing kubb leans up to this in its seat (tune.seatOn; a hard floor: none)
+		seatMu = 0,       -- (tune.seatHold) a hard floor holds nothing
 		texture = { cell = 0.25, muVar = 0, eVar = 0, digVar = 0, bump = 0, bumpSpeed = 1e9,
 			drag = 0.6, grip = 60, gripSpeed = 0.7, hold = 6 },
 	},
@@ -340,6 +352,8 @@ end
 -- its name. Returns the pose and whether it was seated. The session's pieces (what a
 -- client draws while nothing plays) use the same, so a kubb does not jump when a throw's
 -- world is built.
+local COS_SEAT <const> = 0.866   -- cos 30 degrees: a kubb standing within this of upright is seated (tune.seatHold)
+
 function world.seat(surface, kind, x, y, qw, qx, qy, qz)
 	if type(surface) == "string" then surface = world.surfaces[surface] end
 	local deg = surface and surface.seat or 0
@@ -387,6 +401,19 @@ function world.addPiece(w, p)
 	-- a piece that is already down (from an earlier throw) stays toppled
 	b.toppled = p.toppled or (b.shape == 1 and (body.lying(b, sin(rad(world.tune.toppleDeg))) or body.wouldFall(b)))
 	b.wasToppled = b.toppled
+	-- (tune.seatHold) a kubb standing on an end is seated in the turf: its base, the end on
+	-- the ground, and that end's ground contact slots (core/collide: a box's corners 1 to 4
+	-- at local -z and 5 to 8 at +z; a bevelled box's ring 1 to 8 and 9 to 16)
+	local sm = w.surface.seatMu or 0
+	if world.tune.seatHold > 0 and p.kind == "kubb" and sm > 0 and not b.toppled and abs(b.r33) > COS_SEAT then
+		local s = (b.r33 > 0) and 1 or -1
+		local per = (b.bevel > 0) and 8 or 4
+		b.seated = true
+		b.seatLo = (s > 0) and 1 or (per + 1)
+		b.seatHi = b.seatLo + per - 1
+		b.seatS = s
+		b.seatX, b.seatY, b.seatZ = b.x - s * b.hz * b.r13, b.y - s * b.hz * b.r23, b.z - s * b.hz * b.r33
+	end
 	return b
 end
 
@@ -605,8 +632,21 @@ local K_LNMAX <const> = 61                                      -- largest norma
 local K_REST <const> = 62                                       -- a bounce pass's velocity target
 local K_U <const> = 63                                          -- (tune.atTouch) a ground contact's approach in the
                                                                 -- bias passes, before its own push
+-- A rim baton's end (body.tune.batonEnd) meets a face or the ground at up to four points
+-- of its rim: those records are one manifold (solveManifold), its friction solved once at
+-- its centre of pressure. Read only in a step that has a manifold (MANIFOLDS).
+local K_GN <const> = 64      -- 0 alone; n > 1 the first record of a manifold of n; -1 a later one
+local K_G1 <const> = 65      -- 65 .. 72: the manifold's records' places in REC, the first first
+local K_GH <const> = 73      -- a later record: the first's place in REC
+local K_PX <const>, K_PY <const>, K_PZ <const> = 74, 75, 76   -- the contact point
+local K_TW <const> = 77      -- the manifold's accumulated twist impulse about its normal
+local K_GF <const> = 78      -- the step in which the bounce passes take the manifold whole
+local MF_MAX <const> = 8     -- the most records a manifold takes (body.tune.rimPoints)
 
 local REC = {}   -- the records of this step's active contacts, 1 .. nRec (reused)
+local MANIFOLDS = false      -- this step has a manifold of two or more records
+local GH, GE = {}, {}        -- the manifolds' first records (places in REC) and their ends, 1 .. nGH
+local nGH = 0
 local nRec = 0
 -- (tune.atTouch, read at each step's start) the switch and tune.restitutionSpeed
 local AT_ON, RS_IN = false, 0.4
@@ -813,10 +853,277 @@ end
 -- K_REST): the normal impulse, then the friction, capped at mu times the
 -- normal impulse accumulated so far. Returns the largest change it made to
 -- any impulse (N s), for the bounce passes' convergence test.
+-- A rim end's manifold (K_GN, set in world.step's prepare): the records of one end of a
+-- rim baton against the ground or one other piece, normals alike. Solved together, as a
+-- flat face meets a plane: their normal impulses solved as one small system in each pass (so
+-- the push is shared as the face's pressure is, not taken by whichever point comes first),
+-- then the friction once at their centre of pressure (the points' impulse-weighted mean),
+-- capped at mu times their whole push, and a twist about the normal held by the same
+-- friction over the points' mean distance from that centre. The friction is kept on each
+-- record in proportion to its push (the same force and moment as the one at the centre),
+-- so the warm start, the bounce passes and the store take it as before. Solved point by
+-- point, four points one after another took the friction in sequence, and a face landing
+-- square on the ground was pushed aside (0.57 m/s from a plumb drop; docs/notes/physics.md
+-- "The real pieces"). Returns the largest change it made to any impulse.
+local MF_EPS <const> = 1e-6
+local MK, MS, MB, MF, MV, ML, ML0, MA, MI = {}, {}, {}, {}, {}, {}, {}, {}, {}   -- (reused: no tables a step)
+local function solveManifold(tk, h)
+	local n, kind = h[K_GN], h[K_KIND]
+	local a = h[K_A]
+	local b = (kind == 2) and h[K_B] or nil
+	local dm = 0
+	local ima = a.im
+	local avx, avy, avz, awx, awy, awz = a.vx, a.vy, a.vz, a.wx, a.wy, a.wz
+	local imb, bvx, bvy, bvz, bwx, bwy, bwz = 0, 0, 0, 0, 0, 0, 0
+	if b then imb, bvx, bvy, bvz, bwx, bwy, bwz = b.im, b.vx, b.vy, b.vz, b.wx, b.wy, b.wz end
+	-- the normal impulses, solved together: the manifold's n x n system K l = target - v_free
+	-- (K's entries are n_k . n_j (ima + imb) + (ra_k x n_k) . I^-1 (ra_j x n_j) + B's), each
+	-- push held at zero or more by dropping the most negative from the set solved and taking
+	-- back a point that then sinks (an active set: at most a few rounds for four points). A
+	-- face's four points are a singular system (three ways to move, four pushes): MF_EPS
+	-- on the diagonal picks the least pushes that do it, alike at alike points.
+	for q = 0, n - 1 do
+		local r = REC[h[K_G1 + q]]
+		local nx, ny, nz = r[K_NX], r[K_NY], r[K_NZ]
+		local vn = (avx - bvx) * nx + (avy - bvy) * ny + (avz - bvz) * nz
+			+ awx * r[K_ANX] + awy * r[K_ANY] + awz * r[K_ANZ]
+		if b then vn = vn - bwx * r[K_BNX] - bwy * r[K_BNY] - bwz * r[K_BNZ] end
+		if AT_ON and tk == K_BIAS and kind == 1 then
+			local own = r[K_LN] / r[K_MN]
+			if own <= RS_IN then
+				local u = vn - own
+				if u < r[K_U] then r[K_U] = u end
+			end
+		end
+		MV[q + 1], ML0[q + 1] = vn, r[K_LN]
+	end
+	local im2 = ima + imb
+	for k = 1, n do
+		local rk = REC[h[K_G1 + k - 1]]
+		for j = k, n do
+			local rj = REC[h[K_G1 + j - 1]]
+			local v = im2 * (rk[K_NX] * rj[K_NX] + rk[K_NY] * rj[K_NY] + rk[K_NZ] * rj[K_NZ])
+				+ rk[K_ANX] * rj[K_WANX] + rk[K_ANY] * rj[K_WANY] + rk[K_ANZ] * rj[K_WANZ]
+			if b then v = v + rk[K_BNX] * rj[K_WBNX] + rk[K_BNY] * rj[K_WBNY] + rk[K_BNZ] * rj[K_WBNZ] end
+			MK[(k - 1) * MF_MAX + j], MK[(j - 1) * MF_MAX + k] = v, v
+		end
+	end
+	-- the velocity each point would have with none of the manifold's pushes, less its target
+	for k = 1, n do
+		local v = MV[k]
+		for j = 1, n do v = v - MK[(k - 1) * MF_MAX + j] * ML0[j] end
+		MF[k] = REC[h[K_G1 + k - 1]][tk] - v   -- what K l must make
+		MA[k] = true
+	end
+	for _ = 1, 2 * n + 2 do
+		-- solve the active set (Gaussian elimination with partial pivoting, on MS / MB)
+		local na = 0
+		for k = 1, n do
+			if MA[k] then na = na + 1; MI[na] = k end
+		end
+		for a1 = 1, na do
+			local k = MI[a1]
+			for a2 = 1, na do MS[(a1 - 1) * MF_MAX + a2] = MK[(k - 1) * MF_MAX + MI[a2]] end
+			MS[(a1 - 1) * MF_MAX + a1] = MS[(a1 - 1) * MF_MAX + a1] * (1 + MF_EPS) + 1e-12
+			MB[a1] = MF[k]
+		end
+		for c = 1, na do
+			local p, pv = c, abs(MS[(c - 1) * MF_MAX + c])
+			for r2 = c + 1, na do
+				local v = abs(MS[(r2 - 1) * MF_MAX + c])
+				if v > pv then p, pv = r2, v end
+			end
+			if p ~= c then
+				for c2 = 1, na do
+					MS[(c - 1) * MF_MAX + c2], MS[(p - 1) * MF_MAX + c2] = MS[(p - 1) * MF_MAX + c2], MS[(c - 1) * MF_MAX + c2]
+				end
+				MB[c], MB[p] = MB[p], MB[c]
+			end
+			local d = MS[(c - 1) * MF_MAX + c]
+			for r2 = c + 1, na do
+				local f = MS[(r2 - 1) * MF_MAX + c] / d
+				if f ~= 0 then
+					for c2 = c, na do MS[(r2 - 1) * MF_MAX + c2] = MS[(r2 - 1) * MF_MAX + c2] - f * MS[(c - 1) * MF_MAX + c2] end
+					MB[r2] = MB[r2] - f * MB[c]
+				end
+			end
+		end
+		for c = na, 1, -1 do
+			local v = MB[c]
+			for c2 = c + 1, na do v = v - MS[(c - 1) * MF_MAX + c2] * MB[c2] end
+			MB[c] = v / MS[(c - 1) * MF_MAX + c]
+		end
+		for k = 1, n do ML[k] = 0 end
+		local worst, wk = 0, 0
+		for a1 = 1, na do
+			local k = MI[a1]
+			ML[k] = MB[a1]
+			if MB[a1] < worst then worst, wk = MB[a1], k end
+		end
+		if wk > 0 then
+			MA[wk] = false
+		else
+			-- a point left out that the pushes now drive into the other piece comes back
+			local sink, sk = -1e-9, 0
+			for k = 1, n do
+				if not MA[k] then
+					local v = -MF[k]
+					for j = 1, n do v = v + MK[(k - 1) * MF_MAX + j] * ML[j] end
+					if v < sink then sink, sk = v, k end
+				end
+			end
+			if sk == 0 then break end
+			MA[sk] = true
+		end
+	end
+	for q = 0, n - 1 do
+		local r = REC[h[K_G1 + q]]
+		local nx, ny, nz = r[K_NX], r[K_NY], r[K_NZ]
+		local lam = ML[q + 1]
+		if lam < 0 then lam = 0 end
+		local old = r[K_LN]
+		r[K_LN] = lam
+		if lam > r[K_LNMAX] then r[K_LNMAX] = lam end
+		local d = lam - old
+		if d ~= 0 then
+			if d > dm then dm = d elseif -d > dm then dm = -d end
+			avx, avy, avz = avx + ima * d * nx, avy + ima * d * ny, avz + ima * d * nz
+			awx, awy, awz = awx + d * r[K_WANX], awy + d * r[K_WANY], awz + d * r[K_WANZ]
+			if b then
+				bvx, bvy, bvz = bvx - imb * d * nx, bvy - imb * d * ny, bvz - imb * d * nz
+				bwx, bwy, bwz = bwx - d * r[K_WBNX], bwy - d * r[K_WBNY], bwz - d * r[K_WBNZ]
+			end
+		end
+	end
+	-- the centre of pressure, the push, its friction coefficient and the friction so far
+	local S, cx, cy, cz, mu, L1o, L2o = 0, 0, 0, 0, 0, 0, 0
+	for q = 0, n - 1 do
+		local r = REC[h[K_G1 + q]]
+		local lam = r[K_LN]
+		S = S + lam
+		cx, cy, cz = cx + lam * r[K_PX], cy + lam * r[K_PY], cz + lam * r[K_PZ]
+		mu = mu + lam * r[K_MU]
+		L1o, L2o = L1o + r[K_LT1], L2o + r[K_LT2]
+	end
+	local nx, ny, nz = h[K_NX], h[K_NY], h[K_NZ]
+	local t1x, t1y, t1z, t2x, t2y, t2z = h[K_T1X], h[K_T1Y], h[K_T1Z], h[K_T2X], h[K_T2Y], h[K_T2Z]
+	local L1, L2, T = 0, 0, 0
+	local wnx, wny, wnz, vnx, vny, vnz = 0, 0, 0, 0, 0, 0   -- I^-1 n of a and of b
+	if S > 0 then
+		cx, cy, cz, mu = cx / S, cy / S, cz / S, mu / S
+		local rax, ray, raz = cx - a.x, cy - a.y, cz - a.z
+		-- the slip at the centre
+		local dvx = avx + awy * raz - awz * ray
+		local dvy = avy + awz * rax - awx * raz
+		local dvz = avz + awx * ray - awy * rax
+		local rbx, rby, rbz = 0, 0, 0
+		if b then
+			rbx, rby, rbz = cx - b.x, cy - b.y, cz - b.z
+			dvx = dvx - (bvx + bwy * rbz - bwz * rby)
+			dvy = dvy - (bvy + bwz * rbx - bwx * rbz)
+			dvz = dvz - (bvz + bwx * rby - bwy * rbx)
+		end
+		local v1 = dvx * t1x + dvy * t1y + dvz * t1z
+		local v2 = dvx * t2x + dvy * t2y + dvz * t2z
+		-- the effective mass along each tangent at the centre
+		local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
+		local jx, jy, jz = ray * t1z - raz * t1y, raz * t1x - rax * t1z, rax * t1y - ray * t1x
+		local k1 = ima + jx * (i11 * jx + i12 * jy + i13 * jz) + jy * (i12 * jx + i22 * jy + i23 * jz)
+			+ jz * (i13 * jx + i23 * jy + i33 * jz)
+		jx, jy, jz = ray * t2z - raz * t2y, raz * t2x - rax * t2z, rax * t2y - ray * t2x
+		local k2 = ima + jx * (i11 * jx + i12 * jy + i13 * jz) + jy * (i12 * jx + i22 * jy + i23 * jz)
+			+ jz * (i13 * jx + i23 * jy + i33 * jz)
+		wnx, wny, wnz = i11 * nx + i12 * ny + i13 * nz, i12 * nx + i22 * ny + i23 * nz, i13 * nx + i23 * ny + i33 * nz
+		local kt = nx * wnx + ny * wny + nz * wnz
+		local tw = awx * nx + awy * ny + awz * nz
+		if b then
+			local j11, j12, j13, j22, j23, j33 = b.i11, b.i12, b.i13, b.i22, b.i23, b.i33
+			jx, jy, jz = rby * t1z - rbz * t1y, rbz * t1x - rbx * t1z, rbx * t1y - rby * t1x
+			k1 = k1 + imb + jx * (j11 * jx + j12 * jy + j13 * jz) + jy * (j12 * jx + j22 * jy + j23 * jz)
+				+ jz * (j13 * jx + j23 * jy + j33 * jz)
+			jx, jy, jz = rby * t2z - rbz * t2y, rbz * t2x - rbx * t2z, rbx * t2y - rby * t2x
+			k2 = k2 + imb + jx * (j11 * jx + j12 * jy + j13 * jz) + jy * (j12 * jx + j22 * jy + j23 * jz)
+				+ jz * (j13 * jx + j23 * jy + j33 * jz)
+			vnx, vny, vnz = j11 * nx + j12 * ny + j13 * nz, j12 * nx + j22 * ny + j23 * nz, j13 * nx + j23 * ny + j33 * nz
+			kt = kt + nx * vnx + ny * vny + nz * vnz
+			tw = tw - (bwx * nx + bwy * ny + bwz * nz)
+		end
+		L1, L2 = L1o - v1 / k1, L2o - v2 / k2
+		local cap = mu * S
+		local m2 = L1 * L1 + L2 * L2
+		if m2 > cap * cap then
+			local s = cap / sqrt(m2)
+			L1, L2 = L1 * s, L2 * s
+		end
+		-- the twist: the points' mean distance from the centre is the friction's lever
+		local lever = 0
+		for q = 0, n - 1 do
+			local r = REC[h[K_G1 + q]]
+			local ex, ey, ez = r[K_PX] - cx, r[K_PY] - cy, r[K_PZ] - cz
+			lever = lever + r[K_LN] * sqrt(ex * ex + ey * ey + ez * ez)
+		end
+		lever = lever / S
+		if kt > 0 then
+			T = h[K_TW] - tw / kt
+			local tcap = mu * S * lever
+			if T > tcap then T = tcap elseif T < -tcap then T = -tcap end
+		end
+	elseif h[K_TW] ~= 0 then
+		local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
+		wnx, wny, wnz = i11 * nx + i12 * ny + i13 * nz, i12 * nx + i22 * ny + i23 * nz, i13 * nx + i23 * ny + i33 * nz
+		if b then
+			local j11, j12, j13, j22, j23, j33 = b.i11, b.i12, b.i13, b.i22, b.i23, b.i33
+			vnx, vny, vnz = j11 * nx + j12 * ny + j13 * nz, j12 * nx + j22 * ny + j23 * nz, j13 * nx + j23 * ny + j33 * nz
+		end
+	end
+	-- the friction kept on each record in proportion to its push, applied at its point
+	for q = 0, n - 1 do
+		local r = REC[h[K_G1 + q]]
+		local share = (S > 0) and (r[K_LN] / S) or 0
+		local l1, l2 = L1 * share, L2 * share
+		local d1, d2 = l1 - r[K_LT1], l2 - r[K_LT2]
+		r[K_LT1], r[K_LT2] = l1, l2
+		if d1 ~= 0 or d2 ~= 0 then
+			if d1 > dm then dm = d1 elseif -d1 > dm then dm = -d1 end
+			if d2 > dm then dm = d2 elseif -d2 > dm then dm = -d2 end
+			local px, py, pz = d1 * t1x + d2 * t2x, d1 * t1y + d2 * t2y, d1 * t1z + d2 * t2z
+			avx, avy, avz = avx + ima * px, avy + ima * py, avz + ima * pz
+			awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
+			awy = awy + d1 * r[K_WA1Y] + d2 * r[K_WA2Y]
+			awz = awz + d1 * r[K_WA1Z] + d2 * r[K_WA2Z]
+			if b then
+				bvx, bvy, bvz = bvx - imb * px, bvy - imb * py, bvz - imb * pz
+				bwx = bwx - d1 * r[K_WB1X] - d2 * r[K_WB2X]
+				bwy = bwy - d1 * r[K_WB1Y] - d2 * r[K_WB2Y]
+				bwz = bwz - d1 * r[K_WB1Z] - d2 * r[K_WB2Z]
+			end
+		end
+	end
+	local dT = T - h[K_TW]
+	if dT ~= 0 then
+		h[K_TW] = T
+		if dT > dm then dm = dT elseif -dT > dm then dm = -dT end
+		awx, awy, awz = awx + dT * wnx, awy + dT * wny, awz + dT * wnz
+		if b then bwx, bwy, bwz = bwx - dT * vnx, bwy - dT * vny, bwz - dT * vnz end
+	end
+	a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
+	if b then b.vx, b.vy, b.vz, b.wx, b.wy, b.wz = bvx, bvy, bvz, bwx, bwy, bwz end
+	return dm
+end
+
 local function solve(tk, list, n)
 	local dm = 0
 	for i = 1, n do
 		local r = list[i]
+		local gn = MANIFOLDS and r[K_GN] or 0
+		if gn ~= 0 then
+			if gn > 0 then
+				local d = solveManifold(tk, r)
+				if d > dm then dm = d end
+			end
+			goto continue
+		end
+		do
 		local a, kind = r[K_A], r[K_KIND]
 		local ima = a.im
 		local avx, avy, avz, awx, awy, awz = a.vx, a.vy, a.vz, a.wx, a.wy, a.wz
@@ -966,6 +1273,8 @@ local function solve(tk, list, n)
 			a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
 			b.vx, b.vy, b.vz, b.wx, b.wy, b.wz = bvx, bvy, bvz, bwx, bwy, bwz
 		end
+		end
+		::continue::
 	end
 	return dm
 end
@@ -974,7 +1283,36 @@ end
 -- nearest vertical; it is flat when the corners of that face stand within
 -- tol of each other (its tilt along each of its two sides, 2 h |r3j|).
 -- Off a face it stands on an edge or a corner.
+local SQH <const> = math.sqrt(0.5)
 local function boxFlat(b, tol)
+	if b.bevel > 0 then
+		-- (body.tune.bevel) an octagonal prism: on an end as a box is (its octagon's tilt
+		-- within the box's), or on one of its eight sides: the one turned most down, flat when
+		-- both its length (2 hz) and its width stand level within tol
+		local a1, a2, a3 = b.r31, b.r32, b.r33
+		local hz2 = 2 * b.hz
+		local m3 = a3 < 0 and -a3 or a3
+		if m3 * m3 >= a1 * a1 + a2 * a2 then
+			return 2 * b.hx * (a1 < 0 and -a1 or a1) <= tol and 2 * b.hy * (a2 < 0 and -a2 or a2) <= tol
+		end
+		if hz2 * m3 > tol then return false end
+		local c = b.bevel
+		-- the side faces' normals (x, y and the diagonals); its width across
+		local best, w, tx, ty = -1, 0, 0, 0
+		for k = 1, 4 do
+			local nx, ny, wk
+			if k == 1 then nx, ny, wk = 1, 0, 2 * (b.hy - c)
+			elseif k == 2 then nx, ny, wk = 0, 1, 2 * (b.hx - c)
+			elseif k == 3 then nx, ny, wk = SQH, SQH, 1.4142135623730951 * c
+			else nx, ny, wk = SQH, -SQH, 1.4142135623730951 * c end
+			local d = nx * a1 + ny * a2
+			if d < 0 then d = -d end
+			if d > best then best, w, tx, ty = d, wk, -ny, nx end
+		end
+		local across = tx * a1 + ty * a2
+		if across < 0 then across = -across end
+		return w * across <= tol
+	end
 	local a1, a2, a3 = b.r31, b.r32, b.r33
 	if a1 < 0 then a1 = -a1 end
 	if a2 < 0 then a2 = -a2 end
@@ -1363,9 +1701,11 @@ function world.step(w)
 	C.n = 0
 	-- per body: position, radius, awake and the speed bound of any of its
 	-- points (for the speculative margin)
+	local anyRim = false
 	for i = 1, nb do
 		local b = bodies[i]
 		BX[i], BY[i], BZ[i], BR[i] = b.x, b.y, b.z, b.radius
+		if b.rim > 0 then anyRim = true end
 		local aw = b.awake
 		AW[i] = aw
 		if aw then
@@ -1720,6 +2060,8 @@ function world.step(w)
 				end
 				a.gDig[k], a.gBite[k] = dig, bite
 				r[K_MU] = mu * (1 + dig) * a.gMf[k] + bite
+				-- (tune.seatHold) the turf round a seated base holds its foot
+				if a.seated and k >= a.seatLo and k <= a.seatHi then r[K_MU] = r[K_MU] + surf.seatMu end
 				local ef = 1 - dig
 				if ef < 0 then ef = 0 end
 				r[K_E] = e * ef * a.gEf[k]
@@ -1838,6 +2180,61 @@ function world.step(w)
 		end
 	end
 	nRec = m
+	-- a rim baton's ends: the records each end makes against the ground or one piece, with
+	-- one normal, are one manifold (solveManifold). Its ground contacts are slots 1, 3 to
+	-- rimN + 1 (the end at -u) and 2, rimN + 2 to 2 rimN (+u); its contacts with a piece
+	-- slots 11 and 12
+	-- (core/collide). Nothing runs here in a step with no rim baton.
+	MANIFOLDS = false
+	if anyRim then
+		nGH = 0
+		for i = 1, m do
+			local r = REC[i]
+			r[K_GN] = 0
+			local a, idx = r[K_A], r[K_IDX]
+			local s = cSlot[idx]
+			local e = 0
+			local kind = r[K_KIND]
+			if kind == 1 or kind == 4 then
+				-- (a landing on a tilted patch, kind 4, has the patch's normal: all of an end's
+				-- points are in one patch)
+				if a.rim > 0 then e = (s == 1 or (s >= 3 and s <= a.rimN + 1)) and 1 or 2 end
+			elseif s == 11 or s == 12 then
+				e = s
+			end
+			if e > 0 then
+				local b = r[K_B]
+				local nx, ny, nz = r[K_NX], r[K_NY], r[K_NZ]
+				local head = nil
+				for g = 1, nGH do
+					local h = REC[GH[g]]
+					if GE[g] == e and h[K_A] == a and h[K_B] == b and h[K_GN] < MF_MAX
+						and h[K_KIND] == r[K_KIND]
+						and h[K_NX] * nx + h[K_NY] * ny + h[K_NZ] * nz > 0.9999 then
+						head = h
+						break
+					end
+				end
+				r[K_PX], r[K_PY], r[K_PZ] = cPx[idx], cPy[idx], cPz[idx]
+				if head then
+					local k = head[K_GN]
+					head[K_G1 + k] = i
+					head[K_GN] = k + 1
+					r[K_GN], r[K_GH] = -1, head[K_G1]
+					MANIFOLDS = true
+				else
+					nGH = nGH + 1
+					GH[nGH], GE[nGH] = i, e
+					r[K_GN], r[K_G1], r[K_TW], r[K_GF] = 1, i, 0, -1
+				end
+			end
+		end
+		-- a manifold of one point is a contact as any other
+		for g = 1, nGH do
+			local h = REC[GH[g]]
+			if h[K_GN] == 1 then h[K_GN] = 0 end
+		end
+	end
 	-- warm start the ground contacts (n = +z, t1 = +x, t2 = +y), after every
 	-- contact has taken its approach speed (v0) from the velocities the step
 	-- began with: applied as each was built, a piece's later corners read its
@@ -2011,11 +2408,40 @@ function world.step(w)
 	end
 	if any then
 		local nb = 0
+		if MANIFOLDS then
+			-- a manifold goes into the bounce passes whole, or not at all: K_GF marks one with
+			-- a record the passes take (by the rules below)
+			for g = 1, nGH do
+				local h = REC[GH[g]]
+				h[K_GF] = -1
+				for q = 0, h[K_GN] - 1 do
+					local r = REC[h[K_G1 + q]]
+					local a, kind = r[K_A], r[K_KIND]
+					if r[K_LNMAX] > 0 and ((r[K_V0] < -rs and r[K_E] > 0) or (pair and (a.bounceStep == stamp
+						or (kind == 2 and r[K_B].bounceStep == stamp)))) then
+						h[K_GF] = stamp
+					end
+				end
+			end
+		end
 		for i = 1, m do
 			local r = REC[i]
 			local v0 = r[K_V0]
 			local a, kind = r[K_A], r[K_KIND]
-			if v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
+			local gn = MANIFOLDS and r[K_GN] or 0
+			if gn ~= 0 then
+				local h = (gn > 0) and r or REC[r[K_GH]]
+				if h[K_GF] == stamp then
+					nb = nb + 1
+					BOUNCE[nb] = r
+					if v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
+						r[K_REST] = -r[K_E] * v0
+					else
+						r[K_REST] = r[K_RELAX]
+						if AT_ON and kind == 1 and r[K_U] < -rs and r[K_E] > 0 then r[K_REST] = -r[K_E] * r[K_U] end
+					end
+				end
+			elseif v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
 				nb = nb + 1
 				BOUNCE[nb] = r
 				r[K_REST] = -r[K_E] * v0
@@ -2326,6 +2752,14 @@ function world.step(w)
 			end
 			local r33 = b.r33
 			if b.shape == 1 and not b.toppled and r33 <= sinTopple and r33 >= -sinTopple then b.toppled = true; b.toppleT = w.time end
+			if b.seated then
+				-- (tune.seatHold) the turf lets the base go for good once it has slid or lifted
+				local s, hz = b.seatS, b.hz
+				local ex, ey = b.x - s * hz * b.r13 - b.seatX, b.y - s * hz * b.r23 - b.seatY
+				local ez = b.z - s * hz * r33 - b.seatZ
+				local sl = t.seatSlide
+				if b.toppled or ex * ex + ey * ey > sl * sl or ez > t.seatLift then b.seated = false end
+			end
 			local x, y = b.x, b.y
 			if x > half + om or x < -(half + om) or y < -om or y > len + om then b.leftPitch = true end
 			local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz

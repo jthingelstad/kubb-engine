@@ -14,6 +14,27 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
 - Setup: any Python 3 with `mujoco` and `numpy`. Create a venv anywhere
   (`python3 -m venv <dir>`, then `<dir>/bin/pip install mujoco numpy`), then
   `make mjref MJPY=<dir>/bin/python`. `MJPY` defaults to `python3`.
+- MuJoCo 4.0.1 (Python 3.12, 2026-11-28; the figures below were made with an earlier
+  MuJoCo) reproduces the reference side as recorded: the calibrated damping ratios 0.838
+  (e 0.15), 0.402 (pairE) and 1.38 to 1.41 (e 0.02 to 0.03); grass drops 0.148 / 0.146 /
+  0.154 at 1 / 2 / 4 m/s; the tip thresholds exactly (grass at 2 cm 0.345 N s, at 4 cm
+  0.296; snow at 4 cm 0.296, at 6 cm 0.639); a landing at 0 to 60 degrees keeps 0.405 to
+  0.411 of its ground speed (0.41), an end-first landing runs on 3.57 to 3.98 m (3.5 to
+  3.9), a broadside baton's rebound 0.180 to 0.205 (0.19); and the kubb-on-kubb columns of
+  docs/notes/physics.md "A blow down a column" to the kubb: the column of six struck by a
+  baton touching 47 / 47 / 56 / 51 / 49% and 2 mm apart 51 / 43 / 32 / 61 / 38% (ref / dt2 /
+  stiff / soft / hard), the fence of four 33% in all five. The full run is 1,129 cases in
+  about 3.5 minutes on a 14-core Mac, the column set with `hard` about 20 minutes. Q16's
+  "line of three struck clean, 0.54 against 0.88 to 1.08" and "column of six 0.10 against
+  0.62 to 0.74" came from a hand-made set of 1,337 cases that is not in the repository
+  (commit 8427441); `tools/mjref/q16.py` reads the same rows from the column set.
+- The real pieces (docs/notes/physics.md "The real pieces"): `--set mod.key=value` to
+  `export.lua` and `ours.lua` (common.lua) runs both engines with a switch on, and
+  `export.lua` gives MuJoCo the matching pieces: the weighed masses and inertias, a
+  cylinder for a baton's flat end (its rim sharp: MuJoCo has no rounded cylinder), an
+  octagonal-prism mesh for a bevelled kubb or king, with `multiccd` on so a cylinder or a
+  mesh meets a box at several points. `tools/mjref/headline.py <dir>` prints a run's
+  headline rows; `tools/mjref/one.lua <case id>` steps one case in ours.
 - Runtime: 5 to 12 minutes on a 10-core Mac, depending on what else is running. Our engine takes 7 s for all 1063 cases in
   both modes. MuJoCo takes the rest: four solver variants at 9600 to 19200 Hz, spread over
   the cores, after about 50 s of restitution calibration.
