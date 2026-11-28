@@ -21,9 +21,13 @@ import { parseSpec, versusRun } from '../../tools/gym/versus.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 // The pairs, the stronger first, and the floor on its paired score over GATE.n seeds.
-// Measured on engine 1.4.1 (desktop Lua 5.4, macOS), grass, seed 1, turn limit 40, 300 seeds
-// (600 games): club v beginner 100.0%, pro v club 98.8%, the child v the Kid computer (Kid
-// rules) 83.8%. On the gate's own 40 seeds (the first 40 of those): 100.0%, 97.5%, 87.5%.
+// Measured again on engine 1.5.0 (desktop Lua 5.4, macOS), grass, seed 1, turn limit 40, 300
+// seeds (600 games): club v beginner 100.0% (600 of 600; beginner now faces a club that throws
+// square, and both know field.king), pro v club 98.7% (97.8 to 99.6), the child v the Kid
+// computer (Kid rules) 85.8% (83.0 to 88.6). On the gate's own 40 seeds (the first 40 of
+// those): 100.0%, 100.0%, 81.3%. The floors stand: each is still well under its measurement
+// and over what an inversion would give. (1.4.1: 100.0%, 98.8%, 83.8%; on 40 seeds 100.0%,
+// 97.5%, 87.5%.)
 export const PAIRS = [
   { a: 'level=club', b: 'level=beginner', floor: 0.9 },
   { a: 'level=pro', b: 'level=club', floor: 0.85 },
