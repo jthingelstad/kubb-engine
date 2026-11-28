@@ -145,7 +145,8 @@ Every `Levels` line is a proposal of ours, not a source's.
   kubb, the more it carries into the next. At a group close in a soft lob meets one kubb
   and stops. The owner's two reports are of the default arc failing exactly there.
 - **Says who:** owner-2026-11-22#s1, owner-2026-11-22#s2, owner-2026-11-22#s3 (Jamie);
-  ko-2017-blasting#p1.5 (Kyle Weakland: power matters most against a tight group);
+  owner-2026-11-28#s11 (the owner: some players "spear" the baton low and hard from an
+  advantage line, with no flip at all); ko-2017-blasting#p1.5 (Kyle Weakland: power matters most against a tight group);
   ko-2017-roles#p1.5 (a blaster photographed crouched low in his follow-through)
 - **Basis:** owner, player
 - **Against:** ko-2017-blasting#p1.6, ko-2017-blasting#p1.23: Weakland throws at light to
@@ -174,6 +175,56 @@ Every `Levels` line is a proposal of ours, not a source's.
   three or more 6.8% to 9.9% (12 to 18), turns 12.3 to 10.7, cleared 78.5% to 84.5%;
   club's two 16.7% (8 to 13) stays over its row. The recorded hand beats club 61.3%:
   open (docs/notes/gym.md "Where 0.18.0 stands").
+
+## field.square: Meet the kubb level and head on
+
+- **When:** field, a baton at a kubb or at the front kubb of a group; and baseline, the
+  same throw at a base kubb.
+- **Play:** Time the baton's turn so that it meets the kubb head on and parallel with the
+  ground: half a turn at about 4 m, one whole turn at 8 m, from a release whose attitude
+  goes with where the hand lets go (lower, more upright; at 3 or 4 o'clock, flat).
+- **Why:** What a hit passes on depends on how the baton meets the kubb. Level and head
+  on, more of its energy goes into the kubb; mid-turn, or spinning fast and landing on an
+  end, it passes on only some and the kubb moves less. Done right, one baton can take 4
+  or 5 kubbs of a tight group.
+- **Says who:** owner-2026-11-28#s6, owner-2026-11-28#s7, owner-2026-11-28#s8,
+  owner-2026-11-28#s9 (the owner); ko-2017-dickinson#p1.10 (Phil Dickinson: a full turn,
+  the head striking square)
+- **Basis:** owner, player
+- **Against:** `field.corner` and Q14: Kyle Weakland meets the top front corner with the
+  baton halfway between upright and flat (ko-2017-blasting#p1.13, ko-2017-blasting#p1.14).
+  The owner's half turn at 4 m against a coach's half turn or whole one at 8 m
+  (`baseline.rotation`, yt-Rl8PNnjDidQ#0:32) is a difference of distance, not of kind.
+- **Levels:** Proposed: club and pro aim for it; a beginner arrives as the turn falls.
+- **Engine:** not modelled (1.4.2). The baton leaves the hand upright at every release
+  (`world.batonLaunchState`; a lean only on a short throw, `flight.handAt`), and the plan
+  asks half a turn at club and pro (`plan.levels`, `tumbleTurns`), so from 5 m out it
+  arrives upright again. Measured (`tools/arrivalprobe.lua`, 2026-11-28; docs/notes/throw.md
+  "How batons arrive"): of the pro computer's first touches of a lone kubb 0 to 11% arrive
+  within 20 degrees of level end on, by distance; a person's dead-centre swing none. In
+  the same engine a level, head-on arrival into a touching column of five at 8 m/s fells
+  4.3 to 5.0 kubbs against 1.3 to 1.5 upright and 1.0 to 1.3 mid-turn with the lower end leading,
+  and gives a lone kubb 0.43 of the baton's energy against 0.24 upright.
+- **Gym:** needs a row: kubbs taken per baton at a group by the attitude at first touch
+  (the forensics record it, docs/notes/gym.md "Arrival"), then `gym versus` on a plan that
+  releases flat and turns by distance.
+
+## field.through: A lone field kubb driven back to the baseline
+
+- **When:** field, a single field kubb thrown at from an advantage line, base kubbs
+  standing behind it.
+- **Play:** Hit it hard and square, so it rolls back to the baseline and fells a base kubb
+  too: a field-and-baseline combination.
+- **Why:** The owner has seen it; he says it is rare and needs a hard hit.
+- **Says who:** owner-2026-11-28#s10 (the owner)
+- **Basis:** owner
+- **Against:** `field.sure`: a hard throw that misses costs more than a sure one.
+- **Levels:** Proposed: none. An outcome to look for in the Gym, not a choice to build,
+  until it is seen there.
+- **Engine:** not modelled (1.4.2). In the arrival sweep (docs/notes/throw.md "How batons
+  arrive") a lone kubb struck at 10 m/s travels up to 3 m at the best attitudes, so the
+  physics can carry one that far; nothing aims for it.
+- **Gym:** needs a count: field-and-baseline combinations per game from an advantage line.
 
 ## field.roles: The group first, then the ones left
 

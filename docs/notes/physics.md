@@ -27,8 +27,9 @@ Found while the clients moved to 1.0.0 (2026-11-22), none fixed in it. Each need
   or a floor found without one, would let it go (playdate-kubb docs/notes/performance.md
   "Engine 1.0").
 - **A glance at a top corner** depends on where the step falls ("A glance at a top corner"
-  below; the fix is the unmerged branch `at-touch`, waiting on docs/reference/QUESTIONS.md
-  Q21, a filmed count of what a real graze does).
+  below; the fix is the unmerged branch `at-touch`. It no longer waits on a filmed count:
+  the owner closed Q21 on 2026-11-28, and the fix stands on its own ground, that an outcome
+  must not depend on where the 240 Hz step falls. It ships with the impact work in 1.5.0).
 - **The iPhone's distance tab** rounds to whole metres where the web now reads tenths under
   5 m ("1.5 M"); the engine gives `dist` unrounded, so this is the iPhone's to match.
 
@@ -1221,10 +1222,15 @@ DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
     nearest contact is open by more than the margin and the pair closes on it within the
     step, the pair is met again at the touch and its contacts carried back to the step's
     start; with it, a footing driven into the ground inside the step bounces as a landing
-    does), on a branch, `at-touch`, not merged. It waits on a measurement: what a
-    real baton does to a kubb's top edge (docs/reference/QUESTIONS.md Q21). If real
-    grazes fall, the fix ships with a sharper rounding (2 to 3 mm); if they skim, the
-    engine already over-fells them and the phase is the smaller error.
+    does), on a branch, `at-touch`, not merged. Until 2026-11-28 it waited on a
+    measurement of what a real baton does to a kubb's top edge (docs/reference/QUESTIONS.md
+    Q21). The owner closed that question: a graze of a lone kubb falls "for sure", one held
+    up by a kubb behind it likely does not, and the rest depends on the turn, where the
+    baton meets the kubb and the shapes (owner-2026-11-28#s12, owner-2026-11-28#s13). So the
+    fix stands on its own ground, an outcome must not depend on where the step falls, and
+    ships with the impact work in 1.5.0, where the rounding follows a real baton's end (a
+    flat face with a rim of about 7 mm, owner-2026-11-28#s2, owner-2026-11-28#s3) and the
+    golden hashes move anyway.
 - **A baton that meets the ground first** (2026-11-22; the owner: batons should bang the
   kubbs, not tap them). Of the person's touches of a lone kubb (`tools/groundfirst.lua`,
   fit 2, 300 throws a range) 29% at 6 m and 38% at 8 m meet the turf first, and reach the

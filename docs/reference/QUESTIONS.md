@@ -332,6 +332,28 @@ census of 2026-11-21.
   `baseline.rotation`). That allows both the half turn and Dickinson's full turn, and
   his under-rotated baton may be Weakland's baton that stops dead. Nothing is thrown in
   it, so it is the coach's word.
+  The owner's account, 2026-11-28, is new evidence on the side of a square hit. A hit is
+  exact: "ALL about how the baton hits the Kubb"; players time the turn to meet the kubb
+  head on and parallel with the ground, which passes on more of the baton's energy, and a
+  baton mid-turn or landing on an end passes on less (owner-2026-11-28#s8); done right one
+  baton takes 4 or 5 of a tight group (owner-2026-11-28#s9). The release sets the attitude:
+  lower, more upright; at 3 or 4 o'clock, flat (owner-2026-11-28#s6). A good player turns
+  half a turn at 4 m, the held end meeting the kubb squarely, and one turn at 8 m
+  (owner-2026-11-28#s7). He also gave the pieces' real weights and shapes, which the engine
+  does not have: kubbs 460 g and batons 320 g against 400 and 250 (owner-2026-11-28#s1); a
+  baton's ends flat with a rounded rim, not domes (owner-2026-11-28#s2,
+  owner-2026-11-28#s3); a kubb's long edges bevelled (owner-2026-11-28#s4). This is
+  `field.square`; it agrees with Dickinson's full turn and not with Weakland's corner.
+  Measured the same day (`tools/arrivalprobe.lua`, engine 1.4.2; docs/notes/throw.md "How
+  batons arrive"): the engine's own physics already rewards that arrival. Set directly, a
+  baton level and head on gives a lone kubb 0.41 to 0.44 of its energy against 0.23 to 0.27
+  upright and 0.11 to 0.17 mid-turn with the lower end leading, and fells 4.3 to 5.0 of a
+  touching column of five at 8 m/s against 1.0 to 1.5; the real weights change little. But
+  the engine's planned throws do not arrive that way: the baton leaves the hand upright at
+  every release, so the planned half turn arrives upright from 5 m out (the pro computer
+  within 20 degrees of level 1 to 11% of the time, a person's dead-centre swing never),
+  and at 4 m it arrives mid-turn, lower end first (139 degrees); only at 3 m, where the
+  drive's turn eases to a fifth of a turn, do about half arrive near level.
 - **Recommendation:** Do not build `field.corner` as written. Two things follow instead.
   The arc is a lever worth playing side against side, level by level. And the gap that
   remains is too large for any aim to close, so the next question is the physics: whether
@@ -341,10 +363,21 @@ census of 2026-11-21.
   Before any of that, one cheap check: whether the engine's baton, like the coach's,
   forgives over-rotation more than under-rotation at 8 m. If it does not, the half-turn
   plan with an even spread is aiming at the wrong side of its own error.
+  Since 2026-11-28 the next steps are, in order: the arrival angle is measured (done:
+  `tools/arrivalprobe.lua`, above), so the plan comes next, a release attitude that goes
+  with the release (upright low, flat at 3 or 4 o'clock) and turns by distance (half at
+  4 m, one at 8 m) so that a clean throw arrives level and head on (`field.square`); then
+  the real weights; then the real end and edge shapes (a flat baton end with a rim,
+  bevelled long kubb edges), which change what an end-on and an edge hit pass on. The
+  shapes and weights move every golden hash and go together in 1.5.0's impact work.
 - **Settle by:** `gym versus` on the arc; the reference engine (docs/notes/reference-engine.md)
   on a baton through a standing group; the Gym's base-kubb hits from 8 m by turns at first
-  touch, under against over; and video of top blasters, once something can watch it.
-- **Touches:** field.corner, field.sure, baseline.rotation
+  touch, under against over; and video of top blasters, once something can watch it. For
+  the release attitude: `tools/arrivalprobe.lua` on the new plan (most clean throws within
+  20 degrees of level at every distance), then `gym versus` against today's plan.
+- **Touches:** field.corner, field.square, field.sure, baseline.rotation, `core/throwplan`
+  (the tumble), `world.batonLaunchState` (the release attitude), `core/body` (weights and
+  shapes)
 
 ## Q15: May the defender turn a kubb when standing it up?
 
@@ -429,6 +462,18 @@ census of 2026-11-21.
   release cut, a kubb already tilting before impact, and a touching row where a raised
   fence stands 10 cm apart: it settles nothing, but it says the sideways transfer
   through touching kubbs is worth a case of its own.
+  The owner's account, 2026-11-28, names a fourth cause, or the mechanism under the second:
+  how the baton arrives. Done right one baton takes 4 or 5 of a tight group, and what does
+  it is a baton meeting the front kubb level and head on (owner-2026-11-28#s8,
+  owner-2026-11-28#s9); he also says real groups stand loose and uneven, kubbs leaning
+  (owner-2026-11-28#s16, owner-2026-11-28#s17, the reader's description of his photograph),
+  and gives the real weights (owner-2026-11-28#s1). Measured in the engine
+  (`tools/arrivalprobe.lua`, docs/notes/throw.md "How batons arrive"): into a touching
+  column of five at 8 m/s, level and head on fells 4.3 to 5.0, upright 1.3 to 1.5, mid-turn
+  lower end first 1.0 to 1.3; into a loose group of five the attitude makes no clear
+  difference (2 to 5 felled either way); at 6 m/s a touching column barely passes a blow
+  at any attitude. The pro computer's batons at the two drive positions arrive within
+  20 degrees of level 0 and 2% of the time.
 - **Recommendation:** Take them in the order the plays allow. The raising comes first and
   will change how groups stand, so measure again after `raise.par` (done, with the plays
   that answer it: 6.8%). The flatter throw is now the cheapest real gain and has an owner's word behind it (a baton at 5 m is thrown
@@ -436,10 +481,14 @@ census of 2026-11-21.
   plan's default, so a person's aim does not move. The kubb-to-kubb transfer is a physics
   change that moves every golden hash: do it last, and only with a measurement of real
   wood to aim at.
+  From 2026-11-28 the arrival comes before the physics: a plan that arrives level and
+  head on (Q14's next steps, `field.square`) is the largest lever the engine's own physics
+  offers at a tight group, and costs no physics change; the real weights and shapes follow
+  in 1.5.0.
 - **Settle by:** `gym versus` after each; for the physics, a filmed baton into a touching
   column or pile, and into a touching row across the throw; the reference engine on the
   same row (docs/notes/reference-engine.md), which costs no hash.
-- **Touches:** field.sure, field.power, inkast.depth, raise.across, the physics
+- **Touches:** field.sure, field.power, field.square, inkast.depth, raise.across, the physics
 
 ## Q17: Where does the inkastare stand?
 
@@ -550,7 +599,11 @@ census of 2026-11-21.
 
 ## Q21: What does a real baton do when it clips the top of a standing kubb?
 
-- **Status:** open: for the owner (a filmed test)
+- **Status:** answered (2026-11-28): closed by the owner as not a question on its own. A
+  graze of a lone kubb falls "for sure", one held up by a kubb behind it likely does not,
+  and the rest "depends on everything we've talked about" (owner-2026-11-28#s12,
+  owner-2026-11-28#s13): the turn, where the baton meets the kubb and the shapes, which
+  Q14 and Q16 now carry. No filmed count will be made for this question.
 - **Asks:** A baton at throwing speed that clips only the top centimetre of a standing
   kubb, its lowest point a few millimetres under the top edge: does the kubb fall, and how
   often? The engine fells 94 to 100% of such grazes, MuJoCo 40 to 65%, and in the engine a
@@ -567,5 +620,12 @@ census of 2026-11-21.
   cut from 1 cm to 2 or 3 mm, which keeps them falling and makes the outcome the same in
   every step phase. About half or fewer fall: the engine over-fells grazes; the fix is
   left out, and a compliant edge contact is the work, not the phase.
-- **Settle by:** the filmed count.
+- **Settle by:** the filmed count, as first written. Withdrawn: the owner closed the
+  question (above).
+- **Since:** the built fix (`at-touch`, the touch met at its moment) no longer waits on this
+  question. It stands on its own ground: an outcome must not depend on where the 240 Hz step
+  falls. It moves golden hashes, so it ships with the impact work in 1.5.0 (the baton's and
+  kubb's real shapes and weights, Q14 and Q16), where every hash moves anyway; how sharp the
+  baton's rounding is goes with the real end's shape there (owner-2026-11-28#s2,
+  owner-2026-11-28#s3, owner-2026-11-28#s4), not with a graze count.
 - **Touches:** `core/world.lua` (`atTouch`), `core/collide.lua` (`batonRound`)

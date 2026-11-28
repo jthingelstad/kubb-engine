@@ -1,11 +1,18 @@
 // The version rule behind the golden hashes (docs/VERSIONING.md): a change that moves a
-// golden hash needs a higher major.minor than the engine it is changed from. golden.mjs
-// applies it in three places:
+// golden hash needs a higher major.minor than the newest released engine it is changed
+// from. golden.mjs applies it in three places:
 //   - `--write` (`make golden`) writes only when no hash moved (a match only added) or the
-//     engine's major.minor is higher than the base's; otherwise it refuses and writes nothing.
+//     engine's major.minor is higher than the release's; otherwise it refuses and writes
+//     nothing.
 //   - `--check` fails when the corpus claims a version newer than the engine.
 //   - `--check` fails when the corpus's hashes differ from the base's while the engine's
-//     major.minor is not higher than the base's.
+//     major.minor is not higher than the release's.
+// The release is the newest v* tag reachable from the base (readBase's `released`). So while
+// main carries an unreleased minor (1.5.0 over v1.4.2) every pull request into it may move a
+// hash, not only the first; once v1.5.0 is tagged a 1.5.x patch may not. A patch over a
+// release never moves a hash, and a change may not take the engine's major.minor below the
+// base's. With no tag reachable (a shallow checkout without its tags) the base's own
+// version stands for the release: the stricter rule, never a looser one.
 // The base is the engine this change is made from: $GOLDEN_BASE when it is set (CI on a pull
 // request sets HEAD^1, the base branch's tip under GitHub's merge commit); else the
 // merge-base of HEAD and origin/main; else the newest v* tag HEAD contains. With none of
@@ -75,8 +82,21 @@ export function corpusVersionError(corpusVersion, engineVersion) {
   return null;
 }
 
-// (a) Whether `make golden` may write. `base` is { version, label } or null; `corpusVersion` the
-// version hashes.json says now. Returns { write, keepVersion, message }: write false with a
+// The version a moved hash must be above, and how to name it: the newest release reachable
+// from the base (base.released, { tag, version }) when there is one, else the base's own.
+export function releaseOf(base) {
+  if (base.released) return { version: base.released.version, name: `the newest release reachable from it, ${base.released.tag}, is ${base.released.version}` };
+  return { version: base.version, name: `no release tag is reachable from it, so the base's own version, ${base.version}, stands for the release` };
+}
+
+// A change that moves a hash may not take the engine's major.minor below the base's.
+function belowBase(engine, base) {
+  if (cmpVersion(engine, base.version, 2) >= 0) return null;
+  return `the engine's major.minor (${engine}) is below the base's (${base.version}, ${base.label})`;
+}
+
+// (a) Whether `make golden` may write. `base` is { version, label, released? } or null;
+// `corpusVersion` the version hashes.json says now. Returns { write, keepVersion, message }: write false with a
 // message is a refusal (exit 1); keepVersion true when no hash moved, so the corpus keeps the
 // version that last moved one.
 export function writeDecision({ engine, corpusVersion, base, diff }) {
@@ -84,24 +104,36 @@ export function writeDecision({ engine, corpusVersion, base, diff }) {
     if (!diff.added.length) return { write: false, refused: false, message: 'golden: no hash moved and no match added; hashes.json left as it is' };
     return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.added.length} match(es) added (${diff.added.join(', ')})` };
   }
-  const against = base ? base.version : corpusVersion;
-  const from = base ? `the base (${base.label}) is ${base.version}` : `no base could be read, so the corpus's own version, ${corpusVersion}, stands for it`;
+  const rel = base ? releaseOf(base) : null;
+  const against = rel ? rel.version : corpusVersion;
+  const from = base ? `the base (${base.label}) is ${base.version}; ${rel.name}` : `no base could be read, so the corpus's own version, ${corpusVersion}, stands for it`;
+  const below = base && belowBase(engine, base);
+  if (below) {
+    return { write: false, refused: true,
+      message: `golden: refused: this change moves a golden hash (first: ${diff.moved}), and ${below}. hashes.json is unchanged.` };
+  }
   if (cmpVersion(engine, against, 2) > 0) return { write: true, keepVersion: false, message: null };
   return {
     write: false, refused: true,
     message: `golden: refused: this change moves a golden hash (first: ${diff.moved}), and moving one needs a higher ` +
-      `major.minor than the engine it is made from. The engine is ${engine}; ${from}. ` +
+      `major.minor than the newest released engine it is made from. The engine is ${engine}; ${from}. ` +
       `Bump version.lua and engine.json to ${bumpMinor(against)} (a minor; docs/VERSIONING.md), then run \`make golden\` again. ` +
       'hashes.json is unchanged.',
   };
 }
 
-// (c) The corpus against the base's: a hash that moved needs a higher major.minor than the base.
+// (c) The corpus against the base's: a hash that moved needs a higher major.minor than the
+// newest release reachable from the base (the base's own version when none is), and no lower
+// one than the base's.
 export function baseError({ engine, base, diff }) {
-  if (!diff.moved || cmpVersion(engine, base.version, 2) > 0) return null;
+  if (!diff.moved) return null;
+  const below = belowBase(engine, base);
+  if (below) return `golden: tests/golden/hashes.json moves a hash against ${base.label} (first: ${diff.moved}), but ${below}.`;
+  const rel = releaseOf(base);
+  if (cmpVersion(engine, rel.version, 2) > 0) return null;
   return `golden: tests/golden/hashes.json moves a hash against ${base.label} (first: ${diff.moved}), but the engine's ` +
-    `major.minor (${engine}) is not higher than the base's (${base.version}). A change that moves a golden hash needs a ` +
-    `minor bump (docs/VERSIONING.md): set version.lua and engine.json to ${bumpMinor(base.version)}.`;
+    `major.minor (${engine}) is not higher than the release's: ${rel.name}. A change that moves a golden hash needs a ` +
+    `minor bump over the newest release (docs/VERSIONING.md): set version.lua and engine.json to ${bumpMinor(rel.version)}.`;
 }
 
 export function bumpMinor(v) {
@@ -115,15 +147,29 @@ function git(args, cwd) {
   } catch { return null; }
 }
 
+// The newest v* tag (by version) reachable from commit `ref`: { tag, version }, or null when
+// none is (no tags, or a shallow checkout whose history does not reach one).
+export function newestRelease(ref, cwd) {
+  const out = git(['tag', '--merged', ref, '--list', 'v*'], cwd);
+  let best = null;
+  for (const tag of (out || '').split('\n').map((t) => t.trim()).filter(Boolean)) {
+    const v = tag.slice(1);
+    if (!/^\d+\.\d+\.\d+$/.test(v)) continue;
+    if (!best || cmpVersion(v, best.version) > 0) best = { tag, version: v };
+  }
+  return best;
+}
+
 // The base this change is made from, read from git at `cwd` (the repository root):
-// { ref, label, version, corpus } (corpus null when the base has no hashes.json), or
-// { missing: why } when there is none. `env` is process.env or a stand-in.
+// { ref, label, version, released, corpus } (released: newestRelease of the base, or null;
+// corpus null when the base has no hashes.json), or { missing: why } when there is none.
+// `env` is process.env or a stand-in.
 export function readBase(cwd, env = process.env) {
   let ref = null, label = null;
   const given = (env.GOLDEN_BASE || '').trim();
   if (given) {
     ref = git(['rev-parse', '--verify', '--quiet', `${given}^{commit}`], cwd);
-    if (!ref) return { error: `golden: GOLDEN_BASE is ${given}, which is not a commit here (in CI the checkout needs fetch-depth 2)` };
+    if (!ref) return { error: `golden: GOLDEN_BASE is ${given}, which is not a commit here (in CI the checkout needs its history: fetch-depth 0)` };
     label = `${given} (${ref.slice(0, 7)})`;
   } else if (git(['rev-parse', '--verify', '--quiet', 'origin/main^{commit}'], cwd)) {
     ref = git(['merge-base', 'HEAD', 'origin/main'], cwd);
@@ -137,5 +183,5 @@ export function readBase(cwd, env = process.env) {
   const lua = git(['show', `${ref}:version.lua`], cwd);
   if (lua === null) return { missing: `${label} has no version.lua` };
   const text = git(['show', `${ref}:tests/golden/hashes.json`], cwd);
-  return { ref, label, version: versionOfLua(lua), corpus: text ? JSON.parse(text) : null };
+  return { ref, label, version: versionOfLua(lua), released: newestRelease(ref, cwd), corpus: text ? JSON.parse(text) : null };
 }

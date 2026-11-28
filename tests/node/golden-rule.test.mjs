@@ -1,7 +1,9 @@
 // The version rule behind the golden hashes (tests/golden/rule.mjs, docs/VERSIONING.md):
-// `make golden` refuses to move a hash without a higher major.minor than the base, the check
-// fails on a corpus newer than the engine and on hashes moved against the base without a
-// minor bump, and the released history (every v* tag against the one before) passes. Corpora
+// `make golden` refuses to move a hash without a higher major.minor than the newest release
+// reachable from the base, the check fails on a corpus newer than the engine and on hashes
+// moved against the base without that bump, a pull request into a main that already carries
+// an unreleased minor may move hashes again, and the released history (every v* tag against
+// the one before) passes. Corpora
 // here are small stand-ins and the git repositories are temporary: nothing touches the real
 // tests/golden/hashes.json.
 import { test } from 'node:test';
@@ -13,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   cmpVersion, minorOf, bumpMinor, versionOfLua, diffCorpus, corpusVersionError, writeDecision, baseError, readBase,
+  newestRelease, releaseOf,
 } from '../golden/rule.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -91,6 +94,35 @@ test('the check against the base: moved hashes need a higher major.minor', () =>
   assert.equal(baseError({ engine: '1.4.2', base, diff: { moved: null, added: ['m22'], removed: [] } }), null);
 });
 
+test('an unreleased minor on main: every pull request into it may move a hash, a patch over a release may not', () => {
+  const moved = { moved: 'm01: action 2', added: [], removed: [] };
+  // main carries 1.5.0, not yet tagged; the newest release reachable is v1.4.2
+  const open = { label: 'HEAD^1 (abc1234)', version: '1.5.0', released: { tag: 'v1.4.2', version: '1.4.2' } };
+  assert.equal(baseError({ engine: '1.5.0', base: open, diff: moved }), null);
+  assert.equal(writeDecision({ engine: '1.5.0', corpusVersion: '1.5.0', base: open, diff: moved }).write, true);
+  // a later 1.5.x before the tag is still inside the unreleased minor
+  assert.equal(baseError({ engine: '1.5.1', base: open, diff: moved }), null);
+  // going below the base's major.minor is refused, even above the release
+  const ahead = { label: 'HEAD^1 (abc1234)', version: '1.6.0', released: { tag: 'v1.4.2', version: '1.4.2' } };
+  assert.match(baseError({ engine: '1.5.0', base: ahead, diff: moved }), /below the base's \(1\.6\.0/);
+  assert.equal(writeDecision({ engine: '1.5.0', corpusVersion: '1.5.0', base: ahead, diff: moved }).refused, true);
+  assert.match(writeDecision({ engine: '1.5.0', corpusVersion: '1.5.0', base: ahead, diff: moved }).message, /below the base's[^]*unchanged/);
+  // once v1.5.0 is tagged, a patch over it never moves a hash
+  const tagged = { label: 'HEAD^1 (def5678)', version: '1.5.0', released: { tag: 'v1.5.0', version: '1.5.0' } };
+  assert.match(baseError({ engine: '1.5.1', base: tagged, diff: moved }), /not higher than the release's: the newest release reachable from it, v1\.5\.0[^]*1\.6\.0/);
+  const d = writeDecision({ engine: '1.5.1', corpusVersion: '1.5.0', base: tagged, diff: moved });
+  assert.equal(d.refused, true);
+  assert.match(d.message, /v1\.5\.0[^]*1\.6\.0[^]*unchanged/);
+  assert.equal(baseError({ engine: '1.6.0', base: tagged, diff: moved }), null);
+  // nothing moved: no version needed, whatever the release
+  assert.equal(baseError({ engine: '1.5.1', base: tagged, diff: { moved: null, added: ['m22'], removed: [] } }), null);
+  // no release reachable (a shallow checkout without its tags): the base's own version stands
+  // for it, the stricter rule
+  const shallow = { label: 'HEAD^1 (abc1234)', version: '1.5.0', released: null };
+  assert.match(releaseOf(shallow).name, /no release tag is reachable/);
+  assert.match(baseError({ engine: '1.5.0', base: shallow, diff: moved }), /no release tag is reachable[^]*1\.6\.0/);
+});
+
 test('every release passes the rule against the one before it', (t) => {
   let tags;
   try {
@@ -160,6 +192,52 @@ test('the base: GOLDEN_BASE, else the merge-base with origin/main, else the newe
     sh('rm', '-q', 'tests/golden/hashes.json');
     sh('commit', '-q', '-m', 'no corpus');
     assert.equal(readBase(dir, { GOLDEN_BASE: 'HEAD' }).corpus, null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the release: the newest v* tag reachable from the base, through two pull requests into an unreleased minor', () => {
+  const { dir, sh, put } = repo();
+  const here = () => JSON.parse(fs.readFileSync(path.join(dir, 'tests', 'golden', 'hashes.json'), 'utf8'));
+  try {
+    assert.equal(newestRelease('HEAD', dir), null);
+    sh('tag', 'v1.4.1');
+    // the newest by version, not the nearest: v1.4.0 tagged later on the same commit changes nothing
+    sh('tag', 'v1.4.0');
+    sh('tag', 'vnext'); // not a version: ignored
+    assert.deepEqual(newestRelease('HEAD', dir), { tag: 'v1.4.1', version: '1.4.1' });
+    // a tag on a commit the base does not contain is not its release
+    sh('checkout', '-q', '-b', 'elsewhere');
+    put('9.0.0', corpus('9.0.0', match('m01', 'zz', 'a1', 'a2'), A.matches[1]));
+    sh('commit', '-q', '-am', 'elsewhere');
+    sh('tag', 'v9.0.0');
+    sh('checkout', '-q', 'main');
+    assert.deepEqual(newestRelease('HEAD', dir), { tag: 'v1.4.1', version: '1.4.1' });
+    // the first pull request of 1.5.0 merges: main at 1.5.0, untagged, hashes moved
+    put('1.5.0', corpus('1.5.0', match('m01', 's1', 'a1', 'P1'), A.matches[1]));
+    sh('commit', '-q', '-am', '1.5.0, first pull request');
+    sh('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    // the second pull request moves hashes again at 1.5.0
+    sh('checkout', '-q', '-b', 'second');
+    put('1.5.0', corpus('1.5.0', match('m01', 's1', 'a1', 'P2'), A.matches[1]));
+    sh('commit', '-q', '-am', '1.5.0, second pull request');
+    let b = readBase(dir, {});
+    assert.deepEqual([b.version, b.released], ['1.5.0', { tag: 'v1.4.1', version: '1.4.1' }]);
+    assert.ok(diffCorpus(b.corpus, here()).moved);
+    assert.equal(baseError({ engine: '1.5.0', base: b, diff: diffCorpus(b.corpus, here()) }), null);
+    // as CI reads it (GOLDEN_BASE HEAD^1 on a merge commit)
+    b = readBase(dir, { GOLDEN_BASE: 'HEAD^1' });
+    assert.deepEqual([b.version, b.released.tag], ['1.5.0', 'v1.4.1']);
+    // 1.5.0 is released; a patch that moves a hash is refused
+    sh('checkout', '-q', 'main');
+    sh('tag', 'v1.5.0');
+    sh('checkout', '-q', '-b', 'patch');
+    put('1.5.1', corpus('1.5.1', match('m01', 's1', 'a1', 'P3'), A.matches[1]));
+    sh('commit', '-q', '-am', '1.5.1 moves a hash');
+    b = readBase(dir, {});
+    assert.equal(b.released.tag, 'v1.5.0');
+    assert.match(baseError({ engine: '1.5.1', base: b, diff: diffCorpus(b.corpus, here()) }), /v1\.5\.0[^]*1\.6\.0/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

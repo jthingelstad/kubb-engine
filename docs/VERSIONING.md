@@ -29,8 +29,11 @@ make a failing check pass without bumping the version.
 The gate enforces it (`tests/golden/rule.mjs`). Against the base the change is made from
 (CI: the pull request's base branch; locally the merge-base with `origin/main`, else the
 newest `v*` tag), `make golden` refuses to move a hash unless `version.lua`'s major.minor
-is higher, and `make golden-check` fails when `hashes.json` moves a hash without that bump
-or claims a version newer than the engine. The corpus's `"version"` is the engine that last
+is higher than the newest released one, the newest `v*` tag the base contains (the base's
+own version when no tag is reachable), and never below the base's; `make golden-check`
+fails when `hashes.json` moves a hash without that bump or claims a version newer than the
+engine. So while `main` carries an unreleased minor (1.5.0 over v1.4.2) each pull request
+into it may move hashes, and once v1.5.0 is tagged a 1.5.x patch may not. The corpus's `"version"` is the engine that last
 moved a hash, so it may be older than the engine: 1.4.0 added without moving one, and 1.4.x
 passes on the 1.3.0 corpus. Adding a golden match moves no hash.
 

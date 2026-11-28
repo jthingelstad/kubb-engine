@@ -142,7 +142,9 @@ Every `Levels` line is a proposal of ours, not a source's.
   web-us-rules-v4#p8.2; the 2011 rules the same, web-us-rules-v2#p7.3,
   web-us-rules-v2#p9.2). The defender cannot choose a facing, only an end; the facing is
   what the inkast's bounce left, and from an angle the attacker sees it differently
-  anyway (`field.angle`).
+  anyway (`field.angle`). The owner says the same of play: a raised kubb may not be
+  turned, it is flipped up as on a hinge, and pressed down to seat it in the grass
+  (owner-2026-11-28#s14).
 - **Levels:** none as a defender's choice: the rules do not allow it. What is left of it
   is for the inkastare, whose kubb's resting angle sets the facing, and for reading a
   group, which the computer's aim does not yet do.

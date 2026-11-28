@@ -22,8 +22,10 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Says who:** yt-Rl8PNnjDidQ#0:17, yt-Rl8PNnjDidQ#0:32, yt-Rl8PNnjDidQ#0:51,
   yt-Rl8PNnjDidQ#2:18, yt-Rl8PNnjDidQ#2:33, yt-Rl8PNnjDidQ#2:41 (Eric Anderson) Every
   throw is mimed (yt-Rl8PNnjDidQ#2:23 is unclear on which end leads); the hit rates are
-  his impression, not counted.
-- **Basis:** coach
+  his impression, not counted. The owner: an 8 m throw makes one complete turn, a 4 m
+  throw half a turn, and the baton is released flat at 3 or 4 o'clock
+  (owner-2026-11-28#s6, owner-2026-11-28#s7; `field.square`).
+- **Basis:** coach, owner
 - **Against:** Q14, on the field throw: Phil Dickinson trains a full turn
   (ko-2017-dickinson#p1.10), which this play allows; Kyle Weakland's fault of a baton
   stopping dead on a low square hit (ko-2017-blasting#p1.22) may be the same as the
