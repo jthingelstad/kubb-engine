@@ -1041,3 +1041,24 @@ used as truth here, and the ladder's person-against-computer scores carry the sa
 a side attacks the field kubbs it threw in itself, so a person whose groups are tighter
 than the model's would take more of them a baton and score higher against club than 48.0%. The
 computer's rows are measured against `docs/reference/play-levels.json` as they stand.
+
+## The strength gate
+
+`make test` (and CI) pins the order of the computer's levels with `tests/node/strength.test.mjs`
+(2026-11-28): club against beginner, pro against club, and a child (the human thrower, its
+recorded misses times 3, `hand=3`) against the Kid computer by the Kid rules, each `versus`
+on grass over seeds 1 to 40 both ways round, turn limit 40. The stronger side's paired score
+must stay at or above its floor: 90%, 85% and 65%. Kid is not paired with beginner: the Kid
+computer beats beginner head to head (beginner scored 0.9% over 300 seeds, 16.8% by the Kid
+rules; beginner's swing scale 2.2 makes helicopters, Kid's 1.5 does not), because it is
+tuned to be beaten by a child on the Kid meter, not to sit under beginner; its gate is that
+child (docs/notes/kid-mode.md). Measured on 1.4.1 (desktop Lua, 300 seeds, 600 games a
+pair): club 100.0%, pro 98.8%, the child 83.8%; on the gate's 40 seeds 100.0%, 97.5% and
+87.5%. The seeds are fixed, so on one platform the gate gives the same result every run and
+never fails by chance; the floors leave room for desktop Lua's libm on another platform and
+for ordinary tuning, not for a level that no longer beats the one below. About 10 s alone on a
+14-core Mac. To re-measure (and move a floor only with a reason in the pull request):
+
+    node tools/gym.mjs versus --a "level=club" --b "level=beginner" --n 300 --seed 1 --probe 0
+    node tools/gym.mjs versus --a "level=pro" --b "level=club" --n 300 --seed 1 --probe 0
+    node tools/gym.mjs versus --a "level=club;thrower=human;hand=3" --b "level=kid" --rules kid --n 300 --seed 1 --probe 0

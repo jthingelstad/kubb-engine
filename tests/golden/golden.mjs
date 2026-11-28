@@ -1,15 +1,20 @@
 // The golden hashes (docs/DETERMINISM.md): tests/golden/drive.lua's matches played
 // under wasmoon, the reference platform, with the hash after every action.
 //   node tests/golden/golden.mjs --check            fail unless they match hashes.json exactly
-//   node tests/golden/golden.mjs --write            rewrite hashes.json (`make golden`: deliberate)
+//   node tests/golden/golden.mjs --write            rewrite hashes.json (`make golden`: deliberate;
+//                                                   refused unless the version rule allows it)
 //   node tests/golden/golden.mjs --compare <file>   how many actions another run (native.lua) agrees on
+// --check and --write apply the version rule (tests/golden/rule.mjs, docs/VERSIONING.md): a hash that moves
+// needs a higher major.minor than the base the change is made from.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEngine } from '../node/wasm.mjs';
+import { readBase, diffCorpus, writeDecision, baseError, corpusVersionError } from './rule.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpusPath = path.join(here, 'hashes.json');
+const repo = path.resolve(here, '..', '..');
 
 export async function playAll() {
   const drive = fs.readFileSync(path.join(here, 'drive.lua'), 'utf8');
@@ -69,10 +74,24 @@ async function main() {
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   const total = corpus.matches.reduce((s, m) => s + m.actions.length, 0);
   if (mode === '--write') {
+    const want = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+    const base = readBase(repo);
+    if (base.error) { console.error(base.error); process.exit(1); }
+    if (base.missing) console.log(`golden: notice: ${base.missing}; the corpus's own version (${want.version}) stands for the base`);
+    const d = writeDecision({ engine: corpus.version, corpusVersion: want.version, base: base.version ? base : null, diff: diffCorpus(want, corpus) });
+    if (!d.write) {
+      if (d.refused) { console.error(d.message); process.exit(1); }
+      console.log(d.message);
+      return;
+    }
+    if (d.message) console.log(d.message);
+    if (d.keepVersion) corpus.version = want.version;
     fs.writeFileSync(corpusPath, format(corpus));
-    console.log(`golden: wrote ${corpus.matches.length} matches, ${total} actions (${secs} s)`);
+    console.log(`golden: wrote ${corpus.matches.length} matches, ${total} actions, version ${corpus.version} (${secs} s)`);
   } else if (mode === '--check') {
     const want = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+    const tooNew = corpusVersionError(want.version, corpus.version);
+    if (tooNew) { console.error(tooNew); process.exit(1); }
     const r = compare(want, corpus);
     if (r.first || r.actions !== r.agree) {
       console.error(`golden: ${r.agree} of ${r.actions} actions agree; first difference: ${r.first}.\n` +
@@ -80,6 +99,15 @@ async function main() {
       process.exit(1);
     }
     console.log(`golden: ${corpus.matches.length} matches, ${total} actions, every hash as recorded (${secs} s)`);
+    const base = readBase(repo);
+    if (base.error) { console.error(base.error); process.exit(1); }
+    if (base.missing) console.log(`golden: notice: ${base.missing}, so the version rule against the base was not checked`);
+    else if (!base.corpus) console.log(`golden: notice: ${base.label} has no golden corpus; the version rule against it was not checked`);
+    else {
+      const err = baseError({ engine: corpus.version, base, diff: diffCorpus(base.corpus, want) });
+      if (err) { console.error(err); process.exit(1); }
+      console.log(`golden: the version rule holds against ${base.label} (engine ${base.version} there, ${corpus.version} here)`);
+    }
   } else {
     console.error('usage: node tests/golden/golden.mjs --check | --write | --compare <file>');
     process.exit(2);

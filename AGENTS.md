@@ -60,7 +60,9 @@ iPhone app (the bundle: core, pitch, session and tune).
   in the same pull request.** That is any physics, rules, tune or session change that
   alters what a seeded match does. `make golden-check` (in `make test` and CI) is the
   gate: it passing is what hash-neutral means, and only hash-neutral changes may be a
-  patch. A format change an older client cannot read is a major bump; fields that only
+  patch. It also holds the bump: against the base (CI's base branch, locally the
+  merge-base with `origin/main`) `make golden` refuses and the check fails when a hash
+  moves without a higher major.minor (`tests/golden/rule.mjs`). A format change an older client cannot read is a major bump; fields that only
   add, inside a match pinned to its major.minor, go with the minor (docs/VERSIONING.md).
 - Bump the version in `version.lua` and `engine.json` together (`make test` checks).
 - The golden corpus is generated under wasmoon only, the reference platform
@@ -151,6 +153,10 @@ iPhone app (the bundle: core, pitch, session and tune).
   (`$KUBB_SOURCES/video`), for writing an observation from by hand. It needs
   `GEMINI_API_KEY` in the environment and never prints or stores it
   (docs/reference/README.md, "A video").
+- The strength gate (`tests/node/strength.test.mjs`, in `make test`): fixed Gym versus
+  seeds that fail if club stops beating beginner, pro club, or a child the Kid computer
+  (docs/notes/gym.md "The strength gate"). A change that trips it is re-measured, not
+  loosened to pass.
 - The Kubb Gym (`make gym`, `node tools/gym.mjs`; docs/notes/gym.md): seeded matches by
   the computer and a human thrower fitted from recorded swings, forensics on every throw,
   anomalies with a replay command each, the real-games comparison on one page; `gym
