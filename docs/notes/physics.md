@@ -1585,17 +1585,17 @@ switch off (1.5.0 as shipped); "on" is the faithful set.
 
   | row | off: ours | MuJoCo | on: ours | MuJoCo |
   | --- | --- | --- | --- | --- |
-  | line of three touching, struck clean: felled behind the front | 1.89 | 1.83 to 2.00 | 1.83 | 1.94 to 2.00 |
+  | line of three touching, struck clean: felled behind the front | 1.89 | 1.83 to 2.00 | 1.89 | 1.94 to 2.00 |
   | column of six touching, baton: share toppled | 0.22 | 0.47 to 0.56 | 0.31 | 0.50 to 0.62 |
-  | column of six 2 mm apart, baton | 0.28 | 0.32 to 0.61 | 0.33 | 0.44 to 0.66 |
+  | column of six 2 mm apart, baton | 0.28 | 0.32 to 0.61 | 0.34 | 0.44 to 0.66 |
   | fence of four across the throw, 2 mm apart: share toppled | 0.54 | 0.33 | 0.48 | 0.50 |
   | 2 x 3 block | 0.60 | 0.56 to 0.58 | 0.78 | 0.53 to 0.62 |
-  | pile of seven | 0.48 | 0.45 to 0.56 | 0.79 | 0.52 to 0.62 |
+  | pile of seven | 0.48 | 0.45 to 0.56 | 0.77 | 0.52 to 0.62 |
 
   The fence across the throw now agrees (MuJoCo's own figure moved most, 0.33 -> 0.50:
   the bevels let a struck kubb tip over its neighbour's chamfer). The column of six
   closes from 0.25 to 0.34 below the band to 0.19 to 0.31 below it. The two piles go
-  over: ours fells 78 and 79% where MuJoCo with the same bevels fells 53 to 62%; the
+  over: ours fells 78 and 77% where MuJoCo with the same bevels fells 53 to 62%; the
   prism test with a vanishing bevel already gives 57% on the pile of seven (the old
   box test 48%), and the 7 mm chamfer the rest. That is the bevel's open risk: until it
   is found, the piles are where the faithful set is less faithful than the boxes.
@@ -1672,6 +1672,6 @@ switch off (1.5.0 as shipped); "on" is the faithful set.
    every surface. Before it: the plan's aim checked with the flat end (the clean 8 m
    baton). On the web and the iPhone only (`tune/pointer.lua`'s apply).
 2. The bevels after the piles are understood (a 2 x 3 block and a pile of seven over the
-   reference by 16 to 26 points).
+   reference by 15 to 25 points).
 3. The substeps, for the column of six and the touch's phase, last, each with its own
    measurement against MuJoCo's `hard` variant.

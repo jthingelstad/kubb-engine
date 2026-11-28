@@ -641,6 +641,7 @@ local K_GH <const> = 73      -- a later record: the first's place in REC
 local K_PX <const>, K_PY <const>, K_PZ <const> = 74, 75, 76   -- the contact point
 local K_TW <const> = 77      -- the manifold's accumulated twist impulse about its normal
 local K_GF <const> = 78      -- the step in which the bounce passes take the manifold whole
+local K_PS <const> = 79      -- the contact's gap (B's own surface is sep along -n from the point)
 local MF_MAX <const> = 8     -- the most records a manifold takes (body.tune.rimPoints)
 
 local REC = {}   -- the records of this step's active contacts, 1 .. nRec (reused)
@@ -996,12 +997,13 @@ local function solveManifold(tk, h)
 		end
 	end
 	-- the centre of pressure, the push, its friction coefficient and the friction so far
-	local S, cx, cy, cz, mu, L1o, L2o = 0, 0, 0, 0, 0, 0, 0
+	local S, cx, cy, cz, mu, L1o, L2o, sc = 0, 0, 0, 0, 0, 0, 0, 0
 	for q = 0, n - 1 do
 		local r = REC[h[K_G1 + q]]
 		local lam = r[K_LN]
 		S = S + lam
 		cx, cy, cz = cx + lam * r[K_PX], cy + lam * r[K_PY], cz + lam * r[K_PZ]
+		sc = sc + lam * r[K_PS]
 		mu = mu + lam * r[K_MU]
 		L1o, L2o = L1o + r[K_LT1], L2o + r[K_LT2]
 	end
@@ -1010,7 +1012,7 @@ local function solveManifold(tk, h)
 	local L1, L2, T = 0, 0, 0
 	local wnx, wny, wnz, vnx, vny, vnz = 0, 0, 0, 0, 0, 0   -- I^-1 n of a and of b
 	if S > 0 then
-		cx, cy, cz, mu = cx / S, cy / S, cz / S, mu / S
+		cx, cy, cz, mu, sc = cx / S, cy / S, cz / S, mu / S, sc / S
 		local rax, ray, raz = cx - a.x, cy - a.y, cz - a.z
 		-- the slip at the centre
 		local dvx = avx + awy * raz - awz * ray
@@ -1018,7 +1020,9 @@ local function solveManifold(tk, h)
 		local dvz = avz + awx * ray - awy * rax
 		local rbx, rby, rbz = 0, 0, 0
 		if b then
-			rbx, rby, rbz = cx - b.x, cy - b.y, cz - b.z
+			-- B's arm reaches B's own surface, sep along -n from the point on A, as the
+			-- records' own (world.step's prepare): the pushes' mean gap at the centre
+			rbx, rby, rbz = cx - nx * sc - b.x, cy - ny * sc - b.y, cz - nz * sc - b.z
 			dvx = dvx - (bvx + bwy * rbz - bwz * rby)
 			dvy = dvy - (bvy + bwz * rbx - bwx * rbz)
 			dvz = dvz - (bvz + bwx * rby - bwy * rbx)
@@ -2215,7 +2219,7 @@ function world.step(w)
 						break
 					end
 				end
-				r[K_PX], r[K_PY], r[K_PZ] = cPx[idx], cPy[idx], cPz[idx]
+				r[K_PX], r[K_PY], r[K_PZ], r[K_PS] = cPx[idx], cPy[idx], cPz[idx], cSep[idx]
 				if head then
 					local k = head[K_GN]
 					head[K_G1 + k] = i
