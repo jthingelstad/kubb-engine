@@ -231,3 +231,266 @@ test("moment of touch: a footing a blow drives into the ground bounces (off: hel
 	expect.eq(b2.x, x1, "off: bit for bit (x)")
 	expect.eq(b2.z, z1, "off: bit for bit (z)")
 end)
+
+-- ---------------------------------------------------------------------------
+-- A rim end's manifold (one face on a face: its pushes solved together, its friction at
+-- the centre of pressure)
+
+-- a baton upright on its lower end, a few mm up, dropped at vz with vy along: its sideways
+-- (x) speed at most, over half a second
+local function faceDrop(surface, vy, vz)
+	local mech = {}
+	for k, v in pairs(world.surfaces[surface]) do mech[k] = v end
+	mech.texture, mech.dig, mech.bite = nil, 0, 0
+	local w = world.new { surface = mech, stakes = false, pieces = {} }
+	local b = world.launch(w, "baton", "b", 0, 1, 0.153, 1, 0, 0, 0, 0, vy, -vz, 0, 0, 0)
+	local side = 0
+	for _ = 1, 120 do
+		world.step(w)
+		if abs(b.vx) > side then side = abs(b.vx) end
+	end
+	return side, b
+end
+
+test("rim manifold: a flat end landing square on the ground is not pushed aside", with({ ["body.batonEnd"] = 1 }, function()
+	for _, surface in ipairs { "grass", "sand", "snow" } do
+		local side = faceDrop(surface, 0, 4.5)
+		expect.truthy(side < 1e-9, surface .. ": a plumb drop goes straight up and down (" .. side .. " m/s aside)")
+		side = faceDrop(surface, 7, 4.5)
+		expect.truthy(side < 1e-9, surface .. ": a landing along y keeps to y (" .. side .. " m/s aside)")
+	end
+	body.tune.rimPoints = 8
+	local side = faceDrop("grass", 0, 4.5)
+	body.tune.rimPoints = 4
+	expect.truthy(side < 1e-9, "eight points too (" .. side .. " m/s aside)")
+end))
+
+test("rim manifold: end on into a kubb's face, neither piece goes aside", with({ ["body.batonEnd"] = 1, ["world.seatOn"] = 0 }, function()
+	local w = world.new { surface = "grid", stakes = false, pieces = { { id = "k", kind = "kubb", x = 0, y = 1, yaw = 0 } } }
+	local b = world.launch(w, "baton", "b", 0, 1 - 0.035 - 0.15 - 0.01, 0.075, LEVEL_Y[1], LEVEL_Y[2], LEVEL_Y[3], LEVEL_Y[4], 0, 8, 0, 0, 0, 0)
+	local k = w.byId.k
+	local side = 0
+	for _ = 1, 24 do
+		world.step(w)
+		side = math.max(side, abs(k.vx), abs(b.vx))
+	end
+	expect.truthy(side < 0.002, "aside " .. side .. " m/s (the kubb's own footing, as with the dome)")
+	expect.truthy(k.vy > 1, "the kubb took the blow")
+end))
+
+-- ---------------------------------------------------------------------------
+-- The rim's points and its deepest point
+
+-- the true deepest gap of a baton's -u end to box k (rounded by batonRound): the rim's
+-- circle sampled every tenth of a degree
+local function rimTrueGap(b, k)
+	local br = collide.tune.batonRound
+	local ux, uy, uz = b.r13, b.r23, b.r33
+	local cx, cy, cz = b.x - b.ec * ux, b.y - b.ec * uy, b.z - b.ec * uz
+	local dx, dy, dz, ex, ey, ez = collide.rimDirs(b, ux, uy, uz, 0, 0, 1)
+	local sh = { x = k.x, y = k.y, z = k.z, hx = k.hx - br, hy = k.hy - br, hz = k.hz - br,
+		r11 = k.r11, r12 = k.r12, r13 = k.r13, r21 = k.r21, r22 = k.r22, r23 = k.r23, r31 = k.r31, r32 = k.r32, r33 = k.r33 }
+	local best = math.huge
+	for s = 0, 3599 do
+		local t = s * math.pi / 1800
+		local c, sn = math.cos(t), math.sin(t)
+		local d = collide.pointBox(sh, cx + b.rc * (c * dx + sn * ex), cy + b.rc * (c * dy + sn * ey), cz + b.rc * (c * dz + sn * ez)) - br - b.rim
+		if d < best then best = d end
+	end
+	return best
+end
+
+test("rim points: tipped over a kubb's top edge, eight points see more of the edge, the exact search all of it", function()
+	local errs = {}
+	for _, set in ipairs { { 4, 0 }, { 8, 0 }, { 8, 1 } } do
+		with({ ["body.batonEnd"] = 1, ["body.rimPoints"] = set[1], ["body.rimExact"] = set[2] }, function()
+			local k = body.new("kubb", "k")
+			body.setPose(k, 0, 0, 0.075)
+			local b = body.new("baton", "b")
+			-- tipped 30 degrees about a diagonal, its end's centre over the kubb's top front edge
+			local qw, qx, qy, qz = quat.fromAxisAngle(0.6, 0.8, 0, rad(30))
+			body.setPose(b, 0, 0, 0, qw, qx, qy, qz)
+			local ux, uy, uz = b.r13, b.r23, b.r33
+			body.setPose(b, 0.012 + b.ec * ux, 0.035 + b.ec * uy, 0.15 + b.ec * uz + 0.004, qw, qx, qy, qz)
+			C.n = 0
+			collide.capsuleBox(b, k, 0.02)
+			local rep = math.huge
+			for i = 1, C.n do if C.sep[i] < rep then rep = C.sep[i] end end
+			C.n = 0
+			errs[#errs + 1] = rep - rimTrueGap(b, k)
+		end)()
+	end
+	expect.truthy(errs[1] >= -1e-9 and errs[2] >= -1e-9, "never deeper than the true rim")
+	expect.truthy(errs[2] <= errs[1] + 1e-9, string.format("eight points no further from the truth: %.2f -> %.2f mm", 1000 * errs[1], 1000 * errs[2]))
+	expect.truthy(abs(errs[3]) < 1e-4, string.format("the exact search: %.3f mm", 1000 * errs[3]))
+end)
+
+-- ---------------------------------------------------------------------------
+-- Bevels
+
+test("bevel: off, a box; on, the long edges chamfered, the ends' edges sharp", function()
+	local k0 = body.new("kubb")
+	expect.eq(k0.bevel, 0, "off")
+	with({ ["body.bevel"] = 1 }, function()
+		local k, K, b = body.new("kubb"), body.new("king"), body.new("baton")
+		expect.near(k.bevel, 0.007, 1e-12, "kubb")
+		expect.near(K.bevel, 0.007, 1e-12, "king")
+		expect.eq(b.bevel, 0, "a baton has none")
+		-- standing: its foot is the octagon, eight points on the ground
+		body.setPose(k, 0, 0, 0.075)
+		C.n = 0
+		collide.groundBox(k, 0.002)
+		expect.eq(C.n, 8, "standing on its octagon")
+		local far = 0
+		for i = 1, C.n do far = math.max(far, sqrt(C.px[i] ^ 2 + C.py[i] ^ 2)) end
+		expect.truthy(far < sqrt(2) * 0.035 - 0.004, "no corner reaches the square's")
+		C.n = 0
+	end)()
+end)
+
+test("bevel: a kubb lies on its chamfer as on a narrow face, its centre (2h - c) / sqrt 2 up", with({ ["body.bevel"] = 1 }, function()
+	local w = world.new { surface = "grid", stakes = false, pieces = {} }
+	local k = world.addBody(w, "kubb", "k")
+	local q1 = { quat.fromAxisAngle(0, 1, 0, math.pi / 2) }
+	local q2 = { quat.fromAxisAngle(1, 0, 0, math.pi / 4) }
+	local qw, qx, qy, qz = quat.mul(q2[1], q2[2], q2[3], q2[4], q1[1], q1[2], q1[3], q1[4])
+	local hc = (0.07 - 0.007) / sqrt(2)
+	body.setPose(k, 0, 2, hc, qw, qx, qy, qz)
+	C.n = 0
+	collide.groundBox(k, 0.002)
+	expect.eq(C.n, 4, "four vertices down")
+	for i = 1, C.n do expect.near(C.sep[i], 0, 1e-9, "on the ground") end
+	C.n = 0
+	-- set down on it, it stays (its centre is over the chamfer, 4.9 mm each way)
+	k.awake, k.everAwake = true, true
+	world.touch()
+	for _ = 1, 240 do world.step(w) end
+	expect.near(k.z, hc, 0.0005, "still on its chamfer")
+	expect.truthy(not k.awake, "asleep on it (a side of the prism is a face to rest on)")
+	expect.near(body.lowestZ(k), 0, 0.0005, "its lowest point is the chamfer's, not the cut corner's")
+end))
+
+test("bevel: kubbs face to face meet on their flat faces; one turned 45 degrees meets with its chamfer", with({ ["body.bevel"] = 1 }, function()
+	local a, b = body.new("kubb", "a"), body.new("kubb", "b")
+	body.setPose(a, 0, 0, 0.075)
+	body.setPose(b, 0, 0.071, 0.075)
+	C.n = 0
+	collide.boxBox(a, b, 0.002)
+	expect.eq(C.n, 4, "a face's four")
+	for i = 1, C.n do
+		expect.near(C.sep[i], 0.001, 1e-9, "1 mm apart")
+		expect.near(abs(C.ny[i]), 1, 1e-9, "along the faces' normal")
+		expect.truthy(abs(C.px[i]) <= 0.028 + 1e-9, "within the flat, not the chamfer")
+	end
+	local qw, qx, qy, qz = quat.fromAxisAngle(0, 0, 1, math.pi / 4)
+	body.setPose(b, 0, 0.035 + (0.07 - 0.007) / sqrt(2) + 0.001, 0.075, qw, qx, qy, qz)
+	C.n = 0
+	collide.boxBox(a, b, 0.002)
+	expect.eq(C.n, 4, "the chamfer's four")
+	for i = 1, C.n do
+		expect.near(C.sep[i], 0.001, 1e-9, "1 mm apart")
+		expect.truthy(abs(C.px[i]) <= 0.007 / sqrt(2) + 1e-9, "on the chamfer, 9.9 mm wide")
+	end
+	C.n = 0
+end))
+
+test("bevel: a bevelled box meets a square one, and a vanishing bevel meets as the square boxes do", function()
+	local function deepest(A, B)
+		C.n = 0
+		collide.boxBox(A, B, 0.005)
+		local m = math.huge
+		for i = 1, C.n do if C.sep[i] < m then m = C.sep[i] end end
+		C.n = 0
+		return m
+	end
+	local qa = { quat.fromAxisAngle(0.3, 0.5, 0.81, 0.7) }
+	local qb = { quat.fromAxisAngle(-0.6, 0.2, 0.77, 2.1) }
+	local a0, b0 = body.new("kubb", "a"), body.new("kubb", "b")
+	body.setPose(a0, 0, 0, 0, qa[1], qa[2], qa[3], qa[4])
+	body.setPose(b0, 0.07, 0.05, 0.03, qb[1], qb[2], qb[3], qb[4])
+	local sq = deepest(a0, b0)
+	with({ ["body.bevel"] = 1, ["body.bevelSize"] = 1e-5 }, function()
+		local a, b = body.new("kubb", "a"), body.new("kubb", "b")
+		body.setPose(a, 0, 0, 0, qa[1], qa[2], qa[3], qa[4])
+		body.setPose(b, 0.07, 0.05, 0.03, qb[1], qb[2], qb[3], qb[4])
+		expect.near(deepest(a, b), sq, 2e-5, "the same gap")
+		-- a square box against a bevelled one goes through the prism's test too
+		expect.near(deepest(a0, b), sq, 2e-5, "square against bevelled")
+	end)()
+end)
+
+-- ---------------------------------------------------------------------------
+-- The seated base
+
+local function strikeLow(h, J, surface)
+	local w = world.new { surface = surface or "grass", stakes = false, groundSeed = 1, pieces = { { id = "k", kind = "kubb", x = 0, y = 4 } } }
+	local k = w.byId.k
+	body.setVelocity(k, 0, J / k.m, 0, -(h - k.z) * J / k.Ix, 0, 0)
+	world.wake(k)
+	for _ = 1, 4 * 240 do
+		world.step(w)
+		if not k.awake then break end
+	end
+	return k
+end
+
+test("seated base: off, no kubb is seated; on, a standing kubb is, and the turf lets it go once it slides", function()
+	local k = strikeLow(0.1, 0.01)
+	expect.truthy(not k.seated, "off")
+	with({ ["world.seatHold"] = 1, ["world.seatOn"] = 0 }, function()
+		local w = world.new { surface = "grass", stakes = false, pieces = { { id = "k", kind = "kubb", x = 0, y = 4 } } }
+		expect.truthy(w.byId.k.seated, "on: seated")
+		local g = world.new { surface = "grid", stakes = false, pieces = { { id = "k", kind = "kubb", x = 0, y = 4 } } }
+		expect.truthy(not g.byId.k.seated, "the grid holds nothing")
+		-- a blow that tips it: the seat is let go
+		local f = strikeLow(0.12, 0.3)
+		expect.truthy(f.toppled and not f.seated, "felled: let go")
+	end)()
+end)
+
+test("seated base: a low blow needs more to tip a held base; a high one the same; nothing becomes unfellable", function()
+	local function threshold(h)
+		local lo, hi = 0.02, 3
+		for _ = 1, 12 do
+			local mid = (lo + hi) / 2
+			if strikeLow(h, mid).toppled then hi = mid else lo = mid end
+		end
+		return hi
+	end
+	world.tune.seatOn = 0
+	local low0, high0 = threshold(0.02), threshold(0.12)
+	world.tune.seatHold = 1
+	local ok, err = pcall(function()
+		local low1, high1 = threshold(0.02), threshold(0.12)
+		expect.truthy(low1 > low0 * 1.1, string.format("low: %.3f -> %.3f N s", low0, low1))
+		expect.near(high1, high0, 0.01, "high: the same")
+		expect.truthy(strikeLow(0.02, 1.5 * low1).toppled, "a firm low blow still fells it")
+	end)
+	world.tune.seatHold, world.tune.seatOn = 0, 1
+	if not ok then error(err, 0) end
+end)
+
+-- ---------------------------------------------------------------------------
+-- The faithful set (tune/faithful.lua)
+
+test("faithful set: off by default; its apply turns on what it lists and nothing else", function()
+	expect.eq(body.tune.realWeights + body.tune.batonEnd + body.tune.bevel + body.tune.rimExact + world.tune.seatHold, 0, "the core's defaults: off")
+	expect.eq(body.tune.rimPoints, 4, "four rim points by default")
+	expect.eq(world.tune.atTouch, 0, "atTouch off")
+	import "tune/faithful"
+	local F = tw.tune.faithful
+	local saved = {}
+	for k in pairs(F.body) do saved["body." .. k] = body.tune[k] end
+	for k in pairs(F.world) do saved["world." .. k] = world.tune[k] end
+	F.apply()
+	local ok, err = pcall(function()
+		for k, v in pairs(F.body) do expect.eq(body.tune[k], v, "body." .. k) end
+		for k, v in pairs(F.world) do expect.eq(world.tune[k], v, "world." .. k) end
+		expect.eq(world.tune.atTouch, 0, "atTouch is not in the set")
+	end)
+	for key, v in pairs(saved) do
+		local mod, k = key:match("^(%a+)%.(.+)$")
+		if mod == "body" then body.tune[k] = v else world.tune[k] = v end
+	end
+	if not ok then error(err, 0) end
+end)

@@ -1331,212 +1331,347 @@ DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
   tests and the bigger contact margin gives ghost hits; 3 solver iterations instead of 4
   would save about 8% of a collision step but changes the feel, so it was not applied.
 
-## The real pieces (1.5.0, 2026-11-28; built switched off)
+## The real pieces (2026-11-28; built switched off, on in 1.6.0 at the earliest)
 
-The pieces as a weighed tournament set has them (owner-2026-11-28#s1 to #s5), and the
-moment of touch. Every switch defaults to the pieces and contacts of 1.4.2: with all of
-them off `make golden-check` and `tools/physdump.lua`'s output are bit-identical to 1.4.2.
-Switching any on changes every throw (a minor version and `make golden`), so that is its
-own pull request. Tests: `tests/lua/test_realpieces.lua`, and two physcases pinned with
-the switches on (`baton-rolls-over-top-edge*.lua`; a physcase takes `tune = { world, body,
-collide }`).
+The pieces as a weighed tournament set has them (owner-2026-11-28#s1 to #s5), the turf's
+hold on a raised kubb's base (#s14, #s15) and the moment of touch. The owner, 2026-11-28:
+"I'm fine with some switches to the physics engine to allow the Playdate to work better.
+But keep the compromises isolated to the Playdate and don't degrade the other versions
+because of it." So each piece is built as faithful as it can be, with no step-cost limit,
+and the core's defaults stay the cheap model of 1.4.2, which is what the Playdate runs
+(it vendors `core/` and sets none of these tables).
+
+Every switch defaults off: with all of them off `make golden-check` and
+`tools/physdump.lua`'s output are bit-identical to main. Switching any on changes every
+throw (a minor version and `make golden`), so that is its own pull request. Tests:
+`tests/lua/test_realpieces.lua` (each feature with its switch on), and two physcases
+pinned with switches on (`baton-rolls-over-top-edge*.lua`; a physcase takes `tune = {
+world, body, collide }`).
+
+### The faithful set, and which hosts turn it on
+
+`tune/faithful.lua` lists the set and applies it (`tw.tune.faithful.apply()`): the
+weights, the flat end with eight rim points and the exact deepest point, the bevels and
+the seated base. `world.tune.atTouch` is not in it (below). No host applies it yet. The
+pull request that switches it on adds one line, `tw.tune.faithful.apply()`, to
+`tune/pointer.lua`'s `apply` (before the session makes any world); `tune/touch.lua`
+already takes pointer's `apply`, so the web (pointer) and the iPhone (touch) stay
+identical, hash for hash. The Playdate changes nothing and keeps every switch off.
+
+| switch | default | faithful | what it is |
+| --- | --- | --- | --- |
+| `body.tune.realWeights` | 0 | 1 | kubb 460 g, baton 320 g (weighed), king 1.52 kg (the kubb's density) |
+| `body.tune.batonEnd` | 0 | 1 | the baton's flat end with a rounded rim (`batonRim` 7 mm) |
+| `body.tune.rimPoints` | 4 | 8 | points round each rim |
+| `body.tune.rimExact` | 0 | 1 | the rim's deepest point against a box, found by search |
+| `body.tune.bevel` | 0 | 1 | a kubb's and the king's long edges chamfered (`bevelSize` 7 mm) |
+| `world.tune.seatHold` | 0 | 1 | a standing kubb's base held by the turf (`seatMu` per surface) |
+| `world.tune.atTouch` | 0 | 0 | the moment of touch: left out |
 
 ### What is built
 
-- **Real weights**, `body.tune.realWeights` (0 off). A body's mass is `body.weights[kind]`
-  instead of `body.kinds[kind].mass`, read when the body is made, and its inertia follows by
-  the same formulas (`body.massOf`, `body.inertia(k, mass)`). Kubb 460 g (400), baton 320 g
-  (250), weighed. The king was not weighed: it gets the weighed kubb's density (626 kg/m^3)
-  over its 9 x 9 x 30 cm box, 1.52 kg (1.2); its crown's points would take some off, so
-  1.38 kg (the kubb's 15% gain) is the other defensible figure. No plan or aim reads a
-  mass (the air's drag is `flight.tune.dragK` per kind, per unit mass, unchanged).
-- **The baton's real end**, `body.tune.batonEnd` (0 off) and `body.tune.batonRim` (7 mm).
-  The end is a flat face at the capsule's tip (`hl + r`, so the baton is as long and as wide
-  as before) with its rim rounded: the circle of radius `rc = r - rim` at `ec = hl + r - rim`
-  along the axis, swept by a ball of radius `rim` (`b.rim, b.rc, b.ec`; the bounding sphere
-  grows 0.8 mm to hold the rim's corner). The narrow phase (`core/collide`, the cheapest
-  faithful one found in pure Lua):
-  - the side is the capsule's as before; a capsule contact on a dome's cap (its normal
-    leaning more than 20.5 degrees out along the axis) is dropped;
-  - each end within reach is met at four points of its rim, each a ball of radius `rim`:
-    the point turned most against the other piece (the end's centre's closest normal taken
-    across the end; within 5 degrees of face on, the baton's own frame), the point opposite
-    and the two between. The three others are kept only within `0.7 rc` of the leading
-    point's gap (a face met within about 20 degrees of square keeps all four; a tipped end
-    its leading point). Against a box (`capsuleRim`), the ground (`groundRim`: slots 1 and 2
-    are each end's lowest point, as the capsule's, 3 to 8 the rest) and a capsule
-    (`rimCapsule`: a stake, or another baton's side) alike;
-  - the errors: a box's edge or corner can sink into the rim between two of the four points
-    by at most `rc (1 - cos 45) sin(tip)`, 1.5 mm at a tip of 30 degrees (none face on, none at
-    the leading point); across the band of side between the dome's equator and the rim a
-    box's edge can sit up to 1.3 mm inside; against another baton the other is its capsule,
-    so batons end to end meet a dome, up to 6 mm short of its face (rare). The inertia keeps
-    the solid cylinder's (the rim takes off half a percent of the volume).
-  - Level and end on against a kubb's face it makes four contacts at one depth, normals
-    straight out of the face (the dome made one); tipped 20 degrees, the rim's leading point
-    touches where the dome is 5 mm clear; set on its end on the grid it stands at 3 degrees
-    off upright, where the dome falls (test_realpieces).
-- **The moment of touch**, `world.tune.atTouch` (0 off). Two parts, both only for a baton
-  against a box, both carrying contacts back to the step's start as `atTouch` on the branch
-  `at-touch` did (that branch's one commit, ported onto 1.4.2):
-  - `atTouch`: when the pair's nearest contact is open by more than `margin` and closes
-    faster than 2 m/s within the step, the pair is met again at the moment of touch; and a
-    ground contact that a blow drove down inside the step (no approach when it began)
-    bounces as a landing does (`K_U`);
-  - `atEnd`: when the baton's end sweeps more than its radius in the step (its turn across
-    the axis over about 41 rad/s), the pair is also met at the pose the step's turn and travel
-    bring, and each contact there more than 1 cm from one the start already has is carried
-    back. This is the fix docs/notes/physics-fuzz.md "Why penetration reads 7%" asked for
-    (the second narrow phase): the baton rolling over a kubb's top front edge went 12.5 mm in
-    at 7:2, 26 at 7:77 and 21 at 1:135. With atTouch alone they read 5.7 mm, within the
-    check's 5 mm, and within it; with all three switches (1 cm) within it, 11.1 mm, and
-    within it; with all three and the rounding at 3 mm within it each time (the physcases pin
-    7:2 and 1:135 so). Not
-    every such roll is caught: the end pose is one more sample, not a sweep.
+- **Real weights**, `body.tune.realWeights`. A body's mass is `body.weights[kind]` instead
+  of `body.kinds[kind].mass`, read when the body is made; its inertia follows by the same
+  formulas (`body.massOf`, `body.inertia(k, mass)`). The king was not weighed: it gets the
+  weighed kubb's density over its 9 x 9 x 30 cm box. No plan or aim reads a mass. Free in
+  the narrow phase.
+- **The baton's flat end**, `body.tune.batonEnd` (`batonRim` 7 mm). The end is a flat face
+  at the capsule's tip (`hl + r`, so the baton is as long and as wide as before) with its
+  rim rounded: the circle of radius `rc = r - rim` at `ec = hl + r - rim` along the axis,
+  swept by a ball of radius `rim`. The side is the capsule's; a capsule contact on a dome's
+  cap is dropped; each end within reach is met at `rimPoints` points of its rim, evenly
+  round it, the first the point turned most against the other piece, the others kept
+  within `0.7 rc` of its gap. Against a box (`capsuleRim`), the ground (`groundRim`) and a
+  capsule (`rimCapsule`: a stake, another baton's side) alike.
+  - **The rim's manifold** (core/world `solveManifold`). An end's points against the
+    ground or one piece, normals alike, are one manifold: their normal impulses are solved
+    together in each pass, as an n x n system with an active set (each push held at zero
+    or more) and a small diagonal term that picks the least pushes when four points of a
+    face are one rigid contact too many; then their friction once, at the centre of
+    pressure, capped at mu times the whole push, with a twist about the normal held by the
+    same friction over the points' mean distance from the centre. The friction is kept on
+    each point in proportion to its push (the same force and moment as at the centre), so
+    the warm start, the bounce passes (which take a manifold whole or not at all) and the
+    store are as before. Ground contacts are slots 1, 3 to `rimN + 1` (the end at -u) and
+    2, `rimN + 2` to `2 rimN`; contacts with a piece slots 11 and 12. This is the fix for
+    the sideways push: solved point by point, the first point took the whole push
+    (0.79 of 1.0 N s with the next 0.09, 0.10 and 0), the end tipped and friction drove
+    the foot aside: a plumb drop at 4.5 m/s left at 0.57 m/s sideways and came to rest
+    17 cm aside, a landing along the throw 0.15 m/s aside. Now the four pushes are equal
+    (0.239 each), a plumb drop has no sideways speed at all (below 1e-15 m/s), a landing
+    along the throw 0.004 on grass (the texture's patches, which differ point to point)
+    and 0 on the flat ground; end on into a kubb's face the kubb goes aside 0.05 to 0.08
+    m/s in the first 0.1 s as with the dome (its own footing), against 0.35 to 0.53 m/s
+    before.
+  - **The rim's accuracy** (`tools/rimprobe.lua`, 3000 poses of an end near a kubb's top
+    face, edge or corner, the reported deepest gap against the rim sampled every tenth of
+    a degree):
+
+    | points | face, worst | edge, mean / p95 / worst | corner, mean / p95 / worst (mm) |
+    | --- | --- | --- | --- |
+    | 4 | 0.49 | 0.60 / 2.57 / 4.27 | 0.78 / 2.41 / 4.00 |
+    | 8 | 0.22 | 0.25 / 1.05 / 1.79 | 0.42 / 1.26 / 1.77 |
+    | 4 or 8, `rimExact` | 0.00 | 0.00 / 0.00 / 0.04 | 0.00 / 0.00 / 0.00 |
+
+    The error is largest where the box is round (the baton meets a kubb rounded by
+    `batonRound`, 1 cm), where the end's centre's normal is a poor guess at the rim's
+    deepest point. `rimExact` samples eight points and refines the angle by a
+    golden-section search (to about 0.05 degrees), then turns the ring so its first point
+    is there: the deepest point is exact. What remains: the other points are evenly
+    spaced, so the support polygon is an octagon (0.92 rc in the worst direction) or a
+    square (0.71 rc), not the circle: a baton on its end tips at about 8 degrees with
+    four points in the worst direction where the circle would hold to about 11 (eight
+    points: 10); across the band of side between the dome's equator and the rim a box's
+    edge can sit up to 1.3 mm inside; against another baton the other is its capsule
+    (batons end to end meet a dome, up to 6 mm short of its face, rare). The inertia keeps
+    the solid cylinder's.
+- **Bevels**, `body.tune.bevel` (`bevelSize` 7 mm). A kubb's and the king's four long edges
+  are cut flat by a chamfer of legs 7 mm (the owner's photographs: a flat chamfer, the top
+  and bottom edges sharp), so the piece is an octagonal prism (`b.bevel`). Exact for a
+  polyhedron (core/collide `groundPrism`, `prismPrism`):
+  - against the ground, its sixteen vertices (slots 1 to 8 the ring at -hz, 9 to 16 at +hz);
+  - against a box or another prism, the separating-axis test over each piece's five
+    directions (local x, y, z and the two diagonals: every face normal and every edge
+    direction of the prism is one of them), 10 face axes and 25 edge axes; on a face axis
+    the other piece's face turned most against it clipped to the reference face
+    (Sutherland and Hodgman), each point within the margin a contact; on an edge axis the
+    closest points of the two supporting edges. A square box met with a bevelled one is a
+    prism with a vanishing bevel (and that limit meets as the square boxes do: over 7,351
+    random close pairs the deepest gap agrees within 0.01 mm where both are within a few
+    millimetres; test_realpieces pins one);
+  - the baton meets a bevelled kubb as before, rounded by `batonRound` (1 cm on every edge,
+    rounder than the bevel along the long edges; the top and bottom edges stay rounded
+    for the baton as the play test of 2026-11-15 wanted);
+  - `body.lowestZ`, `body.wouldFall` (the leaner rule: the plumb line within the
+    octagon) and the sleep rule's `boxFlat` (a prism rests on any of its eight sides, a
+    chamfer included: 9.9 mm wide, a kubb's centre over it within about 6 degrees) follow
+    the octagon. The mass and inertia keep the box's (the chamfers take 2% of the
+    section; the weighed mass is the real piece's).
+- **The seated base**, `world.tune.seatHold` (`seatSlide` 5 mm, `seatLift` 3 mm, the
+  surface's `seatMu`: grass 0.6, sand 0.6, snow 0.45, grid 0; estimates). A kubb that a
+  world stands up (`world.addPiece`, within 30 degrees of upright, on a surface with a
+  `seatMu`) is seated: the ground contacts of its base (the end on the ground: a box's
+  four corners there, a prism's eight) take `seatMu` more friction, the turf round its
+  bottom 2 to 3 cm holding the foot sideways. The hold is let go for good once the base
+  has slid 5 mm or lifted 3 mm from where it was set, or the kubb has toppled (the turf
+  torn). One test a ground contact; nothing for a kubb that is not seated.
+  - How it sits beside the rules already there, so two mechanisms do not fight: the
+    **seat lean** (`seatOn`, 1.0) is the pose a kubb stands in (a lean up to `seat`
+    degrees in its dip of turf); the hold is how hard the turf grips the base in that
+    pose, so the two compose. The **dig** and the **bite** are what a contact gets from
+    how it *arrives* (steep and fast: extra friction, a plug, an edge cut into the turf),
+    for a landing piece; a seated base arrives at nothing, so neither touches it, and a
+    kubb that lands keeps its dig and bite and is never seated (only a world's
+    `addPiece` seats). The snow's `footMu` ploughs a foot that slides faster than
+    `footSpeed`; on snow the hold comes first and the plough once the turf lets go.
+  - What it does (`tools/holdprobe.lua`, a lone plumb kubb struck level at height h, the
+    least blow that tips it, N s, off / on):
+
+    | | 2 cm | 4 cm | 7 cm | 10 cm | 14 cm |
+    | --- | --- | --- | --- | --- | --- |
+    | grass | 0.356 / 0.455 | 0.298 / 0.328 | 0.240 / 0.224 | 0.152 / 0.152 | 0.109 / 0.109 |
+    | sand | 0.390 / 0.449 | 0.310 / 0.323 | 0.226 / 0.221 | 0.152 / 0.152 | 0.109 / 0.109 |
+    | snow | 0.376 / 0.490 | 0.341 / 0.416 | 0.343 / 0.312 | 0.174 / 0.152 | 0.110 / 0.109 |
+
+    A blow at the foot, which slid the base out and let the friction tip the kubb, now
+    meets a held base and needs a quarter more (it pushes the kubb over its own front
+    edge, with little lever); a blow from mid-height up tips a held base as easily or
+    more easily (on snow, where the foot skidded, 0.343 -> 0.312 at 7 cm and 0.174 ->
+    0.152 at 10 cm: the kubb tips over a held base instead of skating); a high blow is
+    unchanged. A firm blow (1.5 times the threshold without the hold) fells it at every
+    height either way, and carries it 10 to 20% less far at the foot. Nothing becomes
+    unfellable: the hold is friction, never more, and the turf lets go.
+  - Open: every world seats its standing kubbs afresh, so a kubb a throw slid but left
+    standing is held again at the next throw (the engine keeps no seat state between
+    throws; the open item "A seated kubb that rocks" above is the same question).
+- **The moment of touch**, `world.tune.atTouch`, as built in 1.5.0 (`atTouch` and `atEnd`,
+  the branch `at-touch`'s commit): unchanged here and left out of the faithful set. It was
+  measured not to make grazes independent of the step's phase (`tools/grazeprobe.lua`: the
+  outcome depends on the phase in 4.0% of grazes off, 5.0% with atTouch, 5.5% with all of
+  1.5.0's switches), and with the square arrival on it adds nothing to the fuzz. A design
+  that would deliver it, not built: **substeps around a fast contact**. In a step where a
+  pair's closing speed exceeds about 2 m/s, the step's solve and move are run in k
+  substeps (4 to 8) for the island of that pair (the bodies the bounce reaches), the
+  narrow phase re-run each substep and the contacts warm-started substep to substep, the
+  rest of the world stepped once. The touch then falls within dt/k of where it truly
+  falls, so a graze's normal (edge or face) and the impulses after it are within a
+  substep of the phase-free answer; grazes whose outcome turns on the touch's phase would
+  fall from 4% toward 1% at k = 4. Cost: k narrow phases and solves for the island, a few
+  steps a throw.
 - **Also**: the dead landing's socket no longer divides by zero when the caught kubb's long
-  axis is exactly plumb (the forward is then its travel over the ground, or +y). Bit-neutral.
-- Not built: **bevels** and **the seated base** (below, "What is proposed").
+  axis is exactly plumb (1.5.0). Bit-neutral.
 
-### What it does (2026-11-28, desktop Lua 5.4, today's main plus these switches)
+### What the faithful set does (main 9ef88f0 plus this branch, desktop Lua 5.4)
 
-"On" below is all three with `collide.batonRound` 1 cm, as recommended; "3 mm" is the same
-with the baton-side rounding cut to 3 mm, as Q21's recommendation had it.
+The square arrival is on (club, pro and a person's meter, 1.5.0's default). "Off" is every
+switch off (1.5.0 as shipped); "on" is the faithful set.
 
 - **The attitude sweep** (`tools/arrivalprobe.lua --parts sweep --weights engine`, on adds
-  `--set body.realWeights=1 --set body.batonEnd=1 --set world.atTouch=1`; mean of 6 phases;
-  attitude 90 is level and end on, 0 and 180 upright, 120 and 135 the lower end leading
-  tipped 30 and 45 degrees):
+  the set; 6 phases a cell; attitude 90 is level and end on, 0 and 180 upright, 120 and
+  135 the lower end leading, tipped 30 and 45 degrees):
 
   | | attitude | 0 | 45 | 90 | 120 | 135 | 180 |
   | --- | --- | --- | --- | --- | --- | --- | --- |
-  | lone kubb, energy taken, 8 m/s | off | 0.24 | 0.34 | 0.43 | 0.18 | 0.12 | 0.23 |
-  | | on | 0.24 | 0.33 | 0.45 | 0.20 | 0.11 | 0.23 |
-  | touching column of five, felled, 6 m/s | off | 1.0 | 0.0 | 1.0 | 0.0 | 0.0 | 1.0 |
-  | | on | 1.0 | 0.8 | 1.0 | 3.5 | 2.5 | 1.0 |
-  | the same, 8 m/s | off | 1.3 | 1.0 | 5.0 | 2.0 | 1.3 | 1.5 |
-  | | on | 4.3 | 1.3 | 5.0 | 2.8 | 1.0 | 3.2 |
-  | the same, 10 m/s | off | 4.5 | 2.2 | 5.0 | 4.2 | 1.0 | 5.0 |
-  | | on | 3.3 | 3.7 | 5.0 | 4.3 | 2.0 | 3.8 |
-  | loose group of five, felled, 8 m/s | off | 2.2 | 3.0 | 2.0 | 2.7 | 2.0 | 3.0 |
-  | | on | 3.2 | 3.3 | 4.0 | 2.3 | 2.0 | 3.5 |
+  | lone kubb, energy taken, 8 m/s | off | 0.25 | 0.30 | 0.42 | 0.18 | 0.11 | 0.24 |
+  | | on | 0.24 | 0.30 | 0.41 | 0.18 | 0.11 | 0.23 |
+  | lone kubb, travel (cm), 10 m/s | off | 87 | 214 | 134 | 86 | 51 | 87 |
+  | | on | 72 | 177 | 147 | 94 | 66 | 69 |
+  | touching column of five, felled, 6 m/s | off | 1.0 | 0.0 | 1.0 | 0.2 | 0.0 | 1.0 |
+  | | on | 1.0 | 0.2 | 1.0 | 1.8 | 5.0 | 1.2 |
+  | the same, 8 m/s | off | 1.3 | 1.3 | 5.0 | 1.7 | 1.3 | 1.5 |
+  | | on | 3.0 | 3.0 | 5.0 | 5.0 | 5.0 | 4.0 |
+  | the same, 10 m/s | off | 5.0 | 2.0 | 5.0 | 3.8 | 1.0 | 5.0 |
+  | | on | 5.0 | 1.8 | 5.0 | 5.0 | 5.0 | 5.0 |
+  | loose group of five, felled, 8 m/s | off | 2.3 | 3.0 | 2.0 | 1.3 | 2.0 | 2.3 |
+  | | on | 2.3 | 3.0 | 2.0 | 2.0 | 1.0 | 2.0 |
 
-  A lone kubb falls at every attitude either way. Level and end on, the touching column
-  falls whole at 8 and 10 m/s with or without the switches (the owner's account: a square
-  hit passes nearly all and fells four or five, owner-2026-11-28#s8, #s9); what the flat end
-  changes is a tipped end, lower end first, which now catches the face on its rim (energy at
-  120 degrees 0.18 -> 0.20 to 0.23; at 6 m/s the column 0 -> 3.5). The level hit into a
-  loose group fells 4.0 instead of 2.0 at 8 and 10 m/s. The weights alone move the energy
-  shares by 0.01 (the mass ratio goes from 1.6 to 1.44).
-- **The phase test** (`tools/phaseprobe.lua`, the report of 2026-11-22's last throw, the
-  struck kubb's tilt at rest at 8 phases of the step; x fell):
+  The owner's account (owner-2026-11-28#s8, #s9): a square end-on hit passes nearly all
+  its energy and can fell four or five in a tight group. Level and end on, the touching
+  column falls whole at 8 and 10 m/s either way; what the faithful set adds is the lower
+  end leading, tipped 30 to 45 degrees, which now catches the face on its rim and fells
+  the column whole at 8 and 10 m/s (off 1.0 to 3.8). A lone kubb falls at every attitude
+  either way. A square hit sends a lone kubb further (level, 10 m/s: 134 -> 147 cm; the
+  game's throws below).
+- **As the game throws** (`tools/arrivalprobe.lua --parts arrival`, 200 throws a cell; at
+  rest, the struck kubb's travel, median, cm; kubbs felled at the two tight groups):
 
-  | | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | fell |
-  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | off (1.4.2) | 0 | 0 | 0 | 0 | 0 | 30 x | 31 x | 0 | 2 of 8 |
-  | atTouch alone, 1 cm | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 of 8 |
-  | rim and atTouch, 1 cm | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 of 8 |
-  | rim and atTouch, 3 mm | 36 x | 29 x | 40 x | 0 x | 37 x | 49 x | 45 x | 43 x | 8 of 8 |
-  | all three, 3 mm | 42 x | 32 x | 40 x | 90 x | 0 | 49 x | 49 x | 47 x | 7 of 8 |
-  | all three, 1 cm | 0 | 0 | 29 x | 0 | 0 | 0 | 0 | 0 | 1 of 8 |
+  | | pro lone | club lone | a person's dead centre, lone | the same from 8 m | pro, group 1 (baseline) | group 2 (advantage line) | club, group 1 | group 2 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | off | 83 | 54 | 147 | 131 | 2.58 | 2.07 | 2.10 | 2.01 |
+  | on | 100 | 63 | 156 | 160 | 2.60 | 2.10 | 2.22 | 2.09 |
 
-  (0 x: it went over and came to rest on its other end.) On this throw the moment of touch
-  makes the outcome the same in every phase, as the branch found; with the real weights a
-  phase in eight still differs. But over a family of grazes it does not (`tools/grazeprobe.lua`,
-  200 seeded glancing blows at the top 1 to 13 mm of a lone or braced kubb at 8 phases each):
-  the outcome depends on the phase in 4.0% of grazes off, 5.0% with atTouch, 5.5% with all
-  three (at either rounding); 98 to 99% of throws fell in every configuration. What is left
-  is not the touch's normal but how the contacts after it fall in the step (a baton rolling
-  over a corner): a fix for it would be substeps around a fast contact, not affordable here.
+  The owner's other account (a hard square hit on a lone field kubb from an advantage
+  line can send it rolling back to the baseline, rarely): the faithful set lengthens a
+  struck kubb's run by 10 to 20%; the share felled is the same (pro 96 -> 97%, club 91 ->
+  93%).
 - **The fuzz** (`tools/physfuzz.lua --seed 1`, every check; grass 2000 throws, sand and
   snow 1000; realistic rates, failed throws in brackets):
 
-  | plan | check | grass off | on | 3 mm | sand off | on | 3 mm | snow off | on | 3 mm |
-  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | today's | penetration | 7.46 (123) | 3.30 (56) | 4.53 (77) | 6.89 (56) | 1.86 (16) | 4.07 (34) | 6.64 (54) | 3.01 (25) | 5.11 (42) |
-  | | energy | 0.62 (11) | 0.80 (14) | 1.03 (19) | 2.28 (19) | 2.15 (20) | 2.21 (21) | 0.12 (1) | 0 | 0.12 (1) |
-  | | dt (stable) | 0.95 (21) | 1.00 (18) | 1.32 (28) | 0.55 (5) | 1.05 (9) | 0.98 (10) | 0.43 (4) | 0.39 (5) | 0.98 (8) |
-  | | mirror (stable) | 0.37 (6) | 0.57 (12) | 0.81 (15) | 0.57 (6) | 0.98 (9) | 1.11 (10) | 0.12 (1) | 0.49 (4) | 0.49 (5) |
-  | | rest | 0.06 (1) | 0.06 (1) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-  | | finite | 0.01 (1) | 0.01 (1) | 0.01 (1) | 0 | 0 | 0 | 0.01 (1) | 0.01 (1) | 0.01 (1) |
-  | | any | 9.47 | 5.48 | 7.49 | 10.16 | 5.98 | 8.26 | 7.33 | 3.79 | 6.60 |
-  | square (`plan.square=1`) | penetration | 0.51 (11) | 0.53 (15) | 1.15 (25) | 0.49 (4) | 1.38 (13) | 1.13 (11) | 0.53 (7) | 0.41 (6) | 0.90 (10) |
-  | | energy | 0.62 (11) | 1.18 (20) | 1.21 (21) | 2.46 (22) | 2.23 (22) | 2.35 (23) | 0.12 (1) | 0 | 0.12 (1) |
-  | | dt (stable) | 1.41 (27) | 1.13 (22) | 1.53 (30) | 1.72 (16) | 1.48 (13) | 1.48 (12) | 1.78 (15) | 1.60 (16) | 1.17 (11) |
-  | | mirror (stable) | 0.09 (2) | 0.38 (7) | 0.37 (6) | 0.15 (3) | 0.14 (2) | 0.50 (5) | 0.18 (2) | 0.49 (4) | 0.25 (2) |
-  | | any | 2.54 | 3.05 | 4.00 | 4.82 | 5.22 | 5.34 | 2.62 | 2.50 | 2.31 |
+  | check | grass off | grass on | sand off | sand on | snow off | snow on |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | energy | 0.62 (11) | 0.65 (12) | 1.66 (14) | 3.27 (29) | 0.12 (1) | 0.37 (3) |
+  | penetration | 0.57 (12) | 0.40 (7) | 0.49 (4) | 0.25 (2) | 0.49 (4) | 0.14 (2) |
+  | rest | 0 | 0.19 (3) | 0 | 0.18 (2) | 0 | 0 |
+  | finite | 0.01 (1) | 0.01 (1) | 0 | 0 | 0.01 (1) | 0.01 (1) |
+  | dt (stable) | 1.60 (32) | 1.78 (33) | 1.54 (13) | 2.35 (21) | 1.91 (16) | 1.97 (17) |
+  | mirror (stable) | 0.06 (1) | 0.43 (7) | 0.14 (2) | 0.74 (7) | 0.12 (1) | 0.49 (5) |
+  | any | 2.80 | 3.33 | 3.83 | 6.73 | 2.66 | 2.98 |
+  | aim at 5.27 / 8 m (clean baton) | 85 / 81% | 82 / 70% | 94 / 100% | 100 / 100% | 88 / 100% | 94 / 96% |
 
-  finite stays at the one known throw (the 20 m one) and zero on sand; rest, 0 or 1 off, is 2
-  on grass with the square plan on. The rounding cut to
-  3 mm gives back most of the penetration gain and adds energy rises: keep 1 cm. The mirror
-  rate rises from a flat end landing on its face: four contacts solved in sequence take the
-  friction in order and push the baton sideways (up to 0.18 m/s in one traced 8 m landing),
-  where the dome's single point did not.
-- **Where batons meet a lone kubb** (`tools/topprobe.lua`, today's plan; all ranges; hit /
-  top / fell / top fell): off clean 100 / 12 / 100 / 100%, pro 78 / 49 / 98 / 97, club 63 /
-  57 / 94 / 95, beginner 37 / 69 / 86 / 94; on clean 100 / 12 / 100 / 100, pro 77 / 50 / 97 /
-  96, club 63 / 58 / 93 / 92, beginner 38 / 69 / 86 / 92. A top touch that left the kubb
-  standing keeps 70 to 77% of the baton's speed either way, and there are more of them on
-  (pro 19 -> 26, club 29 -> 46, of 1600 throws each). topprobe launches from
-  `flight.handAt`'s tip, not the square plan's lean, so its `plan.square=1` rows are not the
-  square arrival; with the flat end its clean baton at 7 and 8 m, landing upright on its face
-  and pushed aside as above, missed the kubb (20 and 0% hit against 100).
-- **MuJoCo** was not run: it is not installed on the machine this was measured on.
-- **The cost** (`tools/impactbench.lua --reps 4 --jitter 16`, ms a step over the throw, mean
-  of two passes; the device's figures from playdate-kubb's performance check with game
-  1.1.0, and the estimate scales on by the device-to-desktop ratio of each row's off):
+  Penetration falls on every surface. The mirror check is a count of knife-edge throws
+  and moves with any change: over seeds 1 to 3 on grass, off 1, 3 and 11 (15 of 6000),
+  the flat end alone after the manifold fix 4, 4 and 8 (16), so the flat end's mirror
+  rate is back to the dome's; any one switch alone moves seed 1's count to 4 to 7. The
+  sand's energy rises are drilled kubbs with spin landing in a group (a cluster off
+  already has, 14), more of them with the heavier kubb and the bevel. The three rests on
+  grass are throws still settling at 12 s.
+- **Where batons meet a lone kubb** (`tools/topprobe.lua`, all ranges; hit / top / fell /
+  top fell): off clean 100 / 95 / 100 / 100%, pro 76 / 64 / 92 / 99, club 66 / 54 / 83 / 96,
+  beginner 37 / 69 / 86 / 94; on clean 88 / 96 / 100 / 100, pro 74 / 65 / 95 / 99, club 65 /
+  55 / 86 / 98, beginner 37 / 72 / 89 / 94. A touch fells 3 points more often at every
+  level. The clean baton at 8 m misses with the flat end (0 of 10 against 10 of 10 with
+  the dome): it is not the sideways push (that is fixed, and the aim's 8 m hit rate in
+  the fuzz is 74% off against 62% with the flat end alone over seeds 1 to 3, 121 throws
+  each). The plan's clean baton at 8 m lands about 20 cm short of the kubb, end first,
+  in both; the dome skids into the kubb, the flat end bounces higher (1.31 m/s up
+  against 0.70) and passes over it. MuJoCo with a cylinder for the flat end does the
+  same kind of thing (the end-first landing at 75 degrees: its first rebound 0.47 m/s up
+  against the capsule's -0.75), so it is the plan's aim, made on the dome, that wants
+  checking with the flat end on (core/throwplan, outside this change).
+- **Kubb on kubb against MuJoCo** (the columns of `tests/fixtures/contact/columns.lua`,
+  `export.lua --cases column`, `mjsim.py --variants ref,dt2,stiff,soft,hard`,
+  `tools/mjref/q16.py`; MuJoCo given the same pieces: masses, a cylinder for the flat
+  end, an octagonal-prism mesh for the bevels, `multiccd` on):
 
-  | throw | off | weights | rim | atTouch | on | 3 mm | device off | device on (est.) |
-  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | cluster 5 m | 0.0183 | 0.0192 | 0.0196 | 0.0178 | 0.0186 | 0.0188 | 8.6 | 8.7 |
-  | cluster 1 m | 0.0280 | 0.0286 | 0.0303 | 0.0271 | 0.0318 | 0.0294 | 16.2 to 16.5 | 18.6 |
-  | drive 1.5 m | 0.0296 | 0.0293 | 0.0310 | 0.0248 | 0.0287 | 0.0322 | 16.2 to 16.5 | 15.9 |
-  | 8 m base | 0.0063 | 0.0069 | 0.0070 | 0.0068 | 0.0078 | 0.0074 | 4.1 to 4.5 | 5.3 |
-  | core/bench | 0.0392 | 0.0350 | 0.0354 | 0.0353 | 0.0380 | 0.0409 | | |
+  | row | off: ours | MuJoCo | on: ours | MuJoCo |
+  | --- | --- | --- | --- | --- |
+  | line of three touching, struck clean: felled behind the front | 1.89 | 1.83 to 2.00 | 1.83 | 1.94 to 2.00 |
+  | column of six touching, baton: share toppled | 0.22 | 0.47 to 0.56 | 0.31 | 0.50 to 0.62 |
+  | column of six 2 mm apart, baton | 0.28 | 0.32 to 0.61 | 0.33 | 0.44 to 0.66 |
+  | fence of four across the throw, 2 mm apart: share toppled | 0.54 | 0.33 | 0.48 | 0.50 |
+  | 2 x 3 block | 0.60 | 0.56 to 0.58 | 0.78 | 0.53 to 0.62 |
+  | pile of seven | 0.48 | 0.45 to 0.56 | 0.79 | 0.52 to 0.62 |
 
-  The worst case moves from 0.0296 (the drive) to 0.0318 (the cluster from 1 m), 7% on
-  desktop, over the 5% held for. Part is the narrow phase (the pairs phase grows 10 to 15%
-  with the rim: the cap test, an end's closest point and up to four rim balls) and part is
-  what the throw does (a heavier baton wakes more pieces; atTouch alone is cheaper, a
-  sooner topple). A step's cost moves 5 to 20% from throw to throw with what it fells, so
-  these are means over 16 throws of each. If the device cannot carry it, the cheapest
-  faithful approximations are, in order: three rim points instead of four; the far rim points
-  only within `0.35 rc` (a face met within 10 degrees of square keeps all); and the rim
-  against boxes alone, the ground and stakes keeping the dome (an end landing then glances
-  as before).
+  The fence across the throw now agrees (MuJoCo's own figure moved most, 0.33 -> 0.50:
+  the bevels let a struck kubb tip over its neighbour's chamfer). The column of six
+  closes from 0.25 to 0.34 below the band to 0.19 to 0.31 below it. The two piles go
+  over: ours fells 78 and 79% where MuJoCo with the same bevels fells 53 to 62%; the
+  prism test with a vanishing bevel already gives 57% on the pile of seven (the old
+  box test 48%), and the 7 mm chamfer the rest. That is the bevel's open risk: until it
+  is found, the piles are where the faithful set is less faithful than the boxes.
+  What remains in the column of six is the cause 0.18 found ("A blow down a column"):
+  the blow inside one step moves the column as a block, because a contact whose approach
+  began inside the step has no approach (`v0`) when the step begins, so the bounce
+  passes hold it at rest. The two causes named before are parts of it: pair contacts are
+  not warm-started (`core/world`, the pair records start at zero each step, so a column's
+  resting pushes are found afresh in four passes) and the contact margins come from the
+  pre-solve speeds (a contact the blow opens inside the step is not made). The fix is the
+  substeps of the moment of touch, above, for the island the blow reaches, with the pair
+  contacts warm-started substep to substep: each kubb's face then meets its approach
+  within a substep, and the reference's kubb-by-kubb passing (the front kubb stopped, the
+  back ones turning) follows. Expected: the touching column of six from about 0.3 to
+  0.4 to 0.45 (MuJoCo's stiffest variant, `hard`, 0.53, is the rigid limit our impulses
+  model), the pushed columns unmoved (they already agree).
+- **MuJoCo's headline rows** (`make mjref` with the set on, `tools/mjref/headline.py`):
+  a baton landing at 0 to 60 degrees keeps 0.488 of its ground speed (MuJoCo 0.427 to
+  0.471, was 0.486 against 0.405 to 0.411), runs on 1.14 m (1.32 to 1.93, was 1.13
+  against 1.22 to 1.24); an end-first landing runs on 4.05 m (2.52 to 3.02, was 4.42
+  against 3.57 to 3.98); a broadside baton's rebound 0.230 (0.217 to 0.237, was 0.221
+  against 0.180 to 0.205); the second domino 0.19 (0.22 to 0.24, was 0.19 against 0.22 to
+  0.25). The tip thresholds now carry the seated base, which MuJoCo has no turf for:
+  grass at 2 cm 0.373 N s (MuJoCo 0.345), at 4 cm 0.320 (0.320), at 10 cm 0.160 (0.160).
+- **The Gym**: `node tools/gym.mjs run --n 400 --levels club,pro --throwers cpu,human` off and with
+  the set (`--set body.tune.realWeights=1 ...`), seed 1, grass, 400 matches a
+  configuration, 95% intervals; `gym compare` either way round gives the same rows with
+  the sign of z turned. Against `docs/reference/play-levels.json` (measured unless said):
 
-### What is proposed (not built)
+  | row | | cpu club | cpu pro | person, club | person, pro | real club | real pro |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | field batons: took three or more (%) | off | 3.5 ± 0.2 | 12.2 ± 0.6 | 2.3 ± 0.2 | 3.3 ± 0.2 | 3 to 7 | 12 to 18 |
+  | | on | 5.4 ± 0.2 | 16.9 ± 0.8 | 2.7 ± 0.2 | 4.2 ± 0.3 | | |
+  | field batons: took two (%) | off | 18.3 ± 0.4 | 27.7 ± 0.8 | 12.7 ± 0.4 | 16.4 ± 0.5 | | |
+  | | on | 20.9 ± 0.5 | 28.4 ± 1.0 | 13.2 ± 0.4 | 17.2 ± 0.5 | | |
+  | base kubbs from 8 m (%) | off | 26.5 ± 0.9 | 39.9 ± 1.1 | 24.8 ± 1.0 | 25.0 ± 0.9 | 19 to 27 | 39 to 48 |
+  | | on | 27.8 ± 0.9 | 43.7 ± 1.1 | 25.6 ± 1.0 | 26.6 ± 1.0 | | |
+  | turns with field kubbs cleared (%) | off | 66.1 ± 1.1 | 90.2 ± 1.0 | 61.7 ± 1.2 | 65.7 ± 1.2 | 68 to 80 | 87 to 94 |
+  | | on | 69.6 ± 1.1 | 93.2 ± 1.0 | 62.8 ± 1.2 | 67.2 ± 1.2 | | |
+  | turns a game | off | 19.9 ± 1.0 | 9.30 ± 0.47 | 17.6 ± 0.9 | 16.0 ± 0.9 | | |
+  | | on | 19.2 ± 1.0 | 7.88 ± 0.31 | 16.4 ± 0.9 | 15.6 ± 0.8 | | |
+  | a touched kubb stood (%) | off | 22.6 ± 0.7 | 17.8 ± 1.0 | 6.1 ± 0.4 | 6.4 ± 0.4 | | |
+  | | on | 16.6 ± 0.6 | 12.8 ± 0.9 | 5.2 ± 0.4 | 5.2 ± 0.4 | | |
 
-- **Bevels** (owner-2026-11-28#s4, #s5: a kubb's and the king's four long edges rounded about
-  as much as a baton's rim, the top and bottom sharp). The cheapest faithful shape is a box
-  whose vertical edges are cylinders of radius b (start at the rim's 7 mm): against the
-  ground, each of the eight corners moves onto its bevel's arc at the point turned most
-  down (the box's own down taken across its long axis and clamped to the corner's quarter;
-  plumb, the diagonal): the same eight contacts and slots, one normalization a box a step.
-  Against a baton, `sphereBox`'s closest point in closed form (the xy clamp shrunk by b, the
-  excess beyond b radial, the ends sharp). Against a box, `cornersInto`'s corners moved onto
-  their arcs as on the ground, and the nine edge axes gain a segment test for each vertical
-  edge (its axis, radius b) against the other's edges. Box against box is the most expensive
-  pair in a cluster (about a third of a step); the estimate is 10 to 20% more there, 3 to 6% a
-  step, which with the rim's cost does not fit the device's budget as it stands. It is what
-  would let a lying kubb roll as a real one does and a kubb tip over a neighbour's edge.
-- **A seated base** (owner-2026-11-28#s14, #s15: a raised kubb pressed into the turf, its
-  bottom 2 to 3 cm held). The cheapest faithful hold is in the ground contacts a seated
-  kubb's four bottom corners make while it stands: friction raised by a seat share (`mu +
-  seatMu`) and the normal impulse allowed below zero by a small hold (the turf gripping the
-  sides resists the base lifting, `lam >= -hold`), both let go for good once the base has
-  slid 5 mm or lifted 3 mm (the turf torn). One test a ground contact; nothing per step for
-  a kubb that is not seated. To measure before building: `tools/seatprobe.lua`'s blow that
-  tips it against the owner's account of how hard a field kubb is to fell low, and the Gym.
+  The set moves the computer's three or more into the real range at club (3.5 -> 5.4) and
+  keeps pro's in it (12.2 -> 16.9); club's turns cleared come into range (66.1 -> 69.6),
+  pro's stay in it; base kubbs from 8 m stay in range at both. A person's figures move the
+  same way by less. Past the range: none. The Gym has no row for how far a struck kubb
+  travels: the arrival probe above has it (10 to 20% further with the set).
+- **The cost**: `tools/impactbench.lua --reps 4 --jitter 16`, ms a step over the throw on the
+  desktop (the throws playdate-kubb's performance check times), for information: the web
+  and the iPhone have no step budget the set comes near, and the Playdate keeps it off.
+
+  | throw | off | weights | flat end, 4 points | flat end, 8 points, exact | bevel | seat | the set | device off | device, the set (est.) |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | cluster 5 m | 0.0174 | | | 0.0273 | 0.0191 | | 0.0374 | 8.6 | 18.5 |
+  | cluster 1 m | 0.0280 | | | 0.0396 | 0.0336 | | 0.0460 | 16.2 to 16.5 | 27 |
+  | drive 1.5 m | 0.0302 | 0.0296 | 0.0323 | 0.0376 | 0.0311 | 0.0297 | 0.0410 | 16.2 to 16.5 | 22 |
+  | 8 m base | 0.0064 | 0.0067 | 0.0069 | 0.0100 | 0.0073 | 0.0065 | 0.0103 | 4.1 to 4.5 | 7 |
+  | core/bench | 0.0399 | 0.0354 | 0.0336 | 0.0373 | 0.0519 | 0.0396 | 0.0401 | | |
+
+  The device's figures are 1.1.0's performance check; the estimate scales each row's
+  off by the desktop ratio. The set costs up to 115% a step (the settled bench pile nothing, a drive 36%, the cluster from 1 m 64%, from 5 m 115%): the rim's eight points and
+  the deepest-point search (the pairs phase), the manifold's small solves, and the
+  prism's 35 axes and clipping where kubbs touch (the bench's settled pile, 0.040 ->
+  0.052 with the bevel alone). The weights and the seat cost nothing measurable; a host
+  with a budget could take those two alone. The Playdate keeps every switch off.
 
 ### What to switch on, and in what order
 
-1. The weights and the moment of touch together (one minor): the weights are measured
-   facts, cost nothing in the narrow phase, and atTouch alone is no dearer (a sooner
-   topple); with them the report's throw stands in every phase and the fuzz's penetration
-   falls.
-2. The flat end next, once the device has measured it (`tools/impactbench.lua`'s throws
-   are the performance check's), with the rounding kept at 1 cm and the sideways push of a
-   face landing on the ground fixed first (one friction anchor at the face's centre instead of
-   four, as Box2D does for a manifold). The square plan's aim is to be checked with it on:
-   an end landing on its face behaves differently.
-3. Bevels and the seat only after both, each with its own budget.
+1. The weights, the flat end (eight points, `rimExact`) and the seated base, together, as
+   1.6.0: each is measured, the manifold fix brings the flat end's sideways push
+   and mirror rate back to the dome's, and with them the fuzz's penetration falls on
+   every surface. Before it: the plan's aim checked with the flat end (the clean 8 m
+   baton). On the web and the iPhone only (`tune/pointer.lua`'s apply).
+2. The bevels after the piles are understood (a 2 x 3 block and a pile of seven over the
+   reference by 16 to 26 points).
+3. The substeps, for the column of six and the touch's phase, last, each with its own
+   measurement against MuJoCo's `hard` variant.

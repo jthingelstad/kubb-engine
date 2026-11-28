@@ -83,8 +83,11 @@ def rowcol(a):
 
 def lowest(a, k):
     r31, r32, r33 = rowcol(a)
-    if k["shape"] == "box":
+    if k["shape"] in ("box", "bevelbox"):
         return a[:, 2] - (k["hx"] * abs(r31) + k["hy"] * abs(r32) + k["hz"] * abs(r33))
+    if k["shape"] == "cylinder":
+        # a flat end (body.tune.batonEnd): the face's rim, its rounding left out
+        return a[:, 2] - (k["hl"] + k["r"]) * abs(r33) - k["r"] * np.sqrt(np.maximum(0, 1 - r33 * r33))
     return a[:, 2] - k["hl"] * abs(r33) - k["r"]
 
 
@@ -129,7 +132,7 @@ def metrics(case, tr, P):
         b = case["bodies"][0]
         a = tr.body(0)
         k = K[b["kind"]]
-        half = k["hy"] if k["shape"] == "box" else k["r"]
+        half = k["hy"] if k["shape"] in ("box", "bevelbox") else k["r"]
         vin = math.sqrt(b["vel"][2] ** 2 + 2 * G * (b["pos"][2] - half))
         i0 = first_ground(a)
         if i0 is None:
