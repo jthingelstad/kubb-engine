@@ -115,7 +115,8 @@ test("drive: the drag-free pre-check never refuses a line the carry would take",
 	expect.truthy(n > 500, "lines checked: " .. n)
 end)
 
-test("drive: a kept drive raised to a new floor runs no carry that returns nan", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("drive: a kept drive raised to a new floor runs no carry that returns nan", function() squareAt(0, function()
 	local real = flight.speedForCarry
 	local bad, calls = 0, 0
 	flight.speedForCarry = function(...)
@@ -142,7 +143,7 @@ test("drive: a kept drive raised to a new floor runs no carry that returns nan",
 	for d, f in pairs { [1.5] = 0.3, [2] = 5.0, [3] = 8.9, [4] = 11.6, [5] = 14.8 } do
 		expect.near(solve(d, 0).release, f, 0.05, "the floor at " .. d .. " m")
 	end
-end)
+end) end)
 
 -- The two positions: the old default (plan.sharedArcFor) against 0.16's, each thrown n times with the same seeded jitter of aim, loft, speed,
 -- tilt and turn as tools/driveprobe.lua. Measured there with 300 throws (docs/notes/

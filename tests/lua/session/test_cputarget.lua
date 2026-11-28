@@ -11,7 +11,8 @@ local session = tw.web.session
 local START = { year = 2026, month = 11, day = 20, hour = 10, min = 0 }
 
 test("every computer baton names the piece it is aimed at", function()
-	local batons, wrong, onLane = 0, 0, 0
+	local batons, wrong, onLane, maxOff = 0, 0, 0, 0
+	local LANE = 0.1
 	for _, seed in ipairs { 3, 7, 11, 19 } do
 		local s = session.new { mode = "match", cpu = "both", seed = seed, start = START, maxTurns = 30 }
 		local guard = 0
@@ -34,7 +35,12 @@ test("every computer baton names the piece it is aimed at", function()
 			if kind ~= "toss" and a.how == "baton" then
 				batons = batons + 1
 				local p = a.target.on and pos[a.target.on]
-				if not (p and p.y == a.target.y) then
+				-- the aim point is the named piece's, or (field.line, field.king: 1.5.0) the
+				-- middle of the lane its front kubb leads, moved across the line of the throw
+				-- by at most the lane's half width (read.lineLane): within LANE of the piece
+				local off = p and math.sqrt((a.target.x - p.x) ^ 2 + (a.target.y - p.y) ^ 2)
+				if off and off > maxOff then maxOff = off end
+				if not (p and (p.y == a.target.y or off <= LANE)) then
 					wrong = wrong + 1
 					if wrong <= 3 then
 						print(string.format("      seed %d throw %d: on %s at y %s, aimed at y %.3f", seed, a.seq,
@@ -48,5 +54,6 @@ test("every computer baton names the piece it is aimed at", function()
 	end
 	expect.truthy(batons > 100, "batons thrown: " .. batons)
 	expect.eq(wrong, 0, "batons whose label names another piece")
-	print(string.format("      %d batons, every label right (%d aimed across a lane)", batons, onLane))
+	print(string.format("      %d batons, every label right (%d aimed across a lane, at most %.3f m off the piece)",
+		batons, onLane, maxOff))
 end)

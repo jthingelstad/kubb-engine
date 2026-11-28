@@ -85,7 +85,16 @@ test("with the 0.12.0 plays off and 0.12's beginner and club, autothrow.choose m
 	-- (1.3.0) a row's later kubb aimed level with the kubb it goes beside, however deep
 	local clubCap, proCap = at.inkast.club.rowCap, at.inkast.pro.rowCap
 	at.inkast.club.rowCap, at.inkast.pro.rowCap = 0, 0
+	-- (1.5.0) the square arrival: no switch at all in 0.11's level tables (plan.squareFor
+	-- reads an absent one as off), so their fields are 0.11's
+	local sq = {}
+	for name, lv in pairs(tw.plan.levels) do
+		local c = tw.autothrow.cpuLevel(name)
+		sq[lv], sq[c] = lv.square, c.square
+		lv.square, c.square = nil, nil
+	end
 	local ok, err = pcall(against, "choose-0.11.txt")
+	for t, v in pairs(sq) do t.square = v end
 	at.inkastSkipOut, at.inkast.club.basketY, at.inkast.pro.basketY = skip, clubY, proY
 	at.inkast.club.rowCap, at.inkast.pro.rowCap = clubCap, proCap
 	for name, p in pairs(cpu.tune) do p.on = saved[name] end

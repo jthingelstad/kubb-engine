@@ -46,6 +46,26 @@ function expect.truthy(v, what)
 	if not v then error((what or "expected a true value") .. ", got " .. tostring(v), 2) end
 end
 
+-- squareAt(v, fn): fn with the square arrival (plan.squareFor, on from 1.5.0 for club, pro
+-- and a person's three meters) set to v (0 or 1) at every level and meter, the computer's
+-- own level tables too, and put back after (errors too). For tests that pin the plan as it
+-- was before 1.5.0, and the square arrival's own.
+function squareAt(v, fn)
+	local plan, was = tw.plan, {}
+	for _, set in ipairs { plan.levels, plan.meters } do
+		for _, lv in pairs(set) do was[lv] = lv.square; lv.square = v end
+	end
+	if tw.autothrow then
+		for _, name in ipairs(plan.LEVELS) do
+			local c = tw.autothrow.cpuLevel(name)
+			was[c] = c.square; c.square = v
+		end
+	end
+	local ok, err = pcall(fn)
+	for lv, w in pairs(was) do lv.square = w end
+	if not ok then error(err, 0) end
+end
+
 local function listTests()
 	local files = {}
 	local p = io.popen('ls "' .. here .. '"')

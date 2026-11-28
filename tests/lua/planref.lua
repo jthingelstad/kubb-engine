@@ -194,7 +194,19 @@ end
 -- stances and directions; drills on both surfaces; and handAt, carry and
 -- speedForCarry on their own. (flight.nearTurn is unchanged since v0.8.1, so the
 -- reference calls the live one; its share reaches solve's nearShare, compared here.)
+-- The sweep runs with the square arrival (1.5.0, plan.squareFor) off at the levels it
+-- plans at: v0.8.1's plan is the upright release's, and the square plan is pinned by
+-- tests/lua/session/test_square.lua.
+local sweep
 function ref.sweep(opts)
+	local was = {}
+	for name, lv in pairs(plan.levels) do was[name] = lv.square; lv.square = 0 end
+	local ok, cases, first = pcall(sweep, opts)
+	for name, lv in pairs(plan.levels) do lv.square = was[name] end
+	if not ok then error(cases, 0) end
+	return cases, first
+end
+function sweep(opts)
 	opts = opts or {}
 	local cases, first = 0, nil
 	local function note(what) if not first then first = what end end

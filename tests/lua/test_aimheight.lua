@@ -29,7 +29,8 @@ test("aim heights: low on a kubb and the king, the ground off a piece", function
 	plan.tune.aimHeightShare = share
 end)
 
-test("the plan's speed carries the centre to the target at its aim height", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("the plan's speed carries the centre to the target at its aim height", function() squareAt(0, function()
 	local ft = flight.tune
 	for _, d in ipairs { 3, 5.27, 8 } do
 		for _, release in ipairs { 30, 60, 90 } do
@@ -52,18 +53,20 @@ test("the plan's speed carries the centre to the target at its aim height", func
 	local a, b = solve(6, 60), solve(6, 60, 0)
 	expect.eq(a.speed, b.speed)
 	expect.eq(a.aimZ, 0)
-end)
+end) end)
 
-test("a launch with no tumble on the plan takes its flight to the aim height", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("a launch with no tumble on the plan takes its flight to the aim height", function() squareAt(0, function()
 	local sol = solve(5.27, 60, 0.075)
 	local T = plan.flightTime(sol.speed, sol.loft, sol.aimZ)
 	expect.near(T, sol.flightT, 0.002)
-end)
+end) end)
 
 -- From 5 m out the clean field throw's ends are clear of the grass until
 -- the target (nearer, an end can brush the ground first: aimed at the foot,
 -- the centre crossed 2 to 15 cm up).
-test("in the air the clean throw's centre passes the target at the aim height", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("in the air the clean throw's centre passes the target at the aim height", function() squareAt(0, function()
 	for _, d in ipairs { 5.27, 8 } do
 		local z = plan.aimZFor("kubb")
 		local sol = solve(d, 60, z)
@@ -82,9 +85,10 @@ test("in the air the clean throw's centre passes the target at the aim height", 
 		expect.truthy(at, "reached the target line")
 		expect.near(at, z, 0.03)
 	end
-end)
+end) end)
 
-test("the computer aims a baton at mid-height: a kubb's, the king's", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("the computer aims a baton at mid-height: a kubb's, the king's", function() squareAt(0, function()
 	local function setup(role, y)
 		local id = role == "king" and "king" or "t1"
 		return { kind = "baton", side = "A", lineY = 0, forwardY = 0, kingShot = role == "king",
@@ -95,7 +99,7 @@ test("the computer aims a baton at mid-height: a kubb's, the king's", function()
 	expect.near(a.plan.aimZ, plan.aimZFor("kubb"), 1e-9)
 	local k = autothrow.choose(setup("king", 4), autothrow.rng(1), 0)
 	expect.near(k.plan.aimZ, plan.aimZFor("king"), 1e-9)
-end)
+end) end)
 
 test("a clean throw at a lone kubb topples it at 3, 5.27 and 8 m", function()
 	for _, d in ipairs { 3, 5.27, 8 } do

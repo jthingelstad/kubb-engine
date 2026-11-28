@@ -376,7 +376,8 @@ test("plan: nerves are off unless asked for; on, the same swing draws the same m
 	expect.near(d.tumble, sol.tumble + z3 * d.sdTurns * 2 * math.pi / sol.flightT, 1e-9)
 end)
 
-test("plan: the release sets the tumble, a turn over the flight inside the wrist's range", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("plan: the release sets the tumble, a turn over the flight inside the wrist's range", function() squareAt(0, function()
 	-- a full throw at 8 m: one turn over the clean flight
 	local sol = solve("baton", 0, 0, 0, 8, 90, "club")
 	expect.near(sol.tumble * sol.flightT / (2 * math.pi), plan.levels.club.tumbleTurns, 1e-9)
@@ -409,7 +410,7 @@ test("plan: the release sets the tumble, a turn over the flight inside the wrist
 	-- a drilled kubb draws no tumble and keeps the computer's stream as before
 	local k = solve("kubb", 0, 0, 0, 6, 135, "club")
 	expect.eq(plan.launch(k, cleanSwing(k), { projectile = "kubb", nerves = plan.rng(9) }, {}).tumble, 0)
-end)
+end) end)
 
 test("plan: nerves grow with effort, roughness, overpower and level; the verdict names the side", function()
 	local lv = plan.levels.club

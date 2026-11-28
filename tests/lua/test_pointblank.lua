@@ -98,7 +98,8 @@ test("solve: the club power target stays at 45 degrees or more under nearM", fun
 	end
 end)
 
-test("solve: no step in the plan at nearM", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("solve: no step in the plan at nearM", function() squareAt(0, function()
 	local a, b = solveAt(flight.tune.nearM - 1e-6), solveAt(flight.tune.nearM)
 	expect.near(a.tumble, b.tumble, 1e-3, "tumble")
 	expect.eq(select(2, flight.nearTurn(flight.tune.nearM)), 0, "no turn of its own at nearM")
@@ -107,9 +108,10 @@ test("solve: no step in the plan at nearM", function()
 	expect.near(a.handZ, b.handZ, 1e-4, "hand")
 	expect.near(a.aimZ, b.aimZ, 1e-4, "aim height")
 	expect.near(a.back, b.back, 0.01, "backswing")
-end)
+end) end)
 
-test("solve: a throw of nearM or more is planned as before", function()
+-- (the plan with the upright release, the square arrival off: on from 1.5.0 at club, pro and a person's meters, tests/lua/session/test_square.lua)
+test("solve: a throw of nearM or more is planned as before", function() squareAt(0, function()
 	for _, d in ipairs { 2.0, 4.0, 8.0 } do
 		local sol = solveAt(d)
 		expect.eq(sol.handZ, flight.tune.handHeight, "hand at " .. d)
@@ -117,7 +119,7 @@ test("solve: a throw of nearM or more is planned as before", function()
 		expect.eq(sol.aimZ, plan.aimZFor("field"), "aim height at " .. d)
 		expect.eq(sol.loft, plan.loftFor(plan.sharedArcFor(d)), "loft at " .. d)
 	end
-end)
+end) end)
 
 test("batonLaunchState: no hand given is the feet at handHeight, bit for bit", function()
 	local a = { world.batonLaunchState(0.3, 1.2, 0.01, 22, 6.5, 9, 3) }
