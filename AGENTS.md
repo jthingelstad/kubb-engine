@@ -139,6 +139,10 @@ iPhone app (the bundle: core, pitch, session and tune).
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").
+- `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
+  live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
+  recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live
+  check").
 - `docs/reference/PLAY.md` and `play-levels.json`: how kubb is played at beginner, club
   and pro, with a target range per Gym row and its basis (measured, owner, coach or
   estimate). `node tools/realtiers.mjs <real games dir> --json` reproduces the measured

@@ -142,6 +142,33 @@ Every client shows its own version with the engine's beside it, in one form:
   - **Choose's own random stream** (docs/notes/computer-player.md "Choose's own stream"):
     the inkast's coin no longer draws from the throw's stream (`plan.rng`'s `r.fork`,
     `cpu.tune.stream`), so a changed decision does not move later swings.
+  - **A shared match you do not have to trust** (docs/SESSION.md and docs/PITCH.md, "...
+    you do not have to trust"; from a security review that proved, with probes, a throw and
+    a resignation for the other team, any throw inside crash bounds, a forged computer
+    throw, a forged finished match and an impossible board taken by `restore`, and a baton
+    to go seen before the other side chose). Additive calls: `applyFrom` (who sent it, and
+    with `check` the dial or the computer's own throw, refused before anything changes),
+    `rebuild` (the match made again from its start and log under the same checks; out of
+    step at the first refused action), `togoSeal` and the blind throw to go's two actions,
+    `togoCommit` and `togoReveal` (SHA-256 commitments, `session/sha256.lua`), `reasons`,
+    `pitch.features`, `pitch.decide`'s `verify` ("rebuild" for "adopt"), and
+    `engineVersion`'s `name`, `match`, `snapshotVersion` and `features`. **The snapshot's
+    format changed**: version 2, it names its engine (`engine: { name, match }`, the
+    major.minor and never the patch, so patches stay hash-neutral), and every `restore`
+    holds its shape first (`session/shape.lua`), `strict` also refusing a top-level field
+    the engine never writes. A version 1 snapshot (every one before 1.5) is refused with a
+    why that says to restore it on the engine that made it; no 1.5 snapshot was ever
+    version 1. Every hash moves with it (the snapshot holds the field), so `make golden`
+    again at 1.5.0. It is a format change made in a minor, not a major: a snapshot is read
+    only by the major.minor that wrote it (a match is pinned to it, a kept match restores
+    on the engine its save names, and 1.5 shares no match with 1.4), so no older client is
+    handed one in play; the version and the engine's name are there so that one handed by
+    mistake is refused saying why instead of misread. The corpus grows to
+    29 matches and 1173 actions (m28: a match applied again through `applyFrom` with the
+    live check, then rebuilt; m29: the blind throw to go), and every throw and baton to go
+    of every match is held to the live check as it is played (none refused). A new match's
+    `togoBlind` is kept only when asked for, so other starts are as before but for the
+    engine field.
   - **Gates set again**: the choose fixture rewritten (243 of 480 setups changed); the fuzz
     gate's penetration on grass, sand and snow 17/19/13 -> 0/1/2 in 300, its ceilings
     tightened (docs/notes/physics-fuzz.md); the strength gate re-measured, floors unchanged

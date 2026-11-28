@@ -13,7 +13,12 @@
 -- resignation at once and one pending until the team's turn, a person who throws kubbs
 -- near the middle against the pro computer (field.king moves its stance; the driver fails
 -- the match if it never does), and a record-mode game (no physics: the hash of the game
--- file after each event). The Kid matches are m18 and m19. Pure Lua: tests/golden/golden.mjs runs it under wasmoon (the reference)
+-- file after each event). The Kid matches are m18 and m19. Since 1.5.0 a shared match you do
+-- not have to trust: m28, a match applied again action by action through applyFrom with the
+-- live check and then rebuilt from its log, and m29, the blind throw to go (commit, then
+-- reveal); and every throw and baton to go of every match is held to the live check as it
+-- is applied (`checking`, below), so the corpus proves the check takes honest play. Pure
+-- Lua: tests/golden/golden.mjs runs it under wasmoon (the reference)
 -- and tests/golden/native.lua under desktop Lua.
 --
 -- golden.matches(): the matches, seeded across surfaces, wind and the first team.
@@ -209,6 +214,31 @@ function golden.matches()
 	-- Record mode (1.1.0, docs/RECORD.md): a real game scored throw by throw, which uses no
 	-- physics. The hash after each event is the game file's (session.fnv of its text).
 	out[27] = { name = "m27-record-game", record = true }
+	-- Since 1.5.0, a shared match you do not have to trust (session/trust.lua): a person
+	-- against the club computer played once as its actor, then every action of its log
+	-- applied again through applyFrom with the sender and the live check (the person's
+	-- throws held to the dial, the computer's made again), then the match rebuilt from its
+	-- setup and log (rebuild, use): its hash is the last action's.
+	out[28] = {
+		name = "m28-grass-light-A-checked-rebuilt",
+		opts = {
+			mode = "match", cpu = "B", seed = 1036, surface = "grass", wind = "light", first = "A", start = START,
+			maxTurns = 6, teams = { A = { name = "Oak", players = { { name = "Ash", key = "memberAsh28" } } } },
+		},
+		checked = true,
+	}
+	-- ... and the blind throw to go between two people (commit, then reveal: togoSeal,
+	-- togoCommit, togoReveal), then a short match on the dial.
+	out[29] = {
+		name = "m29-sand-off-togo-blind",
+		opts = {
+			mode = "match", seed = 1037, surface = "sand", wind = "off", start = START, maxTurns = 3,
+			togo = true, togoBlind = true,
+			teams = { A = { name = "Oak", players = { { name = "Ash", key = "memberAsh29" } } },
+				B = { name = "Elm", players = { { name = "Rowan", key = "memberRow29" } } } },
+		},
+		blind = true,
+	}
 	return out
 end
 
@@ -331,6 +361,146 @@ local function dialThrow(match, need, over)
 	return call("frame", { dt = dt }).action -- let go: the release
 end
 
+-- m28: played as its actor, the log kept with each action's sender; then applied again
+-- through applyFrom with the live check, then rebuilt. The hashes are the second pass's,
+-- and the rebuild's last.
+local HOST = "memberHost00"
+local function playChecked(match, dt)
+	local o = match.opts
+	local mine = o.teams.A.players[1].key
+	call("new", o)
+	local log = {}
+	local frames = 0
+	while true do
+		local need = call("need")
+		if need.kind == "over" then break end
+		if need.kind == "throw" and need.cpu then
+			local f = call("frame", { dt = dt })
+			frames = frames + 1
+			if frames > 200000 then error(match.name .. ": no action in 200000 frames") end
+			if f.action then log[#log + 1] = { a = f.action, from = HOST } end
+		elseif need.kind == "throw" then
+			local a = dialThrow(match, need, 0)
+			if not a then error(match.name .. ": the person's swing did not throw") end
+			log[#log + 1] = { a = a, from = mine }
+		elseif need.kind == "raise" then
+			local a = { type = "raise" }
+			call("apply", a)
+			log[#log + 1] = { a = a, from = mine }
+		elseif need.kind == "punish" then
+			local a = { type = "punish", x = need.cursor.x, y = need.cursor.y }
+			call("apply", a)
+			log[#log + 1] = { a = a, from = mine }
+		end
+	end
+	local last = call("hash").hash
+	call("new", o)
+	local res = { name = match.name, start = call("hash").hash, actions = {} }
+	local ctx = { host = HOST }
+	for i, e in ipairs(log) do
+		local r = call("applyFrom", { a = e.a, from = e.from, ctx = ctx, check = true })
+		if r.ok == false then error(match.name .. ": action " .. i .. " refused: " .. tostring(r.refused) .. " " .. tostring(r.why)) end
+		res.actions[#res.actions + 1] = { type = e.a.type, hash = call("hash").hash }
+	end
+	if res.actions[#res.actions].hash ~= last then error(match.name .. ": the checked match ends elsewhere") end
+	local rb = call("rebuild", { setup = o, log = log, ctx = ctx, use = true })
+	if not rb.ok or rb.hash ~= last or call("hash").hash ~= last then
+		error(match.name .. ": the rebuild does not end on the match's hash: " .. tostring(rb.why))
+	end
+	res.actions[#res.actions + 1] = { type = "rebuild", hash = rb.hash }
+	local need = call("need")
+	res.winner, res.turns = need.winner, need.turn
+	return res
+end
+
+-- m29: the blind throw to go. Each side's baton swung on the dial until the release holds
+-- it, sealed with a fixed salt (a test's: a client's comes from its platform's random
+-- source), the commitments applied, then both reveals through applyFrom with the check.
+local SALTS = { A = string.rep("5a17", 8), B = string.rep("b0b5", 8) }
+local function dialHeld(over)
+	local dt = 1 / 60
+	local plan = call("aim").aim.plan
+	local back = (plan.powerLo + plan.powerHi) / 2 + (over or 0) * (plan.powerHi - plan.powerLo)
+	for _, arm in ipairs(swingArms(back, plan.release)) do
+		local f = call("frame", { dt = dt, arm = arm })
+		if f.held then return f.held end
+	end
+	local f = call("frame", { dt = dt })
+	return f.held
+end
+
+local function playBlind(match, dt)
+	local o = match.opts
+	local key = { A = o.teams.A.players[1].key, B = o.teams.B.players[1].key }
+	call("new", o)
+	local res = { name = match.name, start = call("hash").hash, actions = {} }
+	local function rec(t) res.actions[#res.actions + 1] = { type = t, hash = call("hash").hash } end
+	local reveals = {}
+	local commits = 0
+	while true do
+		local need = call("need")
+		if need.kind == "over" then
+			res.winner, res.turns = need.winner, need.turn
+			break
+		end
+		if need.kind == "togo" and need.side then
+			local held = dialHeld(need.side == "B" and 1 or 0)
+			if not held then error(match.name .. ": the baton to go was not held") end
+			local s = call("togoSeal", { salt = SALTS[held.side] })
+			if not s.ok then error(match.name .. ": togoSeal: " .. tostring(s.why)) end
+			reveals[held.side] = s.reveal
+			commits = commits + 1
+			rec("togoCommit")
+		elseif need.kind == "togo" then
+			if #(need.reveal or {}) == 0 then error(match.name .. ": nothing to reveal") end
+			for _, side in ipairs(need.reveal) do
+				local r = call("applyFrom", { a = reveals[side], from = key[side], ctx = { host = key.A }, check = true })
+				if r.ok == false then error(match.name .. ": the reveal was refused: " .. tostring(r.why)) end
+				rec("togoReveal")
+			end
+		elseif need.kind == "throw" then
+			local a = dialThrow(match, need, 0)
+			if not a then error(match.name .. ": the person's swing did not throw") end
+			rec(a.type)
+		elseif need.kind == "raise" then
+			call("apply", { type = "raise" }); rec("raise")
+		elseif need.kind == "punish" then
+			call("apply", { type = "punish", x = need.cursor.x, y = need.cursor.y }); rec("punish")
+		end
+	end
+	if commits ~= 2 then error(match.name .. ": " .. commits .. " commitments, not two") end
+	return res
+end
+
+-- (1.5.0) Every throw and baton to go of every match is held to the live check just before
+-- it is applied (check.throw: a person's to the dial, the computer's made again and
+-- compared exactly; check.togo for a baton to go), and a match fails on any it refuses: the
+-- corpus is honest play, and the check must take all of it. The driver's scripted
+-- stand-ins for a person (m13 to m17's short batons, built from the plan, not swung) are
+-- not the dial's and are passed over. The check reads the session and changes nothing, so
+-- no hash moves for it. tools/trustcheck.lua does the same natively and times it.
+local function checking(name)
+	local S = tw.web.session.Session
+	local check, session = tw.web.check, tw.web.session
+	local orig = { applyThrow = S.applyThrow, applyTogo = S.applyTogo }
+	S.applyThrow = function(self, a)
+		if self.kind == "match" and type(a) == "table" and not (a.scripted and not session.cpuThrow(self, self.setup)) then
+			local r = check.throw(self, a)
+			if not r.ok then error(name .. ": the live check refused throw " .. tostring(a.seq) .. ": " .. tostring(r.why), 0) end
+		end
+		return orig.applyThrow(self, a)
+	end
+	S.applyTogo = function(self, a, revealed)
+		if self.kind == "match" and self.phase == "togo" and type(a) == "table" and not a.scripted and self.togo
+			and not self.togo.acts[a.side] and not self:togoCpu(a.side) then
+			local r = check.togo(self, a)
+			if not r.ok then error(name .. ": the live check refused a baton to go: " .. tostring(r.why), 0) end
+		end
+		return orig.applyTogo(self, a, revealed)
+	end
+	return function() S.applyThrow, S.applyTogo = orig.applyThrow, orig.applyTogo end
+end
+
 -- m27: record mode, an event at a time, the hash of the game file after each.
 local function playRecord(match)
 	local fnv = tw.web.session.fnv
@@ -363,7 +533,11 @@ function golden.play(match, dt)
 		if d.why and d.why.play then seen[d.why.play] = (seen[d.why.play] or 0) + 1 end
 		return d
 	end
-	local ok, res = pcall(golden.playMatch, match, dt, seen)
+	local unhook = checking(match.name)
+	local play = golden.playMatch
+	if match.checked then play = playChecked elseif match.blind then play = playBlind end
+	local ok, res = pcall(play, match, dt, seen)
+	unhook()
 	tw.cpu.decide = decide
 	if not ok then error(res, 0) end
 	if match.wantPlay and not seen[match.wantPlay] then

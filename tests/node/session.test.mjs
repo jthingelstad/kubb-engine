@@ -66,7 +66,14 @@ function swingArms(back, stop) {
 test("the host's start-up calls: version, tune, client label", async () => {
   const bare = await Engine.create({ tune: null });
   const engineJson = JSON.parse(fs.readFileSync(new URL('../../engine.json', import.meta.url), 'utf8'));
-  assert.deepEqual(bare.call('engineVersion'), { version: engineJson.version });
+  // since 1.5.0 also the engine's name, the major.minor its matches are pinned to, the
+  // snapshot's version and what it offers a shared match
+  const ev = bare.call('engineVersion');
+  assert.equal(ev.version, engineJson.version);
+  assert.equal(ev.name, 'kubb-engine');
+  assert.equal(ev.match, engineJson.version.split('.').slice(0, 2).join('.'));
+  assert.equal(ev.snapshotVersion, 2);
+  assert.ok(ev.features.includes('applyFrom') && ev.features.includes('togoBlind'));
   assert.throws(() => bare.newPractice({ surface: 'grass' }), /no tune: call useTune first/);
   assert.throws(() => bare.call('useTune', { name: 'missing' }), /no module tune\/missing/);
   assert.deepEqual(bare.call('useTune', { name: 'pointer' }), { tune: 'pointer' });
