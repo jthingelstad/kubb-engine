@@ -103,6 +103,12 @@ test("one view for the whole match: the pitch never turns between teams", functi
 	local seen = { A = 0, B = 0 }
 	local throws = 0
 	local rested, moved = nil, 0
+	local Sheet, putBack = tw.notation.Sheet, false
+	local note = Sheet.note
+	Sheet.note = function(self, text)
+		if text:find("put back") or text:find("stood back") then putBack = true end
+		return note(self, text)
+	end
 	local function sameCam(c, what) expect.eq(json.encode(c), cam0, what .. ": the same camera") end
 	local function stakesFixed(items, what)
 		for _, it in ipairs(items) do
@@ -149,6 +155,10 @@ test("one view for the whole match: the pitch never turns between teams", functi
 				moved = moved + 1
 			end
 		end
+		-- the rules may put pieces back after a throw (an own-half kubb hit, a kubb pushed
+		-- out, II.B.11 and II.B.7): then what stood still at the playback's end is not where
+		-- it stands now, and the next aim is not compared with it (seed 11 from 1.5.0)
+		putBack = false
 		local o
 		for _ = 1, 900 do
 			o = call("frame", { dt = 1 / 30 })
@@ -179,8 +189,10 @@ test("one view for the whole match: the pitch never turns between teams", functi
 		for _, it in ipairs(done.items) do
 			if not it.toppled and it.kind ~= "baton" then rested[it.id] = { x = it.x, y = it.y } end
 		end
+		if putBack then rested = nil end
 		if seen.A >= 3 and seen.B >= 3 then break end
 	end
+	Sheet.note = note
 	expect.truthy(seen.A >= 1 and seen.B >= 1, "both teams threw")
 	expect.truthy(moved > 20, "standing pieces compared across throws: " .. moved)
 	-- off: the thrower's cameras again

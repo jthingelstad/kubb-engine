@@ -15,8 +15,13 @@
 -- 0.11.1 cut it out of autothrow.choose with no change in play: the same choices in the
 -- same order, and the same draws from r (the basket's coin on a tie, nothing else).
 -- 0.12.0 adds two plays (cpu.tune: field.line, inkast.depth) and still draws nothing
--- else: a level knows a play or does not, so Choose needs no stream of its own yet (it
--- comes with the first play a level uses only some of the time).
+-- else: a level knows a play or does not. 1.5.0 gives Choose a stream of its own
+-- (cpu.tune.stream): the basket's coin was drawn from the throw's stream, so a decision that
+-- changed (a coin drawn or not) shifted every later swing of a match played on one stream
+-- (the Gym's, tools/physmatch.lua) against the rule "Choose draws from its own random stream,
+-- never the throw's" (docs/notes/computer-player.md). cpu.decide forks it from r (r.fork:
+-- seeded from where r stands and Choose's purpose, drawing nothing from r), so it is the
+-- same on every client, and the throw's draws are the same whatever Choose draws.
 -- cpu.last is the last decision made, for a host that wants the reason beside a throw;
 -- autothrow.choose's result does not carry it, since that table reaches the session's
 -- actions and recordings.
@@ -37,6 +42,10 @@ local cpu = {}
 -- so the Gym can play a level with and without (`--set cpu.tune.line.pro=0`). A level
 -- not named does not know the play. Each play's numbers sit beside its switches.
 cpu.tune = {
+	-- Choose's own random stream (1.5.0): on = 1 forks it from the throw's (r.fork with this
+	-- purpose); on = 0 draws from r itself, as before 1.5.0 (the 0.11 fixture's engine). A
+	-- stream without fork (a test's counting stream) is drawn from directly
+	stream = { on = 1, purpose = 0x43686F6F },
 	-- field.line: stand where the kubbs line up (core/cpu lineChoice)
 	line = {
 		on = 1, beginner = 0, club = 0, pro = 1,
@@ -121,7 +130,8 @@ end
 
 -- inkast.corner: which basket a toss goes to, -1 (left, view frame) or 1 (right): the
 -- one with more field kubbs of the far half within basketNear of it, so a turn's kubbs
--- group (Jamie, 2026-11-14). A tie is a coin from r, the only draw a decision makes.
+-- group (Jamie, 2026-11-14). A tie is a coin from r (Choose's own stream, from 1.5.0: cpu.decide),
+-- the only draw a decision makes.
 -- Returns the side, the field kubbs near it and near the other, and whether it was the
 -- coin.
 function cpu.basket(s, r)
@@ -632,10 +642,13 @@ end
 -- the thrower's, then autothrow.tune.level). Tosses: the basket (inkast.corner) and the
 -- spot in it (inkast.roll), drilled from the baseline (a Kid match's Kid line). Batons: the nearest live target,
 -- at a field the lane with the most kubbs (field.roles), stood behind as far forward as
--- allowed. Draws from r only for the basket's coin.
+-- allowed. Draws only for the basket's coin, from a stream of its own forked from r
+-- (cpu.tune.stream, 1.5.0): r, the throw's stream, is left where it stood.
 function cpu.decide(s, r, level)
 	local t = autothrow.tune
 	local lname = cpu.levelName(s, level)
+	local st = cpu.tune.stream
+	if st.on ~= 0 and r and r.fork then r = r.fork(st.purpose) end
 	local d
 	if s.kind == "toss" then d = decideToss(s, r, lname, t) else d = decideBaton(s, t, lname) end
 	cpu.last = d
@@ -648,8 +661,8 @@ end
 -- docs/reference/QUESTIONS.md, Jamie's decision of 2026-11-21). Pro counts the
 -- attacker's batons. Club spreads the kubbs apart: what club players do. A beginner
 -- stands them anyhow: `first` (the first end the rules list) stands in for a random end,
--- which needs Choose's own random stream, and that does not exist yet (the throw's stream
--- must not be drawn from for it: docs/notes/computer-player.md, "Rules this design
+-- which needs Choose's own random stream (cpu.tune.stream since 1.5.0, which the raise is
+-- not given yet; the throw's stream must not be drawn from for it: docs/notes/computer-player.md, "Rules this design
 -- keeps"). A level not named here raises apart.
 -- Kid (0.15.0, docs/notes/kid-mode.md) raises as simply as a beginner, `first`: never
 -- `apart` or `par`, which spread or break up a child's kubbs on purpose.

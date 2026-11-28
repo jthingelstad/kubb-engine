@@ -144,6 +144,33 @@ test("a row's later kubb is not aimed deeper than the cap when the first ran on 
 	end)
 end))
 
+-- 1.5.0: Choose's own stream (cpu.tune.stream). The coin comes from r.fork, so the throw's
+-- stream is left where it stood whatever Choose draws, and the coin is the same every time
+-- from the same stream.
+test("Choose draws its coin from a stream of its own, forked from the throw's", function()
+	expect.eq(cpu.tune.stream.on, 1)
+	local r, ref = autothrow.rng(7), autothrow.rng(7)
+	local d = cpu.decide(toss(), r, "pro")
+	expect.eq(d.why.facts.coin, true)
+	expect.eq(r.next(), ref.next(), "the throw's stream drew nothing")
+	-- the same coin from a stream that stands where r stood, and as r.fork's first draw says
+	local again = cpu.decide(toss(), autothrow.rng(7), "pro")
+	expect.eq(again.intent.basket, d.intent.basket)
+	local c = autothrow.rng(7).fork(cpu.tune.stream.purpose).next()
+	expect.eq(d.intent.basket, c < 0.5 and -1 or 1)
+	-- fork draws nothing from its parent, and two purposes give two streams
+	local p = autothrow.rng(11)
+	local f1, f2 = p.fork(1), p.fork(2)
+	expect.eq(p.next(), autothrow.rng(11).next())
+	expect.truthy(f1.next() ~= f2.next(), "two purposes, two streams")
+	-- the coins over many seeds are a fair coin
+	local left = 0
+	for seed = 1, 400 do
+		if cpu.decide(toss(), autothrow.rng(seed), "club").intent.basket < 0 then left = left + 1 end
+	end
+	expect.truthy(left > 160 and left < 240, "left " .. left .. " of 400")
+end)
+
 test("a first toss at an empty half: inkast.corner, the basket itself, one coin from the stream", plain(function()
 	local t = autothrow.tune
 	local r = counting(7)

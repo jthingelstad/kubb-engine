@@ -152,7 +152,8 @@ test("neighbours.open: the Tournament's grass and USA set, a ring of pitches, ge
 end)
 
 test("neighbours.advance: the first throws arrive as recordings, paced, with the pitch frame's poses", function()
-	call("neighbours.open", { seed = 7, count = 3, now = 100 })
+	-- (seed 1 from 1.5.0: seed 7's three pitches threw 8 in the minute, one turn's walk among them)
+	call("neighbours.open", { seed = 1, count = 3, now = 100 })
 	local events = run(100, 160, 1 / 10, { steps = 400 })
 	local throws, last = {}, {}
 	for _, e in ipairs(events) do
@@ -305,11 +306,12 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 	-- raising.probe): cut into slices of a few steps it must give the same (seed 4 until
 	-- 1.0: the seat, pairRoll from the first step and the propped contacts play its
 	-- matches otherwise; seed 6 since 1.2.0, whose inkast plays seed 2 otherwise; seed 7
-	-- since 1.3.0, whose row plays seed 6 otherwise)
+	-- since 1.3.0, whose row plays seed 6 otherwise; seed 8 since 1.5.0, whose square arrival
+	-- and field.king play seed 7 otherwise)
 	local nc, searched = tw.raising.nearestClear, 0
 	tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
 	local function byPitch(budget)
-		call("neighbours.open", { seed = 7, count = 4 })
+		call("neighbours.open", { seed = 8, count = 4 })
 		local ev = run(0, 500, 1 / 60, budget)
 		call("neighbours.close")
 		local out = {}

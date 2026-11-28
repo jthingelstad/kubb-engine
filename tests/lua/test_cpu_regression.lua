@@ -3,7 +3,10 @@
 -- fixture. tests/fixtures/cpu/choose.txt is the engine as shipped (tools/cpufixture.lua
 -- rewrote it in 0.12.0 when field.line and inkast.depth were switched on, and in 0.13.0
 -- when the beginner's swing scale went from 1.6 to 2.2 and club's nervesDeg from 0.8 to 0.5,
--- and in 0.18.0 when field.drive was switched on at club and pro: a person's default line);
+-- and in 0.18.0 when field.drive was switched on at club and pro: a person's default line;
+-- and in 1.5.0 when field.king was switched on at every level, the square arrival at club
+-- and pro, and Choose was given its own stream: 243 of the 480 setups changed, 163 with the
+-- square arrival's lean, 64 with a stance or a basket moved, 39 in the numbers alone);
 -- tests/fixtures/cpu/choose-0.11.txt is 0.11.0's, which the engine must still match with
 -- those plays switched off (docs/notes/computer-player.md, "How a play gets in"). Integers
 -- and strings must match exactly. Floats must agree to one part in 10^9: the fixture
@@ -53,13 +56,15 @@ end
 -- 0.12.0's plays as shipped (field.line and inkast.depth, both at pro only), 0.13.0's
 -- beginner, 1.2.0's inkast (the baskets nearer the line, kubbs out for now not counted)
 -- 1.3.0's row (a later kubb aimed no deeper than the cap, inkast rowCap), its aim by the
--- baton's turn (plan.tune.aimByTurn) and its club (swingScale 1.5, tumbleSd 0.08):
+-- baton's turn (plan.tune.aimByTurn) and its club (swingScale 1.5, tumbleSd 0.08), 1.5.0's
+-- field.king, square arrival and Choose's own stream:
 -- tests/fixtures/cpu/choose.txt, rewritten by tools/cpufixture.lua each time.
-test("autothrow.choose matches the 1.3.0 fixture in every field", function()
+test("autothrow.choose matches the 1.5.0 fixture in every field", function()
 	against("choose.txt")
 end)
 
--- With every play 0.12.0 added switched off (cpu.tune's on = 0), the beginner's swing
+-- With every play 0.12.0 added switched off (cpu.tune's on = 0: field.king and Choose's own
+-- stream, 1.5.0, among them; the square arrival's switch absent), the beginner's swing
 -- scale at its 0.12 value (1.6) and club's nervesDeg, swing scale and tumbleSd at theirs
 -- (0.8, 1.3, 0.06), the computer chooses
 -- exactly as 0.11.0 did:
