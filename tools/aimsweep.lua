@@ -44,9 +44,9 @@ while i <= #arg do
 	elseif a == "--release" then release = tonumber(v); i = i + 1
 	elseif a == "--seeds" then seeds = tonumber(v); i = i + 1
 	elseif a == "--surface" then surface = v; i = i + 1
-	elseif a == "--faithful" then faithful = "plan"; i = i - 1
-	elseif a == "--pieces" then faithful = true; i = i - 1
-	elseif a == "--notip" then notip = true; i = i - 1
+	elseif a == "--faithful" then faithful = "plan"
+	elseif a == "--pieces" then faithful = true
+	elseif a == "--notip" then notip = true
 	elseif a == "--set" then
 		local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
 		local t = mod == "world" and world.tune or (mod and tw[mod] and tw[mod].tune)
