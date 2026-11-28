@@ -164,7 +164,7 @@ function human.choose(s, r, level, model, hand)
 	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = taps,
 		level = not q.meter and level or nil, nerves = true }, {})
 	local a = { x = P.px, y = P.py, swivel = L.swivel, loftDeg = L.loft, speed = L.speed, tumbleRate = L.tumble,
-		tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = a0.on, human = used }
+		tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = a0.on, human = used, tip = L.tip }
 	if kubb then
 		a.drill = { markerX = P.tx, markerY = P.ty - s.lineY, noseDown = L.noseDown, rollLand = L.rollLand,
 			spin = L.spin, wobble = L.wobble, scatter = L.scatter }

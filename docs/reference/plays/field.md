@@ -196,7 +196,14 @@ Every `Levels` line is a proposal of ours, not a source's.
   The owner's half turn at 4 m against a coach's half turn or whole one at 8 m
   (`baseline.rotation`, yt-Rl8PNnjDidQ#0:32) is a difference of distance, not of kind.
 - **Levels:** Proposed: club and pro aim for it; a beginner arrives as the turn falls.
-- **Engine:** not modelled (1.4.2). The baton leaves the hand upright at every release
+- **Engine:** built, switched off (2026-11-28, `plan.tune.square`; docs/notes/throw.md "The
+  square arrival"): the baton leaves the hand leaning as its release lets go of it
+  (`plan.releaseTip`: upright at 6 o'clock, flat from 4), the plan turns it to arrive
+  level and end on (of the turns that do, the one nearest one turn in 8 m), and aims its
+  leading end at the kubb's face. Switched on, 91 to 99% of the pro computer's first
+  touches arrive within 20 degrees of level, and pro and club beat themselves switched
+  off about 7 games in 10; kid and beginner lose to themselves (they arrive as the turn
+  falls, below). Before it (1.4.2): the baton left the hand upright at every release
   (`world.batonLaunchState`; a lean only on a short throw, `flight.handAt`), and the plan
   asks half a turn at club and pro (`plan.levels`, `tumbleTurns`), so from 5 m out it
   arrives upright again. Measured (`tools/arrivalprobe.lua`, 2026-11-28; docs/notes/throw.md
@@ -205,9 +212,9 @@ Every `Levels` line is a proposal of ours, not a source's.
   the same engine a level, head-on arrival into a touching column of five at 8 m/s fells
   4.3 to 5.0 kubbs against 1.3 to 1.5 upright and 1.0 to 1.3 mid-turn with the lower end leading,
   and gives a lone kubb 0.43 of the baton's energy against 0.24 upright.
-- **Gym:** needs a row: kubbs taken per baton at a group by the attitude at first touch
-  (the forensics record it, docs/notes/gym.md "Arrival"), then `gym versus` on a plan that
-  releases flat and turns by distance.
+- **Gym:** `gym versus --a "level=pro;plan.tune.square=1" --b "level=pro"` (docs/notes/throw.md
+  "The square arrival"). Still wanted: kubbs taken per baton at a group by the attitude at
+  first touch (the forensics record the arrival, docs/notes/gym.md "Arrival").
 
 ## field.through: A lone field kubb driven back to the baseline
 

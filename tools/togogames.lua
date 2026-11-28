@@ -56,7 +56,7 @@ for gi = 1, n do
 			local res = s:apply(json.decode(json.encode {
 				type = "togo", side = nd.side, round = nd.round, how = "baton", at = at,
 				launch = { speed = L.speed, loft = L.loft, swivel = L.swivel, tilt = L.tilt or 0, tumble = L.tumble or 0,
-					legal = true },
+					legal = true, tip = L.tip },
 				stance = { x = c.x, y = c.y, set = true }, target = { x = c.tx, y = c.ty, set = true }, scripted = true,
 			}))
 			assert(res.ok, res.why)

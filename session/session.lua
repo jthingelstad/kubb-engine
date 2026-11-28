@@ -265,7 +265,7 @@ local function throwProblem(a)
 	for _, k in ipairs { "speed", "loft", "swivel" } do
 		if not saneNumber(l[k], LAUNCH_MAX) then return "launch." .. k .. " is not a number a throw can have" end
 	end
-	for _, k in ipairs { "tilt", "tumble", "noseDown", "rollLand", "spin", "wobble", "scatter" } do
+	for _, k in ipairs { "tilt", "tumble", "noseDown", "rollLand", "spin", "wobble", "scatter", "tip" } do
 		if not saneOr(l[k], LAUNCH_MAX) then return "launch." .. k .. " is not a number a throw can have" end
 	end
 	for _, part in ipairs { "stance", "target" } do
@@ -1280,6 +1280,7 @@ function Session:throwAction(L, how, info)
 		launch = {
 			speed = L.speed, loft = L.loft, swivel = L.swivel, tilt = L.tilt or 0, tumble = L.tumble or 0,
 			legal = L.legal ~= false,
+			tip = L.tip,           -- a baton's lean at the release (plan.tune.square; nil: none, as before)
 			noseDown = L.noseDown, rollLand = L.rollLand, spin = L.spin, wobble = L.wobble,
 			scatter = L.scatter,   -- a drilled kubb's: the hand's steadiness (0.11; nil: 1)
 		},
@@ -1352,7 +1353,7 @@ function Session:applyThrow(a)
 	local l = a.launch
 	local L = {
 		speed = F(l.speed), loft = F(l.loft), swivel = F(l.swivel), tilt = F(l.tilt or 0), tumble = F(l.tumble or 0),
-		legal = l.legal ~= false,
+		legal = l.legal ~= false, tip = F(l.tip),
 		noseDown = F(l.noseDown), rollLand = F(l.rollLand), spin = F(l.spin), wobble = F(l.wobble),
 		scatter = F(l.scatter),
 	}
@@ -1497,7 +1498,7 @@ function Session:togoCpuAction(side)
 	local a = {
 		type = "togo", side = side, round = tg.round, how = "baton", cpu = true,
 		launch = { speed = L.speed, loft = L.loft, swivel = L.swivel, tilt = L.tilt or 0, tumble = L.tumble or 0,
-			legal = L.legal ~= false },
+			legal = L.legal ~= false, tip = L.tip },
 		stance = { x = c.x, y = c.y, set = true },
 		target = { x = c.tx, y = c.ty, set = true },
 		scripted = true,
@@ -1521,7 +1522,7 @@ function Session:togoFire(a)
 	ts.markerX, ts.markerY, ts.markerSet, ts.markerOnId = F(tg.x), F(tg.y), tg.set and true or false, tg.on
 	local l = a.launch or {}
 	local L = { speed = F(l.speed), loft = F(l.loft), swivel = F(l.swivel), tilt = F(l.tilt or 0),
-		tumble = F(l.tumble or 0), legal = l.legal ~= false }
+		tumble = F(l.tumble or 0), legal = l.legal ~= false, tip = F(l.tip) }
 	local verdicts
 	if a.verdicts then
 		verdicts = { powerV = I(a.verdicts.powerV), releaseV = I(a.verdicts.releaseV), steady = a.verdicts.steady,
@@ -1599,7 +1600,7 @@ end
 local TOGO_KEEP = {
 	launch = { speed = "number", loft = "number", swivel = "number", tilt = "number", tumble = "number",
 		legal = "boolean", noseDown = "number", rollLand = "number", spin = "number", wobble = "number",
-		scatter = "number" },
+		scatter = "number", tip = "number" },
 	stance = { x = "number", y = "number", set = "boolean" },
 	target = { x = "number", y = "number", set = "boolean", on = "string" },
 	swing = { back = "number", stop = "number" },
