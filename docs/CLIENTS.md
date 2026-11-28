@@ -574,6 +574,35 @@ differs): web and iPhone move together.
 - **The rest**: nothing to change. pairRoll from the first step and the propped contacts
   change how throws settle (a few throws in thousands no longer run to the 12 s limit).
 
+## 1.5 on top
+
+**In progress**: 1.5.0 is not tagged yet, and more of 1.5 may follow; this section grows
+with it. What a client must do so far (docs/VERSIONING.md "1.5.0"):
+
+- **Throws: changed.** 1.5 plays a seeded match differently from 1.4 (field.king at every
+  level, the square arrival at club, pro and a person's three meters, Choose's own stream),
+  so its golden hashes moved and 1.5 does not share a match with 1.4. For the web's
+  ENGINES.md row, 1.5 is a new minor with `throws: "changed"`.
+- **Carry 1.5 beside 1.4** while builds on 1.4 are out (VERSIONING.md "Carrying several
+  engines"): the web keeps 1.4 for the current App Store and TestFlight builds of the
+  iPhone app until they move; a new match plays on 1.5; a kept 1.4 match replays on 1.4.
+  A pitch whose players carry no common engine says who must update, as before.
+- **`launch.tip`, an added field on a throw action** (and on a baton to go): how far
+  (radians) the baton leans forward from upright as the hand lets go, the square arrival's
+  release. The engine sets it in the action it makes (the person's from `frame`, the
+  computer's from `cpuAction` and `cpuPlay`), and every engine that knows it launches with
+  it. A client that passes the engine's action through unchanged, as the web, the iPhone
+  and the pitch do, needs nothing. A client that builds or copies a throw action field by
+  field must keep `tip`; one that drops it gets the action refused by `checkThrow` (where the
+  thrower's switch is on, a throw without its lean is not the plan's), and a remote action
+  without it would be thrown upright.
+- **Nothing else**: no call, argument or need changes. The Playdate shares no match; it
+  takes 1.5's core when its own work is scheduled. Its throw scene launches batons itself
+  (`scenes/throw.lua`, `flight.launch` and `phys.launchBaton` with `handTip` from
+  `flight.handAt`): with 1.5's core it must use the launch's `L.tip` in place of `handTip`
+  when there is one, as the session's `throw.fire` does, or a square plan's baton leaves
+  upright and arrives as the plan did not mean.
+
 ## 1.4.2 on top
 
 A patch on 1.4.1: the session and the pitch refuse malformed actions cleanly

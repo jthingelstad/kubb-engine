@@ -238,7 +238,7 @@ Then plays, by what `gym versus` shows matters most. Its first results (2026-11-
    docs/notes/gym.md, "Raising by level". Played again against 0.12.0's attacker: `par`
    and `apart` are now level at pro (the 77 to 23 was the old attacker's blind spot), and
    `par` beats the same-end policies 55 to 57, so it stays. What it leaves: a beginner's
-   random end (Choose's own stream).
+   random end (Choose's own stream, which exists from 1.5.0).
 2. **The baton at a group** (`field.line`, Q14). The reason `apart` loses is a blind spot
    in the attacker: the computer cannot take two kubbs standing flank to flank, and takes
    a tight fence one baton a kubb. This is also where the pro computer is furthest from
@@ -427,7 +427,7 @@ against 15 to 22) and almost never rethrows a kubb (0.9% against 11 to 18). Thos
 the inkast's and the field's plays, a change of how club plays rather than of its hand, for
 the play reference and the Gym in their own pull request.
 
-## The king in the line (field.king, built switched off in 1.4.3)
+## The king in the line (field.king, built switched off in 1.4.3, on at every level in 1.5.0)
 
 In kubb, toppling the king before the field and base are cleared loses the game (I.D).
 Until now only pro's `field.line` read the king (`read.lineLane`, `lineKing` 0.2 m), and when
@@ -444,8 +444,9 @@ it does not, the whole throwing line is tried (`step` 0.15 m, the stakes' width)
 `field.line` scores a stance; then the other targets of the same kind; then the line that
 passes widest, with `why.facts.kingSafe` false. Its facts: `kingClear` (the margin of the
 level's own line, at every level, switched on or not), `kingBy`, `kingMargin`, `retarget`
-and `wide`. The king shot is never weighed. Every level is 0 in this release: the play goes
-in by "How a play gets in". Cost, ten field kubbs huddled behind the king (the worst case:
+and `wide`. The king shot is never weighed. Built with every level at 0 in 1.4.3, by "How a
+play gets in"; switched on at kid, beginner, club and pro in 1.5.0 (`cpu.tune.king`, its own
+pull request), on the table below and the probe in docs/reference/plays/field.md. Cost, ten field kubbs huddled behind the king (the worst case:
 every stance at every kubb tried), on a desktop: about 1 ms a decision against 0.01
 to 0.09 ms with it off; at ten kubbs whose line is clear it costs one margin read.
 
@@ -475,6 +476,28 @@ already reads both, so pro's own line is unsafe at 0.3 to 0.5% of field batons a
 play neither wins nor loses; even with the kubbs by the king pro loses few games early
 (4.5%), where no stance clears the king for about one moved baton in five. The `k.*` rows
 and "lost by toppling the king early" (`g.kingEarly`) are the Gym's (docs/notes/gym.md).
+
+**Switched on (1.5.0)** at every level. In the 1.5.0 release, which also switches on the
+square arrival at club and pro and gives Choose its own stream (below), each level against
+itself with 1.4.2's settings (`cpu.tune.king.L=0;cpu.tune.stream.on=0`, and
+`plan.levels.L.square=0` at club and pro), 300 seeds both ways round, grass: kid 48.7% (45.3
+to 52.1, Kid rules), beginner 49.0% (45.6 to 52.4), club 66.0% (62.4 to 69.6), pro 67.5%
+(64.0 to 71.0). At kid and beginner, which gain only this play and the stream, it neither
+wins nor loses, as above.
+
+## Choose's own stream (1.5.0)
+
+"Same seed, same game" (Rules this design keeps) says Choose draws from its own stream,
+never the throw's. Until 1.5.0 the inkast's coin (`cpu.basket`, a tie between the baskets)
+drew from the throw's: where the Gym and `tools/physmatch.lua` run one stream a match, a
+decision that changed (a coin drawn or not) moved every later swing. `cpu.decide` now forks
+a stream of its own from the throw's (`r.fork(cpu.tune.stream.purpose)`: `plan.rng` seeded
+from where the throw's stream stands mixed with Choose's purpose, drawing nothing from it),
+so the throw's draws are the same whatever Choose draws, and the coin is the same on every
+client. The session's per-throw stream (`rngFor(seed, 1, throws)`) gives Choose a stream per
+throw the same way. `cpu.tune.stream.on = 0` is 1.4's: the coin from the throw's stream (the
+0.11 fixture's engine). The raise does not take a stream yet; a beginner's random end can
+now use one.
 
 ## Computer players in teams (0.17.0)
 

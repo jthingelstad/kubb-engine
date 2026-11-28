@@ -24,7 +24,8 @@ Every `Levels` line is a proposal of ours, not a source's.
   throw is mimed (yt-Rl8PNnjDidQ#2:23 is unclear on which end leads); the hit rates are
   his impression, not counted. The owner: an 8 m throw makes one complete turn, a 4 m
   throw half a turn, and the baton is released flat at 3 or 4 o'clock
-  (owner-2026-11-28#s6, owner-2026-11-28#s7; `field.square`).
+  (owner-2026-11-28#s6, owner-2026-11-28#s7; `field.square`); on the 8 m throw the far end
+  hits (owner-2026-11-28#s18).
 - **Basis:** coach, owner
 - **Against:** Q14, on the field throw: Phil Dickinson trains a full turn
   (ko-2017-dickinson#p1.10), which this play allows; Kyle Weakland's fault of a baton
@@ -35,10 +36,13 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Engine:** modelled in part (0.5.0, `plan.levels`, `tumbleTurns`): club and pro aim for
   half a turn and a beginner for 0.62, with a spread (`tumbleSd`) that is even on both
   sides. Nothing makes the error lean long, and whether the physics punishes under-
-  rotation more than over-rotation, as he says, has not been measured. Built switched off
-  (2026-11-28, `plan.tune.square`, `field.square`): every level plans one whole turn at
-  8 m from a flat release, arriving level with the free end leading; switched on, the pro
-  computer's base kubbs from 8 m rise from 35.5 to 41.3% in the Gym.
+  rotation more than over-rotation, as he says, has not been measured. The square arrival
+  (`field.square`; built switched off 2026-11-28, switched on in 1.5.0 for club, pro and a
+  person's three meters, off for kid, beginner and the Kid meter): one whole turn at 8 m
+  from a flat release, arriving level with the far end leading, which is the end the owner
+  says hits on an 8 m throw ("The far end", owner-2026-11-28#s18). In the 1.5.0 release the
+  pro computer's base kubbs from 8 m rise from 35.9 to 40.5% against itself with 1.4.2's
+  settings, club's from 22.6 to 24.8%.
 - **Gym:** needs a row: hits on a base kubb from 8 m by the baton's turns at first
   touch, under against over (the forensics record the arrival, docs/notes/gym.md
   "Arrival").
