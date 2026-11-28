@@ -276,7 +276,7 @@ The throw to go (docs/SESSION.md "The throw to go") is a pitch setting. It is ke
 `settings.togo` as `"on"` or `"off"`, like `computer` and `scene` (difference 9). A
 0.9 to 1.3 engine's reducers keep only the settings they know, so they drop `togo` when
 they rewrite the document. On a pitch where such a client has joined, a 1.4 host sets it
-again (docs/VERSIONING.md "1.4.0").
+again (CHANGELOG.md "1.4.0").
 
 - **The default**: `OPTION_DEFAULTS.togo` is `"off"`, so a pitch that never set it plays
   as before 1.4. The product's default is on, and that default belongs to the clients:

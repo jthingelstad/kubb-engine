@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { createEngine } from './wasm.mjs';
 
-// A client's playback of a neighbour's recording (docs/CLIENTS.md "0.15.1 on top"): the
+// A client's playback of a neighbour's recording (docs/CLIENTS.md "0.15.1"): the
 // items the pitch stood in, each moved body between its two poses around t (before its
 // start where the items have it, after its last pose there), new bodies added. The same
 // as the iPhone's Playback.pieces(at:) (Recording.swift).

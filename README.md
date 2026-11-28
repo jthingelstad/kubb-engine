@@ -30,19 +30,27 @@ session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
 
 ## Clients
 
-Three clients run this engine unchanged:
+Four clients run this engine unchanged:
 
 - the Playdate game (`playdate-kubb`),
 - the browser version at throwingwood.com (`kubb.thingelstad.xyz`),
-- the iPhone and iPad app (`throwingwood-ios`).
+- the iPhone and iPad app (`throwingwood-ios`),
+- Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
 Each vendors a tagged release (`vX.Y.Z`) byte for byte and never edits its copy: the
-Playdate takes `core/`, the web and the iPhone the whole engine, as files or as the
-bundle (`make bundle`: `build/kubb-engine-sources.json`, one JSON module map, and its
-sha256). `docs/CLIENTS.md` is what each client changes to move to this release.
-`engine.json` holds the engine's name and version, a sha256 for every engine
-Lua file and the bundle's, so a client can check its copy. The version rules are in
-`docs/VERSIONING.md`; why the reference results are wasm's is in `docs/DETERMINISM.md`.
+Playdate takes `core/`, the web, the iPhone and Pitchside the whole engine, as files or as
+the bundle (`make bundle`: `build/kubb-engine-sources.json`, one JSON module map, and its
+sha256). `engine.json` holds the engine's name and version, a sha256 for every engine
+Lua file and the bundle's, so a client can check its copy.
+
+- [CHANGELOG.md](CHANGELOG.md): every release, newest first, each with whether its throws
+  changed, what it shares a match with and what a client must do.
+- [docs/CLIENTS.md](docs/CLIENTS.md): what each client does to take the newest release, and
+  release by release.
+- [docs/VERSIONING.md](docs/VERSIONING.md): the version rules.
+- [docs/DETERMINISM.md](docs/DETERMINISM.md): why the reference results are wasm's.
+- [docs/SECURITY.md](docs/SECURITY.md): who the engine trusts in a shared match, what it
+  checks, what it cannot, and how to report a problem.
 
 ## Loading
 
