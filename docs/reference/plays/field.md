@@ -17,12 +17,29 @@ Every `Levels` line is a proposal of ours, not a source's.
   kubbs in play, and none should be thrown away.
 - **Says who:** ko-2017-blasting#p1.6, ko-2017-blasting#p1.7, ko-2017-blasting#p1.8,
   ko-2017-blasting#p1.9, ko-2017-blasting#p1.23 (Kyle Weakland)
-- **Basis:** player
+- **Basis:** player, estimate
 - **Against:** nothing found. `levels.value` puts numbers on what a baton is worth.
 - **Levels:** Proposed: club and pro. A beginner throws as hard at one kubb as at five.
-- **Engine:** not modelled (0.11.0). The computer aims at the lane with the most kubbs
-  and has no measure of the chance it misses everything.
-- **Gym:** `g.fieldMiss`.
+- **Engine:** built switched off after 1.5.0 (`core/cpu` planField, the turn planner;
+  `cpu.tune.plan`, every level 0). Before a baton at the field the planner weighs every
+  front kubb (and at pro its stances along the line) by what it leaves in the level's value
+  table (`core/value`, levels.value): the chance the turn ends the game, less 0.03 for each
+  field kubb expected standing when the batons run out (an estimate: no source prices a kubb
+  left standing in that unit), after a hit and after a miss, by the level's hit chance from
+  its nerves (`lineHit`). It names this play when it turns from today's lane to a surer
+  kubb in a lane of fewer. The 0.03, the share of a lane a hit takes with it (0.6) and the
+  margin it must win by (0.002) are estimates. Club uses it on 60% of its batons and reads
+  the table with an error of 0.04, pro on every baton with 0.01: estimates of "how well it
+  judges" (docs/notes/computer-player.md "Levels"), the club figure meant to make club a
+  worse judge than pro without making it random.
+- **Gym:** `g.fieldMiss`; `p.changed` and `p.sure` (the planner's changes, and of them
+  this play's).
+  The turn planner side against side (docs/notes/computer-player.md "Value and the turn
+  planner", 300 seeds both ways round): pro 49.5% (46.6 to 52.4), club 47.8% (44.6 to
+  50.9), club as a perfect judge 49.1% (46.2 to 52.0). It changes 23 to 50% of the field
+  batons it weighs, 4 to 12% of those to the sure kubb; field batons missed fall at club
+  (15.7% against 16.8%) and its fields cleared rise (66.4% against 63.4%), but it does not
+  win. Not switched on.
 
 ## field.line: Stand where the kubbs line up
 

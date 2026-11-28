@@ -202,14 +202,34 @@ Every `Levels` line is a proposal of ours, not a source's, until Jamie settles i
   good team you sometimes have to play above your level.
 - **Says who:** kn-drill-2012#p2.16, kn-drill-2012#p2.17, kn-drill-2012#p2.18 (Joakim
   Ekelöf); pk-deep#p1.3 (Garrick van Buren)
-- **Basis:** player
+- **Basis:** player, estimate
 - **Against:** Q4. A deep kubb has a second use this play does not cover: to set up a
   double with a base kubb (pk-deep#p1.2).
 - **Levels:** Proposed: every level that drills, each with its own clear count. It would
   matter most at club, where the measured clear rate falls from 75% at four or five
   field kubbs to 34% at six or seven (PLAY.md).
-- **Engine:** not modelled (0.11.0). Every kubb goes to the basket.
-- **Gym:** `g.advTurns` and `g.cleared`; needs the clear count by level.
+- **Engine:** built switched off after 1.5.0 (`core/cpu` deepSpot; `cpu.tune.deep`, every
+  level 0). Next turn's field is the far half's field kubbs standing, those lying in bounds
+  from this turn and the kubbs still in hand. The clear count is the level's own: the most
+  field kubbs, grouped, it clears in six batons with a chance of at least 0.6, from its
+  value table (`core/value` C, from its Gym matches; read with an error of 0.08 at club and
+  0.02 at pro). As generated, club's is six and pro's ten, so at pro the play almost never
+  arises. A kubb past the clear count is aimed 6.9 m from the baseline (1.1 m in front of
+  the far baseline) by the basket's sideline, the next beside it. The 0.6, the 6.9 m and
+  the errors are estimates: the source says "sure" and "the far baseline", not how sure or
+  how far.
+- **Gym:** `g.advTurns` and `g.cleared`, `g.rethrown`, `g.punish`; `d.deep` (kubbs the play
+  sent deep).
+  Side against side (docs/notes/computer-player.md "Value and the turn planner", 300 seeds
+  both ways round): club 30.3% (27.4 to 33.2). The deep kubbs are hard for club to reach
+  (its field batons miss 22% against the other side's 17%), it clears its fields no more
+  often than before (62%) and knocks fewer kubbs, so the other side has fewer to throw in,
+  clears 79% of its fields, and the deep side throws from an advantage line less (19% of
+  its turns against 33%). The line a deep kubb leaves the other side is by its own
+  baseline, the play's point, but that is worth less here than the kubbs it costs. Fewer
+  and shallower (a chance of 0.35, 6.2 m) loses less and still loses: 40.8% (38.4 to
+  43.3). At pro 49.8% (49.1 to 50.6): its clear count is ten and 0.2% of its kubbs went
+  deep. Not switched on.
 
 ## inkast.depth: Depth, not only closeness
 

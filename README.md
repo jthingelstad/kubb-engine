@@ -79,6 +79,9 @@ Needs Lua 5.4 and Node; run `npm ci` once (wasmoon, for the wasm tests).
 - `make realgames`: optional; needs a pk-kubb-score checkout (`PK_KUBB_SCORE`).
 - `make batonvalue`: optional, the same checkout; the batons a position costs
   (docs/notes/real-games.md "Baton value").
+- `make value`: the computer's value table (`core/valuedata.lua`) from 300 Gym matches a
+  level, printed beside the real games' when that checkout is there; then `make manifest`
+  (docs/notes/computer-player.md "Value and the turn planner").
 - `make sync-notation`: refresh `tests/vendor/pk-kubb-score/` from that checkout's latest
   tag, or `PKTAG=`.
 - `make names`: rewrite `tests/names/`, every generated name, after a change to the

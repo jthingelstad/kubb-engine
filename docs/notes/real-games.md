@@ -729,6 +729,11 @@ intervals, and by tier. A measuring tool only; it changes nothing in the engine.
   his figures by 0.33 a state, fresh 0.38, cleared 0.46. His base kubbs (35%, 61%) are
   better than these sheets (33%, 52%); he gives his rates from "over 5,000 throws at all
   distances", recorded games and video, which is not this set.
+- **The engine's own, by level.** `node tools/value.mjs` (`make value`) plays each level
+  against itself in the Gym, counts the same chain over those matches with this tool, prints
+  it beside this table (pro beside the top third, club and beginner beside the low third)
+  and writes the computer's value table, `core/valuedata.lua` (docs/notes/computer-player.md
+  "Value and the turn planner").
 - **The order of a turn matters.** A turn's first baton at n takes more than a later baton
   at n (from five: 2.03 kubbs against 1.34, miss 11% against 22%): kubbs left after a hit
   are the scattered ones. The chain assumes they are alike, so from the baseline fresh is lower

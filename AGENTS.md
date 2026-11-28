@@ -150,6 +150,11 @@ Kubb: Pitchside (`pitchside`, record mode).
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").
+- `node tools/value.mjs [--n 300] [--levels beginner,club,pro] [--write]` (`make value`): the
+  computer's value table (`core/value`, `core/valuedata.lua`) counted from each level's own
+  Gym matches and printed beside the real games' chain. `--write` is the only way the data
+  file changes; run it again (then `make manifest`) when the physics or the computer's play
+  moves what a baton does (docs/notes/computer-player.md "Value and the turn planner").
 - `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
   live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
   recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live

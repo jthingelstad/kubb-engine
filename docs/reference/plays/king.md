@@ -41,12 +41,26 @@ Every `Levels` line is a proposal of ours, not a source's.
   four. Teams give the shot to one player who is sure of it and calm under pressure.
 - **Says who:** ko-2012-king#p1.4 (Josh Feathers); ko-2017-roles#p1.8 (Christopher
   Jones)
-- **Basis:** player
+- **Basis:** player, estimate
 - **Against:** nothing found. `levels.value` prices the king at 1.2 batons across all
   competitive players (ko-2014-advantage2#p1.10), so on average one baton is not quite
   enough.
 - **Levels:** Proposed: a matter of each level's own king rate. PLAY.md's targets are
   40 to 60% for a beginner, 62 to 75% at club and 84 to 96% at pro.
-- **Engine:** not modelled (0.11.0). The computer throws at whatever the rules allow
-  next and never weighs the batons it has left.
-- **Gym:** `g.kingHit`, and games lost with the king standing.
+- **Engine:** built switched off after 1.5.0 (`core/cpu` planField, the turn planner;
+  `cpu.tune.plan`, every level 0). The rules give the thrower no baton to hold back, so the
+  play is carried out by the order of the field batons: the planner prefers the baton that
+  leaves the best chance of the field and base cleared with batons left and the king
+  toppled with them, counting one, two or more batons for the king at the level's own king
+  rate (`core/value` W, from the level's Gym matches: club 1.7 and pro about 1.1 shots a king
+  as generated). It names this play when that chance is why it moved off today's choice.
+  When the field and base cannot be cleared with a baton to spare, it weighs the kubbs left
+  standing instead (field.sure). Basis of the engine's numbers: measured in the Gym; the
+  weighing is ours (estimate).
+- **Gym:** `g.kingHit`, and games lost with the king standing; `g.kingReach` (turns that
+  cleared field and base with a baton left for the king) and `g.kingTwo` (two or more left);
+  `p.spare`.
+  The turn planner side against side (docs/notes/computer-player.md "Value and the turn
+  planner"): no level wins with it (pro 49.5%, club 47.8% and 49.1% as a perfect judge),
+  and a baton left for the king is as common with it as without (pro 54.1% of the turns
+  that cleared field and base against 56.1%; club 53.9% against 55.0%). Not switched on.

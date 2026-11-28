@@ -3,7 +3,8 @@
 How the engine decides what to do with a kubb or a baton, at each level, and what it asks
 of a game surface. A design, written 2026-11-21 for engine 0.11.0; the sections say which
 parts exist. Since 0.11.1 three of the four parts do (Read, Choose, Throw, with the plays
-table); Value does not yet. Since 0.12.0 Choose also raises, by level, and carries out
+table); Value does since after 1.5.0, read only by plays built switched off ("Value and the
+turn planner"). Since 0.12.0 Choose also raises, by level, and carries out
 two attacking plays, `field.line` and `inkast.depth`. Read `docs/reference/README.md` first: the plays this design
 carries out live there, each with the players who said it.
 
@@ -46,7 +47,7 @@ The computer player is four parts, each a module in `core/`, pure Lua like the r
 | Part | Module | Answers | Exists |
 | --- | --- | --- | --- |
 | Read | `core/read.lua` | What is the situation? | 0.11.1, what 0.11.0 read |
-| Value | `core/value.lua` | What is a position worth, in batons? | not yet |
+| Value | `core/value.lua` | What is a position worth, in batons? | built after 1.5.0, read only by plays built switched off |
 | Choose | `core/cpu.lua` | Which play, and why? | 0.11.1, the choices 0.11.0 made; raising by level, 0.12.0 |
 | Throw | `core/autothrow.lua` | What does the hand do with that intent? | yes |
 
@@ -97,10 +98,11 @@ kubbs in hand, field kubbs and the groups they form, the lines a baton could tak
 them from any stance, which thrown kubbs lie on a line, how many the defender will have a
 choice on (`raising.options`), batons left, the score. It decides nothing.
 
-**Value** is the yardstick (`levels.value`): the average batons a team at a level needs
-to finish a position. A table per level, counted from that level's own Gym games with
-`tools/batonvalue.mjs`, and checked against the table counted from the scored tournament
-games. Choose compares two options by what each leaves to be done.
+**Value** is the yardstick (`levels.value`): what a position is worth to a level, in
+batons and in the chance the turn ends the game. A table per level, counted from that
+level's own Gym games (`tools/value.mjs`, `make value`) and printed beside the table counted
+from the scored tournament games (`tools/batonvalue.mjs`). Choose compares two options by
+what each leaves to be done. Built after 1.5.0 ("Value and the turn planner" below).
 
 **Choose** holds the plays. For the action in front of it, it lists the candidate
 intents the level knows, scores each with Read and Value, and picks one. It returns the
@@ -146,7 +148,8 @@ A level is three things.
   up, from 0 to 1. A beginner knows almost none. Club knows the common ones and applies
   them unevenly. Pro knows them all.
 - **How well it judges:** the error in its reading of a position. A club player's count
-  of the batons a group needs is rougher than a pro's.
+  of the batons a group needs is rougher than a pro's. Built switched off with the turn
+  planner (`cpu.tune.plan.use` and `.err`, "Judgment by level").
 
 Kid is a fourth level, below beginner (0.15.0; Jamie, 2026-11-21: "kid level is for kids to
 have fun with kubb"). Choosing it makes a Kid match (docs/notes/kid-mode.md). The Kid
@@ -498,6 +501,190 @@ client. The session's per-throw stream (`rngFor(seed, 1, throws)`) gives Choose 
 throw the same way. `cpu.tune.stream.on = 0` is 1.4's: the coin from the throw's stream (the
 0.11 fixture's engine). The raise does not take a stream yet; a beginner's random end can
 now use one.
+
+## Value and the turn planner (built switched off after 1.5.0)
+
+Until now Choose decided one throw at a time: `decideBaton` never read the batons left or
+the base kubbs behind the field, and never looked past the throw in front of it. This adds
+the part the design names Value and the first plays that need it, every one switched off,
+by "How a play gets in". Nothing a seeded match does changes: the golden hashes hold and
+`tests/fixtures/cpu/choose.txt` is as it was.
+
+### The value table (`core/value`, `core/valuedata`)
+
+A position is five numbers, read from a baton's setup (`value.features`): the line (0 the
+baseline, 1 an advantage line), `n` field kubbs standing in the half thrown at (0 to 10),
+how they are grouped (`g`: 0 none has another within 0.30 m centre to centre, 1 some do, 2
+two thirds or more do), `b` base kubbs standing (0 to 5) and `k` batons left (0 to 6, this
+one among them). It ignores where on the pitch the kubbs stand and how far off, which way
+they were raised, the king's place, the score and the turn, and the other half.
+
+The data is per level (beginner, club, pro; Kid has none), counted by `tools/value.mjs`
+(`make value`) from 300 Gym matches a level of the computer against itself (grass, seed 1,
+turn limit 40, the shipped computer): for each (line, `n`, `g`) the outcomes of one field
+baton, as (`n'`, `g'`, chance) with the king toppled early as an outcome of its own; the
+chance a base baton topples a base kubb, from the baseline and from an advantage line, and
+that it topples the king; the chance a king shot topples the king. A state with few batons
+is shrunk toward its `n` over every grouping (10 pseudo-batons), and that toward both lines;
+a state no baton reached borrows the nearest smaller `n`'s, kubbs taken capped. The file is
+30 KB of Lua, 66 states a level. From it, on a level's first lookup, `value.level` builds
+`W` (the chance the turn ends the game: field and base cleared and the king toppled with the
+batons left, at the level's own king rate), `P` (the field and base cleared with a baton left
+for the king), `L` (field kubbs expected standing when the batons run out) and `C` (the field
+cleared within `k`), 6,468 numbers, in 2.2 ms on a desktop; `E` (the batons to clear the
+field, the real-games chain) on its first call. A lookup is an index into a flat array: 0.14
+to 0.17 µs on a desktop, and it makes no table (`test_planner`).
+
+Against the real games (`tools/value.mjs` prints the whole table; the engine's chain is
+`tools/batonvalue.mjs` over the same matches' game files, 95% intervals from resampled
+games; pro beside the top third of tournament teams, club beside the low third):
+
+| batons to clear, from the baseline | 2 | 4 | 6 | 8 | base kubb, 8 m | king |
+| --- | --- | --- | --- | --- | --- | --- |
+| pro (Gym) | 1.94 (1.90-1.98) | 3.10 (3.03-3.17) | 4.04 (3.97-4.13) | 4.92 (4.82-5.03) | 2.52 (2.44-2.59) | 1.11 (1.07-1.16) |
+| top third (real) | 2.25 (2.10-2.39) | 3.52 (3.29-3.73) | 4.21 (3.92-4.46) | 4.91 (4.61-5.17) | 2.28 (2.13-2.44) | 1.18 (1.08-1.28) |
+| club (Gym) | 2.67 (2.62-2.72) | 4.53 (4.47-4.61) | 6.04 (5.96-6.13) | 7.35 (7.25-7.46) | 3.83 (3.67-4.00) | 1.70 (1.59-1.84) |
+| low third (real) | 3.50 (3.23-3.81) | 5.51 (4.98-6.10) | 7.28 (6.46-8.14) | 7.83 (7.07-8.80) | 4.45 (3.77-5.16) | 1.45 (1.15-1.76) |
+| beginner (Gym) | 5.97 (5.78-6.17) | 10.47 (10.20-10.75) | 14.06 (13.74-14.43) | 17.17 (16.65-17.82) | 16.65 (15.35-17.90) | 1.87 (1.72-2.03) |
+| all teams (real) | 2.72 (2.58-2.86) | 4.23 (4.03-4.43) | 5.17 (4.91-5.42) | 5.88 (5.52-6.18) | 3.06 (2.85-3.25) | 1.19 (1.11-1.27) |
+
+Pro clears small fields faster than the top third (two to four kubbs by 0.3 to 0.4 batons)
+and matches it from six; from an advantage line it is slower (five kubbs 4.43 against 2.88),
+where its rare advantage-line turns are the hard ones. Club clears faster than the low third
+everywhere but the king. Beginner takes about twice what the low third takes and hits 6% of
+its base kubbs from 8 m. Grouping matters as it should: club clears six grouped kubbs in 5.90
+batons and six apart in 6.86. After a change to the physics (group outcomes are about to
+move) the table is made again with `make value` and `make manifest`; the tests hold its shape
+(chances in range, more batons never hurt, pro faster than club faster than beginner), not
+its figures.
+
+### The turn planner (`cpu.tune.plan`, field.sure, king.spare)
+
+Before a baton at the field (never the king shot, never a base kubb), at a level that knows
+it, `planField` weighs every standing front kubb from straight behind it and, at a level
+that knows `field.line`, from that play's stances along the line. Each is scored by what it
+leaves: after a hit (the front kubb alone, or the whole lane with a share of the lane's
+weight, `carry` 0.6) and after a miss, weighted by the level's hit chance from its nerves
+(`lineHit`), the worth of a position being `W` with one baton fewer, less `lambda` (0.03) for
+each field kubb `L` expects standing when the batons run out. So when the field and base can
+be cleared with batons to spare it orders the batons to keep one (or two, at a level that
+misses the king) for the king; when they cannot, it takes whatever leaves fewest standing,
+the sure kubb when the group is far and batons are short, the group when the batons are
+there to take it. Today's choice is weighed the same way and kept unless the best reads
+`margin` (0.002) better. The change names the play it carries out (`king.spare` when the
+game this turn is why, `field.sure` for a surer kubb in a lane of fewer, `field.roles` for a
+lane of more, `levels.value` otherwise), with its facts in `cpu.last.why` (`planned`,
+`batons`, `fieldN`, `grouped`, `baseN`, `worth`, `win`, `kingBaton`, `hit`, `take`,
+`planLane`, and the same of today's choice as `over*`; `kept` when it kept it). Base kubbs:
+the table prices them alike and every base kubb's line from straight behind it is the same
+length, so the planner leaves their order as it is (the nearest first); taking them in the
+order that leaves the best position needs a hit chance by stance at an angle
+(`baseline.angle`), which `plan` does not give yet.
+
+Cost (desktop, `tests/lua/test_planner.lua` and a bench): ten field kubbs huddled, the worst
+case (every stance at every kubb tried), a pro decision 0.26 to 0.29 ms with the planner on
+against 0.10 ms off; club 0.06 against 0.01; three kubbs 0.04 against 0.02. The loops are
+fixed: at ten kubbs at most 10 x (1 + 4 + 9) lane reads, each with two grouping reads of at
+most 100 pairs, and a decision makes no table but its result and facts. On a Playdate a pro
+`autothrow.choose` of 0.07 to 0.14 ms on a desktop takes about 55 ms, about 400 to 800 times
+as long; by that ratio the planner adds about 70 to 130 ms at ten huddled kubbs and the
+table's first build about 1 to 2 s, once per level. Both are estimates, not measured on a
+device; if the build is too slow there, the tool can write the built tables (6,468 numbers a
+level) instead of the outcomes.
+
+### Judgment by level
+
+A level uses the planner on a share of its batons (`use`: club 0.6, pro 1) and reads each
+position's worth with an error (`err`, in the same units: club 0.04, pro 0.01), both drawn
+from Choose's own stream, so club is a worse judge than pro without being random, and the
+throw's stream is untouched. Kid and beginner do not know it and keep today's choice (no
+`use` names them; Kid has no table). The figures are estimates, set before the Gym.
+
+### inkast.deep (`cpu.tune.deep`)
+
+Built the same way. At the inkast, next turn's field is the far half's field kubbs standing,
+those lying in bounds from this turn and the kubbs still in hand; the level's clear count is
+the most field kubbs, grouped, it clears in six batons with a chance of at least `sure` (0.6)
+by its table (`C`; from an advantage line when a field kubb of the thrower's own half stands),
+read with the level's error (club 0.08, pro 0.02). A kubb past the clear count goes deep, 6.9
+m from the baseline by the basket's sideline, the next beside it. As generated club's clear
+count is six and pro's ten, so at pro it hardly arises. `inkast.chase` was the other choice;
+`inkast.deep` is the one the reference ties to the value table (levels.value: "the arithmetic
+behind inkast.deep").
+
+### The Gym (2026-11-28)
+
+`gym versus --a "level=L;cpu.tune.<play>.L=1" --b "level=L"`, grass, 300 seeds each played
+both ways round (600 games), turn limit 40, seed 1, the engine as built (the table as
+generated). The machine was shared, so one seed set a matchup; the score is the on side's,
+paired by seed, with its 95% interval:
+
+| matchup | on's score (95%) |
+| --- | --- |
+| pro, planner on (use 1, err 0.01) | 49.5% (46.6 to 52.4) |
+| club, planner on (use 0.6, err 0.04) | 47.8% (44.6 to 50.9) |
+| club, planner on, a perfect judge (use 1, err 0) | 49.1% (46.2 to 52.0) |
+| club, inkast.deep on (sure 0.6, 6.9 m) | 30.3% (27.4 to 33.2) |
+| club, inkast.deep on, fewer and shallower (sure 0.35, 6.2 m; 3.9% of kubbs deep) | 40.8% (38.4 to 43.3) |
+| pro, inkast.deep on | 49.8% (49.1 to 50.6) (0.2% of kubbs went deep) |
+
+Each side's rows (on / off; ± is the 95% half width of the on side's figure) against the
+level's range in `docs/reference/play-levels.json`:
+
+| row | pro, planner | pro's range | club, planner (perfect judge) | club, planner (as built) | club, inkast.deep | club's range |
+| --- | --- | --- | --- | --- | --- | --- |
+| batons to clear, when cleared | 3.35 / 3.33 (±0.07) | | 4.05 / 3.98 (±0.05) | 4.02 / 3.97 | 3.66 / 3.73 | |
+| turns with field kubbs: cleared them | 89.2 / 89.1 (±1.3) | 87 to 94 | 66.4 / 63.4 (±1.2) | 65.2 / 64.3 | 62.1 / 79.1 | 68 to 80 |
+| field batons: missed | 7.7 / 7.7 | 12 to 19 | 15.7 / 16.8 | 15.8 / 16.2 | 22.1 / 17.1 | 30 to 40 |
+| field batons: took three or more | 12.2 / 11.9 (±0.7) | 12 to 18 | 3.3 / 3.5 (±0.2) | 3.4 / 3.5 | 2.7 / 3.7 | 3 to 7 |
+| turns from an advantage line | 9.3 / 9.1 | 8 to 15 | 32.9 / 30.0 | 32.1 / 31.1 | 19.1 / 33.0 | 15 to 22 |
+| base kubb from the baseline (8 m) | 40.5 / 40.2 (±1.3) | 39 to 48 | 26.9 / 27.0 (±1.1) | 26.5 / 26.6 | 26.8 / 26.9 | 19 to 27 |
+| king shots that toppled it | 89.2 / 89.4 | 84 to 96 | 56.5 / 61.4 | 60.5 / 62.9 | 60.1 / 56.3 | 62 to 75 |
+| cleared field and base: a baton left for the king | 54.1 / 56.1 (±4.0) | | 53.9 / 55.0 (±2.9) | 55.6 / 54.2 | 60.8 / 71.5 | |
+| ... two or more left for it | 5.7 / 2.4 | | 25.9 / 29.4 | 21.8 / 28.3 | 27.7 / 40.2 | |
+| lost by toppling the king early | 0.0 / 0.0 | | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | |
+| kubbs rethrown, of kubbs thrown in | 0.3 / 0.3 | 8 to 17 | 1.0 / 1.0 | 0.9 / 0.9 | 1.5 / 1.0 | 11 to 18 |
+| turns a game | 4.61 / 4.61 | 6 to 10 | 10.1 / 10.1 | 9.95 / 9.98 | 8.34 / 8.53 | 8 to 14 |
+| the planner changed today's choice, of field batons it weighed | 34.9 | | 22.7 | 49.5 | | |
+| ... of those, field.sure / king.spare | 11.9 / 13.9 | | 3.6 / 24.4 | 6.2 / 5.9 | | |
+| kubbs thrown deep, of kubbs the play weighed | | | | | 11.4 | |
+
+**What it shows.** The planner does what it is built to do and does not win. A perfect
+judge at club clears more of its fields (66.4% against 63.4%, three points toward club's
+row, past the noise) and misses fewer field batons, but takes a little longer to do it and
+leaves the result even; as built (club planning 60% of its batons with an error of 0.04) it
+changes about half the batons it weighs, mostly between kubbs the table cannot tell apart,
+and scores 47.8%, inside the noise but on the losing side. At pro it changes a third of
+the batons it weighs and neither wins nor loses: field.line's choice already takes the lane
+it is likely to take most from, and pro clears 89% of its fields, so a choice the table
+prefers is rarely worth a game. The rows the play reference would move are not moved: a
+baton left for the king is as common with it as without, and "two or more" is no higher.
+
+`inkast.deep` loses clearly at club (30.3%). The deep kubbs are hard for club to reach:
+its field batons miss more (22.1% against the other side's 17.1%) and take three or more
+less often, so it clears its fields no more often than before (62.1%) and knocks fewer
+kubbs over a game; the other side then has fewer to throw in and clears 79.1% of its
+fields, and the deep side throws from an advantage line less (19.1% of its turns against
+33.0%). The line a deep kubb left standing gives the other side is by its own baseline,
+the play's whole point (the row counts a line wherever it is), but in this physics that is
+worth far less than the kubbs the play costs. It hardly raises the rethrows (1.5% against 1.0%: the deep
+spot is aimed inside the far baseline). At pro the clear count is ten and it does nothing.
+
+**Not switched on.** None of the three meets "it won, or moved the level toward real play
+without losing": the planner is level at pro and level to slightly behind at club (it moves
+club's cleared fields toward its row as a perfect judge, and its advantage turns away from
+it); `inkast.deep` loses. They stay built, switched off, with the value table they read and
+its generator, for a later pull request: the table is the piece other plays need (it is the
+first measure the engine has of what a position is worth), and the planner's objective is
+the part to change. Where it falls short: the table knows a position's kubb counts and
+grouping, not where the remaining kubbs stand, so after a hit it prices what is left at the
+level's average; and it values only this turn (the game this turn, and kubbs left standing
+at a fixed 0.03 each), not what the other side's next turn is worth. What would make it
+judge better: a hit chance per stance and target that includes the throw's length error,
+not only its angle (`lineHit` reads the nerves at the stance), and the kubbs a hit at a lane
+takes, measured, from `plan` (both are `core/throwplan`'s, which another pull request is
+changing); and, for `inkast.deep` and `inkast.chase`, the chance a drill to a spot goes out.
+
 
 ## Computer players in teams (0.17.0)
 

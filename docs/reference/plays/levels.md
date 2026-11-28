@@ -29,10 +29,17 @@ second sample.
   docs/notes/real-games.md "Baton value"). Use the count, by tier, not the curve.
 - **Levels:** Proposed: every level reasons from its own table, counted from the Gym.
   The measured one is the check on pro and club.
-- **Engine:** not modelled (0.11.0). Nothing in the computer player compares two choices
-  by what follows from them.
-- **Gym:** needs the table by level. `tools/batonvalue.mjs` counts it from scored games,
-  and from the Gym's own games when a run keeps them (`--out`).
+- **Engine:** built after 1.5.0, read only by plays built switched off. `core/value` holds
+  a table per level (beginner, club, pro) counted from the level's own Gym matches by
+  `tools/value.mjs` (`make value`), which prints it beside the real games' chain: for each
+  position (from the baseline or an advantage line, field kubbs standing, how they are
+  grouped) the outcomes of one field baton, and the base and king rates; from those, the
+  chance the turn ends the game, the chance of a baton left for the king, the field kubbs
+  expected standing and the chance of clearing, by base kubbs and batons left. The turn
+  planner (`field.sure`, `king.spare`) and `inkast.deep` read it; the planner names this
+  play when it changes a baton for what it leaves and neither of those says why.
+- **Gym:** `tools/value.mjs` prints the engine's chain (`tools/batonvalue.mjs` over the
+  same matches) beside the real games' by tier; `p.changed`.
 
 ## levels.efficiency: Score a turn against the average
 

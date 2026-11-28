@@ -1052,6 +1052,19 @@ recorded by `tools/gym/match.lua` as `kc`, `kb` and `kw`), "field batons whose o
 passed too near the king or an own-half kubb" (`k.line`), the share of those the king made
 unsafe (`k.byKing`), moved by the play (`k.moved`) and with no safe line (`k.unsafe`).
 
+## The turn planner and inkast.deep (built switched off after 1.5.0)
+
+Rows for the turn planner and `inkast.deep` (docs/notes/computer-player.md "Value and the
+turn planner"): from the score sheets, "turns that cleared field and base: a baton left for
+the king" (`g.kingReach`: of the turns that toppled every field and base kubb, those with a
+king shot or an unthrown baton after the baton that cleared them) and "... two or more left
+for the king" (`g.kingTwo`); from the computer's reasons (`cpu.last`, recorded by
+`tools/gym/match.lua` as `pl`, `pp` and `dk`), "field batons the planner weighed: it changed
+today's choice" (`p.changed`), of those the share to the sure kubb (`p.sure`, field.sure)
+and to keep a baton for the king (`p.spare`, king.spare), and "kubbs the inkast weighed for
+inkast.deep: thrown deep" (`d.deep`). `tools/gym/match.lua --plain --value FILE` plays
+without forensics and writes a line per baton for `tools/value.mjs` (the value table).
+
 ## The strength gate
 
 `make test` (and CI) pins the order of the computer's levels with `tests/node/strength.test.mjs`
