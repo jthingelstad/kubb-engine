@@ -35,7 +35,10 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Engine:** modelled in part (0.5.0, `plan.levels`, `tumbleTurns`): club and pro aim for
   half a turn and a beginner for 0.62, with a spread (`tumbleSd`) that is even on both
   sides. Nothing makes the error lean long, and whether the physics punishes under-
-  rotation more than over-rotation, as he says, has not been measured.
+  rotation more than over-rotation, as he says, has not been measured. Built switched off
+  (2026-11-28, `plan.tune.square`, `field.square`): every level plans one whole turn at
+  8 m from a flat release, arriving level with the free end leading; switched on, the pro
+  computer's base kubbs from 8 m rise from 35.5 to 41.3% in the Gym.
 - **Gym:** needs a row: hits on a base kubb from 8 m by the baton's turns at first
   touch, under against over (the forensics record the arrival, docs/notes/gym.md
   "Arrival").

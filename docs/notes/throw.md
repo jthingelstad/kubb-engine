@@ -1327,3 +1327,172 @@ change what an end-on hit passes on; they should be measured again with this too
     lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--n 200] [--who pro,centre]
       [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--speeds 6,8,10] [--step 15]
       [--layouts lone,col5,loose] [--weights engine,real]
+
+## The square arrival (2026-11-28, built switched off)
+
+The planner change "How batons arrive" asks for, built behind `plan.tune.square` (0, off,
+at every level and on every meter: `make golden-check` passes with the hashes as they
+were). Switched on with `--set plan.square=1` (arrivalprobe, physfuzz) or
+`plan.tune.square=1` in a Gym spec. With it on, a baton planned from `flight.tune.nearM`
+out (under it the short throw's own hand and turn are as before):
+
+- **The release attitude** (`plan.releaseTip`). The baton leaves the hand leaning forward
+  from upright by a smoothstep of the release as it counts: upright at `squareUpDeg` (0, 6
+  o'clock), flat (the upper end forward) at `squareFlatDeg` (60, 4 o'clock) and past it.
+  The owner's "release lower and it is more upright, release at 3 or 4 o'clock and it
+  releases flat" (owner-2026-11-28#s6). The smoothstep's slope is 0 at both ends, so a
+  release error near 4 o'clock (the 8 m throw) costs little attitude and one at 5
+  o'clock (the field throw) costs most: 2.25 degrees of lean a degree of release at
+  half past 4. It is worked out from the release the swing gave (`plan.launch`'s effRel),
+  so a late or early release turns up in the arrival. The launch carries it as `L.tip`,
+  the action's `launch.tip` (docs/SESSION.md), and `throw.fire` and `autothrow.launch`
+  launch with it.
+- **The turn** (plan.solve, `squareTurn`). The arrival is level and end on when the lean
+  plus the turn is a quarter turn plus a whole number of half turns. Of those, the plan
+  takes the one nearest `squareTurnsPerM` (0.125) turns a metre of the throw: the owner's
+  half turn at 4 m and whole turn at 8 m (owner-2026-11-28#s7) are both one turn in 8 m,
+  so the rule is that one rate, and the level arrival fixes the rest. It is then held
+  inside the wrist's range about the arm (`armR`, `wristShare`), stepping half a turn if
+  it must, and timed to when the leading end meets the target's near face. Every level
+  plans the same turn (`tumbleTurns` is not read); a level's skill is how closely it
+  holds it: `tumbleSd` (its scatter in turns, unchanged: kid 0.12, beginner 0.10, club
+  0.08, pro 0.035, times the range, roughness and overpower factors) and its swing's
+  release, which now tips the baton too. These are the starting spreads to tune in the
+  Gym; with them the probe below keeps kid and beginner well looser than club and pro.
+- **Which end leads.** In the engine the baton turns with its upper end going forward
+  (`world.batonLaunchState`), and the hand holds the lower end: a low release has the
+  held end down, and leaning to flat puts the free end forward and the held end behind.
+  At 4 m the computer's 5 o'clock release (`plan.sharedArcFor`) leans 45 degrees and
+  turns 0.62 turns to arrive at 270 degrees: the held end leads, the owner's case; the
+  default arc's firmer release there (`plan.arcFor`, 1.5 degrees under the knee) leans 12
+  and turns 0.72, the held end leading too. At 8 m the baton leaves flat (4 o'clock) and
+  turns one whole turn to 450 degrees: the free end leads. With the release attitudes he
+  describes the held end cannot lead at both within a turn of his counts: from a flat
+  release half a turn brings the held end in and a whole turn the free end, and the next
+  held-end arrival at 8 m is one and a half turns. So the plan holds the attitude (level,
+  end on) and his turn counts, and the end follows from them: the held end from 3.5 or 4
+  m to 6 m (0.54 to 0.72 turns), the free end from 6.5 m out (about one turn) and at 3 m
+  and under (a quarter turn or less).
+- **The aim.** At a piece the line is solved again so the leading end meets the near face
+  `squareMidShare` (0.7) up the piece, moving from `plan.aimZFor`'s height (an upright
+  arrival) by how level the arrival planned is: 10.5 cm up a kubb for a level one, its
+  rim 2 cm under the top, against the old centre 17 cm up. Not the middle: at 0.5 a
+  quarter of pro's and half of club's batons met the turf first in the arrival probe,
+  since a miss in length runs short (a soft flick only shortens). Measured on pro and
+  club's lone kubbs and group1 at 0.5, 0.65, 0.7, 0.8 and 0.9: turf first falls with the
+  height (pro 25, 20, 20, 12, 13%), the struck kubb's fall rate barely moves, and 0.9
+  starts to put the end's rim over the top edge, the contact defect below.
+- **The drive** (`squareDrive` 1). Under the knee the eased turn (`driveTurnToDeg`) gave
+  every arrival between none and the full turn, the mid-turn attitude among them. Planned
+  square, a drive arrives level either way: where the eased turn would keep under half
+  the turn (a release under about 11 degrees: the drive proper, 3 m and under on the
+  default arc) it takes the least turn that does, a quarter turn less its lean (no flip;
+  owner-2026-11-28#s11's spear as near as the hand allows); where it would keep more (the
+  default arc's 4 m), the square turn whole. Two good arrivals with a step between, as
+  `flight.tune.nearTurnM`'s. `squareDrive` 0 eases the square turn as before.
+
+**Replay and check.** A launch without `tip` launches as before whatever the switch, so
+an action recorded before this change replays bit for bit with the switch on or off
+(`tests/lua/session/test_square.lua` replays a match recorded off, hash for hash, with it
+on). With the switch on, `check.throw` requires a baton's `launch.tip` to be exactly
+`plan.releaseTip` of the release as the meter forgives it (the stop is in the action) and
+refuses one the plan does not give, so with it off any `tip` is refused. The computer's
+throws are made again and compared whole, `tip` included. An engine without this code
+reads an action with `tip` and launches it upright: the pull request that switches it on
+moves the golden hashes, needs its minor version, and clients share a match only on the
+same major.minor (docs/VERSIONING.md).
+
+**Cost.** `plan.solve` with it on solves the line once more (a baton at a piece): 9.3 to
+14.8 microseconds a solve on the desktop. No tables or closures.
+
+**How batons arrive, on against off.** `tools/arrivalprobe.lua --parts arrival` (200
+throws a cell, seed 11, grass; the 1.4.2 table above is the off column and is unchanged
+bit for bit). Each cell: degrees off level end on at the first touch (median), then the
+share within 20 degrees of level.
+
+| thrower | 2 m | 3 m | 4 m | 5 m | 6 m | 8 m | group1 | group2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| kid | 13, 71% | 8, 75% | 8, 74% | 11, 66% | 8, 65% | 18, 50% | 12, 64% | 66, 2% |
+| beginner | 11, 73% | 10, 73% | 7, 80% | 8, 69% | 2, 62% | 5, 65% | 12, 68% | 62, 3% |
+| club | 9, 81% | 7, 85% | 7, 88% | 6, 81% | 6, 76% | 6, 75% | 8, 79% | 66, 0% |
+| pro | 5, 99% | 4, 99% | 6, 98% | 6, 91% | 6, 91% | 6, 95% | 6, 95% | 68, 0% |
+| centre | 1, 100% | 1, 100% | 1, 100% | 2, 100% | 1, 100% | 1, 100% | 0, 100% | 70, 0% |
+| hand | 1, 100% | 1, 100% | 1, 99% | 2, 98% | 1, 100% | 1, 96% | 1, 95% | 70, 6% |
+
+(group2 is 1.4 m from an advantage line, under nearM: unchanged.) What it costs at a lone
+kubb, off and on, all distances: the batons whose first touch of anything was the kubb
+(of 1200), the share that met the turf first, and the struck kubb's fall rate:
+
+| thrower | first touch the kubb | turf first | the kubb fell | group1: kubbs a hit |
+| --- | --- | --- | --- | --- |
+| kid | 725, 742 | 21, 39% | 90, 80% | 1.97, 1.79 |
+| beginner | 439, 443 | 32, 43% | 86, 76% | 1.78, 1.64 |
+| club | 802, 908 | 18, 36% | 98, 91% | 2.34, 2.10 |
+| pro | 959, 1047 | 12, 20% | 99, 96% | 2.64, 2.58 |
+| centre | 1200, 1200 | 0, 0% | 100, 100% | 3.00, 2.00 |
+| hand | 780, 797 | 17, 17% | 99, 97% | 2.71, 2.81 |
+
+A level baton is 4.4 cm tall where an upright one is 30 cm, so its window in height is
+narrower: more batons that would have met the kubb's top with their lower end now meet
+the turf first, and a kubb struck after the turf falls less. More batons reach the kubb
+(pro +9%, club +13%), so felled per throw rises at club and pro (about +6% each) and
+falls at kid and beginner (about -9% and -11%), whose length and release scatter are
+widest. The clean swing's group1 (3.00 -> 2.00) is one seeded throw repeated, a single
+outcome; the recorded hand's 2.71 -> 2.81 and pro's 2.64 -> 2.58 are the spread.
+
+**Penetration** (the contact defect of physics-fuzz.md "Why penetration reads 7%": an
+upright baton landing on a kubb's top front edge). `tools/physfuzz.lua --only penetration
+--surface Grass`, throws failing (realistic share): seed 7 at 400, 27 (8.02%) off, 3
+(0.94%) on; seed 1 at 600, 36 (7.26%) off, 2 (0.22%) on. The square arrival takes away the case the defect lives in; the fix it wants is still
+the physics one.
+
+**The Gym** (`gym versus`, grass, seed 1, 200 seeds each played both ways round, 400
+games; team A on, team B off, the same level; A's paired score with its 95% interval;
+then each team's rows, its own turns and batons, ± the row's 95% half width, which treats
+throws as independent):
+
+| row | pro on | pro off | club on | club off |
+| --- | --- | --- | --- | --- |
+| A's score | 71.4% (67.2 to 75.6) | | 66.2% (61.9 to 70.6) | |
+| field batons that missed | 8.7 ± 0.7 | 14.7 ± 0.9 | 15.9 ± 0.6 | 22.9 ± 0.6 |
+| field batons that took two | 26.7 ± 1.1 | 23.2 ± 1.0 | 16.2 ± 0.6 | 16.2 ± 0.6 |
+| three or more | 11.7 ± 0.8 | 10.6 ± 0.8 | 3.5 ± 0.3 | 3.8 ± 0.3 |
+| kubbs a field baton (three or more as 3) | 1.41 | 1.30 | 1.07 | 1.01 |
+| base kubb from 8 m | 41.3 ± 1.5 | 35.5 ± 1.6 | 25.5 ± 1.3 | 22.6 ± 1.2 |
+| turns with field kubbs cleared | 88.4 ± 1.5 | 81.6 ± 1.9 | 70.3 ± 1.5 | 62.2 ± 1.6 |
+| batons to clear | 3.35 ± 0.08 | 3.49 ± 0.09 | 3.85 ± 0.06 | 3.97 ± 0.07 |
+| turns a game (its own) | 5.1 ± 0.3 | 4.9 ± 0.3 | 9.8 ± 0.5 | 9.6 ± 0.5 |
+| games lost on the king early | 0 | 0 | 1 | 3 |
+
+Against `docs/reference/play-levels.json`: pro's three or more moves toward its 12 to 18
+(10.6 -> 11.7) and stays under it; its took two (17 to 23) was over and goes further
+over; its base kubbs from 8 m enter its 39 to 48 (35.5 -> 41.3), and its field misses
+(12 to 19) go under it (8.7). Club's base kubbs from 8 m stay in 19 to 27 and its cleared
+turns enter 68 to 80 (62.2 -> 70.3); its three or more (3 to 7) does not move. So it
+mostly makes more batons hit, not more batons take several: what the play expected of a
+level arrival into a group (`field.square`, the touching column) does not show in the
+games' loose groups, as the sweep's loose group said.
+
+At the weaker levels it costs (150 seeds both ways round, 300 games, the same way): kid
+switched on scores 36.0% (30.3 to 41.7) against kid off, beginner 41.3% (36.2 to 46.5)
+against beginner off. Their field misses rise (kid 30.0 -> 34.6%, beginner 36.8 -> 39.7%)
+and their cleared turns fall (76.3 -> 68.8%, 53.6 -> 48.8%); took two and three or more
+do not move. Their scatter in turns and release (now also in the lean) keeps a quarter to
+a third of their arrivals off level, and their wider length errors meet a level baton's
+narrow window in height. With both teams switched on, club still beats beginner in every
+game of 300.
+
+**Reading.** At club and pro the square arrival is a clear gain: it wins about 7 games in
+10 against itself switched off, takes the baseline kubbs from 8 m into pro's range, misses
+far fewer field kubbs and takes away nearly all of the baton-in-a-kubb defect. It does not
+by itself give pro the multi-kubb batons the reference wants (three or more 11.7% against
+12 to 18): the games' groups are loose. At kid and beginner it costs games, as
+`field.square`'s Levels proposed (a beginner arrives as the turn falls). So the pull
+request that switches it on should turn it on at club and pro and on the person's meters
+(the recorded hand arrives level 99% of the time, and the kubbs it struck fell about as often: 97% against 99%), and leave
+kid and beginner on the turn they have: a per-level switch, or the plan's tumbleTurns kept
+for them. That pull request moves the golden hashes and needs a minor version.
+
+    lua5.4 tools/arrivalprobe.lua --parts arrival --set plan.square=1
+    lua5.4 tools/physfuzz.lua --only penetration --surface Grass --seed 7 --n 400 --set plan.square=1
+    node tools/gym.mjs versus --a "level=pro;plan.tune.square=1" --b "level=pro" --n 200 --seed 1

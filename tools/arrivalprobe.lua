@@ -58,7 +58,8 @@
 --   lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--n 200] [--seed 11]
 --     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who kid,beginner,club,pro,centre,hand]
 --     [--speeds 6,8,10] [--step 15] [--rate <rad/s>] [--phases 6]
---     [--layouts lone,col5,loose] [--weights engine,real]
+--     [--layouts lone,col5,loose] [--weights engine,real] [--set plan.name=value]
+--   (--set plan.square=1: the square arrival, plan.tune.square, built switched off)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -109,6 +110,11 @@ while i <= #arg do
 	elseif a == "--phases" then phases = tonumber(v)
 	elseif a == "--layouts" then layouts = list(v)
 	elseif a == "--weights" then weights = list(v)
+	elseif a == "--set" then
+		-- --set plan.name=value: a plan tunable for this run (plan.square=1: the square arrival)
+		local key, val = v:match("^plan%.([%w_]+)=(.+)$")
+		assert(key and plan.tune[key] ~= nil, "--set plan.name=value: " .. v)
+		plan.tune[key] = tonumber(val)
 	else error("unknown argument " .. a) end
 	i = i + 2
 end
@@ -304,7 +310,7 @@ if parts.arrival then
 					local w = world.new { surface = "grass", stakes = false,
 						pieces = { { id = "k", kind = "kubb", x = 0, y = PY + d, yaw = yaw } } }
 					local b = world.launchBaton(w, 0, PY, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton",
-						sol.handZ, sol.handFwd, sol.handTip)
+						sol.handZ, sol.handFwd, L.tip or sol.handTip)
 					local o = watch(w, b, sin(L.swivel), cos(L.swivel), { k = true })
 					if o then add(C, o); add(all, o) end
 				end
@@ -324,7 +330,7 @@ if parts.arrival then
 				if L.legal then
 					local w = world.new { surface = "grass", pieces = POS.pieces(pos) }
 					local b = world.launchBaton(w, st.x, st.y, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton",
-						sol.handZ, sol.handFwd, sol.handTip)
+						sol.handZ, sol.handFwd, L.tip or sol.handTip)
 					local o = watch(w, b, sin(L.swivel), cos(L.swivel), standing)
 					if o then add(C, o) end
 				end

@@ -530,7 +530,7 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
   `minFlickFrac` and 1 and matching the power verdict; a kubb's `scatter` the one the swing gives (from 0.13 `plan.scatterFor` of the shake and how far past a bar the swing went; 0.11 and 0.12: the level's `drillScatter`); a kubb's nose, spin and wobble
-  exactly `drill.body`'s; the backswing 30 to 200 degrees; the stance on the ground the
+  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
   `setStance`, so they need no bounds of their own.
@@ -891,6 +891,13 @@ The actions:
   degrees, taps). Every client applies `launch`, never `plan`; the kubb's `spin` is what
   the side's next kubb starts from (below), and `checkThrow` holds the throw to it. The
   computer's throws and older actions have none.
+  `launch.tip` (built switched off, `plan.tune.square`; docs/notes/throw.md "The square
+  arrival"): with the square arrival on, a baton's launch carries how far (radians) it
+  leans forward from upright as the hand lets go, and every client launches it so; a
+  launch without it (every action today) leans as the short throw's hand does, as
+  before. It is an added field: an engine that does not know it would launch upright, so
+  the release that switches it on moves the golden hashes and needs its minor version,
+  and clients share a match only on the same major.minor.
 - `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
   ("Raising in any order", below).
 - `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").

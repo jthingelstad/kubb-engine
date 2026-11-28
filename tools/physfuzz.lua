@@ -772,7 +772,7 @@ local function gridThrow(kind, surf, rel, dist, ctl, k)
 			return world.launchDrill(w, "t1", st.x, st.y, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
 				L.spin, L.wobble)
 		end
-		return world.launchBaton(w, st.x, st.y, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton")
+		return world.launchBaton(w, st.x, st.y, L.swivel, L.loft, L.speed, L.tumble, L.tilt, "baton", nil, nil, L.tip)
 	end)
 	if not ok then error(b) end
 	local v = sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz)

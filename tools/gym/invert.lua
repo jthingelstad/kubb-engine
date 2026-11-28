@@ -295,6 +295,8 @@ local function fireWorld(ts, L, how)
 			local _
 			hz, hf, _, _, tip = flight.handAt(sqrt((ts.markerX - ts.playerX) ^ 2 + (ts.markerY - ts.playerY) ^ 2))
 		end
+		-- the square arrival's lean when the recorded launch has one (launch.tip)
+		if L.tip ~= nil then tip = F(L.tip) end
 		world.launchBaton(w, ts.playerX, ts.playerY, F(L.swivel), F(L.loft), F(L.speed), F(L.tumble), F(L.tilt), id,
 			hz, hf, tip)
 	end

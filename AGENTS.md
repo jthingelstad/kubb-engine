@@ -134,7 +134,7 @@ iPhone app (the bundle: core, pitch, session and tune).
   `tests/fixtures/contact/columns.lua` struck by a baton or by their front kubb, kubbs
   toppled per layout and strike; the same cases go through MuJoCo with `tools/mjref`
   `--cases column` and `column.py` (docs/notes/physics.md "A blow down a column").
-- `lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--weights engine,real]`: how batons arrive at
+- `lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--weights engine,real] [--set plan.square=1]`: how batons arrive at
   a kubb (attitude, turns), and what each attitude passes on when set (docs/notes/throw.md "How batons arrive").
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
