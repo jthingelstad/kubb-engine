@@ -76,9 +76,11 @@ function blank() {
 function addLine(c, line) {
   const v = line.trim().split(/\s+/).map(Number);
   if (v.length < 11 || v.some(x => Number.isNaN(x))) return;
-  const [adv, n, g, b, , kingShot, n2, g2, b2, kingDown] = v;
+  const [adv, n, g, b, , kingShot, n2, g2, b2, kingDown, legal] = v;
   c.batons++;
-  if (kingShot) { c.king[0]++; if (kingDown) c.king[1]++; return; }
+  // a king shot that toppled the king illegally is forfeit and the king stood back up
+  // (Game:throwBaton): an attempt, not a success
+  if (kingShot) { c.king[0]++; if (kingDown && legal) c.king[1]++; return; }
   if (n > 0) {
     const key = sidx(adv, Math.min(n, NMAX), g);
     if (!c.field.has(key)) c.field.set(key, new Map());
