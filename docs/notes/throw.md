@@ -1569,6 +1569,41 @@ turns with the rate (at 8 m a fifth more is 70 degrees off level), which the upr
 half turn did not. The fuzz's claimed 100% and 98% were set for the plan before 1.5.0, with
 no turn error that size in mind; the set does not move them (one throw of 47 at 8 m).
 
+**With the islands** (2026-11-28; the set as tune/faithful.lua has it now, the islands'
+substeps by speed, `islandSub` 0.5; the reports of a 53% clean throw at 8 m were the fuzz's
+turned throw above, not the plan's). The three tools measure three things: aimprobe's clean
+row is the plan's own throw; topprobe's clean row the pro plan's with a clean swing, the
+field arc under 6 m and the base arc from 6 m; the fuzz's aim row the plan's throw turning
+0.8 to 1.2 times as fast as planned, four draws in five off the plan. Measured again:
+
+- `tools/aimprobe.lua --faithful --n 200`: the clean throw fells the kubb 200 of 200 at every
+  range from 1 to 8 m (and so does a person's dead-centre swing); the same with the islands
+  always in 8 substeps. topprobe's clean row 20 of 20 at every range. The fuzz's aim, its
+  table now giving the plan's own tumble apart (and `--aim-clean` throwing every aim
+  iteration at it): 5.27 m 34 of 34, 8 m 47 of 47, with the set and off alike; its turned
+  throws as before (28 of 34, 25 of 47 with the set; 28, 27 off).
+- The levels, the share felled with the set (n 200, seed 11; before the islands in
+  brackets, the table above):
+
+  | thrower | 1 m | 2 m | 3 m | 4 m | 5 m | 5.27 m | 6 m | 7 m | 8 m | all |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | kid | 98 (98) | 88 (86) | 77 (80) | 69 (76) | 49 (53) | 46 (53) | 37 (40) | 18 (20) | 7 (9) | 54 (57) |
+  | beginner | 94 (92) | 82 (77) | 67 (69) | 54 (57) | 43 (43) | 41 (45) | 20 (22) | 8 (13) | 8 (9) | 46 (47) |
+  | club | 99 (98) | 95 (97) | 91 (94) | 82 (90) | 70 (75) | 60 (68) | 46 (50) | 38 (42) | 27 (28) | 68 (71) |
+  | pro | 100 (100) | 99 (99) | 99 (99) | 97 (99) | 87 (90) | 85 (91) | 76 (82) | 57 (64) | 38 (45) | 82 (86) |
+  | the recorded hand | 73 (75) | 80 (81) | 82 (82) | 80 (81) | 66 (66) | 57 (58) | 57 (58) | 36 (37) | 22 (23) | 62 (62) |
+
+  The clean throw loses nothing; the levels' long throws lose 3 to 8 points. Where: of
+  pro's 200 at 8 m the kubb was touched first 58 times with the islands off and 48 with
+  them, and 95 against 106 met the turf first and then went over or by it (club 126
+  against 127). A baton landing short and skipping up at the kubb's foot is now met at a
+  substep (the kubb is within the island's reach), and skips over or past more often; a
+  landing out of the kubb's reach is unchanged to the millimetre (a scratch check, 40
+  landings 22 cm, 30 cm and 3 m beside a kubb: the same speeds and resting places). It is
+  the levels' share, not the aim: the Gym's pro base kubbs from 8 m 38.3 with the set
+  against 39 to 48 (docs/notes/physics.md "The cost where it runs"), the levels' nerves to
+  calibrate in the pull request that switches the set on. Nothing in the plan changes here.
+
 **The drive** (`tools/driveprobe.lua --plan`, the two tight groups): group1 from the
 baseline 2.10 kubbs a baton, 2.14 with the set (two or more 73%, 74%); group2's drive from
 an advantage line 2.06, 2.15 (96%, 98%), its baton resting in the group 91%, 83% (a heavier
