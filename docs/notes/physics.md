@@ -2286,3 +2286,43 @@ nose in the ground: the turf's give, which is what holds a real drill, is not in
 ("The stand-ins that remain": a plastic, compliant ground is the replacement). The aim and the
 computer still plan for the catch (drill.lua's slide and roll tables), so they land about 30 cm
 long of the spot; neither is taught the new landing here.
+
+The Gym's difficulty figures (`node tools/gym.mjs versus ... --n 300 --seed 1 --probe 0`,
+grass, turn limit 40, the person's score paired by seed, 95%; each match on a pitch of its own
+from its match seed, as the session plays one): the recorded people (hand x1) against club
+40.8% (36.8 to 44.7) before, 45.0% (40.9 to 49.1) after; a newcomer (hand x2) against beginner
+62.2% (58.4 to 66.0) before, 63.0% (59.3 to 66.7) after; a child (hand x3, Kid rules) against
+the Kid computer 88.3% (85.7 to 91.0) before, 90.5% (88.2 to 92.8) after (a child has fun).
+The people against club moved 4.2 points, past "a few": the computer's inkast and the
+person's both lose the catch, and the computer leaned on it more (its drilled kubbs stopped
+81% of the time at club, now 26%). No level is retuned here; that is the owner's call. A
+lone kubb at 1 to 8 m (`lua5.4 tools/aimprobe.lua --n 100`): hits 66% at club and 83% at pro
+after against 66% and 82% before, the kid 51% (53%), beginner 44% (46%): the pitch moves a
+baton's hit by little. The live check (`lua5.4 tools/trustcheck.lua`): no honest throw
+refused, before or after, over the golden corpus and the recorded hand.
+
+The cost (wasmoon 1.16 under Node; `node tools/impactbench.mjs` and `node tools/slicebench.mjs`,
+1.7.0 and 1.8.0 each on the same machine, one after the other):
+
+| throw (impactbench) | 1.7.0 ms/step | 1.8.0 ms/step | 1.7.0 whole throw ms | 1.8.0 whole throw ms |
+| --- | --- | --- | --- | --- |
+| lone flight | 0.017 | 0.015 | 6.3 | 5.6 |
+| cluster 5 m | 0.092 | 0.486 | 36.6 | 143.9 |
+| cluster 1 m | 0.190 | 0.287 | 53.1 | 91.1 |
+| drive 1.5 m | 0.289 | 0.255 | 86.7 | 70.6 |
+| 8 m base | 0.029 | 0.036 | 15.9 | 20.6 |
+| bench | 0.163 | 0.284 | 69.8 | 125.8 |
+| column of six struck | 0.487 | 1.604 | 167.6 | 420.3 |
+| pile of seven struck | 1.084 | 1.794 | 305.5 | 568.7 |
+| match hit | 0.071 | 0.113 | 26.6 | 50.8 |
+| match drill | 0.019 | 0.107 | 10.6 | 64.3 |
+
+Every ground contact is now the general contact (its own normal and tangents, 3 by 3 terms
+where the plane's skipped the zeros) with a height and material read at its point, and a
+drilled kubb that is not caught tumbles on with its neighbours in the islands' substeps (the
+drill's 11 to 64 ms). Sliced, the frames stay in budget: the session's sliced throws' longest
+call at a 4 ms budget 6.2 ms (5.5 before), at 8 ms 8.8 (9.1), hash for hash the unsliced
+throws; the session's unsliced release call median 11.6 ms, worst 44.4 (12.4 and 44.8 before,
+over each version's own 2 computer matches). Building a pitch: about 10 ms natively, once a
+match (cached). A whole-throw computation (a client that does not slice, or a check) roughly
+doubles where pieces touch; not reduced here.
