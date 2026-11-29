@@ -149,7 +149,7 @@ local function pointerThrow(s, r)
 	end
 end
 
-local function play(seed)
+local function play(seed, otherMarker)
 	local s = session.new { mode = "match", seed = seed, cpu = "B", start = START, raising = "hand", maxTurns = 8,
 		teams = { A = { name = "Ada", players = { { name = "Ada", level = "club", key = "m1" } } },
 			B = { name = "Computer", players = { { name = "Computer" } } } } }
@@ -167,6 +167,9 @@ local function play(seed)
 				if f.action then a = f.action break end
 			end
 		elseif n.kind == "throw" then
+			-- A second sequence, if needed, plays a different legal marker on
+			-- the same pitch through the same analogue controls.
+			if otherMarker then s:setTarget(1.25, 6.25, false) end
 			-- values no step reaches
 			if s.ts.projectile == "kubb" then
 				s:setSpin((r.next() * 2 - 1) * 3.3)
@@ -198,21 +201,37 @@ end
 
 test("throws at any value check and replay to the same hashes", function()
 	local tilts, spins, nonStep = 0, 0, 0
-	for seed = 1, 3 do
-		local m = play(seed)
+	local function verify(seed, m)
 		tilts, spins = tilts + m.tilts, spins + m.spins
-		for _, e in ipairs(m.log) do
+		local r = replay.new { start = m.start, log = m.log, checkCpu = true, checkThrows = true }
+		local hands, cpus = 0, 0
+		for i, e in ipairs(m.log) do
 			local p = e.a.plan
 			if p and ((p.tilt and p.tilt % pt.tiltStepDeg ~= 0) or (p.spin and p.spin % 1 ~= 0)) then
 				nonStep = nonStep + 1
 			end
+			if e.a.type == "throw" then
+				if e.a.scripted then cpus = cpus + 1 else hands = hands + 1 end
+			end
+			local out = r:step()
+			expect.truthy(out.ok, "seed " .. seed .. " action " .. i)
+			local info = r:info()
+			expect.eq(info.throwsChecked, hands, "every human swing checked")
+			expect.eq(info.cpuChecked, cpus, "every computer release checked")
+			expect.eq(info.differs, false, "seed " .. seed .. " action " .. i .. ": hash")
+			expect.eq(info.forged, false)
+			expect.eq(info.outOfBounds, false, "seed " .. seed .. ": " .. tostring(info.outOfBoundsWhy))
 		end
-		local r = replay.new { start = m.start, log = m.log, checkCpu = true, checkThrows = true }
-		local info = r:finish()
-		expect.eq(info.differs, false, "seed " .. seed .. ": every hash the same")
-		expect.eq(info.forged, false)
-		expect.eq(info.outOfBounds, false, "seed " .. seed .. ": " .. tostring(info.outOfBoundsWhy))
-		expect.truthy(info.throwsChecked > 5)
+		expect.truthy(r:done())
+		expect.eq(hands, m.tilts + m.spins)
+		return hands
+	end
+	for seed = 1, 3 do
+		local checked = verify(seed, play(seed))
+		-- An early king can end a real match at any throw. Retain that
+		-- complete match and exercise additional live releases on its seed.
+		if checked <= 5 then checked = checked + verify(seed, play(seed, true)) end
+		expect.truthy(checked > 5, "real human throws checked on seed " .. seed)
 	end
 	expect.truthy(tilts > 5 and spins > 2 and nonStep > 5, "tilts " .. tilts .. ", spins " .. spins)
 end)

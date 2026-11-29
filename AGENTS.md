@@ -39,6 +39,9 @@ Kubb: Pitchside (`pitchside`, record mode).
   a person's throw, even from a replayable seed. Derive landing and contact from the
   material and the motion. For aim calibration, measure where the body actually rests
   and evaluate the prediction on separate throws. Report the command and seed.
+- Give each scene plausible, distinct play at ordinary client speed. Start with the
+  simplest contact model that expresses its material, and measure a whole throw
+  through natural rest before investing in finer ground detail.
 - Derive a contact normal from the same surface that supplies its height. Check its
   slope against finite differences in both pitch frames when changing the geometry.
   After changing terrain contact, follow moving drops to rest in both pitch frames and check a

@@ -121,18 +121,19 @@ released yet: this section grows with the pull requests that make it.
 - **Carry 1.8 beside 1.7** while builds on 1.7 are out, as with every new minor.
 - **Web and iPhone, must: draw the pitch.** The pieces now stand on the ground's own height,
   up to a few centimetres above or below z = 0. When `engineVersion().features` has
-  `"ground"`, fetch `ground()` once a match (and after `new`, `restore`, `rebuild` or a
-  replay's load) and draw the ground from its grid at those heights, or pieces float and
-  sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
+  `"ground"`, fetch `ground()` when installing a match, practice or replay and draw the ground
+  from its grid at those heights, or pieces float and sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
   is worth doing, since the patches change how pieces land and a player learns the pitch by
   seeing it. Techno and Court have flat floors. Draw Court boards and Mars rocks from
   `ground().pitch.obstacles`, including for flat pitches. Those positions are in the
-  fixed pitch frame. On Beach, use `ground().pitch.detail` to refine the mesh around
-  the trail of footprints (docs/SESSION.md "The pitch"). Use the ordered scene groups
-  for the selection grid. Mars uses the NASA set, vacuum flight and gravity of 3.71 m/s².
-- **Web and iPhone: the pitch changes nothing else.** No snapshot or view field changed for
-  it; a snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
-  snapshot restores on any 1.8 client. (The arm's release, below, adds one action field.)
+  fixed pitch frame. Use `ground().pitch.detail` to refine the mesh over worn grass and Beach
+  footprints (docs/SESSION.md "The pitch"). Use the ordered scene groups for the selection grid. Mars uses the NASA set, vacuum flight and gravity of 3.71 m/s².
+- **Refresh worn grass after playback.** Compare the optional `groundRevision` in the
+  committed view you already read before presenting the next aim. A changed value
+  (missing means pristine) calls for a fresh pitch object and meshes. Keep drawing the
+  preceding surface through the throw. Discard the cache after session replacement,
+  practice reset or a surface change, and when seeking backward in replay, even for
+  the same seed and revision. Old engines and static scenes retain one grid per pitch.
 - **The Playdate** vendors the core alone and its defaults keep the plane and the catch
   (`world.tune.ground = 0`, `deadLanding = 1`) and the square arrival (no meter has `arm`):
   human inkasts now use the measured release on every meter. Carry the core release

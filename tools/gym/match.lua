@@ -381,8 +381,10 @@ end
 
 -- (1.8.0, world.tune.ground on) the match's pitch, as the session makes one (play, below)
 local GROUND = nil
-local function newWorld(s)
-	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = GROUND, side = s.side }
+local function newWorld(s, trial)
+	local g = GROUND
+	if trial and g and tw.ground.fork then g = tw.ground.fork(g) end
+	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = g, side = s.side }
 end
 
 local function ctxOf(s, a)
@@ -443,6 +445,7 @@ local function play(gi, each)
 		import "core/ground"
 		local ms = (opt.seed * 7919 + gi) & 0x7fffffff
 		GROUND = tw.ground.get(((ms * 0x9E3779B1) ~ (21 * 0x85EBCA6B)) & 0x7fffffff, nil, string.lower(opt.surface))
+		if tw.ground.owned then GROUND = tw.ground.owned(GROUND) end
 		m.ground = GROUND
 	end
 	local r = autothrow.rng(opt.seed * 7919 + gi)
@@ -524,10 +527,10 @@ if opt.selftest then
 	local bad, n = 0, 0
 	for gi = opt.from, math.min(opt.to, opt.from + 2) do
 		play(gi, function(s, a)
-			local w1 = newWorld(s)
+			local w1 = newWorld(s, true)
 			autothrow.launch(w1, s, a)
 			world.run(w1)
-			local w2 = newWorld(s)
+			local w2 = newWorld(s, true)
 			autothrow.launch(w2, s, a)
 			forensics.run(w2, ctxOf(s, a), s.pieces)
 			n = n + 1

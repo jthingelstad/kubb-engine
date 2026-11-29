@@ -37,6 +37,21 @@ Found while the clients moved to 1.0.0 (2026-11-22), none fixed in it. Each need
 
 ## Physics
 
+### Grass that stays pressed down
+
+On the faithful grass pitch, a closing wood contact that transmits a normal impulse leaves a local permanent depression. Both sides subsequently collide with the same lowered height and its slope. The existing normal impulse resolves the short compression and rebound together. There is no separate spring or extra impulse. The core tune keeps its rigid ground.
+
+Crum, Wolff and Becker report 0.28 inches of peak compression at 17 psi under their field plunger and 0.20 inches of remaining depression after unloading. The scene takes one effective loading stiffness, 16.5 MPa/m, and retains 5/7 of the peak travel. This linear approximation uses the same material for a baton's round end and a kubb's chamfered foot. Each active contact receives an equal share of that piece's nominal end area. Side-on wood uses the same areas, so the model does not resolve an actual side footprint. [Field plunger, Fig. 6](https://archive.lib.msu.edu/tic/rpr/1999/72275,%20Michigan%20State,%20Crum.PDF)
+
+For a closing normal speed v, Newton restitution e and delivered normal impulse J, the estimated compression work at a point is Jv/(2(1+e)). With virgin stiffness k equal to pressure stiffness times contact area, a peak depth d stores k d²/2 on first loading. On a previous mark p, unloading over the elastic fraction 1−f gives work k(d²−p²/f)/2 to reach a deeper peak, with f = 5/7. A press that stays within that reload work leaves the old mark in place. This estimate partitions a multi-point impact using its solved impulses. It does not resolve forces over the contact cycle or predict static creep.
+
+The assumed deformable layer is 30 mm thick. A field study measured combined thatch and mat averages of 29.9–31.8 mm across cool-season grasses. The model stops increasing peak travel once that layer is exhausted. Its largest retained displacement is 5/7 of 30 mm, rounded to 22 mm. The ordinary unilateral contact continues to carry the full load on the compacted pitch. The measured thickness establishes the scale. Complete layer compaction and a firm underlying support are scene assumptions. [Thatch and mat, Fig. 2](https://doi.org/10.1002/agj2.20231)
+
+The pitch keeps the maximum local set on its existing 10 cm height grid, in steps of 2 mm. A contact between grid nodes makes a broader, shallower mark. The pitch's original seed, geometry and other matches stay independent. Tests drop wood twice from opposite ends onto one mark and drop it onto a fully compacted patch.
+
+Run the real Wasmoon dial and action replay with `node tools/groundgivebench.mjs on day baton`, then repeat with `off`, `inkast`, or `beach`. The inkast follows the opening of the same seed-77 match. Across three local runs, the median Park baton took 16.83 ms with wear and 14.01 ms rigid (2.479 s and 2.108 s to natural rest). The corresponding inkast took 10.90 ms and 8.78 ms (2.467 s and 2.221 s). The baton and inkast left peak node depths of 16 and 20 mm. Beach retained the same hash. The 300 seed-1 grass fuzz throws reported zero energy, penetration, rest and finite failures.
+
+
 DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
 `playback`, `bench`.
 
