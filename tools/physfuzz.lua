@@ -10,7 +10,7 @@
 --   lua5.4 tools/physfuzz.lua --repro <seed>:<i> [--surface ...] [--dump file] [--every 1] [--case]
 --   lua5.4 tools/physfuzz.lua --selftest [--n 40]
 --   lua5.4 tools/physfuzz.lua --grid drill|tilt [--seeds 24] [--surface ...]
---   --set world.name=value (or collide., body., check., drill., plan.) tries a tunable;
+--   --set world.name=value (or collide., body., check., drill., plan., autothrow.tune.) tries a tunable;
 --   --dist prints the distribution of each check's worst value a throw (set
 --   the check's thresholds to 0 to see every throw's)
 --   --max energy=3,finite=0,... exits 1 when a check fails more throws than
@@ -130,6 +130,13 @@ assert(world.surfaces[surface], "unknown surface " .. surface)
 -- --set world.name=value, collide.name=value or check.name=value: try a tunable
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")
+	-- autothrow.tune.name=value (1.6.0: autothrow.tune.tiltApart=0 is 1.5's hand)
+	local akey, aval = kv:match("^autothrow%.tune%.([%w_]+)=(.+)$")
+	if akey then
+		assert(tw.autothrow.tune[akey] ~= nil, "--set autothrow.tune.name=value: " .. kv)
+		tw.autothrow.tune[akey] = tonumber(aval)
+		goto next
+	end
 	if mod == "plan" and key == "square" then
 		-- the square arrival's switch is per level and meter (1.5.0, plan.squareFor): set at
 		-- every one, the computer's own level tables too

@@ -169,11 +169,12 @@ physfuzz:
 # for another platform's maths (about half again, at least 3), and finite (NaN, escape,
 # impossible speed or spin) is held at zero. A pull request that moves a count on purpose
 # sets the ceiling again and says why (1.5.0: the square arrival took penetration from
-# 17/19/13 to 0/1/2; docs/notes/physics-fuzz.md "The CI check").
+# 17/19/13 to 0/1/2; 1.6.0: the computer's tilt apart from its shake took sand's energy
+# from 4 to 6, ceiling 9; docs/notes/physics-fuzz.md "The CI check").
 FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
 fuzz-check:
 	$(FUZZ) --surface grass --max energy=3,penetration=3,rest=3,finite=0
-	$(FUZZ) --surface sand --max energy=6,penetration=3,rest=3,finite=0
+	$(FUZZ) --surface sand --max energy=9,penetration=3,rest=3,finite=0
 	$(FUZZ) --surface snow --max energy=3,penetration=3,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer
