@@ -1,9 +1,10 @@
 -- The computer's helicopters (2026-11-28; docs/notes/computer-player.md "Rare helicopters").
--- autothrow.tune.tiltApart (built switched off) draws a baton's sideways tilt apart from the
+-- autothrow.tune.tiltApart (built switched off, on at every level since 1.6.0) draws a baton's
+-- sideways tilt apart from the
 -- swing's shake, so a level's mistakes and the king shot's pressure no longer tilt it past
 -- plan.tune.legalTiltDeg. The owner: "Helicopters in general are very rare"
 -- (owner-2026-11-28#s19); the 150 real games score no illegal throw in 5,610 batons.
--- With the switch on, each level's helicopters at the king, at a base kubb from 8 m and at
+-- With the switch on (the default), each level's helicopters at the king, at a base kubb from 8 m and at
 -- field kubbs 2, 4 and 6 m out stay under a ceiling over fixed seeds (choose only, no
 -- physics), in the strength gate's style: the ceilings sit over a larger measurement
 -- (tools/heliprobe.lua --n 20000), so an ordinary tuning change does not trip them and a
@@ -56,38 +57,35 @@ end
 -- the rate is apart.heli plus the normal's tail past legalTiltDeg, under 0.01% at every level.
 local CEIL = { kid = 0.035, beginner = 0.03, club = 0.008, pro = 0.005 }
 
-test("helicopters: off by default (the hand's tilt is the shake's)", function()
-	expect.eq(autothrow.tune.tiltApart, 0)
+test("helicopters: on by default since 1.6.0 (the hand's tilt apart from its shake)", function()
+	expect.eq(autothrow.tune.tiltApart, 1)
 end)
 
-test("helicopters: with the tilt apart, rare at every level and target", function()
-	withApart(true, function()
-		for _, l in ipairs(LEVELS) do
-			for _, tg in ipairs({ "king", "base", 2, 4, 6 }) do
-				local h, tilt = count(tg, l, N)
-				local what = string.format("%s at %s: %.2f%% helicopters (ceiling %.1f%%), mean tilt %.1f", l,
-					tostring(tg), 100 * h, 100 * CEIL[l], tilt)
-				if os.getenv("HELI_PROBE") then print(what) end
-				expect.truthy(h <= CEIL[l], what)
-				expect.truthy(tilt < 10, what)
-			end
+-- As the game throws: the default tune, no switch set.
+test("helicopters: rare at every level and target", function()
+	for _, l in ipairs(LEVELS) do
+		for _, tg in ipairs({ "king", "base", 2, 4, 6 }) do
+			local h, tilt = count(tg, l, N)
+			local what = string.format("%s at %s: %.2f%% helicopters (ceiling %.1f%%), mean tilt %.1f", l,
+				tostring(tg), 100 * h, 100 * CEIL[l], tilt)
+			if os.getenv("HELI_PROBE") then print(what) end
+			expect.truthy(h <= CEIL[l], what)
+			expect.truthy(tilt < 10, what)
 		end
-	end)
+	end
 end)
 
 test("helicopters: the king shot's pressure does not tilt the baton", function()
-	withApart(true, function()
-		for _, l in ipairs(LEVELS) do
-			local hk, tk = count("king", l, N)
-			local hf, tf = count(4, l, N)
-			expect.truthy(math.abs(tk - tf) < 0.5, string.format("%s: king %.2f, field %.2f degrees", l, tk, tf))
-		end
-	end)
+	for _, l in ipairs(LEVELS) do
+		local hk, tk = count("king", l, N)
+		local hf, tf = count(4, l, N)
+		expect.truthy(math.abs(tk - tf) < 0.5, string.format("%s: king %.2f, field %.2f degrees", l, tk, tf))
+	end
 end)
 
--- Off, the hand is the one shipped: the king shot tilts with kingScale and beginner's and
--- club's king shots helicopter often. Pinned so the switch is seen to change something.
-test("helicopters: off, beginner's and club's king shots helicopter (as shipped)", function()
+-- Off, the hand is 1.5's: the king shot tilts with kingScale and beginner's and club's king
+-- shots helicopter often. Pinned so the switch is seen to change something.
+test("helicopters: off, beginner's and club's king shots helicopter (as 1.5 shipped)", function()
 	withApart(false, function()
 		expect.truthy(count("king", "beginner", 400) > 0.3)
 		expect.truthy(count("king", "club", 400) > 0.2)

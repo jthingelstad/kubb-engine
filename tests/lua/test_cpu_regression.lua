@@ -57,9 +57,10 @@ end
 -- beginner, 1.2.0's inkast (the baskets nearer the line, kubbs out for now not counted)
 -- 1.3.0's row (a later kubb aimed no deeper than the cap, inkast rowCap), its aim by the
 -- baton's turn (plan.tune.aimByTurn) and its club (swingScale 1.5, tumbleSd 0.08), 1.5.0's
--- field.king, square arrival and Choose's own stream:
+-- field.king, square arrival and Choose's own stream, 1.6.0's hand with its tilt apart from
+-- its shake (autothrow.tune.tiltApart, tune.apart):
 -- tests/fixtures/cpu/choose.txt, rewritten by tools/cpufixture.lua each time.
-test("autothrow.choose matches the 1.5.0 fixture in every field", function()
+test("autothrow.choose matches the 1.6.0 fixture in every field", function()
 	against("choose.txt")
 end)
 
@@ -98,7 +99,11 @@ test("with the 0.12.0 plays off and 0.12's beginner and club, autothrow.choose m
 		sq[lv], sq[c] = lv.square, c.square
 		lv.square, c.square = nil, nil
 	end
+	-- (1.6.0) the hand's tilt apart from its shake: 0.11's tilt is the shake's
+	local tiltApart = at.tiltApart
+	at.tiltApart = 0
 	local ok, err = pcall(against, "choose-0.11.txt")
+	at.tiltApart = tiltApart
 	for t, v in pairs(sq) do t.square = v end
 	at.inkastSkipOut, at.inkast.club.basketY, at.inkast.pro.basketY = skip, clubY, proY
 	at.inkast.club.rowCap, at.inkast.pro.rowCap = clubCap, proCap
