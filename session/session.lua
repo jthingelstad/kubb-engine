@@ -27,6 +27,7 @@ import "core/raising"
 import "core/frame"
 import "core/pitch"
 import "core/world"
+import "core/ground"
 import "core/quat"
 import "core/swing"
 import "core/throwplan"
@@ -222,6 +223,16 @@ local function mix(seed, purpose, n)
 	return ((seed * 0x9E3779B1) ~ (purpose * 0x85EBCA6B) ~ (n * 0xC2B2AE35)) & 0x7fffffff
 end
 session.mix = mix
+
+-- The pitch (1.8.0; world.tune.ground, on for the web and the iPhone): one a match, made
+-- from mix(seed, 21, 0), the match's scene's shape and its surface's material (core/ground),
+-- so both sides, every client, a replay and a rebuild stand on the same ground. A practice
+-- pitch is seed 0's. nil where the tune leaves the ground the plane (the core's defaults).
+session.GROUND_PURPOSE = 21
+function session.groundFor(seed, scene, surface)
+	if tw.world.tune.ground <= 0 then return nil end
+	return tw.ground.get(mix(seed or 0, session.GROUND_PURPOSE, 0), scene, surface or "grass")
+end
 
 local function rngFor(s, purpose, n)
 	return autothrow.rng(mix(s.seed, purpose, n))
@@ -578,6 +589,12 @@ end
 local Session = {}
 Session.__index = Session
 
+-- (1.8.0) This session's pitch (session.groundFor): a match's from its seed, practice's seed 0's.
+function Session:groundOf()
+	local o = self.opts or {}
+	return session.groundFor(self.kind == "match" and self.seed or 0, o.scene, o.surface)
+end
+
 -- A new session. o.mode = "practice" | "match"; the rest as matchOptions
 -- (match) or { surface, level, set, drill } (practice).
 function session.new(o)
@@ -594,7 +611,7 @@ function session.new(o)
 		local tl = (plan.isThrowLevel(o.throw) and o.throw ~= plan.THROW_DEFAULT) and o.throw or nil
 		s.opts = { surface = surfaceKey(o.surface), level = o.level, set = o.set or "classic",
 			scene = tw.shared.lobby.isScene(o.scene) and o.scene ~= "day" and o.scene or nil, throw = tl }
-		s.ts = throw.new { surface = s.opts.surface, level = o.level, set = s.opts.set, throwLevel = tl }
+		s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), level = o.level, set = s.opts.set, throwLevel = tl }
 		-- practice set up under a scene (session.sceneOptions) keeps its surface to the scene's
 		s.sceneRule = o.sceneRule and true or nil
 		s.phase = "throw"
@@ -604,7 +621,7 @@ function session.new(o)
 	end
 	s.opts = matchOptions(o)
 	s.seed = s.opts.seed
-	s.ts = throw.new { surface = s.opts.surface, set = s.opts.set, meter = session.meterOf(s.opts) }
+	s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	local mode = s.opts.mode or session.modeOf(s.opts)
 	local teams = {}
 	for _, side in ipairs { "A", "B" } do
@@ -617,6 +634,7 @@ function session.new(o)
 	end
 	s.m = cmatch.new { start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
 		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules }
+	s.m.ground = s:groundOf()   -- (1.8.0) the pitch a settle runs on (core/match; never saved)
 	s.byHand = s.opts.raising == "hand"
 	s.side, s.lastThrower = nil, nil
 	if s.opts.togo then
@@ -1136,7 +1154,7 @@ function Session:pitchItems()
 			end
 		end
 	end
-	return throw.itemsOf(pieces, debris.pieces(m.debris, side), cmatch.surfaceName(m.game))
+	return throw.itemsOf(pieces, debris.pieces(m.debris, side), cmatch.surfaceName(m.game), self:groundOf(), side)
 end
 
 -- Everything the screen needs when nothing is playing back.
@@ -1252,6 +1270,7 @@ function Session:setSurface(name)
 	end
 	self.opts.surface = key
 	self.ts.surface = self.opts.surface
+	self.ts.ground = self:groundOf()   -- (1.8.0) the surface's own pitch
 	self.ts.planDirty = true -- a drill runs on by the ground
 	return self:view()
 end
@@ -1474,7 +1493,7 @@ end
 -- The phase starts (or a round starts again): the aim memory a fresh throw state has, and
 -- this client's baton set up.
 function Session:togoBegin()
-	self.ts = throw.new { surface = self.opts.surface, set = self.opts.set, meter = session.meterOf(self.opts) }
+	self.ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 	self.pre = { side = nil, lastThrower = nil, mem = memOf(self.ts) }
 	self.phase = "togo"
 	self.card, self.windInfo, self.settle = nil, nil, nil
@@ -1550,7 +1569,7 @@ end
 function Session:togoFire(a)
 	local side = a.side
 	local setup = cmatch.togoSetup(self.m, side)
-	local ts = throw.new { surface = self.opts.surface, set = self.opts.set, meter = session.meterOf(self.opts) }
+	local ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 	ts.throwLevel = setup.thrower.throw
 	throw.prepare(ts, setup)
 	ts.level = setup.thrower.level
@@ -1625,7 +1644,7 @@ function Session:togoResolve()
 	else
 		cmatch.setFirst(self.m, v.first, result.text)
 		self.togo, self.togoAt = nil, nil
-		self.ts = throw.new { surface = self.opts.surface, set = self.opts.set, meter = session.meterOf(self.opts) }
+		self.ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 		self.side, self.lastThrower = nil, nil
 		self:advance()
 	end
@@ -2383,8 +2402,9 @@ function session.restore(text, control, opts)
 	-- the sides the computer plays (match.raisePolicy): not in the save, so from the options
 	m.cpu = s.opts.cpu
 	s.m = m
+	s.m.ground = s:groundOf()   -- (1.8.0) the pitch, from the seed: never saved
 	s.byHand = s.opts.raising == "hand"
-	s.ts = throw.new { surface = s.opts.surface, set = s.opts.set, meter = session.meterOf(s.opts) }
+	s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	setMem(s.ts, d.mem or {})
 	s.side, s.lastThrower = d.side, d.lastThrower
 	if d.settle then

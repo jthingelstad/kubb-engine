@@ -308,7 +308,9 @@ local function setUp(P)
 	checkpoint("setup")
 	local s = match.setup(P.m)
 	if not s then return nil end
-	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s) }
+	-- (1.8.0) the neighbouring pitches are scenery a client draws flat: they play on the
+	-- plane (ground = false), not on a pitch of their own (docs/notes/tournament.md)
+	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = false }
 	return { s = s, w = w, items = itemsOf(w, s.side) }
 end
 

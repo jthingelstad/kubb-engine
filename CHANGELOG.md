@@ -16,6 +16,38 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.8.0 (in progress)
+
+- **Throws**: changed: every golden hash but one match's moved (`make golden` at 1.8.0 for the
+  pitch and the landing by the contact: 28 of 29 matches, 1,035 of 1,074 actions).
+- **Shares a match with**: 1.8.x only. Not 1.7.
+- **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
+  iPhone must draw the pitch (`ground()`, feature `"ground"`); the Playdate and Pitchside
+  change nothing (docs/CLIENTS.md "1.8.0 (in progress)").
+
+**The pitch is a place, and the ground decides how a kubb lands** (on for the web and the
+iPhone through tune/faithful.lua; the core's defaults, the Playdate's, are unchanged).
+- **One pitch a match** (core/ground; docs/notes/physics.md "The pitch", docs/SESSION.md "The
+  pitch"): a height field from the match's seed (`mix(seed, 21, 0)`), a fall across the pitch
+  and smooth bumps, that every piece stands on and meets along the ground's own normal; and
+  smooth patches of harder and softer ground (and thicker and thinner turf) that set each
+  contact's friction, bounce and yield. The scene sets the shape (Tournament nearly flat and
+  even, Park lumpier, Camping rough, Beach and Minnesota their own, Techno flat and the same
+  everywhere); the surface its material. The same for both sides, every client, restore,
+  replay and rebuild. It replaces, where it is on, the texture's per-throw hashed cells, the
+  bump's one-step tilt and the seat's hashed lean.
+- **No catch.** A drilled kubb that lands nose first and spinning is no longer stopped by rule
+  (`world.tune.deadLanding = 0` on the web and the iPhone): it stops, skids, kicks or tumbles
+  by its contact with the ground. Measured below: on rigid ground with the dig as it is, most
+  carry on 20 to 40 cm (docs/notes/physics.md "The pitch", "What it did").
+- **Drawable**: `ground({ step })` returns the pitch sampled on a grid (heights, slopes,
+  hardness, thickness, integers), feature `"ground"`.
+- The golden throw to go's tie (m22) plays on Techno's flat floor (`m22-grid-off-togo-tie`):
+  on a pitch each side's baton meets its own ground and the same swing is no tie.
+- Tools: `meterprobe`'s drill part gives the share that stopped within a kubb's length of its
+  touch and the group's spread, and with the ground on spreads its throws over `--pitches` of a
+  `--scene`'s pitches; the Gym plays each match on its own pitch.
+
 ## 1.7.0 (2026-11-28)
 
 - **Throws**: changed: every golden hash moved (`make golden` at 1.7.0 for the computer's

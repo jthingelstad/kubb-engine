@@ -42,7 +42,7 @@ is new and optional.
 
 ## Taking the newest release (v1.7.0)
 
-1.7.0 is the newest release (there is no 1.6: the owner released everything then in
+1.8.0 is in progress ("1.8.0 (in progress)" below says what it will ask). 1.7.0 is the newest release (there is no 1.6: the owner released everything then in
 progress together as 1.7.0). What it asks is in "1.7.0" below and the two 1.7.0 sections
 after it: carry 1.7 beside 1.5, and on the web and the iPhone compute every throw in slices
 (the faithful pieces, which 1.7.0 gives those two clients, cost too much to compute whole at
@@ -101,6 +101,32 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    game-file header value goes through `notation.cleanName`, so a quote, a backslash, a
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
+
+## 1.8.0 (in progress)
+
+What a client must do to take `v1.8.0` when it is released (CHANGELOG.md "1.8.0"). Not
+released yet: this section grows with the pull requests that make it.
+
+- **Throws: changed.** On the web and the iPhone every match is played on a pitch of its
+  own (core/ground; docs/SESSION.md "The pitch"), and a drilled kubb lands by its contact
+  with the ground, no longer caught by rule. Its golden hashes moved; 1.8 shares no match
+  with 1.7. For the web's ENGINES.md row, 1.8 is a new minor with `throws: "changed"`.
+- **Carry 1.8 beside 1.7** while builds on 1.7 are out, as with every new minor.
+- **Web and iPhone, must: draw the pitch.** The pieces now stand on the ground's own height,
+  up to a few centimetres above or below z = 0. When `engineVersion().features` has
+  `"ground"`, fetch `ground()` once a match (and after `new`, `restore`, `rebuild` or a
+  replay's load) and draw the ground from its grid at those heights, or pieces float and
+  sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
+  is worth doing, since the patches change how pieces land and a player learns the pitch by
+  seeing it. Techno's floor is `flat`: draw it as before.
+- **Web and iPhone: nothing else changes.** No action, snapshot or view field changed; a
+  snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
+  snapshot restores on any 1.8 client.
+- **The Playdate** vendors the core alone and its defaults keep the plane and the catch
+  (`world.tune.ground = 0`, `deadLanding = 1`): with 1.8's core it computes exactly what it
+  did. Taking the tag needs nothing of it; `core/ground.lua` is a new file in `core/` that it
+  never runs.
+- **Pitchside**: no record call changes.
 
 ## 1.7.0
 

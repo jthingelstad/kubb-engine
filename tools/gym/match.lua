@@ -379,8 +379,10 @@ local function lyingOf(s, w)
 	return { n = n, touching = touching, most = most }
 end
 
+-- (1.8.0, world.tune.ground on) the match's pitch, as the session makes one (play, below)
+local GROUND = nil
 local function newWorld(s)
-	return world.new { surface = s.surface, pieces = match.worldPieces(s) }
+	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = GROUND, side = s.side }
 end
 
 local function ctxOf(s, a)
@@ -433,6 +435,16 @@ local function play(gi, each)
 	-- computer by its level, the human thrower by the engine's advice; before 0.12,
 	-- apart), so a run scores the level as it plays. versus sets each team's own below
 	if not teams then m.game.raisePolicy = plainRaise end
+	-- (1.8.0) each match on a pitch of its own, as the session plays one: seeded from the
+	-- match's own number (the session's mix(seed, 21, 0) of this run's match seed), the
+	-- surface's default scene's shape
+	GROUND = nil
+	if (world.tune.ground or 0) > 0 then
+		import "core/ground"
+		local ms = (opt.seed * 7919 + gi) & 0x7fffffff
+		GROUND = tw.ground.get(((ms * 0x9E3779B1) ~ (21 * 0x85EBCA6B)) & 0x7fffffff, nil, string.lower(opt.surface))
+		m.ground = GROUND
+	end
 	local r = autothrow.rng(opt.seed * 7919 + gi)
 	local ti = 0
 	local throws = {}

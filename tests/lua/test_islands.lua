@@ -211,7 +211,7 @@ local function toppled(layout, kind, list)
 	local down, of = 0, 0
 	for _, c in ipairs(list or LIST) do
 		if c.extra.layout == layout and c.extra.kind == kind then
-			local w = world.new { surface = flat(), stakes = false, groundSeed = 1 }
+			local w = world.new { surface = flat(), stakes = false, groundSeed = 1, ground = false }
 			for _, d in ipairs(c.bodies) do
 				local p, q, v, a = d.pos, d.quat, d.vel, d.angvel
 				if d.projectile then

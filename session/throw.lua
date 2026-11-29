@@ -114,7 +114,9 @@ end
 
 -- surface: the world's (a name), for a standing kubb's seat (world.seat, 1.0): the pose
 -- a client draws is the one the throw's world will build, so nothing jumps when it does.
-local function newItem(p, surface)
+-- gv (1.8.0): the pitch as the throw's world will have it (tw.ground.view), or nil: the
+-- plane. On the pitch a piece set down stands on the ground under it (world.restZ).
+local function newItem(p, surface, gv)
 	local qw, qx, qy, qz = p.qw, p.qx, p.qy, p.qz
 	if not qw then
 		local yaw = (p.yaw or 0) / 2
@@ -122,10 +124,20 @@ local function newItem(p, surface)
 	end
 	local seated = false
 	if surface then
-		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz)
+		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, gv)
+	end
+	local z
+	if p.z and not seated then
+		z = p.z
+	elseif gv then
+		local b = body.new(p.kind, p.id)
+		body.setPose(b, p.x or 0, p.y or 0, 0, qw, qx, qy, qz)
+		z = phys.restZ(b, gv)
+	else
+		z = restZ(p.kind, qw, qx, qy, qz)
 	end
 	return {
-		id = p.id, kind = p.kind, x = p.x, y = p.y, z = (not seated and p.z) or restZ(p.kind, qw, qx, qy, qz),
+		id = p.id, kind = p.kind, x = p.x, y = p.y, z = z,
 		qw = qw, qx = qx, qy = qy, qz = qz,
 		toppled = p.toppled or false, base = p.base, role = p.role, half = p.half,
 		debris = p.debris, exact = p.z ~= nil,
@@ -146,20 +158,34 @@ end
 
 function throw.standUp(s)
 	local items = {}
-	for i, p in ipairs(s.layout) do items[i] = newItem(p, s.surface) end
+	for i, p in ipairs(s.layout) do items[i] = newItem(p, s.surface, throw.groundView(s)) end
 	s.items = items
 	s.practiceBaton = 0
 end
 
-local function itemsFrom(pieces, debris, surface)
+local function itemsFrom(pieces, debris, surface, gv)
 	local items = {}
-	for i, p in ipairs(pieces) do items[i] = newItem(p, surface) end
-	for _, p in ipairs(debris or {}) do items[#items + 1] = newItem(p) end
+	for i, p in ipairs(pieces) do items[i] = newItem(p, surface, gv) end
+	for _, p in ipairs(debris or {}) do items[#items + 1] = newItem(p, nil, gv) end
 	return items
 end
 
+-- (1.8.0) The throw's pitch in the frame its world is built in (the side throwing; practice
+-- throws as side A), or nil: the plane.
+function throw.groundView(s)
+	return throw.groundViewOf(s.ground, s.surface, s.side)
+end
+-- G (a pitch, or nil: the surface's default, as world.new takes it) seen from side's frame,
+-- or nil where the world would be the plane (world.new)
+function throw.groundViewOf(G, surface, side)
+	if phys.tune.ground <= 0 then return nil end
+	G = G or tw.ground.get(0, nil, surface or throw.tune.surface)
+	if G.flat and (G.shape.patch or 0) == 0 then return nil end
+	return tw.ground.view(G, side or "A")
+end
+
 function throw.setPieces(s, pieces, debris)
-	s.items = itemsFrom(pieces, debris, s.surface)
+	s.items = itemsFrom(pieces, debris, s.surface, throw.groundView(s))
 end
 
 local function itemById(s, id)
@@ -528,6 +554,8 @@ function throw.new(opts)
 		camMix = 0, shF = nil, shCx = nil, shCy = nil, planHeld = false,
 		throws = 0,
 		surface = opts.surface or throw.tune.surface,
+		ground = opts.ground,   -- (1.8.0) the match's pitch (core/ground), or nil
+		side = nil,             -- the side throwing: the frame the world is built in
 		set = opts.set or throw.tune.set,
 		defaultLevel = opts.level,
 		meter = opts.meter,   -- the meter a person throws on (plan.meters): "kid" in a Kid match, nil the standard
@@ -569,6 +597,7 @@ end
 -- The match: set the next throw up (scenes/throw.lua throw.prepare).
 function throw.prepare(s, setup)
 	if setup.surface then s.surface = setup.surface end
+	s.side = setup.side
 	throw.setPieces(s, setup.pieces, setup.debris)
 	s.lineY, s.forwardY, s.advY = setup.lineY, setup.forwardY or setup.lineY, setup.advY
 	s.kidY = setup.kidY
@@ -1161,8 +1190,8 @@ end
 -- Engine pieces and debris (core/match's setup shape) as the renderer's items, without
 -- touching a throw's state: the pitch as it stands while nothing is set up to throw
 -- (raising, punishment kubbs, the end).
-function throw.itemsOf(pieces, debris, surface)
-	return throw.items { items = itemsFrom(pieces, debris, surface) }
+function throw.itemsOf(pieces, debris, surface, G, side)
+	return throw.items { items = itemsFrom(pieces, debris, surface, throw.groundViewOf(G, surface, side)) }
 end
 
 local function anchorOf(w, pb, wt, piece)
@@ -1257,7 +1286,8 @@ function throw.fire(s, L, how, info)
 		pieces[i] = { id = it.id, kind = it.kind, x = it.x, y = it.y, z = it.z,
 			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled }
 	end
-	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY }
+	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY,
+		ground = s.ground, side = s.side }
 	local b
 	if kubb then
 		if drilling then

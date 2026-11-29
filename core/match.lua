@@ -34,6 +34,7 @@ import "core/outcome"
 import "core/debris"
 import "core/order"
 import "core/world"
+import "core/ground"
 import "core/body"
 import "core/cpu"      -- the computer's raising by level (match.raisePolicy)
 
@@ -525,6 +526,11 @@ function match.settleStanding(m, s)
 	local wt = tw.world and tw.world.tune
 	local surf = tw.world and tw.world.surfaces[s.surface or "grass"]
 	local seatDeg = (wt and wt.seatOn > 0 and surf and surf.seat or 0)
+	-- (1.8.0) on the pitch a kubb stands along the ground under it, not plumb, and on its
+	-- height: tilt and gap are measured from there (no seat lean: world.seat)
+	local gv = m.ground and wt and wt.ground > 0 and tw.ground.view(m.ground, side) or nil
+	if gv and m.ground.flat and (m.ground.shape.patch or 0) == 0 then gv = nil end
+	if gv then seatDeg = 0 end
 	local cosKubb = math.cos(math.rad(match.tune.settleDeg + seatDeg))
 	local wake = nil
 	for _, p in ipairs(s.pieces) do
@@ -535,14 +541,26 @@ function match.settleStanding(m, s)
 			local qw, qx, qy, qz = p.qw, p.qx, p.qy, p.qz
 			local r31, r32, r33 = 2 * (qx * qz - qw * qy), 2 * (qy * qz + qw * qx), 1 - 2 * (qx * qx + qy * qy)
 			local gap = p.z - (k.hx * math.abs(r31) + k.hy * math.abs(r32) + k.hz * math.abs(r33))
-			if math.abs(r33) < cosTol or gap > gapTol then
+			local up = r33
+			if gv then
+				local h, gx, gy = tw.ground.at(gv, p.x or 0, p.y or 0)
+				local il = 1 / math.sqrt(1 + gx * gx + gy * gy)
+				gap = gap - h
+				-- the long axis (column 3) against the ground's normal there
+				local r13, r23 = 2 * (qx * qz + qw * qy), 2 * (qy * qz - qw * qx)
+				up = (-gx * r13 - gy * r23 + r33) * il
+			end
+			if math.abs(up) < cosTol or gap > gapTol then
 				wake = wake or {}
 				wake[#wake + 1] = p.id
 			end
 		end
 	end
 	if not wake then return 0 end
-	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s) }
+	-- m.ground (1.8.0), when a host sets it: the match's pitch (core/ground), seen from the
+	-- side's frame (never saved: the host makes it again from the match's seed)
+	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = m.ground,
+		side = s.side }
 	for _, id in ipairs(wake) do world.wake(w.byId[id]) end
 	-- m.run, when a host sets it, runs the world to rest in its place: the same steps in
 	-- the same order, in slices (session/neighbours, 0.15.1). Never saved (core/save).

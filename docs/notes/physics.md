@@ -2100,3 +2100,189 @@ cm. Further: the run on after a flat landing, Tyler's end-on travel (in MuJoCo's
 core's pieces, 3 cm under it with the set), the broadside rebound and the snow tips (the seated
 base holds a kubb that MuJoCo's turf-less pieces tip: open item 3 above). None of these rows is
 a gate, and none decides the switch-on; they are recorded for the open items.
+
+## The pitch (1.8.0; built switched off, on for the web and the iPhone)
+
+The owner played 1.7.0 on a phone: "everything is too perfect… every kubb thrown lands
+perfect", and "don't forget the randomness of the pitch too". Then (2026-11-29): "stop
+making rules about physics and object behavior. That needs to be driven by the math. When we
+make these rules it makes the game feel fake." So 1.8.0 makes the ground a place the
+ordinary mechanics meet, and takes the catch rule away where the ground is on.
+
+`world.tune.ground` (0 in the core, so the Playdate keeps the plane and its stand-ins; 1 in
+tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune.deadLanding`
+(1 in the core, 0 in tune/faithful.lua).
+
+### The model: true geometry and material, through the ordinary contact
+
+- **Shape: a height field the bodies contact.** core/ground builds, from a seed, a height
+  h(x, y) over the pitch and a margin round it (-3.5 .. 3.5 by -3.5 .. 11.5 m): a fall in one
+  direction across the whole pitch (a plane), plus smooth bumps (value noise with the
+  quintic fade, two octaves: `scale` and `fineScale`, `relief` high). Heights and their
+  analytic slopes are kept on a 0.1 m grid and read bilinearly. core/collide's `groundField`
+  meets every point of a body (a box's 8 corners, a bevelled box's 16 vertices, a baton's end
+  spheres or its rims) with the ground under that point: its separation is its distance from
+  the ground's tangent plane there, along the ground's own normal n = (-h_x, -h_y, 1)/|..|.
+  A rim baton's end takes the normal under its end's centre for all its points (one
+  manifold, as on the plane). The world solves these as contacts with a static body (kind 4):
+  normal, two tangents from n, Coulomb friction in that tangent plane, restitution along n,
+  warm started from the step before (the friction carried as the ground's x and y and put
+  back on the new tangents). Nothing is tilted for a step and nothing is drawn per throw:
+  the bounce, roll, slide and rest come from where the ground is and which way it faces.
+- **Why geometry, not a tilted normal on the plane.** The brief offered either; the owner's
+  direction ruled out shortcuts. Geometry is also what a client can draw the pieces on, and a
+  piece at rest on it is at rest by the same contact that holds it on the plane (Coulomb's
+  cone about the true normal), so a gentle fall holds a kubb and a steep one slides it with
+  no rule (tests/lua/test_pitchground.lua).
+- **Material: smooth patches through the same contact.** Two fields in -1 .. 1 on a 0.25 m
+  grid: hardness (compacted, dry: hard; watered, loose: soft) and the turf's thickness. A new
+  ground contact takes, where it touches, friction mu (1 + muVar thick), restitution e (1 +
+  eVar hard) and a yield factor (1 - digVar hard) on the surface's dig and bite; a lying
+  piece's blades' drag is drag (1 + dragVar thick) where it lies. The variations are the
+  surface's (`world.surfaces[...].field`), times the scene's `patch`. They replace the
+  texture's hashed cells (each 0.25 m cell its own percentages, re-rolled every throw from
+  the throw's own numbers), which is gone where the ground is on.
+- **The seat.** A kubb (or the king) set down plumb stands with its base along the ground's
+  normal under it, at the height where its lowest point meets the ground (`world.seat` with
+  the pitch, `world.restZ`): geometry, in place of the lean drawn from a hash of its
+  position. The session's items (what a client draws between throws) are placed the same
+  way, so nothing jumps when a throw's world is built; `match.settleStanding` measures a
+  standing kubb's tilt and gap from the ground under it.
+- **Sleep.** A box held by the ground sleeps only on a face lying along the ground under it
+  (`boxFlatOn`, the plane's `boxFlat` against the local normal).
+- **One pitch a match** (docs/SESSION.md "The pitch"): `mix(seed, 21, 0)`, the scene's shape,
+  the surface's material; the same for both sides (side B's world reads it turned the half
+  turn, core/frame), every throw, restore, replay and rebuild; cached by seed. The neighbouring
+  pitches of the Tournament play on the plane.
+- **Cost of building one:** 10,721 height nodes (71 by 151) and 1,769 material nodes (29 by 61), built once a match (cached).
+
+### The numbers and their basis
+
+| scene | fall (slope) | relief (m) | bump scale (m) | patch share | patch scale (m) |
+| --- | --- | --- | --- | --- | --- |
+| Tournament (grass) | 0.005 (1 in 200) | 0.005 | 1.5 | 0.5 | 2 |
+| Park (grass) | 0.01 (1 in 100) | 0.012 | 1.2 | 1 | 1.5 |
+| Camping (grass) | 0.02 (1 in 50) | 0.025 | 1.0 | 1.3 | 1.2 |
+| Beach (sand) | 0.015 | 0.015 | 0.9 | 1 | 1.2 |
+| Minnesota (snow) | 0.01 | 0.012 | 1.0 | 1 | 1.2 |
+| Techno (grid) | 0 | 0 | | 0 | |
+
+| surface | muVar | eVar | digVar | dragVar |
+| --- | --- | --- | --- | --- |
+| grass | 0.15 | 0.3 | 0.4 | 0.4 |
+| sand | 0.1 | 0.3 | 0.5 | 0.3 |
+| snow | 0.3 | 0.3 | 0.5 | 0.3 |
+| grid | 0 | 0 | 0 | 0 |
+
+Basis (verified sources first, then estimates, said as such):
+
+- **Falls.** Sports pitches are built to drain with a slight gradient in one direction only
+  (sportscotland, natural turf datasheet 103). The figures 1 in 200 (a prepared tournament
+  field) to 1 in 100 (a park lawn) are the usual drainage falls of built and maintained turf
+  (an estimate from common construction practice; not read from a standard here), and 1 in
+  50 for an unbuilt campsite clearing (an estimate). Beach and snow: estimates.
+- **Relief.** FIFA's natural pitch rating system grades surface evenness in bands of 10, 20
+  and 30 mm (FIFA, Natural pitch rating system, 2022, its evenness rows; the bands as
+  extracted from the document, whose method we did not read in full). Tournament's 5 mm is a
+  pitch better than the first band, Park's 12 mm about it, Camping's 25 mm in the third:
+  `relief` is the noise's amplitude, so the deviations under a straightedge are of that size
+  (estimates against those bands, not measured with a straightedge).
+- **Hardness and restitution.** Natural turf's Clegg hardness ranges from under 100 Gmax on
+  maintained fields to over 250 on dry, compacted ones (Penn State Center for Sports Surface
+  Research, surface hardness guide), so a field's patches differ by a factor of two and
+  more; a baseball's restitution on natural turf measured 0.38 and 0.48 in two Penn State
+  studies (Pennbounce), about ±12% between conditions. eVar 0.3 and digVar 0.4 on grass are
+  estimates within that spread. muVar and dragVar (thick and thin turf) and every number for
+  sand and snow are estimates.
+- **Not chosen for an outcome.** None of these was tuned to a landing rate or a spread;
+  those are below, measured.
+
+### What the model expresses, and what it does not
+
+A surface is a shape (the scene's `ground`), a material (the surface's mu, e, dig, bite,
+roll, drag and the `field` variations) and the ordinary contact. An invented surface (glass,
+"slightly magnetic") is other numbers through the same mechanics: a perfectly flat, hard,
+slick floor needs only parameters. What it cannot express yet is **a force a surface exerts
+on bodies near it** (an attraction to the floor, a field that pushes pieces to its lines).
+Adding one is: a `force` law in the surface's description, a function of a body's height
+above the ground (from ground.at) and its velocity, evaluated in world.step's forces stage
+for every awake body (gravity's place), added to its velocity as gravity is (and to the lone
+step's free flight, whose ground test would need the force's reach as its margin); the
+recording, the slices and the determinism carry it unchanged since it is a function of state.
+Its cost is one ground read a body a step. Not built in 1.8.0; Techno stays flat, hard and
+slick.
+
+### The stand-ins that remain (rules where mechanics belong)
+
+Replaced in 1.8.0 where the ground is on: the catch (`deadLanding`), the texture's hashed
+cells, the bump's one-step normal tilt, the seat's hashed lean. Left, each with what would
+replace it (none is new):
+
+- **The dig** (world.lua, the ground contact's "a new contact: how steeply and how fast",
+  surf.dig, digSpeed, digRamp, digLever, digTime): a steep, fast arrival multiplies its
+  friction by (1 + dig), takes its bounce by (1 - dig) and gives the body a rolling lever that
+  fades. A stand-in for turf that yields. Mechanically: a plastic, compliant ground, its
+  surface pushed down under a contact whose pressure passes the soil's bearing strength (a
+  crater that stays), the embedded part held sideways by the soil in front of it (passive
+  earth pressure). That is the mechanism that holds a drilled kubb's nose; without it a rigid
+  kubb on rigid ground skids on (below).
+- **The bite** (surf.bite, biteTime): an edge's extra friction while it is down. The same
+  replacement as the dig.
+- **The blades' drag and grip** (texture drag, grip below gripSpeed): a lying piece loses a
+  share of its speed a second, and much more below gripSpeed "so it stops instead of
+  creeping"; the grid's grip 60 a second is its "magnet". Mechanically: rolling and sliding
+  resistance from the turf's deformation (a lever growing with sinkage) and, for the
+  magnet, a force law (above).
+- **The grid's hold** on a standing kubb's rocking (texture hold): a rate taken off its turn.
+  Mechanically: the floor's restitution and friction alone, or a force law.
+- **Snow's plough** (footMu, footSpeed, plough): a resistance at a sliding foot growing with
+  the distance slid. Mechanically: the snow's deformation in front of the piece (as the dig).
+- **The seat's hold** (tune.seatHold: seatMu more friction at a raised kubb's base until it
+  has slid seatSlide or lifted seatLift): mechanically, a base pressed into the ground's
+  surface (a socket in the height field, its walls contacts).
+- **The restitution threshold** (restitutionSpeed 0.4 m/s: a slower impact does not bounce):
+  the usual solver guard against jitter; mechanically, a restitution that falls with impact
+  speed.
+- **kubbSpinHold**: the share of the plug that works on a lying kubb's roll; goes with the dig.
+- **Sleep** (sleepLin, sleepAng, sleepTime) and flatTol, maxTime: the solver's rest, not a
+  claim about the pieces.
+- **The leaner rule** (body.wouldFall at sleep): a kubb at rest propped on another counts as
+  down if it would fall without the prop: a scoring call, not a force.
+
+### What it did (2026-11-29, desktop Lua 5.4)
+
+The inkast: `lua5.4 tools/meterprobe.lua --parts drill --n 400 --scene <id> --surface <s>`
+(seed 1; 400 throws a row spread over 20 of the scene's pitches, seeds 1000 to 1019; the
+basket's spot 1.90, 4.75 m, one tap of spin). "stop": came to rest within a kubb's length
+(0.15 m) of where it first touched, whatever stopped it; "spread": the rests' rms distance from
+their own mean. Before is 1.7.0 (origin/main 35972c9), the web's pieces, `--surface`.
+
+| scene | steady in the bars: stop | spread | median from the spot | club computer: stop | pro: stop |
+| --- | --- | --- | --- | --- | --- |
+| 1.7.0 grass (caught by rule 98%) | 98% | 13 cm | 10 cm | 81% | 99% |
+| 1.7.0 sand | 98% | 12 cm | 10 cm | 82% | 100% |
+| 1.7.0 snow | 96% | 20 cm | 10 cm | 70% | 98% |
+| 1.7.0 grid | 99% | 11 cm | 10 cm | 78% | 100% |
+| Tournament | 14% | 28 cm | 32 cm | 26% | 13% |
+| Park | 14% | 27 cm | 31 cm | 24% | 13% |
+| Camping | 16% | 28 cm | 32 cm | 26% | 12% |
+| Beach | 35% | 23 cm | 23 cm | 34% | 36% |
+| Minnesota | 30% | 27 cm | 28 cm | 25% | 22% |
+| Techno | 26% | 24 cm | 25 cm | 31% | 23% |
+| the plane, no catch (`--set world.tune.ground=0`) | 13% | 27 cm | 31 cm | 26% | 13% |
+| Park's pitch with the catch (`--set world.tune.deadLanding=1`) | 98% | 13 cm | 10 cm | 79% | 99% |
+| Camping's pitch with the catch | 98% | 13 cm | 9 cm | 80% | 99% |
+| the core (`--core`, the Playdate), unchanged | 95% | 16 cm | 10 cm | 70% | 97% |
+
+So the pitch's shape and patches, at the sizes real turf has, move an inkast's rest by little
+(with the catch the spread is 13 cm on the plane and on Camping's rough pitch alike), and taking
+the catch away moves it most: on rigid ground a drilled kubb that lands nose first is not held.
+Traced (a dead-centre steady drill, Park, seed 0's pitch): it touches with its nose 53 degrees
+down and spinning at 30 rad/s, and leaves the touch at 1.8 m/s forward and 0.8 m/s up: it
+pivots on its nose and is thrown up and on (its centre rises 1.8 cm after the touch), and
+comes to rest 43 cm on, where the catch stopped it within 6 cm. The dig (the
+plane's and the pitch's alike) takes friction and bounce at that contact but cannot hold the
+nose in the ground: the turf's give, which is what holds a real drill, is not in the model
+("The stand-ins that remain": a plastic, compliant ground is the replacement). The aim and the
+computer still plan for the catch (drill.lua's slide and roll tables), so they land about 30 cm
+long of the spot; neither is taught the new landing here.

@@ -1640,7 +1640,8 @@ gives the same floats everywhere. What the session adds:
   and a counter, so restoring needs no generator state:
   `mix(seed, purpose, n) = ((seed * 0x9E3779B1) ~ (purpose * 0x85EBCA6B) ~ (n *
 0xC2B2AE35)) & 0x7fffffff`, fed to `core/autothrow.rng`. Purposes: 1 the computer's
-  choice (n = throws so far), 2 the wind's turn (n = turn), 3 the gusts (n = throws).
+  choice (n = throws so far), 2 the wind's turn (n = turn), 3 the gusts (n = throws); 21
+  the pitch (n = 0; 1.8.0, "The pitch").
   The computer chooses with `autothrow.choose(setup, rng, cpuScatter)`, with no level,
   as the Playdate's match does.
 - **JSON is deterministic.** Sorted keys, integers as integers, floats as the shortest
@@ -1799,6 +1800,43 @@ than their names: `day` is Park, `night` Camping, `neon` Techno.
 flat and electronic, the same throw doing the same thing every time, pieces gliding
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
+
+## The pitch (1.8.0)
+
+Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
+tune/faithful.lua) a match is played on a pitch of its own: a place with a shape and a
+material, not the plane z = 0 (core/ground; docs/notes/physics.md "The pitch"). The core's
+defaults keep the plane, so the Playdate plays as before.
+
+- **One pitch a match, from its seed.** `mix(seed, 21, 0)` (purpose 21,
+  `session.GROUND_PURPOSE`) seeds it; the scene sets its shape (core/scenes entries'
+  `ground`: the fall, the bumps, the patches) and the surface its material
+  (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
+  replay and a `rebuild` stand on the same pitch: nothing of it is in the snapshot, it is
+  made again from the seed. Practice plays seed 0's pitch of its scene. Black & White takes
+  the shape of the scene that plays its surface (Park's for grass), so it stays a look only;
+  every other scene's pitch is its own. The Tournament's neighbouring pitches play on the
+  plane (they are scenery).
+- **What it does.** The pieces stand on the ground's height and meet it along its own
+  normal, so a fall and a bump turn a bounce, a roll and a slide, and a kubb set down stands
+  along the ground under it. The material's patches (harder and softer ground, thicker and
+  thinner turf) set each contact's friction, bounce and yield. The drilled kubb is not
+  caught by rule on this ground (`world.tune.deadLanding = 0`): it stops, skids, kicks or
+  tumbles by its contact.
+- **Drawing it.** Feature `"ground"` in `engineVersion().features`. `ground({ step })`
+  returns `{ on = false }` where the tune keeps the plane, else `{ on = true, pitch = { seed,
+  scene, surface, flat, x0, y0, step, nx, ny, top, bottom, h, slopeX, slopeY, hard, thick }
+  }`: the field sampled every `step` m (0.25 unless given; 0.1 to 1) from (x0, y0) =
+  (-3.5, -3.5) to (3.5, 11.5), the pitch and a margin round it, in pitch coordinates (Team
+  A's world frame: x across, y from A's baseline to B's), row by row along y, each row along
+  x (sample (i, j), counted from 0, is index j nx + i + 1). `h` is the height in mm,
+  `slopeX` and `slopeY` the height's change in mm a metre, `hard` and `thick` the material in
+  hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` the highest and
+  lowest heights. All integers. Fetch it once a match: it does not change. A client in Team
+  B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
+  the items and the recording) are on this ground: draw the ground at these heights, or the
+  pieces float and sink by up to a few centimetres. `flat` is true for Techno's floor
+  (heights and material all zero).
 
 ## Tunables
 

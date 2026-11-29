@@ -581,7 +581,7 @@ function check.togo(s, a)
 	if s.togo.acts[side] then return fail("thrown") end
 	if s:togoCpu(side) then return fail("the computer's baton is the engine's") end
 	local setup = tw.match.togoSetup(s.m, side)
-	local ts = throw.new { surface = s.opts.surface, set = s.opts.set, meter = session.meterOf(s.opts) }
+	local ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	ts.throwLevel = setup.thrower.throw
 	throw.prepare(ts, setup)
 	ts.level = setup.thrower.level

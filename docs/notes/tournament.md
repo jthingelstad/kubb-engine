@@ -99,6 +99,11 @@ same neighbours on two phones (though it can: open them with the match's seed).
 
 The design (this note before 0.15.1) is built as drawn, with these changes:
 
+- **The neighbours play on the plane (1.8.0).** Where the ground is on (the web and the
+  iPhone; docs/notes/physics.md "The pitch") the match a person plays has a pitch of its own;
+  the neighbouring pitches are scenery a client draws flat, so their worlds are built with
+  `ground = false` and their pieces stand at z = 0.
+
 - **Events, not a list of pitches.** `advance` returns `events`, each a beat on one pitch
   with its time (`throw`, `aim`, `walk`, `raise`, `over`, `setup`), rather than
   `{ pitches = [{ id, recording?, items?, phase }] }`. A pitch can have two things due in
