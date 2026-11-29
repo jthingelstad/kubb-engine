@@ -279,13 +279,20 @@ world.surfaces = {
 			drag = 0.6, grip = 60, gripSpeed = 0.7, hold = 6 },
 		field = { muVar = 0, eVar = 0, digVar = 0, dragVar = 0 },   -- a built floor: the same everywhere
 	},
+	-- Silica-textured acrylic on a rigid slab. Wood contact estimates, documented
+	-- in docs/notes/scenes.md: Coulomb friction, restitution and rolling resistance.
+	acrylic = {
+		name = "acrylic", mu = 0.65, e = 0.45, roll = 0.001,
+		dig = 0, digSpeed = 0, digRamp = 1, digLever = 0, digTime = 1,
+		rigid = true,
+	},
 	-- ICE (stage 7, not built): very low friction for the Minnesota slide,
 	-- something like mu = 0.05, e = 0.1, dig = 0, roll = 0.0005. Add it
 	-- here as another parameter set; nothing else should need to change.
 }
 -- The surfaces a game can be played on, in the order they are offered (core/scenes
 -- decides which a scene allows).
-world.SURFACES = { "grass", "sand", "snow", "grid" }
+world.SURFACES = tw.scenes.SURFACES
 
 -- Optional profiling (the device autobench): set world.prof to a table
 -- from world.newProf(clock) and world.step adds the seconds of each phase
@@ -343,14 +350,28 @@ function world.new(opts)
 	-- (tune.ground) the pitch: opts.ground (core/ground's, the match's), seen from opts.side's
 	-- frame; with none, the surface's default pitch (seed 0). A flat pitch of one material
 	-- is the plane. opts.ground = false or opts.texture = false: the plane
-	if world.tune.ground > 0 and opts.ground ~= false and opts.texture ~= false then
-		local G = opts.ground or tw.ground.get(0, nil, surf.name)
+	local G = opts.ground
+	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
+		G = G or tw.ground.get(0, nil, surf.name)
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
 		end
 	end
 	if opts.stakes ~= false then world.addStakes(w) end
+	-- Fixtures belong to the pitch even where the height field is a plane.
+	local fixtures = G and G.obstacles
+	if G == nil then fixtures = tw.scenes.groundOf(nil, surf.name).obstacles end
+	if fixtures and opts.fixtures ~= false then
+		for _, f in ipairs(fixtures) do
+			local b = world.addBody(w, f.kind, f.id,
+				{ shape = body.BOX, hx = f.hx, hy = f.hy, hz = f.hz, mass = 1, static = true })
+			local x, y = f.x, f.y
+			if opts.side == "B" then x, y = -x, tw.pitch.length - y end
+			body.setPose(b, x, y, f.z, 1, 0, 0, 0)
+			b.fixture = true
+		end
+	end
 	for _, p in ipairs(opts.pieces or {}) do world.addPiece(w, p) end
 	return w
 end
@@ -374,9 +395,9 @@ function world.addStakes(w)
 	end
 end
 
-function world.addBody(w, kind, id)
+function world.addBody(w, kind, id, shape)
 	epoch = epoch + 1
-	local b = body.new(kind, id)
+	local b = body.new(kind, id, shape)
 	w.n = w.n + 1
 	b.index = w.n
 	w.bodies[w.n] = b
@@ -1607,6 +1628,16 @@ local function atEnd(A, B, before, margin, dt)
 	C.n = j
 end
 
+-- The bounding sphere of a long board covers much of the court. For a fixed
+-- axis-aligned box, test the moving body's swept sphere against its actual
+-- extent before admitting it to the island or running the narrow phase.
+local function nearFixture(f, dx, dy, dz, reach)
+	dx = max(0, abs(dx) - f.hx)
+	dy = max(0, abs(dy) - f.hy)
+	dz = max(0, abs(dz) - f.hz)
+	return dx * dx + dy * dy + dz * dz < reach * reach
+end
+
 -- The lone flight. A step with exactly one body awake that is clear of the
 -- ground and above everything else (its lowest point higher than the
 -- highest point of every sleeping or static body, by more than the contact
@@ -1630,7 +1661,7 @@ local function loneRefresh(w)
 			count = count + 1
 			lone = b
 		else
-			local h = b.z + b.radius
+			local h = b.z + (b.fixture and b.hz or b.radius)
 			if h > top then top = h end
 		end
 	end
@@ -1787,7 +1818,7 @@ local function run(w, t, dt, stamp, P)
 			pj.dead = nil
 		end
 	end
-	if inAir and t.deadLanding > 0 then
+	if inAir and t.deadLanding > 0 and not surf.rigid then
 		-- the drilled kubb's spin about its long axis as it flies, for the catch (tune.deadLanding)
 		local pj = w.projectile
 		if pj and pj.aeroK then
@@ -1880,7 +1911,9 @@ local function run(w, t, dt, stamp, P)
 				local margin = tmargin + (sa + SPD[j]) * dt
 				local dx, dy, dz = ax - BX[j], ay - BY[j], az - BZ[j]
 				local reach = ar + BR[j] + margin
-				if dx * dx + dy * dy + dz * dz < reach * reach and not (ISL and (EX[i] or EX[j])) then
+				if dx * dx + dy * dy + dz * dz < reach * reach and not (ISL and (EX[i] or EX[j]))
+					and (not bodies[i].fixture or nearFixture(bodies[i], dx, dy, dz, BR[j] + margin))
+					and (not bodies[j].fixture or nearFixture(bodies[j], dx, dy, dz, ar + margin)) then
 					local a, b = bodies[i], bodies[j]
 					local before = C.n
 					if P then P.narrow = P.narrow + 1 end
@@ -3203,7 +3236,8 @@ local function islandStep(w, t, P)
 					local c = bodies[j]
 					local dx, dy, dz = x - c.x, y - c.y, z - c.z
 					local reach = r + c.radius + tm + (s + SPD[j]) * dt
-					if dx * dx + dy * dy + dz * dz < reach * reach then near = true break end
+					if dx * dx + dy * dy + dz * dz < reach * reach
+						and (not c.fixture or nearFixture(c, dx, dy, dz, r + tm + s * dt)) then near = true break end
 				end
 			end
 			if near then
@@ -3333,14 +3367,14 @@ function world.result(w)
 			toppled = b.toppled, touched = b.touched, out = out, leftPitch = b.leftPitch,
 		}
 		if b.touched then
-			if b.static then r.stakesTouched[#r.stakesTouched + 1] = b.id
-			else r.touched[#r.touched + 1] = b.id end
+			if b.kind == "stake" then r.stakesTouched[#r.stakesTouched + 1] = b.id
+			elseif not b.static then r.touched[#r.touched + 1] = b.id end
 		end
 		if b.shape == 1 and b.toppled and not b.wasToppled and b ~= w.projectile then
 			r.toppled[#r.toppled + 1] = b.id
 			if b.kind == "king" then r.kingToppled = true end
 		end
-		if b.shape == 1 and out and not b.toppled and b ~= w.projectile then
+		if b.shape == 1 and not b.static and out and not b.toppled and b ~= w.projectile then
 			r.outNotToppled[#r.outNotToppled + 1] = b.id
 		end
 	end

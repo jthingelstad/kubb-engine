@@ -1847,8 +1847,13 @@ defaults keep the plane, so the Playdate plays as before.
   lowest heights. All integers. Fetch it once a match: it does not change. A client in Team
   B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
   the items and the recording) are on this ground: draw the ground at these heights, or the
-  pieces float and sink by up to a few centimetres. `flat` is true for Techno's floor
-  (heights and material all zero).
+  pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
+- **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
+  has `id`, `kind`, centre `x, y, z` and half-extents `hx, hy, hz`, all dimensions in
+  metres. The boxes align with the pitch axes. A client draws these once with the pitch,
+  using the same half turn for side B as it uses for the ground. A throw's `firstHit`
+  and recording touches may identify one by its id. Court's four boards use this
+  list. The six pins are the usual stake items.
 
 ## Tunables
 

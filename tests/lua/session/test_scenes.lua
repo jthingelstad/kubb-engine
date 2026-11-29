@@ -47,7 +47,7 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	expect.eq(c.default, "day")
 	local ids = {}
 	for i, e in ipairs(c.scenes) do ids[i] = e.id end
-	expect.eq(table.concat(ids, ","), "day,beach,night,neon,snow,tournament,bw")
+	expect.eq(table.concat(ids, ","), "day,beach,night,neon,snow,tournament,court,bw")
 	local byId = {}
 	for _, e in ipairs(c.scenes) do byId[e.id] = e end
 	expect.eq(byId.day.name, "Park")
@@ -67,7 +67,7 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	end
 	local sf = {}
 	for i, s in ipairs(c.surfaces) do sf[i] = s.id end
-	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid")
+	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,acrylic")
 	expect.eq(#c.sets, 5, "every set the engine takes, sweden and wisconsin too")
 end)
 
@@ -308,4 +308,27 @@ test("ground impacts in the wide view are un-turned like the other points", func
 	expect.eq(out.timeline.impacts[1].x, fx)
 	expect.eq(out.timeline.impacts[1].y, fy)
 	expect.eq(rec.timeline.impacts[1].x, 1, "the session's recording is left alone")
+end)
+
+test("Court: practice, pitch options, match start and recording use one acrylic court", function()
+	call("new", { mode = "practice", scene = "court", surface = "sand" })
+	expect.eq(call("view").surface, "acrylic")
+	local boards = call("ground", { step = 1 }).pitch.obstacles
+	expect.eq(#boards, 4)
+	expect.eq(call("setSurface", { surface = "grass" }).surface, "acrylic")
+	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
+	d = pitch("setOptions", { doc = d, options = { scene = "court", surface = "sand" } })
+	local lu = pitch("lineup", { doc = d, members = { { id = "m1", me = { name = "Ada" } } } })
+	local o = pitch("matchOptions", { doc = d, lineup = lu, seed = 21, start = START })
+	expect.eq(o.surface, "acrylic")
+	expect.eq(o.scene, "court")
+	local rec = recordings(1, { scene = "court" })[1]
+	expect.truthy(rec, "a completed throw")
+	for _, it in ipairs(rec.items) do expect.truthy(it.kind ~= "board", "fixtures live in ground()") end
+	local snap = kubbCall("snapshot", "")
+	expect.truthy(tw.web.namecheck.snapshot(json.decode(snap)).allowed)
+	local s = session.restore(snap)
+	expect.eq(s.opts.scene, "court")
+	expect.eq(s.m.game.surface, "Acrylic")
+	expect.eq(json.encode(tw.ground.describe(s:groundOf(), 1).obstacles), json.encode(boards))
 end)
