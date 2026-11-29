@@ -145,6 +145,10 @@ Kubb: Pitchside (`pitchside`, record mode).
   [--core | --pieces]` (2026-11-28): where each thrower's batons meet a lone kubb (the kubb or the turf
   first, how high or how short, the attitude) and what a miss looks like, thrown as the session throws
   (docs/notes/throw.md "The aim with the real pieces").
+- `lua5.4 tools/handprobe.lua [--n 400] [--who centre,bars,hand] [--targets base8,field4,col4,off4,lone3,...]
+  [--square]` (1.8.0): a person's batons on the standard meter from a perfect swing, the fitted hand inside the
+  bars and the whole hand: the turn, lean and cant at release, helicopters, the attitude at the first touch, and
+  kubbs felled at a lone kubb and a pair (docs/notes/throw.md "The arm's release").
 - **The pieces a tool measures** (1.7.0, `tools/pieces.lua`): since the pointer and touch tunes put in
   the faithful set, every tool that loads the core by itself (the probes above and below, physfuzz,
   physmatch, clusters, columnprobe, grazeprobe, impactbench, tools/mjref and the Gym's workers) applies

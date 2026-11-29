@@ -539,7 +539,7 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
   `minFlickFrac` and 1 and matching the power verdict; a kubb's `scatter` the one the swing gives (from 0.13 `plan.scatterFor` of the shake and how far past a bar the swing went; 0.11 and 0.12: the level's `drillScatter`); a kubb's nose, spin and wobble
-  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; the backswing 30 to 200 degrees; the stance on the ground the
+  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
   `setStance`, so they need no bounds of their own.
@@ -908,6 +908,10 @@ The actions:
   makes; a client passes the action through unchanged. It is an added field: an engine
   that does not know it would launch upright, so 1.5.0, which switches it on, moved the
   golden hashes, and clients share a match only on the same major.minor.
+  `swing` is `{ back, stop, cant? }`: the backswing and the stop (degrees), and since 1.8.0 on
+  a person's touch throw with the arm's release `cant`, the swing plane's tilt the stroke
+  measured at the release (degrees, + right; the baton's `launch.tilt` carries it beside the
+  shake's). Every client applies `launch`, never `swing`; `checkThrow` holds the throw to it.
 - `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
   ("Raising in any order", below).
 - `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").
@@ -1677,6 +1681,7 @@ What a throw did, for the renderer and for a replay:
   result  { flag, legal, down, toppled [ids], hit, distance, landX, landY,
             restCm, restText, restX, restY,
             verdicts { power, release, steady, side?, powerV, releaseV, sideV? }, back, stop,
+            arrival? { att, turn },          // 1.8.0: how a baton met the first piece it touched
             ruling { text, short, code, n, parts [{ code, n }], winner } },  // matches
   timeline {
     firstContact { t, x, y, z, with }, firstHit { t, x, y, z, with },
@@ -1697,6 +1702,13 @@ back up (the ruling's `kingUp`) is no kubb down: since 0.17.0 `down` then counts
 only and `flag` is theirs (`"1 DOWN"`), or `"KING BACK UP"` when the king was all it
 felled, as `ruling.short` says (before, such a baton read `"1 DOWN"` beside a ruling of
 `miss` and `kingUp`). `toppled` still lists the king.
+
+`result.arrival` (1.8.0) is how a baton met the first piece it touched, read from the world as
+the contact was found (`throw.arrivalOf`): `att`, its attitude in its turning plane folded to a
+line, degrees to the hundredth (0 upright, 90 level and end on, under 90 not yet turned level,
+over 90 turned past it), and `turn`, a word for it: `"SQUARE"` within 20 degrees of level,
+`"SHORT"` under, `"PAST"` over. Absent for a kubb thrown in and for a baton that touched no
+piece. It is the flight's, the same on every client, and in no action or hash of its own.
 
 `bodies` holds every body that moved, from its first moving frame. `poses` is a flat
 array of integers, 7 a frame (`x y z qw qx qy qz` times `poseScale`, 1e5): pose j is

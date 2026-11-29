@@ -1698,3 +1698,192 @@ beside `tw.tune.faithful.apply()` in `tune/pointer.lua`'s apply (or at the end o
 `tune/faithful.lua`'s apply, with `import "tune/faithfulplan"` at its top), the one line
 `tw.tune.faithfulplan.apply()`, after the pieces' apply (it reads the masses they give) and
 before any world is made.
+
+## The arm's release (1.8.0, on for a person on the web and the iPhone)
+
+The owner played 1.7.0 on a phone: "everything is too perfect. Every baton rotates and lands
+perfect." Then, of how to fix it: "stop making rules about physics and object behavior. That
+needs to be driven by the math. When we make these rules it makes the game feel fake." Until
+1.8.0 a person's square plan chose the baton's lean (`plan.releaseTip`, a smoothstep of the
+release as the bars forgive it, flat from 4 o'clock) and chose a turn rate (`squareTurn`,
+inside the wrist's range) so that every baton arrived level and end on; inside the bars the
+lean counted a tenth of the release's error and the turn only the flick's shortfall, so
+every good swing arrived square.
+
+**The model: a hinged hand, two links.** With `plan.armFor` (a meter's `arm` 1 and its
+`square` 1) a person's baton leaves the hand as the kinematics of an arm and a wrist give:
+
+- **The arm**, as the swing measured it and unforgiven. Its angle at the release (the stop
+  the swing recorded, `r.releaseAngle`, the action's `swing.stop`, degrees past 6 o'clock,
+  plus `gripDeg`, 0: the baton held in line with the hand) leans the baton (`plan.armTip`);
+  the bars' forgiveness and a sky ball's `skyExtraDeg` (the loft's) do not touch it. Its
+  angular velocity, the speed of the baton that flies over `armR` (0.9 m, shoulder to the
+  baton's centre: a rigid arm turning about the shoulder, v = w r), turns it
+  (`plan.armRate`). The dial's own speed is not used: it is calibrated to power (an ON flick
+  is about 1200 deg/s, twice a real arm's), not to an arm.
+- **The wrist**, the thrower's setting, as the aim is (`plan.wristFor`, in `plan.solve`):
+  its angle is the wrist's neutral, 0, so the lean stays the arm's measured angle; its rate
+  relative to the arm follows from the thrower's habitual technique, taken from observation:
+  of the arrivals level and end on for the planned swing (back and stop dead on the plan, a
+  full flick) that the wrist's range allows, the one whose turn is nearest `squareTurnsPerM`
+  (0.125) turns a metre, the owner's half a turn at 4 m and one turn at 8 m
+  (owner-2026-11-28#s7), exactly as 1.7.0's square plan chose its turn. That habit is the one
+  direct observation of how people throw; it is not a physics rule, and it was not set by
+  any outcome here. The wrist rate is what is left of that turn after the arm's measured part.
+  The range is |rate| up to `wristRateMax`, 21.3 rad/s (1220 deg/s: the mean wrist flexion
+  speed of high-velocity windmill softball pitchers, an underarm throw, 1220 +/- 505 deg/s, in
+  a 2001 study in the ISBS proceedings archive, ojs.ub.uni-konstanz.de/cpa/article/view/3831;
+  the same is taken for a check, an extension, which that study does not measure, so that
+  half is an estimate), and the baton is not planned to turn backwards (arm + wrist at least
+  `tumbleMin`, 0). When no level arrival lies in the range the plan takes the range's nearer
+  end and predicts what that gives.
+- **At the launch** the wrist does what the plan chose and the arm what the swing did: the
+  lean is `armTip(stop) + wristAngle`, the turn `armRate(speed) + wristRate`. A perfect swing
+  arrives square; an early or late stop and a slow arm (a soft flick, a short backswing) show
+  in the arrival through the two links alone. No draw, no forgiveness on the rotation, and no
+  floor on the launched turn: an arm slower than planned against the planned check turns the
+  baton backwards a little, as the kinematics give.
+- **The cant**: the swing's shake through `shakeTiltDeg` as before, plus, on a touch stroke,
+  the swing plane's own tilt as the finger measured it (below, "The hand's sideways path").
+
+`plan.solve` predicts the arrival (`sol.arrival`, rad; `plan.wrapArrival` folds level to 0)
+and the wrist (`sol.wristAngle`, `sol.wristRate`), and aims at a piece by the arrival as the
+square plan did (the leading end at `squareMidShare` of the face). The check solves the plan
+again from the action and pins the lean to `armTip(swing.stop) + wristAngle` and the turn to
+`armRate(launch.speed) + wristRate` exactly (docs/SESSION.md "What a server can prove").
+
+**The wrist the plan chooses** (the default arc, a kubb at each range; the arm's rate, the
+wrist's, the turns over the flight, the lean plus the turn):
+
+| range | arm rad/s | wrist rad/s (deg/s) | turns | lean + turn |
+| --- | --- | --- | --- | --- |
+| 3 m | 9.70 | -5.46 (-313) | 0.22 | 0.25 |
+| 4 m | 10.50 | +0.35 (+20) | 0.71 | 0.75 |
+| 5 m | 10.38 | -2.42 (-139) | 0.68 | 0.75 |
+| 6 m | 10.65 | -4.35 (-249) | 0.65 | 0.75 |
+| 7 m | 10.90 | -1.63 (-93) | 1.11 | 1.25 |
+| 8 m | 11.13 | -3.34 (-191) | 1.08 | 1.25 |
+| 9 m | 11.55 | -4.68 (-268) | 1.06 | 1.25 |
+
+The wrist checks the arm by up to 5.5 rad/s, a quarter of the sourced range, and adds a
+little at 4 m. The level arrivals come a half turn apart, so the turn is the habit's to within
+a quarter turn either way: 3 m takes the quarter-turn arrival (0.22 turns against the habit's
+0.375), 6 m the three-quarter (0.65 against 0.75). The two choices measured before it, for the
+record: the least wrist rate to a level arrival gave 0.71 turns at 4 m and 1.58 at 8 m; the
+fewest turns the range allows gave 0.21 and 0.08, a near-flat baton.
+
+**What the bars' forgiveness still alters** between the measured swing and the launch (the
+honest meter's input aid, kept as it was; not extended to the lean, the turn or the cant):
+the backswing inside the power bar counts `inGain` (0.1; easy 0.04) of its error in the
+launch speed; the stop inside the release bar counts `inGain` of its error in the loft; the
+line takes the release's pull inside the bar (`edgeM` at the edge) instead of the swing's
+direction; a steady shake counts `shakeIn` (0.1) of itself in the line's pull and the cant.
+The arm's turn is its rate for the launched speed, so the backswing's forgiven error reaches
+the turn as it reaches the speed (v = w r must hold for the baton that flies).
+
+**What the mechanics give** (`lua5.4 tools/handprobe.lua --n 400 --targets
+base8,field4,col4,off4,lone3,lone5,lone6,lone7`, seed 1, the faithful pieces, the standard
+meter, the default arc, no cant; "bars": the Gym's fitted hand kept to swings inside both bars
+and steady; "hand": every swing; median [5th, 95th percentile]). Five models: 1.7.0's square
+plan; the rigid arm (no wrist); the arm and the least wrist rate to a level arrival; the arm
+and the wrist with the fewest turns its range allows; the arm and the wrist with the turn
+nearest the observed habit (this):
+
+| | 1.7.0 | rigid arm | least wrist | fewest turns | habit |
+| --- | --- | --- | --- | --- | --- |
+| turns over the flight, 8 m (bars) | 1.00 [0.80, 1.00] | 1.55 [1.23, 1.55] | 1.58 [1.27, 1.58] | 0.08 [-0.23, 0.08] | 1.08 [0.77, 1.08] |
+| turns, 4 m (bars) | 0.72 [0.58, 0.72] | 0.69 [0.56, 0.69] | 0.71 [0.58, 0.71] | 0.21 [0.08, 0.21] | 0.71 [0.58, 0.71] |
+| lean at release, 8 m / 4 m (bars) | 90.0 / 11.8 | 60.2 / 13.6 | 60.2 / 13.6 | 60.2 / 13.6 | 60.2 / 13.6 |
+| off level at the first touch, 8 m (bars) | 1.1 [0.1, 2.2] | 14.3 [8.9, 19.3] | 2.6 [0.1, 7.1] | 2.0 [0.0, 5.5] | 2.2 [0.1, 6.4] |
+| off level, 4 m (bars) | 1.6 [0.1, 4.6] | 9.4 [0.3, 21.9] | 6.1 [0.3, 14.5] | 5.9 [0.0, 13.3] | 6.1 [0.3, 14.5] |
+| off level, 3 / 5 / 6 / 7 m (bars) | 0.8 / 1.4 / 1.0 / 0.9 | 68 / 81 / 20 / 76 | 6.2 / 5.8 / 5.0 / 3.2 | 6.0 / 5.5 / 4.7 / 3.2 | 6.0 / 5.8 / 4.8 / 3.2 |
+| off level, 8 m (hand) | 1.1 [0.0, 10.2] | 12.2 [0.0, 44.3] | 2.4 [0.0, 48.4] | 1.9 [0.0, 6.2] | 1.8 [0.0, 11.9] |
+| helicopters (every population, no cant) | 0% | 0% | 0% | 0% | 0% |
+| felled, base kubb 8 m: centre / bars / hand | 100 / 85.2 / 23.5% | 100 / 85.2 / 22.5% | 100 / 86.0 / 23.5% | 100 / 85.8 / 22.2% | 100 / 84.5 / 22.5% |
+| felled, field kubb 4 m: centre / bars / hand | 100 / 93.2 / 76.0% | 100 / 92.2 / 76.0% | 100 / 92.5 / 76.8% | 100 / 93.2 / 76.8% | 100 / 92.5 / 76.8% |
+| both of a column pair (15 cm), 4 m: centre / bars / hand | 99.8 / 90.2 / 70.5% | 99.8 / 91.0 / 71.5% | 100 / 90.8 / 72.0% | 100 / 90.2 / 71.8% | 100 / 90.8 / 72.0% |
+| both of an offset pair, 4 m: centre / bars / hand | 68.8 / 52.2 / 45.2% | 72.5 / 58.5 / 46.0% | 68.8 / 57.8 / 45.2% | 72.8 / 59.5 / 47.2% | 68.8 / 57.8 / 45.2% |
+| felled, lone kubb 3 / 5 / 6 / 7 m (bars) | 91.2 / 88.5 / 87.0 / 87.8% | 92.5 / 83.8 / 89.5 / 84.2% | 92.0 / 88.0 / 91.2 / 88.2% | 91.8 / 88.0 / 87.2 / 88.2% | 91.8 / 88.0 / 90.0 / 88.2% |
+| felled, lone kubb 3 / 5 / 6 / 7 m (hand) | 76.0 / 59.5 / 51.0 / 39.0% | 77.0 / 49.5 / 52.8 / 29.2% | 75.2 / 57.8 / 53.8 / 39.8% | 76.0 / 57.0 / 52.5 / 39.0% | 76.0 / 57.8 / 53.0 / 39.8% |
+
+(At 4, 5 and 7 m the habit and the least wrist choose the same level arrival, so those cells
+agree.) With the wrist a good swing's baton arrives within a few degrees of level at every
+range, its spread the swing's own (inside the bars 0 to 6 degrees off level at 8 m and 0 to 15
+at 4 m with the habit, against 0 to 2 and 0 to 5 in 1.7.0); widest where the arm's lean moves
+most with the stop (the release bar is 14 degrees each side at 4 m, 5 at 8 m). Nothing floors
+the launched turn: a slow arm against a planned check turns the baton less (at 3 m, the
+strongest check, the slowest arms barely turn it: the 5th percentile's 0.00 to 0.03 turns),
+and an arm slow enough against a check would turn it backwards.
+
+**The Gym's difficulty figures** (`node tools/gym.mjs versus --a "level=club;thrower=human;hand=<k>"
+--b "level=<level>" --seed 1 --probe 0`, grass, both ways round, the person's score paired by
+seed, 95%; each model run the same way; the Gym's thrower has no finger path, so no cant):
+
+| the person | against | 1.7.0 | rigid arm | least wrist | fewest turns | habit |
+| --- | --- | --- | --- | --- | --- | --- |
+| the recorded people (x1), 600 seeds | club | 39.6% (36.8 to 42.3) | 31.4% (28.8 to 33.9) | 36.4% (33.8 to 39.0) | 34.9% (32.2 to 37.6) | 34.7% (32.0 to 37.3) |
+| a newcomer (x2), 300 seeds | beginner | 62.2% (58.4 to 66.0) | 53.9% (50.2 to 57.6) | 63.3% (59.7 to 67.0) | 58.0% (54.3 to 61.7) | 63.1% (59.3 to 66.8) |
+| a child (x3, `--rules kid`), 300 seeds | the Kid computer | 88.3% | 88.3% | 88.3% | 88.3% | 88.3% (the Kid meter keeps the core's release) |
+
+The levels are not retuned: that is the owner's call. Against club, the people's rows (1.7.0,
+rigid arm, least wrist, fewest turns, habit): field batons missed 31.5 / 33.5 / 31.0 / 31.9 /
+31.7%, turns that cleared the field 62.5 / 60.9 / 62.4 / 62.5 / 62.1%, a base kubb from the
+baseline 25.6 / 24.6 / 24.7 / 24.2 / 24.5% and from an advantage line 64.4 / 58.7 / 63.2 /
+63.2 / 63.1%, king shots that toppled it 80.8 / 83.0 / 77.8 / 77.0 / 80.0%. With the habit the
+field play and the king are 1.7.0's within a point; none of these rows moves by more than
+about a point and a half, so where the five points the people lose against club come from is
+not found here (a guess: a little at each long throw, compounding over a game).
+
+### The hand's sideways path (1.8.0, a touch stroke's cant)
+
+Touch measured it and threw it away (`session/touch.lua` took the finger's sideways drift off
+the stroke's travel and kept only the projected arm angle). Now `step` keeps the finger's path,
+and at the release `touch.cantOf` puts the swing plane's tilt on the swing's result,
+`r.cantDeg`: the finger's sideways motion against its motion along the stroke over the last
+`speedWindow` ticks (the ticks the flick's speed is read over), atan(dx, |dy|), degrees, +
+to the right. A measured angle with no constant in it. With the arm's release `plan.launch`
+adds it to the baton's tilt (the plane it turns in), not to the line; nothing forgives it and
+nothing bounds it, so a stroke 30 degrees off its own line helicopters by the rules
+(`legalTiltDeg`). The dial and the crank measure no sideways path and give none. The action
+carries it as `swing.cant`; the check refuses one past 90 degrees (atan's range: 90 is a
+finger whose last ticks before a lift went only sideways), one on a throw not from touch, one on a plan without the arm's
+release, and, since an action with it names its planned tilt, pins the tilt to that tilt +
+the shake's + `swing.cant`.
+
+Its spread is not measured: the recorded matches the Gym's hand is fitted from keep no finger
+paths, so there is no recorded distribution of real strokes' angles to draw from. What a cant
+does, given one (`handprobe --cant <deg> --who bars,hand --targets base8,field4,col4`, every
+swing given that cant to the side it pulls): at 5, 10 and 20 degrees no helicopters and kubbs
+felled within about 2 points of none (inside the bars a base kubb at 8 m 84.5 / 84.2 / 83.8%
+against 85.8% with none, a field kubb at 4 m 92.8 / 92.5 / 91.8% against 93.2%, both of a column
+pair 90.8 / 90.0 / 89.8% against 90.2%); at 30 degrees every baton helicopters (the steady
+shake's tilt is under 2 degrees, so a steady swing helicopters once its stroke runs about 28
+degrees off its line). The rate of steady in-the-bars helicopters is therefore the share of
+real strokes past about 28 degrees, which needs recorded touch paths to say.
+
+### Rules that stand in for mechanics on a baton's flight (1.8.0, a list; nothing changed)
+
+- `core/swing.lua` 176 and 181: the flick's speed becomes a power share clamped to
+  `minFlickFrac`..1 (`fullFlickDps`), so a faster snap than full adds nothing.
+- `core/throwplan.lua` `plan.shrink` (the bars' forgiveness, above) and `plan.releasePull`:
+  the line from the stop's timing, not from the swing's direction.
+- `core/throwplan.lua` the shake's tilt (`shakeTiltDeg` x the shake, `shakeCounts`): the cant
+  and the helicopter come from a roughness number, not a sideways path.
+- `core/throwplan.lua` `plan.releaseTip` and `squareTurn` (and `tumbleFor`'s wrist range,
+  `wristShare`): the square plan's chosen lean and turn, still the computer's (club and pro)
+  and the Playdate's.
+- `core/throwplan.lua` `plan.wristFor`: the person's wrist is the plan's setting (the level
+  arrival nearest the observed habit, `squareTurnsPerM`, in the wrist's range), a technique
+  like the aim's, taken from observation; not measured from the swing.
+- `core/throwplan.lua` `driveTurn` / `driveTurnToDeg` and `squareDrive`: a drive's turn eased
+  to none by rule; the arm's release does not use them.
+- `core/flight.lua` `flight.handAt` and `flight.nearTurn` (used by plan.solve under
+  `flight.tune.nearM`): a short throw's hand height, lean and turn by distance; the arm's
+  release does not apply under nearM, so a person's short baton keeps them.
+- `core/throwplan.lua` the nerves' and `tumbleSd`'s seeded draws in `plan.launch` (0 on a
+  person's meters except the Kid meter's).
+- `core/autothrow.lua` `autothrow.handTilt` (`tune.apart.tiltSd`, `heli`, `heliDeg`): the
+  computer's cant drawn, and its helicopters drawn by chance at a set share; `autothrow.swing`'s
+  flick (`flickDps`, `softChance`, `softDps`) and shake (`shakeMax`, `shakyChance`) drawn.
+- `core/world.lua` `deadLanding` and `core/drill.lua`: a thrown kubb caught where it lands
+  (the other 1.8.0 change replaces it).

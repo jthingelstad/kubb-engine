@@ -119,13 +119,33 @@ released yet: this section grows with the pull requests that make it.
   sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
   is worth doing, since the patches change how pieces land and a player learns the pitch by
   seeing it. Techno's floor is `flat`: draw it as before.
-- **Web and iPhone: nothing else changes.** No action, snapshot or view field changed; a
-  snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
-  snapshot restores on any 1.8 client.
+- **Web and iPhone: the pitch changes nothing else.** No snapshot or view field changed for
+  it; a snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
+  snapshot restores on any 1.8 client. (The arm's release, below, adds one action field.)
 - **The Playdate** vendors the core alone and its defaults keep the plane and the catch
-  (`world.tune.ground = 0`, `deadLanding = 1`): with 1.8's core it computes exactly what it
-  did. Taking the tag needs nothing of it; `core/ground.lua` is a new file in `core/` that it
-  never runs.
+  (`world.tune.ground = 0`, `deadLanding = 1`) and the square arrival (no meter has `arm`):
+  with 1.8's core it computes exactly what it did. Taking the tag needs nothing of it;
+  `core/ground.lua` is a new file in `core/` that it never runs.
+- **The arm's release** (docs/notes/throw.md "The arm's release"). On the web and the iPhone (the pointer and touch tunes, through
+  `tune/faithfulplan.lua`) a person's baton on the Easy, Standard and Hard meters leaves the
+  hand as a baton leaves a hinged hand, the arm and the wrist: its lean is the arm's angle at
+  the swing's stop and its end-over-end turn the arm's rate for its launch speed, plus the
+  wrist's rate the plan chose so the planned swing arrives level. The Kid meter, every computer and the
+  Playdate (no tune: the core's defaults) are unchanged.
+- **One action field is added:** `swing.cant` (degrees), on a person's touch throw: the swing
+  plane's tilt the stroke measured at the release (the finger's sideways motion against its
+  motion along the stroke over the flick's last ticks), which now cants the baton. The engine
+  makes it; a client passes the action through as the engine made it (as for `launch.tip`) and
+  needs no input change, since `touchFrame` already takes the finger's x and y. The dial and the
+  crank measure no sideways path and carry none. No call changes. The action already carries `launch.tip` and
+  `launch.tumble`; `checkThrow` now pins them to the arm and the plan's wrist (`plan.armTip` of
+  `swing.stop`, `plan.armRate` of `launch.speed` plus the solved plan's `wristRate`; the plan
+  is solved again from the action's own fields, so nothing new is carried). A 1.7 client would refuse a 1.8 person's baton, which is
+  why both sides of a pitch must be on 1.8, as with every new minor.
+- **New in the recording, optional to show:** `result.arrival { att, turn }`, how the baton
+  met the first piece it touched (degrees in its turning plane, 90 level and end on; `turn`
+  `"SQUARE"`, `"SHORT"` or `"PAST"`), read from the flight (docs/SESSION.md). A client may
+  tell the player how the baton arrived with it.
 - **Pitchside**: no record call changes.
 
 ## 1.7.0

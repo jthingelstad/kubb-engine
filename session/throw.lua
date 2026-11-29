@@ -1165,6 +1165,21 @@ end
 
 -- ---------- the throw, whole ----------
 
+-- How a baton met the first piece it touched (1.8.0, the recording's result.arrival): its
+-- attitude in its turning plane (the plane of the throw's line dx, dy and the vertical) as
+-- the world found the contact, folded to a line: att, degrees, 0 upright, 90 level and end
+-- on, under 90 not yet turned level, over 90 turned past it; and turn, a word for it: SQUARE
+-- within arrivalSquareDeg of level, SHORT under, PAST over. The flight's, not the plan's.
+throw.arrivalSquareDeg = 20
+function throw.arrivalOf(b, dx, dy)
+	local a = math.deg(math.atan(b.r13 * dx + b.r23 * dy, b.r33)) % 180
+	a = floor(a * 100 + 0.5) / 100
+	if a >= 180 then a = 0 end
+	local turn = "SQUARE"
+	if a < 90 - throw.arrivalSquareDeg then turn = "SHORT" elseif a > 90 + throw.arrivalSquareDeg then turn = "PAST" end
+	return { att = a, turn = turn }
+end
+
 local function copyCam(c)
 	local o = {}
 	for k, v in pairs(c) do o[k] = v end
@@ -1324,7 +1339,14 @@ function throw.fire(s, L, how, info)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).
 	local contacts, pairsSeen, batonLanding = {}, {}, nil
+	-- how the baton arrived (1.8.0): its attitude in its turning plane as it first meets
+	-- another piece, folded to a line (throw.arrivalOf); read from the world, never set
+	local arrival = nil
+	local adx, ady = math.sin(L.swivel), math.cos(L.swivel)
 	w.onContact = function(time, a, other, impulse)
+		if other and not arrival and not kubb and (a == b or other == b) then
+			arrival = throw.arrivalOf(b, adx, ady)
+		end
 		local strength = min(1, impulse / 2)
 		if not other then
 			if a == b and a.kind == "baton" then
@@ -1499,6 +1521,7 @@ function throw.fire(s, L, how, info)
 			distance = distance, landX = ex, landY = ey,
 			restCm = restCm, restText = restText, restX = restX, restY = restY,
 			verdicts = verdicts, back = info.back, stop = info.stop,
+			arrival = arrival,
 		},
 		timeline = {
 			firstContact = point(w.firstContact), firstHit = point(w.firstHit),
