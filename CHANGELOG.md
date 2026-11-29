@@ -31,6 +31,7 @@ the tagged commit's.
   new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
   (in progress)").
 
+Camping gains low, seeded ridges over buried roots in the forest floor.
 Court adds a flat acrylic floor, six fixed pins and low perimeter boards. Mars adds
 scene-specific gravity (3.71 m/s²), vacuum flight, loose dust over crust and five
 seeded rocks that obstruct both moving and raised pieces. Both scenes have still air.

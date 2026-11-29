@@ -74,6 +74,38 @@ test("the shapes stay modest: a scene's heights and slopes", function()
 	end
 end)
 
+test("buried roots raise the camping pitch that clients draw and pieces touch", on(function()
+	local seed = 77
+	local shape = scenes.groundOf("night", "grass")
+	local smooth = {}
+	for k, v in pairs(shape) do if k ~= "roots" then smooth[k] = v end end
+	local G = ground.get(seed, "night", "grass")
+	local bare = ground.build(seed, smooth, world.surfaces.grass.field)
+	local d, ref = ground.describe(G), ground.describe(bare)
+	local rise, at = 0, nil
+	for i = 1, #d.h do
+		local height = d.h[i] - ref.h[i]
+		expect.truthy(height >= 0, "root overburden only adds to the forest floor")
+		if height > rise then rise, at = height, i end
+	end
+	expect.truthy(rise > 0, "ridge visible at the default client spacing")
+	local x = d.x0 + ((at-1) % d.nx)*d.step
+	local y = d.y0 + ((at-1) // d.nx)*d.step
+	local h = ground.at(G.views.A, x, y)
+	expect.near(ground.at(G.views.B, -x, 8-y), h, 1e-12)
+	local function impact(field)
+		local w = world.new { ground = field, surface = "grass", stakes = false }
+		-- Drop a standing kubb from the same absolute pose into the two worlds.
+		world.launch(w, "kubb", "k", x, y, h+0.25, 1,0,0,0, 0,0,-1, 0,0,0)
+		while not w.firstContact and w.time < 1 do world.step(w) end
+		return assert(w.firstContact)
+	end
+	local rooted, plain = impact(G), impact(bare)
+	expect.truthy(rooted.t < plain.t, "the ridge meets a falling kubb earlier")
+	print(string.format("      Camping seed %d, client ridge %d mm at %.2f, %.2f; first contact %.5f s, bare %.5f s",
+		seed, rise, x, y, rooted.t, plain.t))
+end))
+
 test("pitch contact normals differentiate the rendered height, including beyond the boundary", function()
 	local G, d = park(77), 1e-5
 	for _, view in ipairs { G.views.A, G.views.B } do

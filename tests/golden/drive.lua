@@ -240,11 +240,16 @@ function golden.matches()
 		},
 		blind = true,
 	}
-	for i, scene in ipairs { "court", "mars" } do
+	local pitches = {
+		{ scene = "court", surface = "acrylic", set = "classic", seed = 1038 },
+		{ scene = "mars", surface = "regolith", set = "nasa", seed = 1039 },
+		{ scene = "night", surface = "grass", set = "classic", seed = 77 },
+	}
+	for i, pitch in ipairs(pitches) do
 		out[29 + i] = {
-			name = "m" .. (29 + i) .. "-" .. scene,
-			opts = { mode = "match", cpu = "both", seed = 1037 + i, scene = scene,
-				surface = scene == "court" and "acrylic" or "regolith", set = scene == "court" and "classic" or "nasa",
+			name = "m" .. (29 + i) .. "-" .. pitch.scene,
+			opts = { mode = "match", cpu = "both", seed = pitch.seed, scene = pitch.scene,
+				surface = pitch.surface, set = pitch.set,
 				wind = "off", first = "A", start = START, maxTurns = 3 },
 		}
 	end

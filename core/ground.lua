@@ -75,10 +75,45 @@ local function sub(seed, k)
 	return ((seed * 0x9E3779B1) ~ (k * 0x85EBCA6B)) & 0x7fffffff
 end
 
+-- Buried roots at a wooded sideline lift the soil above them. A smooth tapered
+-- ridge follows a bent centreline from the sideline toward the middle. Build it
+-- into the height grid once, so drawing, placement and contact see the same rise.
+local function forestRoots(seed)
+	local s, roots = sub(seed, 9), {}
+	local n = lattice(0, 1, s) < 0 and 1 or 2
+	for i = 1, n do
+		local side = lattice(i, 2, s) < 0 and -1 or 1
+		roots[i] = {
+			side = side, y = (i == 1 and 2.2 or 5.8) + 1.25*lattice(i, 3, s),
+			length = 2.1 + 0.55*lattice(i, 4, s), skew = 0.65*lattice(i, 5, s),
+			bend = 0.25*lattice(i, 6, s), width = 0.24 + 0.035*lattice(i, 7, s),
+			height = 0.014 + 0.004*lattice(i, 8, s),
+		}
+	end
+	return roots
+end
+
+local function rootRise(roots, x, y)
+	local rise = 0
+	for _, r in ipairs(roots) do
+		local t = (2.7 - r.side*x) / r.length
+		if t > 0 and t < 1 then
+			local taper = 4*t*(1-t)
+			local centre = r.y + r.skew*t + r.bend*taper
+			local across = (y-centre) / r.width
+			if math.abs(across) < 1 then
+				local profile = taper * (1-across*across)
+				rise = rise + r.height * profile*profile
+			end
+		end
+	end
+	return rise
+end
+
 -- A flat pitch of uniform material: the shape and material Techno's floor has, and what a
 -- shape of all zeros gives.
 local function isFlat(shape)
-	return (shape.slope or 0) == 0 and (shape.relief or 0) == 0
+	return (shape.slope or 0) == 0 and (shape.relief or 0) == 0 and not shape.roots
 end
 
 function ground.build(seed, shape, material)
@@ -100,6 +135,7 @@ function ground.build(seed, shape, material)
 	local s1, s2 = sub(seed, 2), sub(seed, 3)
 	local top, bottom = -1e9, 1e9
 	local H = G.H
+	local roots = shape.roots and forestRoots(seed)
 	local i = 0
 	for jy = 0, HNY - 1 do
 		local y = Y0 + jy * H_STEP
@@ -112,6 +148,7 @@ function ground.build(seed, shape, material)
 				local a1, a2 = relief * (1 - fine), relief * fine
 				h = h + a1 * n1 + a2 * n2
 			end
+			if roots then h = h + rootRise(roots, x, y) end
 			i = i + 1
 			H[i] = h
 			if h > top then top = h end

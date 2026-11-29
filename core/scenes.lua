@@ -51,7 +51,7 @@ scenes.list = {
 	-- the night scene: a campsite after dark
 	{ id = "night", group = "everyday", name = "Camping", surfaces = { "grass" }, surface = "grass", sets = { "classic" },
 		set = "classic", dark = true, ring = false, mono = false,
-		ground = { slope = 0.02, relief = 0.025, scale = 1.0, fine = 0.35, fineScale = 0.35, patch = 1.3, patchScale = 1.2 } },
+		ground = { roots = true, slope = 0.02, relief = 0.025, scale = 1.0, fine = 0.35, fineScale = 0.35, patch = 1.3, patchScale = 1.2 } },
 	-- a kubb tournament: a grid of pitches all live (the neighbouring pitches are the
 	-- session's neighbours.* calls, 0.15.1: docs/notes/tournament.md), the one scene with
 	-- the USA set's colouring. No championship's name or logo anywhere
