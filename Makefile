@@ -6,9 +6,9 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check gym mjref sync-notation clean
 
-test: test-lua test-session test-pitch test-node test-wasm golden-check manifest-check refcheck names-check fuzz-check
+test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
 # The core's tests, then the session's in a Lua state of their own: the session's
 # tests load the pointer tune, which changes the core's swing and autothrow tables.
@@ -54,6 +54,23 @@ golden-check:
 
 golden:
 	"$(NODE)" tests/golden/golden.mjs --write
+
+# Sliced throws (docs/SESSION.md "Sliced throws"): the golden driver's matches with every
+# call that computes a throw sliced, under one step a slice, a zero budget and random
+# budgets, each against the unsliced run action by action (hashes and recordings) and the
+# unsliced run against the golden corpus. `make slices` (in `make test`) plays a sample of
+# five matches (about 40 s); `make slices-all` every match (several minutes).
+slices:
+	"$(NODE)" tests/slices/equivalence.mjs
+
+slices-all:
+	"$(NODE)" tests/slices/equivalence.mjs --all
+
+# The sliced path's cost under wasmoon (tools/slicebench.mjs): the longest slice at 2, 4
+# and 8 ms, the time to complete against the throw's own length, the bookkeeping.
+slicebench:
+	"$(NODE)" tools/slicebench.mjs
+	"$(NODE)" tools/slicebench.mjs --faithful
 
 golden-native:
 	@mkdir -p build

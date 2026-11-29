@@ -70,6 +70,14 @@ applyFrom({ a: <the action>, from: <the sender's member id>, ctx: { host }, chec
   up to about 40 ms for a forged one (desktop Lua; docs/SESSION.md "The live check").
   Honest play passes: every throw of the golden corpus and of the Gym's recorded hand is held
   to it, and none is refused.
+- **Sliced (1.7.0)**: `applyFrom({ ..., slice })` runs the same checks and the throw as a
+  job, a few milliseconds a frame (docs/SESSION.md "Sliced throws"). It changes nothing the
+  checks decide or what is applied: the sender is checked when it starts, the live check
+  runs in the job's first slices (a forged throw's search stops between the releases it
+  tries) and a refusal still changes nothing. While it is in flight the match takes no
+  other action (`apply`, `applyFrom`, `cpuPlay` and `togoSeal` answer `{ ok: false,
+  inFlight }`) and gives no snapshot or hash: queue what arrives and apply it in order
+  once the job completes, as during a playback.
 - **Before anything changes**, even without `check` (1.4.2): a throw's and a baton to go's
   numbers must be finite and inside plain bounds (`session.throwProblem`), every action's
   `at` is a stamp a clock can show, and a resignation's `side` is `"A"`, `"B"` or absent.
