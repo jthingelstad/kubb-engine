@@ -1,7 +1,8 @@
--- Inkast aim on the Court's acrylic. Measure the simulated rest, in the
+-- Inkast aim on Court or Mars. Measure the simulated rest, in the
 -- frame of the launch, with the same pieces and air as the pointer session.
 -- Run twice: `lua5.4 tools/courtaim.lua` prints the data for tune/drillaim;
 -- `lua5.4 tools/courtaim.lua check` checks markers between the table nodes.
+-- Append mars to either command to measure the regolith instead.
 -- All launches are fixed. The extra angles and carries in a cell sample the
 -- range of rebounds a small change of contact pose can produce on a hard floor.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -15,10 +16,26 @@ import "core/world"
 dofile(here .. "/pieces.lua")({})
 local drill, world, flight = tw.drill, tw.world, tw.flight
 local t, axes = drill.tune, tw.tune.drillaim
+local check, scene = false, "court"
+for _, a in ipairs(arg) do
+	if a == "check" then check = true
+	elseif a == "mars" then scene = a
+	else error("expected check or mars") end
+end
+local entry = tw.scenes.get(scene)
+local surface, law = entry.surface, entry.law
+local pitches = {}
+if scene == "mars" then
+	-- Keep the twelve training terrains or twenty separate verification terrains
+	-- resident. The calibration is for clear ground between the rocks.
+	for i = 0, (check and 19 or 11) do
+		pitches[i] = tw.ground.get((check and 1100 or 1000) + i, scene, surface)
+	end
+end
 local unsettled = 0
-local function rest(x, heading, loft, spin, speed)
+local function rest(x, heading, loft, spin, speed, i)
 	local l = drill.body(1, 1, spin, {}, loft)
-	local w = world.new { surface = "acrylic", stakes = false, fixtures = false }
+	local w = world.new { scene = scene, surface = surface, ground = pitches[i], stakes = false, fixtures = false }
 	local b = world.launchDrill(w, "k", x, 0, heading, loft, speed, l.noseDown, l.rollLand, l.spin, l.wobble, 0)
 	world.run(w)
 	if b.awake then unsettled = unsettled + 1 end
@@ -32,10 +49,10 @@ local function measure(R, loft, spin)
 		local angle = loft + (((i * 5) % 12 + 0.5) / 12 - 0.5) * 4
 		local heading = (((i * 7) % 12 + 0.5) / 12 - 0.5) * 0.8
 		local e = math.rad(angle)
-		local speed = flight.speedForCarry(carry, e, flight.tune.handHeight - t.landZ, flight.tune.dragK.kubb)
+		local speed = flight.speedForCarry(carry, e, flight.tune.handHeight - t.landZ, flight.tune.dragK.kubb, law)
 		local sn, cs = math.sin(heading), math.cos(heading)
 		for _, sign in ipairs(spin == 0 and { 1 } or { -1, 1 }) do
-			local x, y = rest(0, heading, angle, sign * spin, speed)
+			local x, y = rest(0, heading, angle, sign * spin, speed, i)
 			along = along + x * sn + y * cs - carry
 			across = across + sign * (x * cs - y * sn)
 			n = n + 1
@@ -44,10 +61,18 @@ local function measure(R, loft, spin)
 	return along / n, across / n
 end
 
-if arg[1] == "check" then
+if check then
 	-- A held-out grid of marker ranges, handedness and pointing directions.
-	-- Compare where the two aims put exactly the same clean hand on acrylic.
-	for _, surface in ipairs { "grass", "acrylic" } do
+	-- Compare where the two aims put exactly the same clean hand on this surface.
+	for _, calibrated in ipairs { false, true } do
+		local aimSurface = calibrated and surface or "grass"
+		local label = aimSurface
+		if scene == "mars" and not calibrated then
+			aimSurface, label = surface, "first contact"
+			t.measuredAim = nil
+		else
+			t.measuredAim = axes
+		end
 		local along, across, errors = 0, 0, {}
 		for i = 0, 159 do
 			local range = 3.7 + (i % 20) * 0.21
@@ -55,16 +80,16 @@ if arg[1] == "check" then
 			local loft = 28 + ((i * 7) % 29)
 			local spin = ((i * 17) % 131) - 65
 			local tx, ty = range * math.sin(heading), range * math.cos(heading)
-			local sol = drill.solveAt(tx, ty, 0, loft, {}, 0, surface, spin)
-			local x, y = rest(0, sol.swivel, loft, spin, sol.speed)
+			local sol = drill.solveAt(tx, ty, 0, loft, {}, 0, aimSurface, spin, law)
+			local x, y = rest(0, sol.swivel, loft, spin, sol.speed, i % 20)
 			local dx, dy = x - tx, y - ty
 			along = along + dx * math.sin(heading) + dy * math.cos(heading)
 			across = across + dx * math.cos(heading) - dy * math.sin(heading)
 			errors[#errors + 1] = math.sqrt(dx * dx + dy * dy)
 		end
 		table.sort(errors)
-		print(string.format("%s aim on acrylic: %d markers, along %+.2f m, across %+.2f m, median %.2f m, p90 %.2f m",
-			surface, #errors, along / #errors, across / #errors, errors[80], errors[144]))
+		print(string.format("%s aim on %s: %d markers, along %+.2f m, across %+.2f m, median %.2f m, p90 %.2f m",
+			label, surface, #errors, along / #errors, across / #errors, errors[80], errors[144]))
 	end
 else
 	local slide, roll = {}, {}
@@ -84,7 +109,7 @@ else
 		roll[#roll + 1] = "{ -- spin " .. spin .. "\n\t\t\t\t" .. table.concat(rollRows, ",\n\t\t\t\t") .. ",\n\t\t\t},"
 	end
 	for _, rows in ipairs { slide, roll } do
-		print("\t\tacrylic = {")
+		print("\t\t" .. surface .. " = {")
 		for _, row in ipairs(rows) do print("\t\t\t" .. row) end
 		print("\t\t},")
 	end

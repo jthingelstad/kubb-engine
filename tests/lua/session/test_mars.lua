@@ -32,7 +32,16 @@ test("human, computer and opening throws solve for the same Mars, across restore
 		expect.truthy((p.T or p.flightT) > (e.T or e.flightT))
 		local last = throw.arcPoints(m.ts)
 		last = last[#last]
-		expect.near(last[2], m.ts.markerY, 1e-5)
+		local endY = drill and (m.ts.playerY + p.land * math.cos(p.swivel)) or m.ts.markerY
+		expect.near(last[2], endY, 1e-5)
+		if drill then
+			local v = p.speed
+			local e = math.rad(p.loft)
+			local h = tw.flight.tune.handHeight - tw.drill.tune.landZ
+			local time = (v * math.sin(e) + math.sqrt((v * math.sin(e)) ^ 2 + 2 * 3.71 * h)) / 3.71
+			expect.near(v * math.cos(e) * time, p.land, 1e-8)
+			expect.truthy(math.abs(p.land - p.dist) > 0.10)
+		end
 		expect.near(last[3], drill and tw.drill.tune.landZ or 0, 1e-5)
 	end
 	expect.eq(restored.m.game:context("B").obstacles[1].x, m:groundOf().obstacles[1].x)

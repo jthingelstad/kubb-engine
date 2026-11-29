@@ -66,3 +66,18 @@ test("Mars rocks have separate footprints that regenerate from a pitch seed", fu
 		expect.eq(tw.raising.punishmentCheck(fp, ctx), false)
 	end
 end)
+
+test("a rock deflects a low kubb on the same physical face in either frame", function()
+	local G = tw.ground.get(51, "mars", "regolith")
+	local r = tw.ground.describe(G, 1).obstacles[2]
+	for _, side in ipairs { "A", "B" } do
+		local x, y = tw.frame.point(side, r.x, r.y)
+		local dx = side == "A" and 1 or -1
+		local w = world.new { scene = "mars", surface = "regolith", ground = G, side = side }
+		local b = world.launch(w, "kubb", "k", x - dx * (r.hx + 0.4), y, r.z + 0.06,
+			1, 0, 0, 0, dx * 6, 0, 0, 0, 0, 0)
+		for _ = 1, 35 do world.step(w) end
+		expect.eq(w.firstHit.with, r.id)
+		expect.truthy(dx * b.vx < 0)
+	end
+end)

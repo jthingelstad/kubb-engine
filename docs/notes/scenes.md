@@ -151,10 +151,20 @@ scene law belongs to each throw and world, including a restored match.
 
 For a 6 m/s launch at 35° from 0.6 m, the vacuum flight time is given by
 `(vz + sqrt(vz² + 2gh)) / g`. Carry is the horizontal speed times that time.
-A steady swing aimed at an empty inkast marker targets first contact. The engine
-has no measured Martian post-contact slide or sideways-roll allowance. Ground
-relief can move the first contact a few centimetres vertically, and a rock or
-piece can intercept the throw. The arc does not predict those collisions.
+A trained inkast aim uses the local gravity to place first contact short of the
+marker by the mean measured travel of that release. The curve depends on carry,
+loft and spin. The arc shows the flight to contact. Individual rests vary with
+the contact pose, slope and material under the piece. A rock or another piece can
+intercept the throw.
+
+`lua5.4 tools/courtaim.lua mars` measures 4,032 clean, fixed launches without
+fixtures on the faithful set, over regolith pitch seeds 1000–1011. All reached
+rest within the 12 s limit. `lua5.4 tools/courtaim.lua check mars` checks 160
+other markers on terrain seeds 1100–1119. On desktop Lua, aiming first contact
+at the marker finished a median 2.11 m away, with a mean overshoot of 2.08 m.
+The measured aim finished a median 0.71 m away (90th percentile 1.47 m), with a
+mean forward error within 1 cm of zero. The uncalibrated core retains the
+first-contact marker. Neither aim changes the physics after release.
 
 InSight found 1–2 cm of loose sand and dust over duricrust at its landing site.
 The scene assumes a 1.5 cm layer that costs 0.30 J/kg of normal contact energy to
