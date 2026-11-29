@@ -521,10 +521,14 @@ they were raised, the king's place, the score and the turn, and the other half.
 
 The data is per level (beginner, club, pro; Kid has none), counted by `tools/value.mjs`
 (`make value`) from 300 Gym matches a level of the computer against itself (grass, seed 1,
-turn limit 40, the shipped computer): for each (line, `n`, `g`) the outcomes of one field
+turn limit 40, the shipped computer, the core's default pieces; `--faithful` makes it for
+the faithful pieces, tune/faithful.lua with tune/faithfulplan.lua, and the file says which
+set it holds): for each (line, `n`, `g`) the outcomes of one field
 baton, as (`n'`, `g'`, chance) with the king toppled early as an outcome of its own; the
 chance a base baton topples a base kubb, from the baseline and from an advantage line, and
-that it topples the king; the chance a king shot topples the king. A state with few batons
+that it topples the king; the chance a king shot topples the king, an illegal shot counted
+as a baton spent (club's king shots are 40% illegal in the Gym: 35% of its king batons
+topple the king, though 59% of its legal ones do). A state with few batons
 is shrunk toward its `n` over every grouping (10 pseudo-batons), and that toward both lines;
 a state no baton reached borrows the nearest smaller `n`'s, kubbs taken capped. The file is
 30 KB of Lua, 66 states a level. From it, on a level's first lookup, `value.level` builds
@@ -554,7 +558,8 @@ where its rare advantage-line turns are the hard ones. Club clears faster than t
 everywhere but the king. Beginner takes about twice what the low third takes and hits 6% of
 its base kubbs from 8 m. Grouping matters as it should: club clears six grouped kubbs in 5.90
 batons and six apart in 6.86. After a change to the physics (group outcomes are about to
-move) the table is made again with `make value` and `make manifest`; the tests hold its shape
+move: the faithful pieces 1.6.0 is to switch on take more a field baton) the table is made
+again with `make value` (`VALUE_ARGS=--faithful` for that set) and `make manifest`; the tests hold its shape
 (chances in range, more batons never hurt, pro faster than club faster than beginner), not
 its figures.
 
@@ -616,14 +621,16 @@ behind inkast.deep").
 
 `gym versus --a "level=L;cpu.tune.<play>.L=1" --b "level=L"`, grass, 300 seeds each played
 both ways round (600 games), turn limit 40, seed 1, the engine as built (the table as
-generated). The machine was shared, so one seed set a matchup; the score is the on side's,
+generated; the club planner rows with the king rate as Codex corrected it on #78, the pro rows
+and inkast.deep's with the first count, whose pro king rate and clear counts are the same).
+The machine was shared, so one seed set a matchup; the score is the on side's,
 paired by seed, with its 95% interval:
 
 | matchup | on's score (95%) |
 | --- | --- |
 | pro, planner on (use 1, err 0.01) | 49.5% (46.6 to 52.4) |
-| club, planner on (use 0.6, err 0.04) | 47.8% (44.6 to 50.9) |
-| club, planner on, a perfect judge (use 1, err 0) | 49.1% (46.2 to 52.0) |
+| club, planner on (use 0.6, err 0.04) | 47.3% (44.2 to 50.5) |
+| club, planner on, a perfect judge (use 1, err 0) | 49.2% (46.2 to 52.1) |
 | club, inkast.deep on (sure 0.6, 6.9 m) | 30.3% (27.4 to 33.2) |
 | club, inkast.deep on, fewer and shallower (sure 0.35, 6.2 m; 3.9% of kubbs deep) | 40.8% (38.4 to 43.3) |
 | pro, inkast.deep on | 49.8% (49.1 to 50.6) (0.2% of kubbs went deep) |
@@ -633,28 +640,28 @@ level's range in `docs/reference/play-levels.json`:
 
 | row | pro, planner | pro's range | club, planner (perfect judge) | club, planner (as built) | club, inkast.deep | club's range |
 | --- | --- | --- | --- | --- | --- | --- |
-| batons to clear, when cleared | 3.35 / 3.33 (±0.07) | | 4.05 / 3.98 (±0.05) | 4.02 / 3.97 | 3.66 / 3.73 | |
-| turns with field kubbs: cleared them | 89.2 / 89.1 (±1.3) | 87 to 94 | 66.4 / 63.4 (±1.2) | 65.2 / 64.3 | 62.1 / 79.1 | 68 to 80 |
-| field batons: missed | 7.7 / 7.7 | 12 to 19 | 15.7 / 16.8 | 15.8 / 16.2 | 22.1 / 17.1 | 30 to 40 |
-| field batons: took three or more | 12.2 / 11.9 (±0.7) | 12 to 18 | 3.3 / 3.5 (±0.2) | 3.4 / 3.5 | 2.7 / 3.7 | 3 to 7 |
-| turns from an advantage line | 9.3 / 9.1 | 8 to 15 | 32.9 / 30.0 | 32.1 / 31.1 | 19.1 / 33.0 | 15 to 22 |
-| base kubb from the baseline (8 m) | 40.5 / 40.2 (±1.3) | 39 to 48 | 26.9 / 27.0 (±1.1) | 26.5 / 26.6 | 26.8 / 26.9 | 19 to 27 |
-| king shots that toppled it | 89.2 / 89.4 | 84 to 96 | 56.5 / 61.4 | 60.5 / 62.9 | 60.1 / 56.3 | 62 to 75 |
-| cleared field and base: a baton left for the king | 54.1 / 56.1 (±4.0) | | 53.9 / 55.0 (±2.9) | 55.6 / 54.2 | 60.8 / 71.5 | |
-| ... two or more left for it | 5.7 / 2.4 | | 25.9 / 29.4 | 21.8 / 28.3 | 27.7 / 40.2 | |
+| batons to clear, when cleared | 3.35 / 3.33 (±0.07) | | 4.05 / 3.98 (±0.05) | 4.02 / 3.96 | 3.66 / 3.73 | |
+| turns with field kubbs: cleared them | 89.2 / 89.1 (±1.3) | 87 to 94 | 66.1 / 63.3 (±1.2) | 65.3 / 64.5 | 62.1 / 79.1 | 68 to 80 |
+| field batons: missed | 7.7 / 7.7 | 12 to 19 | 15.7 / 16.8 | 15.9 / 16.2 | 22.1 / 17.1 | 30 to 40 |
+| field batons: took three or more | 12.2 / 11.9 (±0.7) | 12 to 18 | 3.3 / 3.5 (±0.2) | 3.3 / 3.4 | 2.7 / 3.7 | 3 to 7 |
+| turns from an advantage line | 9.3 / 9.1 | 8 to 15 | 33.0 / 30.2 | 31.9 / 31.0 | 19.1 / 33.0 | 15 to 22 |
+| base kubb from the baseline (8 m) | 40.5 / 40.2 (±1.3) | 39 to 48 | 26.9 / 27.0 (±1.1) | 26.6 / 26.6 | 26.8 / 26.9 | 19 to 27 |
+| king shots that toppled it | 89.2 / 89.4 | 84 to 96 | 55.7 / 61.5 | 60.5 / 63.2 | 60.1 / 56.3 | 62 to 75 |
+| cleared field and base: a baton left for the king | 54.1 / 56.1 (±4.0) | | 54.0 / 54.7 (±2.9) | 56.0 / 54.0 | 60.8 / 71.5 | |
+| ... two or more left for it | 5.7 / 2.4 | | 26.3 / 29.0 | 21.9 / 28.4 | 27.7 / 40.2 | |
 | lost by toppling the king early | 0.0 / 0.0 | | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | |
-| kubbs rethrown, of kubbs thrown in | 0.3 / 0.3 | 8 to 17 | 1.0 / 1.0 | 0.9 / 0.9 | 1.5 / 1.0 | 11 to 18 |
-| turns a game | 4.61 / 4.61 | 6 to 10 | 10.1 / 10.1 | 9.95 / 9.98 | 8.34 / 8.53 | 8 to 14 |
-| the planner changed today's choice, of field batons it weighed | 34.9 | | 22.7 | 49.5 | | |
-| ... of those, field.sure / king.spare | 11.9 / 13.9 | | 3.6 / 24.4 | 6.2 / 5.9 | | |
+| kubbs rethrown, of kubbs thrown in | 0.3 / 0.3 | 8 to 17 | 1.0 / 1.0 | 0.9 / 1.0 | 1.5 / 1.0 | 11 to 18 |
+| turns a game | 4.61 / 4.61 | 6 to 10 | 10.2 / 10.2 | 9.89 / 9.92 | 8.34 / 8.53 | 8 to 14 |
+| the planner changed today's choice, of field batons it weighed | 34.9 | | 22.7 | 49.4 | | |
+| ... of those, field.sure / king.spare | 11.9 / 13.9 | | 3.5 / 24.1 | 6.3 / 5.3 | | |
 | kubbs thrown deep, of kubbs the play weighed | | | | | 11.4 | |
 
 **What it shows.** The planner does what it is built to do and does not win. A perfect
-judge at club clears more of its fields (66.4% against 63.4%, three points toward club's
+judge at club clears more of its fields (66.1% against 63.3%, three points toward club's
 row, past the noise) and misses fewer field batons, but takes a little longer to do it and
 leaves the result even; as built (club planning 60% of its batons with an error of 0.04) it
 changes about half the batons it weighs, mostly between kubbs the table cannot tell apart,
-and scores 47.8%, inside the noise but on the losing side. At pro it changes a third of
+and scores 47.3%, inside the noise but on the losing side. At pro it changes a third of
 the batons it weighs and neither wins nor loses: field.line's choice already takes the lane
 it is likely to take most from, and pro clears 89% of its fields, so a choice the table
 prefers is rarely worth a game. The rows the play reference would move are not moved: a

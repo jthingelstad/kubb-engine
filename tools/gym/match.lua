@@ -13,6 +13,8 @@
 --     Kid meter)
 --     [--plain] (no forensics: the games only) [--value FILE] (a line per baton for
 --     tools/value.mjs: the position before and after, as core/value reads it)
+--     [--faithful] (the faithful pieces, tune/faithful.lua, with the plan's values for them,
+--     tune/faithfulplan.lua, as tools/aimsweep.lua --faithful applies them)
 --   lua5.4 tools/gym/match.lua ... --repro <match>:<throw> [--dump file] [--every 1]
 --   lua5.4 tools/gym/match.lua --selftest [--to 3]
 --   (any of them) --engine DIR   the engine's Lua from DIR instead of this checkout
@@ -95,8 +97,18 @@ while i <= #arg do
 	elseif a == "--rules" then opt.rules = v; i = i + 1
 	elseif a == "--value" then opt.value = v; i = i + 1
 	elseif a == "--plain" then opt.plain = true
+	elseif a == "--faithful" then opt.faithful = true
 	else error("unknown argument " .. a) end
 	i = i + 1
+end
+
+-- --faithful: the faithful pieces and the plan's values for them (before --set, so a
+-- --set can still move one of their numbers)
+if opt.faithful then
+	import "tune/faithful"
+	tw.tune.faithful.apply()
+	import "tune/faithfulplan"
+	tw.tune.faithfulplan.apply()
 end
 
 -- --set: a number in tw's tune tables, by path

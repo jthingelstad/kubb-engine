@@ -52,8 +52,9 @@ Every `Levels` line is a proposal of ours, not a source's.
   play is carried out by the order of the field batons: the planner prefers the baton that
   leaves the best chance of the field and base cleared with batons left and the king
   toppled with them, counting one, two or more batons for the king at the level's own king
-  rate (`core/value` W, from the level's Gym matches: club 1.7 and pro about 1.1 shots a king
-  as generated). It names this play when that chance is why it moved off today's choice.
+  rate (`core/value` W, from the level's Gym matches, a king shot thrown illegally counted
+  as a baton spent: as generated, 35% a baton at club, 273 of 774, of which 310 were
+  illegal, and 88% at pro). It names this play when that chance is why it moved off today's choice.
   When the field and base cannot be cleared with a baton to spare, it weighs the kubbs left
   standing instead (field.sure). Basis of the engine's numbers: measured in the Gym; the
   weighing is ours (estimate).
@@ -61,6 +62,6 @@ Every `Levels` line is a proposal of ours, not a source's.
   cleared field and base with a baton left for the king) and `g.kingTwo` (two or more left);
   `p.spare`.
   The turn planner side against side (docs/notes/computer-player.md "Value and the turn
-  planner"): no level wins with it (pro 49.5%, club 47.8% and 49.1% as a perfect judge),
+  planner"): no level wins with it (pro 49.5%, club 47.3% and 49.2% as a perfect judge),
   and a baton left for the king is as common with it as without (pro 54.1% of the turns
-  that cleared field and base against 56.1%; club 53.9% against 55.0%). Not switched on.
+  that cleared field and base against 56.1%; club 54.0% against 54.7%). Not switched on.

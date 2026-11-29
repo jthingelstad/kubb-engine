@@ -35,10 +35,10 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Gym:** `g.fieldMiss`; `p.changed` and `p.sure` (the planner's changes, and of them
   this play's).
   The turn planner side against side (docs/notes/computer-player.md "Value and the turn
-  planner", 300 seeds both ways round): pro 49.5% (46.6 to 52.4), club 47.8% (44.6 to
-  50.9), club as a perfect judge 49.1% (46.2 to 52.0). It changes 23 to 50% of the field
+  planner", 300 seeds both ways round): pro 49.5% (46.6 to 52.4), club 47.3% (44.2 to
+  50.5), club as a perfect judge 49.2% (46.2 to 52.1). It changes 23 to 50% of the field
   batons it weighs, 4 to 12% of those to the sure kubb; field batons missed fall at club
-  (15.7% against 16.8%) and its fields cleared rise (66.4% against 63.4%), but it does not
+  (15.7% against 16.8%) and its fields cleared rise (66.1% against 63.3%), but it does not
   win. Not switched on.
 
 ## field.line: Stand where the kubbs line up

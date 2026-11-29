@@ -1063,7 +1063,9 @@ for the king" (`g.kingTwo`); from the computer's reasons (`cpu.last`, recorded b
 today's choice" (`p.changed`), of those the share to the sure kubb (`p.sure`, field.sure)
 and to keep a baton for the king (`p.spare`, king.spare), and "kubbs the inkast weighed for
 inkast.deep: thrown deep" (`d.deep`). `tools/gym/match.lua --plain --value FILE` plays
-without forensics and writes a line per baton for `tools/value.mjs` (the value table).
+without forensics and writes a line per baton for `tools/value.mjs` (the value table);
+`--faithful` plays with the faithful pieces and the plan's values for them
+(tune/faithful.lua, tune/faithfulplan.lua), as `tools/aimsweep.lua --faithful` does.
 
 ## The strength gate
 

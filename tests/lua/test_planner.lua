@@ -93,7 +93,7 @@ test("value: the tables are what a position is worth", function()
 				end
 			end
 			-- a base kubb and the king: the field clear, b base kubbs and k batons
-			expect.truthy(value.W(c, adv, 0, 0, 0, 1) > 0.3, l .. " the king with one baton")
+			expect.truthy(value.W(c, adv, 0, 0, 0, 1) > 0.2, l .. " the king with one baton (illegal shots are batons spent)")
 			expect.truthy(value.W(c, adv, 0, 0, 1, 1) == 0, l .. " a base kubb and the king need two")
 			expect.truthy(value.P(c, adv, 0, 0, 0, 1) == 1, l .. " nothing left: the baton is the king's")
 		end

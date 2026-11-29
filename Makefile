@@ -142,8 +142,10 @@ batonvalue:
 # again after a change to the physics or the computer's play moves what a baton does.
 VALUE_N ?= 300
 VALUE_JOBS ?= 4
+# VALUE_ARGS=--faithful: the table for the faithful pieces (tune/faithful.lua)
+VALUE_ARGS ?=
 value:
-	LUA="$(LUA)" PK_KUBB_SCORE="$(PKSCORE)" "$(NODE)" tools/value.mjs --n $(VALUE_N) --jobs $(VALUE_JOBS) --write
+	LUA="$(LUA)" PK_KUBB_SCORE="$(PKSCORE)" "$(NODE)" tools/value.mjs --n $(VALUE_N) --jobs $(VALUE_JOBS) --write $(VALUE_ARGS)
 
 # The physics fuzzer (tools/physfuzz.lua, docs/notes/physics-fuzz.md). A
 # measuring tool; its pinned cases and the small fixed-seed gate below are part of
