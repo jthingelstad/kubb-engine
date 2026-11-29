@@ -1450,7 +1450,7 @@ function throw.fire(s, L, how, info)
 	for i = 1, w.n do
 		local bd = w.bodies[i]
 		local r = pb.rec[i]
-		if bd.kind ~= "stake" then
+		if not bd.static then
 			items0[#items0 + 1] = itemOut(bd.id, bd.kind, r.x, r.y, r.z, r.qw, r.qx, r.qy, r.qz, bd.wasToppled)
 		end
 		if r.start >= 0 then
@@ -1642,7 +1642,7 @@ local function shownAt(L, sl, t, dur)
 	local items = {}
 	for i = 1, w.n do
 		local bd = w.bodies[i]
-		if bd.kind ~= "stake" then
+		if not bd.static then
 			local x, y, z, qw, qx, qy, qz = playback.poseAt(pb, i, t)
 			local toppled = bd.wasToppled or (bd.toppleT ~= nil and bd.toppleT <= t)
 			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, toppled)
@@ -1740,7 +1740,7 @@ local function togoBodies(lasts, kingFrom)
 			local w, pb = L.w, L.pb
 			for i = 1, w.n do
 				local bd, r = w.bodies[i], pb.rec[i]
-				local keep = r.start >= 0 and bd.kind ~= "stake"
+				local keep = r.start >= 0 and not bd.static
 				if bd.kind == "king" then keep = S == kingFrom end
 				if keep and bd.kind ~= "baton" and taken[bd.id] then keep = false end
 				if keep then
@@ -1836,7 +1836,7 @@ function throw.togoShowAt(lasts, side, kingFrom, t)
 	local turn = own ~= lasts[side]
 	for i = 1, own.w.n do
 		local bd = own.w.bodies[i]
-		if bd.kind ~= "stake" and bd.kind ~= "baton" and not seen[bd.id] then
+		if not bd.static and bd.kind ~= "baton" and not seen[bd.id] then
 			local x, y, z, qw, qx, qy, qz = turned(turn, playback.poseAt(own.pb, i, 0))
 			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, bd.wasToppled)
 		end

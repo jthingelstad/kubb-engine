@@ -85,7 +85,7 @@ function ground.build(seed, shape, material)
 	seed = math.tointeger(seed) or floor(seed)
 	shape, material = shape or {}, material or {}
 	local G = {
-		seed = seed, shape = shape, material = material,
+		seed = seed, shape = shape, material = material, obstacles = shape.obstacles,
 		flat = isFlat(shape),
 		H = {}, GX = {}, GY = {}, HARD = {}, THICK = {},
 		top = 0, bottom = 0,
@@ -239,7 +239,7 @@ function ground.describe(G, step)
 		end
 	end
 	return {
-		seed = G.seed, scene = G.scene, surface = G.surface, flat = G.flat,
+		seed = G.seed, scene = G.scene, surface = G.surface, flat = G.flat, obstacles = G.obstacles,
 		x0 = X0, y0 = Y0, step = step, nx = nx, ny = ny,
 		top = round(G.top * 1000), bottom = round(G.bottom * 1000),
 		h = h, slopeX = sx, slopeY = sy, hard = hard, thick = thick,

@@ -33,8 +33,8 @@ local scenes = {}
 
 scenes.DEFAULT = "day"
 
-scenes.SURFACES = { "grass", "sand", "snow", "grid" }
-scenes.surfaceName = { grass = "Grass", sand = "Sand", snow = "Snow", grid = "Grid" }
+scenes.SURFACES = { "grass", "sand", "snow", "grid", "acrylic" }
+scenes.surfaceName = { grass = "Grass", sand = "Sand", snow = "Snow", grid = "Grid", acrylic = "Acrylic" }
 scenes.SETS = { "classic", "usa", "sweden", "minnesota", "wisconsin" }
 scenes.setName = { classic = "Classic", usa = "USA", sweden = "Sweden", minnesota = "Minnesota",
 	wisconsin = "Wisconsin" }
@@ -68,6 +68,16 @@ scenes.list = {
 	{ id = "tournament", name = "Tournament", surfaces = { "grass" }, surface = "grass", sets = { "usa" },
 		set = "usa", dark = false, ring = false, mono = false,
 		ground = { slope = 0.005, relief = 0.005, scale = 1.5, fine = 0.25, fineScale = 0.4, patch = 0.5, patchScale = 2 } },
+	-- A purpose-built indoor court. The boards' inside faces leave 1 m beside
+	-- the sidelines and 3.5 m behind either baseline (including the throwing box).
+	{ id = "court", name = "Court", surfaces = { "acrylic" }, surface = "acrylic", sets = { "classic" },
+		set = "classic", dark = false, ring = false, mono = false, still = true,
+		ground = { slope = 0, relief = 0, patch = 0, obstacles = {
+			{ id = "board1", kind = "board", x = -3.525, y = 4, z = 0.15, hx = 0.025, hy = 7.55, hz = 0.15 },
+			{ id = "board2", kind = "board", x = 3.525, y = 4, z = 0.15, hx = 0.025, hy = 7.55, hz = 0.15 },
+			{ id = "board3", kind = "board", x = 0, y = -3.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
+			{ id = "board4", kind = "board", x = 0, y = 11.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
+		} } },
 	-- "This IS the Playdate": the plain black and white view of any pitch, for every game
 	{ id = "bw", name = "Black & White", surfaces = { "grass", "sand", "snow" }, surface = "grass",
 		sets = { "classic" }, set = "classic", dark = false, ring = false, mono = true },

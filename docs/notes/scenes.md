@@ -43,6 +43,7 @@ kubb is played).
 | `neon` | Techno | grid | classic | dark, ring |
 | `snow` | Snow | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
+| `court` | Court | acrylic | classic | still |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
 
 The engine owner's choices inside Jamie's: Black & White allows the three outdoor
@@ -53,6 +54,27 @@ and `wisconsin` are in no scene and stay valid in anything kept. The flags are w
 renderer cannot work out from the surface: a dark sky, impacts that ring, black and
 white only. Sand puffs and snow sprays are the client's to draw from the surface and the
 impacts; only Techno's ring was asked for.
+
+## Court
+
+The indoor court has a level slab with an aggregate-textured acrylic finish. Every point
+has the same friction and restitution, including the painted lines. There is no turf to
+yield, trap a nose, resist an edge or wear down. The construction follows the
+[SportMaster acrylic court system](https://www.sportmaster.net/picklemaster-pickleball-surfacing-system/).
+
+Wood contact coefficients are engineering estimates. The Coulomb coefficient is 0.65
+for dry wood on a textured coating. The normal coefficient of restitution is 0.45,
+giving a rebound height of about a fifth of the drop height in a straight impact.
+The baton's rolling-resistance lever is 1 mm on the hard floor. None of these values
+comes from measurements of kubb pieces on a finished court.
+
+Six fixed pins occupy the standard stake positions. They use the same capsules as
+other pitches (19 mm diameter, 150 mm proud of the floor). Four fixed timber boards
+surround the court, 300 mm high and 50 mm thick. Their inside faces stand a metre
+beyond each sideline and 3.5 m behind each baseline to leave room for the stance.
+These are court design dimensions. The collision solver uses the engine's wood pair
+friction and restitution at the boards and pins. A piece that clears one can leave
+the enclosure. The painted boundaries still decide where a kubb can be raised.
 
 ## How the rule is applied
 

@@ -90,8 +90,8 @@ function body.inertia(k, mass)
 	return t, t, 0.5 * m * r * r
 end
 
-function body.new(kind, id)
-	local k = body.kinds[kind]
+function body.new(kind, id, shape)
+	local k = shape or body.kinds[kind]
 	assert(k, "unknown body kind " .. tostring(kind))
 	local mass = body.massOf(kind, k)
 	local Ix, Iy, Iz = body.inertia(k, mass)
@@ -145,7 +145,7 @@ function body.new(kind, id)
 		b.radius = sqrt(b.ec * b.ec + b.rc * b.rc) + rho
 		b.rimN = (body.tune.rimPoints >= 8) and 8 or 4
 	end
-	if k.shape == 1 and body.tune.bevel > 0 then b.bevel = body.tune.bevelSize end
+	if k.shape == 1 and not k.static and body.tune.bevel > 0 then b.bevel = body.tune.bevelSize end
 	if k.static then
 		-- infinite mass: no impulse moves it
 		b.static = true
