@@ -72,20 +72,47 @@ test("the aim arc ends at the target kubb's face, at its aim height", function()
 end) end)
 
 -- 1.5.0, the square arrival on the person's meter: the plan aims the leading end at the
--- kubb's face 0.7 up it, so the centre lower than an upright baton's; the arc still ends at
--- the near face, at the plan's aim height
-test("the square plan's aim arc ends at the target kubb's face, below the upright aim", function()
+-- kubb's face 0.7 up it, so the centre lower than an upright baton's, and solves the line
+-- again shorter (the centre is short of the face when the leading end meets it). Since
+-- 1.7.0 the arc is drawn to that launch's own carry (flight.carry), where the throw goes: before,
+-- it was drawn to the distance and ended at the face, 0.15 m past where the centre is at
+-- the aim height (the Playdate's reviewer found the pairing of sol.dist and the shortened
+-- line). The clean flight, with the air's drag, crosses the aim height where the arc ends.
+test("the square plan's aim arc ends where the throw goes, at the plan's aim height", function()
 	local s = session.new { mode = "practice" }
 	local ts = s.ts
 	local sol = ts.sol
 	expect.eq(sol.square, true, "the Standard meter plans square")
 	expect.truthy(sol.aimZ > 0 and sol.aimZ < tw.plan.aimZFor("kubb"), "aimed lower: " .. sol.aimZ)
+	local carry = tw.flight.carry(sol.speed, math.rad(sol.loft), sol.handZ - sol.aimZ, tw.flight.tune.dragK.baton)
+	expect.truthy(carry < sol.dist - (sol.handFwd or 0) - 0.1, "the line solved shorter")
 	local pts = tw.web.throw.arcPoints(ts)
 	local last = pts[#pts]
 	expect.near(last[1], 0, 1e-6, "across")
-	expect.near(last[2], 8 - tw.body.kinds.kubb.hx, 1e-6, "ends at the near face")
-	print(string.format("      arc ends %.4f m up, the plan aims %.4f", last[3], sol.aimZ))
-	expect.truthy(last[3] >= sol.aimZ - 0.03 and last[3] < sol.aimZ + 0.05, "near the aim height: " .. last[3])
+	local hand = ts.playerY + (sol.handFwd or 0)
+	expect.near(last[2], hand + carry, 1e-6, "ends at the carry")
+	expect.truthy(last[2] < 8 - tw.body.kinds.kubb.hx, "short of the near face")
+	expect.near(last[3], sol.aimZ, 1e-6, "at the plan's aim height")
+	-- the clean launch flown with the air's drag: where the centre comes down through aimZ
+	local CLEAN = { back = sol.back, releaseAngle = sol.release, flickFrac = 1, smoothness = 1, shake = 0, pull = 1,
+		how = "stopped" }
+	local L = tw.plan.launch(sol, CLEAN, { projectile = "baton", tilt = 0, spin = 0 }, {})
+	local fl = tw.flight.new()
+	tw.flight.launch(fl, ts.playerX, ts.playerY, L.swivel, L.loft, L.speed, L.tumble, 0, sol.handZ, sol.handFwd, L.tip)
+	local py, pz = fl.y, fl.z
+	local crossY
+	for _ = 1, 4000 do
+		tw.flight.step(fl, 1 / 1000)
+		if fl.vz < 0 and fl.z <= sol.aimZ then
+			crossY = py + (fl.y - py) * (pz - sol.aimZ) / (pz - fl.z)
+			break
+		end
+		py, pz = fl.y, fl.z
+	end
+	expect.truthy(crossY, "the flight comes down through the aim height")
+	print(string.format("      arc ends at %.4f m, the flight crosses the aim height at %.4f, the face at %.4f",
+		last[2], crossY, 8 - tw.body.kinds.kubb.hx))
+	expect.near(crossY, last[2], 0.04, "the arc ends where the throw goes")
 end)
 
 test("an arc onto an empty spot ends on the ground", function()

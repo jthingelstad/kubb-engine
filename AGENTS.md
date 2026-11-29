@@ -159,6 +159,11 @@ Kubb: Pitchside (`pitchside`, record mode).
   web's Lua, per throw (ms a step, the dearest four steps, the whole throw, which the clients compute
   at release) for perfbench's throws, a lone flight, a struck column and a pile (docs/notes/physics.md
   "The cost where it runs").
+- Sliced throws (1.7.0, docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays five
+  golden matches with every throw sliced (one step a slice, a zero budget, random budgets) against the
+  unsliced run, hash by hash and recording by recording; `make slices-all` every golden match (about 5
+  minutes). `node tools/slicebench.mjs [--faithful]` (`make slicebench`): the longest slice at 2, 4 and
+  8 ms under wasmoon, how far ahead of the picture the computation stays, and the bookkeeping's cost.
 - `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
   live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
   recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live

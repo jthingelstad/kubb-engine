@@ -96,6 +96,69 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
 
+## 1.7.0: sliced throws
+
+1.7.0 can compute a throw a few milliseconds a frame instead of whole at the release
+(docs/SESSION.md "Sliced throws"). It is opt in, per call: a client that changes nothing
+computes every throw whole, as before, with the same results. It is what lets the faithful
+pieces (tune/faithful.lua, up to about a second for a struck pile in a phone's browser if
+computed whole) run without the page or the app stopping at the release. Feature-detect it
+by `slices` in `engineVersion().features`.
+
+**Web** (`kubb.thingelstad.xyz`)
+
+1. Give the session's Lua state the host's clock: `__kubbClock = () => performance.now()`
+   as a global, before the first call (src/engine/index.js; the neighbours' worker has its
+   own already).
+2. The person's and the computer's release (`aimFrame` in src/game/game.js): call
+   `frame({ ..., slice: { budgetMs: 4 } })`. A release then comes back with `action` and
+   `inFlight` and no `recording`: start the playback at once from a pending recording
+   (the play phase with `t = 0` and no knocks, bursts or duration yet), and do not `emit`
+   the action yet: `emit` runs `track`, whose `snapshot` and `hash` are refused in flight.
+3. Each frame of the play phase while it is in flight: `advance({ budgetMs: 4 })` first,
+   then `showAt(p.t)` and draw its `items` and `camera` as now. Advance `p.t` by
+   `dt * speed` but never past the answer's `computed` (it says `held` when the picture
+   would pass it; then hold, or slow the picture as core/playback's `pace` does).
+   `pending` means nothing to draw yet: keep the last picture.
+4. When `advance` answers complete (`flight.done`), it is the release's own answer
+   (`recording`, `need`, `aim`, `camera`, `dial`): fill the play's `rec`, knocks and
+   bursts in from it (a knock or burst whose time has already been shown starts now),
+   then `emit(action)` (track, snapshot, hash, `onAction`), as the release did before.
+5. `applyRemote`: `applyFrom({ a, from, ctx, check: true, slice: { budgetMs: 4 } })`; while
+   it is in flight queue further actions as during a playback (they would be refused), and
+   play it as in 3 and 4 once the answer is complete. The same for `cpuPlay` (SKIP), the
+   rebuild of a pitch's match (`rebuild` with `slice`, behind the out-of-step sheet's
+   spinner) and the replay's loader (`replayFinish` with `slice`).
+6. `Game.background`, the hidden tab, `pagehide` and leaving a match: call `finish()`
+   before anything that needs the match (a hidden tab's `hiddenStep` plays unsliced: it has
+   no frames to give). `new`, `restore` and `replayLoad` drop a job in flight.
+7. A view from one side: the other side's throw in flight has an end camera fitted to its
+   launch and planned landing, replaced by the finished throw's when it is complete; under
+   Reduce Motion keep the first frame's camera for the whole throw, as now.
+
+**iPhone** (`throwingwood-ios`)
+
+1. Set `__kubbClock` on the session's Lua state too (Engine.swift sets `hostClock` only for
+   the neighbours' role).
+2. PitchSession's release (`frame`, and the computer's through the same path): pass
+   `"slice":{"budgetMs":4}`. With `inFlight` and no `recording`, begin the playback from a
+   pending recording and hold `committed(action)` (it reads the hash) until it is complete.
+3. `play(_:)` while in flight: `advance {"budgetMs":4}` before `showAt`; draw `shown.items`
+   (not `p.pieces(at:)`, which reads the recording's poses: there are none yet), clamp `t`
+   to `computed` (`held`), and keep the last picture on `pending`.
+4. On the complete answer: take the recording (poses, knocks, bursts, duration) from it,
+   `committed(action)`, then play on from the recording as now.
+5. PitchController's `applyFrom` and `rebuild`, HomeMatch's and PitchSession's `cpuPlay`:
+   the same, with `slice`; queue other actions while one is in flight.
+6. The scene going to the background (`scenePhase` leaving `.active`) or the match closing:
+   `finish` first, then save as now.
+
+**Playdate** (`playdate-kubb`): unaffected. It runs the core with its own loop and already
+steps the world a frame at a time (scenes/throw.lua, `playback.advance` on the device's
+clock); nothing in `core/` changed for this.
+
+**Pitchside**: unaffected (record mode computes no throw).
+
 ## 1.5.0
 
 What a client must do to take `v1.5.0` (CHANGELOG.md "1.5.0"). Sync `v1.5.0` (web `npm run

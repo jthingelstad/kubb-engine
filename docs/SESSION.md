@@ -37,6 +37,7 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
 | `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
+| `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
 | `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` before 0.13): a shared pitch's document, who acts (docs/PITCH.md). |
 | `tune/pointer.lua`    | `tw.tune.pointer`: a pointer's values for the core's tune tables, and the session's dial and throw tables.         |
@@ -1419,6 +1420,136 @@ gives the same reasons whoever threw; never in the snapshot or hash. The raise's
 - **Know presence.** A host may stand in for either side; only the server knows whether
   that side's player was connected.
 
+## Sliced throws (1.7.0)
+
+A throw is computed whole at the release: the world is run to rest in the call that makes
+or applies the throw, and so is every throw a checked `applyFrom`, `cpuPlay`, `rebuild`
+and a replay's `replayFinish` compute. Under wasmoon that is 3 to 86 ms with the physics as
+1.5 ships it and up to 320 ms with the faithful pieces (docs/notes/physics.md "The cost
+where it runs"), three times that on a phone: the page or the app stops at the release.
+A throw lasts seconds and is computed many times faster than real time, so a client can
+instead have it computed a few milliseconds a frame, ahead of the picture, and play the
+recording from the start while its tail is computed. Opt in per call; a call without
+`slice` is exactly as before.
+
+**What is guaranteed.** Slicing changes when the work is done, never what is computed.
+The job runs the very code the call runs, in the same order, in a coroutine
+(`session/slice`) that stops only between physics steps (`core/playback.advance`, which
+always takes at least one step) and between a few other units: the computer's throws in
+`cpuPlay`, the actions of a `rebuild` and a replay's finish, the releases a forged throw's
+check tries (`check.throw`), and the bodies of a recording as it is written. So the
+recording, the result, the need, the snapshot and the hash are the unsliced call's,
+whatever the budgets and however the slices fall: `make slices` plays five golden matches
+(a computer match, a person's short batons, the throw to go, `cpuPlay` with raising by
+hand, a match applied through `applyFrom` with the check and rebuilt) with every throw
+sliced one step a slice, at a zero budget and at random budgets, and compares every hash
+and every recording with the unsliced run, and that run with tests/golden/hashes.json;
+`make slices-all` does the same for every golden match (28, 1,134 actions, about 5 minutes).
+
+### The calls
+
+| Call | Argument | Returns |
+| --- | --- | --- |
+| `frame` | `{ ..., slice }` | On the release: `{ event, action, dial, inFlight: true, flight }` at once (the action is the one to send); no `recording`, `need`, `camera` or `aim` yet. Without a release, as before. |
+| `apply` | `{ a: <action>, slice }` (the action itself, as before, is unsliced) | `{ inFlight, flight }`, or apply's answer when the first slice completed it |
+| `applyFrom` | `{ a, from, ctx, check, slice }` | `{ inFlight, flight }`, or applyFrom's answer |
+| `cpuPlay` | `{ at?, recordings?, slice }` | `{ inFlight, flight }`, or cpuPlay's `{ steps, need, view }` |
+| `rebuild` | `{ ..., slice }` | `{ inFlight, flight }`, or rebuild's answer (with `use`, the rebuilt match becomes the session when it completes, not before) |
+| `replayStep`, `replayFinish` | `{ slice }` | `{ inFlight, flight }`, or their answer |
+| `advance` | `{ budgetMs }` or `{ steps }` (absent: the default) | In flight: `{ inFlight: true, flight }`. Complete: the call's own answer, exactly what the unsliced call returns (through the wide view and a view from one side as that call would be), merged with the first answer's fields (a frame's `action` and `event`), with `flight.done = true`. No job: `{ idle: true }`. |
+| `finish` | none | The job run to its end now, no budget: its answer, as `advance`'s that completes it. `{ idle: true }` with no job. |
+| `flight` | none | `{ inFlight, flight }` without running anything, or `{ idle: true }`. |
+
+- **`slice`** is `true` (the default budget), `{ budgetMs }` (milliseconds on the host's
+  clock) or `{ steps }` (physics steps, the other units counting one each). The call runs
+  the first slice before it returns, so a throw that fits in it comes back complete.
+- **The clock** is the host's, `__kubbClock` (a global function returning milliseconds,
+  as `neighbours.advance` reads it: `performance.now` on the web, a monotonic clock on the
+  iPhone). With no clock, `budgetMs` falls back to a count: `slice.tune.steps` (64) a slice.
+  A slice stops when the next step, as long as the last, would end more than half of it
+  past the budget, so a slice runs over by at most about half a step; and it always takes
+  one step, so a zero budget still makes progress. It cannot stop inside a step: with the
+  faithful pieces the dearest single steps (a struck pile, the islands' eight substeps)
+  are 5 to 10 ms under wasmoon on a desktop, so that is a slice's floor there.
+- **`flight`** = `{ method, kind, done, steps, slices, units, worstMs, totalMs, computed?,
+  frames? }`: the job's figures so far (`worstMs` its longest slice, on the host's clock),
+  and while a throw shown here is being computed, `computed`, the seconds of it computed so
+  far, and `frames`, its recorded frames.
+
+### While it is in flight
+
+One job at a time per Lua state, bound to the session it runs on. Until it completes:
+
+| Call | Answers |
+| --- | --- |
+| `showAt { t }` | The throw so far: pieces exactly as the finished throw has them at any `t` up to `computed`; past it, the newest computed frame, with `held: true`. Always `provisional: true`, `computed`, and `done: false`. The camera and `burst` are worked out from the throw as far as it has run (the Playdate's rule, core/burstpick: a struck piece moving fast enough is falling; the first hit once computed), so they can differ from the finished throw's only where the end decides (a burst taken back, the impact camera's half circle round a piece that stands after all); from one side's end (`setView`) the end camera is fitted to the launch and the planned landing until the throw is complete. Between throws of a job, or in a throw not shown here (a rebuild's, a baton to go's), `{ pending: true, held: true, provisional: true, done: false, t: 0, computed: 0 }`: nothing to draw. Once complete, `showAt` is the unsliced throw's, camera and all. |
+| `need`, `view` | The match as it was before the job, with `inFlight: true`. |
+| `aim`, `aimState`, `recording`, `sheet`, `reasons`, `replayInfo`, `engineVersion`, `scenes`, `setWide`, `setView`, `setImpacts`, `setClient`, `checkStart`, `renameStart`, and the `pitch.`, `room.`, `names.`, `neighbours.` and `record.` calls | As always (`recording` is the last completed throw's). |
+| `apply`, `applyFrom`, `cpuPlay`, `togoSeal` | Refused as an action is: `{ ok: false, inFlight: true, why, need }`, nothing changed. A resignation is an `apply`: send it once the throw is complete. |
+| `snapshot`, `hash` | Refused with an error: the match is between two states, and a snapshot taken now would be the state before an action already made and sent. Take it once the job completes (`finish` first, if it must be now). |
+| `frame` (a second release among them), the aim calls (`setTarget`, `setArc`, ...), `replayStep`, `replayBack`, `replayRewind`, `replayEnd`, `checkThrow`, `checkPunish`, `reportThrow`, `useTune`, `setControl` | Refused with an error: `a <method> is in flight: advance or finish it first`. |
+| `new`, `restore`, `restorePractice`, `replayLoad` | Taken: they replace the session, and the job goes with it (it is dropped, never completed). |
+
+A client that goes to the background or closes mid-throw calls `finish`: the throw
+completes synchronously, as it did at the release before. Where a host has no frames to
+give (a hidden tab's timer, the computer's turn played unattended), call without `slice`.
+
+### The cost (wasmoon 1.16.0 under Node, an Apple M4 Pro; `make slicebench`)
+
+`tools/slicebench.mjs` (`--faithful` for the faithful set) steps each of
+tools/impactbench.lua's throws a slice a frame and plays the picture from the release at
+60 frames a second, slowed around the hit as the clients play it; and plays three computer
+matches through `kubbCall` sliced and unsliced. The phone is estimated by giving each slice
+a third of the budget (a phone's browser about three times slower spends the same
+milliseconds on a third of the steps).
+
+**The longest slice** (ms; tools/impactbench.lua's throws, 3 runs each, the worst):
+
+| throw | off, 2 / 4 / 8 ms | faithful, 2 / 4 / 8 ms | faithful, whole (as today) |
+| --- | --- | --- | --- |
+| lone flight, 8 m base, a match's miss and drill | 2.0 / 4.0 / 8.0 | 2.1 / 4.1 / 8.0 | 5 to 17 ms |
+| cluster from 5 m and 1 m, drive 1.5 m | 2.0 / 4.0 / 8.0 | 3.9 / 4.4 / 8.3 | 38 to 87 ms |
+| core/bench, with debris | 2.3 / 4.1 / 8.1 | 2.8 / 4.6 / 8.3 | 72 to 77 ms |
+| a match's hit | 2.0 / 4.0 / 8.0 | 6.0 / 6.2 / 10.1 | 27 ms |
+| touching column of six struck | 2.9 / 5.3 / 8.2 | 10.8 / 10.2 / 10.4 | 166 ms |
+| pile of seven struck | 2.7 / 4.5 / 8.3 | 9.7 / 9.6 / 11.9 | 298 ms |
+
+A slice cannot stop inside a step: with the faithful set a struck pile's dearest steps (the
+islands' eight substeps) cost 5 to 10 ms each under wasmoon here, so that is its floor
+whatever the budget (impactbench's "worst frame", four steps, is 27 and 35 ms for the
+column and the pile). Through the session (three computer matches, 69 throws, every call
+timed through `kubbCall` with its answer's encoding): the longest call is 3.8, 5.4 and 9.2
+ms at 2, 4 and 8 ms with the faithful set (3.8, 5.6 and 8.8 off), and no call of 2,368 ran
+more than 2 ms over its budget, where the unsliced release took 9.6 ms at the median and
+37 ms at worst (5.4 and 13 off). The recording's arrays grow as Lua's tables do; no slice
+shows it (the plain throws' slices end within 0.1 ms of the budget).
+
+**Ahead of the picture.** With one slice a 60 Hz frame and the picture from the release at
+real time (slowed round the hit, as the clients play it), the least lead of the computation
+over the picture, s of the throw (negative: the picture would have to hold that long):
+
+| throw (faithful) | desktop, 2 / 4 / 8 ms | phone (est.), 2 / 4 / 8 ms | complete at, desktop 4 ms / phone 4 ms |
+| --- | --- | --- | --- |
+| cluster from 5 m | 0.50 / 0.53 / 0.57 | 0.27 / 0.47 / 0.52 | 0.17 / 0.43 s of a 1.68 s throw |
+| cluster from 1 m | 0.22 / 0.25 / 0.33 | 0.15 / 0.20 / 0.22 | 0.23 / 0.70 s of 1.18 s |
+| drive 1.5 m | 0.20 / 0.23 / 0.28 | -0.32 / 0.17 / 0.22 | 0.38 / 1.16 s of 1.27 s |
+| core/bench | 0.83 / 0.87 / 0.88 | 0.39 / 0.70 / 0.85 | 0.28 / 0.85 s of 1.78 s |
+| a match's hit | 0.80 / 0.80 / 0.83 | 0.65 / 0.75 / 0.80 | 0.12 / 0.27 s of 1.57 s |
+| column of six, struck at the start | -0.04 / -0.01 / -0.01 | -1.02 / -0.27 / -0.01 | 0.68 / 1.47 s of 1.45 s |
+| pile of seven, struck at the start | -0.54 / -0.12 / -0.01 | -1.42 / -0.77 / -0.36 | 1.01 / 1.83 s of 1.18 s |
+
+With the physics off every row keeps ahead on the desktop, and on the phone all but the
+two struck at the start at 2 ms (-0.23 and -0.63 s). The column and the pile are struck at
+t = 0 here; a thrown baton reaches a pile after 0.2 to 0.9 s of flight, which costs almost
+nothing (the lone flight: 7 ms whole) and is that much more lead.
+
+**The bookkeeping.** The slices of a throw together take what the whole throw takes, within
+the runs' noise (a few per cent either way: a clock read after every step, and a
+coroutine's resume a slice). Through the session one step a slice costs 27 us a slice more
+than the unsliced throw (the `advance` call through the door, its answer and the resume);
+at 2, 4 and 8 ms the sliced calls of a throw take 5, 4 and 4% more than the unsliced
+release (faithful; 9, 8 and 7% off).
+
 ## The frame (per-frame call pattern)
 
 A browser makes one or two calls a frame:
@@ -1443,7 +1574,9 @@ Other browsers see the same think and arm and then hold at the release until the
 arrives.
 
 Calls are cheap: `frame` is well under a millisecond; the release (the whole throw is
-simulated to rest) is a few milliseconds natively.
+simulated to rest) is a few milliseconds natively. Since 1.7.0 the release can instead
+return at once and the throw be computed a few milliseconds a frame (`frame { slice }`,
+then `advance` each frame before `showAt`; "Sliced throws", above).
 
 ### Example: a practice throw
 
@@ -1700,7 +1833,9 @@ on a phone) is optional work, not done here; the native drill throw takes about 
 
 - **The whole throw is known at the release.** The Playdate simulates the flight while
   it plays it, paced by the device; the web runs it to rest in the release call and
-  plays the recording back in real time. So bursts are decided with the end known: a
+  plays the recording back in real time (or, since 1.7.0, a slice a frame ahead of the
+  picture, "Sliced throws": then, until the throw is complete, `showAt` decides as the
+  Playdate does and the finished throw's answer replaces it). So bursts are decided with the end known: a
   burst is shown only for a piece that ends toppled (never shown and then taken back),
   and a later king fall is a second burst.
 - **Real-time playback.** `showAt(t)` is a pure function of shown time: the impact

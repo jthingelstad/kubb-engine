@@ -24,10 +24,13 @@
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
-function import(name)
-	if imported[name] then return nil end
-	imported[name] = true
-	return assert(loadfile(sourceDir .. "/" .. name .. ".lua"))()
+-- (loaded by tools/slicebench.lua for its throws, the engine already loaded: its import kept)
+if not rawget(_G, "__impactbenchThrows") then
+	function import(name)
+		if imported[name] then return nil end
+		imported[name] = true
+		return assert(loadfile(sourceDir .. "/" .. name .. ".lua"))()
+	end
 end
 import "core/tw"
 import "core/world"
@@ -178,6 +181,9 @@ for _, t in ipairs(bench.matchThrows) do
 		return w
 	end }
 end
+
+-- (tools/slicebench.lua loads this file for its throws: the list, nothing run)
+if rawget(_G, "__impactbenchThrows") then return THROWS end
 
 print(fmt("impactbench: %d reps a throw; ms per step on this machine", reps))
 local P
