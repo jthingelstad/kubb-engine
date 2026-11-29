@@ -52,7 +52,8 @@ test("one pitch a match: every throw's world stands on the match's pitch, in its
 	local s = watch()
 	local G = s:groundOf()
 	expect.truthy(G, "on under the pointer tune")
-	expect.eq(G, tw.ground.get(session.mix(4, session.GROUND_PURPOSE, 0), nil, "grass"))
+	expect.eq(G.base, tw.ground.get(session.mix(4, session.GROUND_PURPOSE, 0), nil, "grass"),
+		"the session owns the wear and shares the seeded base")
 	local worlds, sides = 0, {}
 	playOut(s, function(s2, w)
 		expect.truthy(w.gv and w.gv.G == G, "the match's pitch")
@@ -80,8 +81,10 @@ test("a restored match plays on the same pitch: hash for hash with the one it ca
 	local s1 = watch { seed = 9 }
 	for _ = 1, 3000 do if s1:frame { dt = 1 / 30 }.action then break end end
 	local r = session.restore(s1:snapshot())
-	expect.eq(r:groundOf(), s1:groundOf())
-	expect.eq(r.m.ground, s1:groundOf(), "a restored match's settle too")
+	expect.eq(r:groundOf().base, s1:groundOf().base)
+	expect.eq(tw.ground.pack(r:groundOf()), tw.ground.pack(s1:groundOf()))
+	expect.truthy(r:groundOf() ~= s1:groundOf(), "independent wear after restore")
+	expect.eq(r.m.ground, r:groundOf(), "a restored match's settle too")
 	local hr = playOut(r)
 	expect.eq(hr[#hr], hs[#hs], "the same end")
 end)

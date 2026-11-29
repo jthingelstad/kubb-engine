@@ -158,6 +158,48 @@ for the terrain geometry.
 These curves describe the materials and terrain in this version. Remeasure a
 surface when its mechanics change.
 
+### Aiming on compressed grass
+
+Park, Camping and Tournament use one inkast rest table in the pointer and
+touch plans. A clean hand at the chosen loft and spin is the reference. The
+table gives mean travel along and across the release line on open ground.
+A crowded group, course wind, a different release or a worn landing can
+change where the kubb ends up.
+
+With the 16.5 MPa/m grass response and 30 mm layer, `node tools/courtaim.mjs grass` produces
+the two `grass` entries in `tune/drillaim.lua`. Its 4,032 releases use the
+ordinary kubb and 12 terrain seeds (1000–1011). At every combination of
+spin, loft and carry, four of the 12 trials use each scene. Both signs of
+a nonzero spin see the same terrain. Each release starts on fresh grass
+and runs to sleep. At each interior carry the table averages the measured
+centroid and the linear prediction from its neighbouring carries. This single
+smoothing pass preserves the range trend while reducing sensitivity to the
+few contact attitudes sampled per pitch. For a marker at (0.3, 6) m and a
+47° loft, the largest required speed change for a quarter-tap of spin falls
+from 0.167 to 0.126 m/s. The swing and its spin mapping keep their calibration.
+
+`node tools/courtaim.mjs check day` compares the previous grass aim with
+the measured one on the same 160 held-out markers. Repeat with `night` and
+`tournament`. These checks cover 3.70–7.69 m, 28–56° loft and spins of both
+signs on seeds 1100–1119. Desktop Lua and Wasmoon 1.16 gave the following
+distances in metres, rounded to centimetres. Every throw settled.
+
+| Scene | Median miss, previous → measured | 90th percentile | Mean forward error | Mean sideways error |
+| --- | ---: | ---: | ---: | ---: |
+| Park | 0.37 → 0.33 | 0.80 → 0.75 | +0.14 → −0.04 | +0.01 → −0.05 |
+| Camping | 0.39 → 0.34 | 0.84 → 0.83 | +0.11 → −0.02 | −0.03 → −0.05 |
+| Tournament | 0.37 → 0.32 | 0.91 → 0.82 | +0.16 → −0.05 | −0.02 → −0.04 |
+
+`lua5.4 tools/courtaim.lua repeat day` (also `night`, `tournament`) sends
+the same release onto seed 1019 with grass compression disabled, then onto
+fresh compressible grass, then onto the marks the second trial left. With
+5 m planned carry, 40° loft and 22 rad/s planned spin, first contact on
+rigid and fresh grass occurred on the same step in all three scenes.
+Compression changed the fresh rest by 13 mm in Park and about 1 mm in
+Camping and Tournament. Repeating onto the marks displaced the rest by
+128, 226 and 62 mm respectively. This single release per scene checks that
+wear reaches the next throw. The marker calibration averages fresh landings.
+
 ## How the rule is applied
 
 A scene decides where a client sets options, and nowhere else:

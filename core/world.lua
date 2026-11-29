@@ -150,6 +150,7 @@ world.tune = {
 	                       -- the turf, up to its surface's `seat` (world.seat). 0: kubbs stand
 	                       -- plumb, as before 1.0. The owner, 2026-11-22: "yes turn on the kubbs
 	                       -- too stable"
+	grassStiffness = 0,     -- pressure per metre of indentation (Pa/m), zero for rigid ground
 	ground = 0,            -- 1 (1.8.0, built switched off; tune/faithful.lua): the pitch is a place (core/ground):
 	                       -- a height field the pieces stand on and meet along its own normal, and
 	                       -- patches of harder and softer ground (and thicker and thinner turf) that
@@ -380,6 +381,7 @@ function world.new(opts)
 	local G = opts.ground
 	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
 		G = G or tw.ground.get(0, opts.scene, surf.name)
+		if surf.name == "grass" and world.tune.grassStiffness > 0 and not G.wear then G = tw.ground.owned(G) end
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
@@ -790,6 +792,7 @@ local K_GF <const> = 78      -- the step in which the bounce passes take the man
 local K_PS <const> = 79      -- the contact's gap (B's own surface is sep along -n from the point)
 local K_LW <const>, K_LW1 <const>, K_LW2 <const> = 80, 81, 82   -- (tune.islands) a pair contact's impulses
                                                                 -- before the bounce passes: its warm start
+local K_MARK <const> = 83   -- the original vertical depression at this step's contact point
 local MF_MAX <const> = 8     -- the most records a manifold takes (body.tune.rimPoints)
 
 local REC = {}   -- the records of this step's active contacts, 1 .. nRec (reused)
@@ -1806,6 +1809,32 @@ end
 
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
+-- Resolve the short grass compression/unloading cycle in the existing impact
+-- impulse. A point that actually pushed while closing receives a share of the
+-- compression work: J * approach / (2*(1+e)) for a Newton normal impact.
+-- The retained part of the peak depth changes future height and slope.
+local function compactGrass(V, r, x, y, stiffness)
+	local approach, impulse = -r[K_V0], r[K_LN]
+	if approach <= 0 or impulse <= 0 then return end
+	local a = r[K_A]
+	local area
+	if a.shape == 1 then
+		area = (4 * a.hx * a.hy - 2 * a.bevel^2) / (a.bevel > 0 and 8 or 4)
+	else
+		area = math.pi * a.r * a.r / max(1, a.rimN)
+	end
+	local depth2 = impulse * approach / ((1 + r[K_E]) * stiffness * area)
+	-- Reloading a depression p takes less travel to its old maximum: with
+	-- virgin slope k and unloading slope k/(1-f), the work to a deeper
+	-- compression d is k/2 * (d^2 - p^2/f), where f=5/7 is retained.
+	local nz = r[K_NZ]
+	local mark = r[K_MARK] * nz
+	local f = tw.ground.retained
+	if depth2 <= (1 - f) * (mark / f)^2 then return end
+	local peak = sqrt(depth2 + mark * mark / f) / nz
+	if peak >= 0.0014 then tw.ground.press(V, x, y, peak) end
+end
+
 local function run(w, t, dt, stamp, P)
 	local invDt = 1 / dt
 	local surf = w.surface
@@ -2170,6 +2199,10 @@ local function run(w, t, dt, stamp, P)
 			local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
 			local avx, avy, avz, awx, awy, awz = a.vx, a.vy, a.vz, a.wx, a.wy, a.wz
 			local sep = cSep[i]
+			if i > nPair and GV and GV.G.wear and t.grassStiffness > 0 then
+				-- All contacts in this solve load the same starting surface.
+				r[K_MARK] = GV.G.wearLast > 0 and tw.ground.residual(GV, px, py) or 0
+			end
 			local bias, relax
 			if sep > 0 then
 				bias, relax = -sep * invDt, -sep * invDt
@@ -2903,6 +2936,7 @@ local function run(w, t, dt, stamp, P)
 			end
 			a.gStamp[k], a.gN[k], a.gT1[k], a.gT2[k] = stamp, ln, l1, l2
 			a.groundImpulse = a.groundImpulse + ln
+			if GV and GV.G.wear and t.grassStiffness > 0 then compactGrass(GV, r, cPx[idx], cPy[idx], t.grassStiffness) end
 			if w.onContact and a == proj and r[K_LNMAX] > 0 then
 				w.onContact(w.time, a, nil, r[K_LNMAX], ln)
 			end

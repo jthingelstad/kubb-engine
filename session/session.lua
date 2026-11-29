@@ -596,10 +596,18 @@ end
 local Session = {}
 Session.__index = Session
 
--- (1.8.0) This session's pitch (session.groundFor): a match's from its seed, practice's seed 0's.
+-- All worlds and both views of a match share its ground. Only the immutable
+-- seeded arrays may also be shared with another match or a replay.
+local function newGround(s, wear)
+	local o = s.opts
+	local base = session.groundFor(s.seed or 0, o.scene, o.surface)
+	local G, why = tw.ground.owned(base, wear)
+	assert(not why, why)
+	return G
+end
+
 function Session:groundOf()
-	local o = self.opts or {}
-	return session.groundFor(self.kind == "match" and self.seed or 0, o.scene, o.surface)
+	return self.ground
 end
 
 -- A new session. o.mode = "practice" | "match"; the rest as matchOptions
@@ -619,6 +627,7 @@ function session.new(o)
 		local tl = (plan.isThrowLevel(o.throw) and o.throw ~= plan.THROW_DEFAULT) and o.throw or nil
 		s.opts = { surface = surfaceKey(o.surface), level = o.level, set = o.set or "classic",
 			scene = tw.shared.lobby.isScene(o.scene) and o.scene ~= "day" and o.scene or nil, throw = tl }
+		s.ground = newGround(s)
 		s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), level = o.level, set = s.opts.set, throwLevel = tl }
 		-- practice set up under a scene (session.sceneOptions) keeps its surface to the scene's
 		s.sceneRule = o.sceneRule and true or nil
@@ -629,6 +638,7 @@ function session.new(o)
 	end
 	s.opts = matchOptions(o)
 	s.seed = s.opts.seed
+	s.ground = newGround(s)
 	s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	local mode = s.opts.mode or session.modeOf(s.opts)
 	local teams = {}
@@ -642,7 +652,7 @@ function session.new(o)
 	end
 	s.m = cmatch.new { scene = s.opts.scene, start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
 		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules }
-	s.m.ground = s:groundOf()   -- (1.8.0) the pitch a settle runs on (core/match; never saved)
+	s.m.ground = s.ground
 	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
 	s.side, s.lastThrower = nil, nil
@@ -1178,6 +1188,7 @@ function Session:view()
 		camera = ts.aimCam,
 		dial = throw.dial(ts, true),
 		surface = ts.surface, set = ts.set,
+		groundRevision = ts.ground and ts.ground.wearRevision,
 		-- the scene to draw ("day" when the match names none)
 		scene = self.opts.scene or tw.shared.lobby.OPTION_DEFAULTS.scene,
 	}
@@ -1262,6 +1273,8 @@ end
 
 function Session:reset()
 	assert(self.kind == "practice", "reset is for practice")
+	self.ground = newGround(self)
+	self.ts.ground = self.ground
 	throw.reset(self.ts)
 	self.ts.flagText = nil
 	return self:view()
@@ -1277,7 +1290,10 @@ function Session:setSurface(name)
 		for _, k in ipairs(e.surfaces) do if k == key then ok = true end end
 		if not ok then key = self.opts.surface end
 	end
-	self.opts.surface = key
+	if self.opts.surface ~= key then
+		self.opts.surface = key
+		self.ground = newGround(self)
+	end
 	self.ts.surface = self.opts.surface
 	self.ts.ground = self:groundOf()   -- (1.8.0) the surface's own pitch, the pieces set on it
 	throw.resettle(self.ts)
@@ -1366,13 +1382,17 @@ local function practiceCheckpoint(s)
 	return json.encode { items = ts.items, surface = ts.surface, set = ts.set, scene = s.opts.scene,
 		level = throw.levelFor(ts), throw = s.opts.throw,
 		drill = ts.drill, drillSeq = ts.drillSeq, baton = ts.practiceBaton,
-		throws = s.throws }
+		throws = s.throws, wear = tw.ground.pack(s.ground) }
 end
 
 function session.restorePractice(text)
 	local c = json.decode(text)
 	local s = session.new { mode = "practice", surface = c.surface, set = c.set, scene = c.scene, level = c.level,
 		throw = c.throw }
+	if c.wear ~= nil then
+		s.ground = newGround(s, c.wear)
+		s.ts.ground = s.ground
+	end
 	local ts = s.ts
 	ts.items, ts.drillSeq, ts.practiceBaton = c.items, c.drillSeq, c.baton
 	s.throws, ts.throws = c.throws, c.throws
@@ -1583,7 +1603,7 @@ end
 function Session:togoFire(a)
 	local side = a.side
 	local setup = cmatch.togoSetup(self.m, side)
-	local ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
+	local ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = tw.ground.fork(self.ground), set = self.opts.set, meter = session.meterOf(self.opts) }
 	ts.throwLevel = setup.thrower.throw
 	throw.prepare(ts, setup)
 	ts.level = setup.thrower.level
@@ -1617,10 +1637,11 @@ end
 -- Both batons are in: throw both, judge them, and start turn 1 (or throw again).
 function Session:togoResolve()
 	local tg = self.togo
-	local lasts, e, res = {}, {}, {}
+	local lasts, e, res, trials = {}, {}, {}, {}
 	local view = session.viewSide or self:togoSide()
 	for _, side in ipairs { "A", "B" } do
 		local ts, rec, gap, toppled, b = self:togoFire(tg.acts[side])
+		trials[side] = ts.ground
 		lasts[side] = ts.last
 		e[side] = { gap = gap, toppled = toppled }
 		local mm = togo.mm(gap)
@@ -1634,6 +1655,7 @@ function Session:togoResolve()
 		end
 		res[side] = r
 	end
+	for _, side in ipairs { "A", "B" } do tw.ground.merge(self.ground, trials[side]) end
 	local v = togo.decide(e)
 	local rounds = tg.round
 	-- the king shown: the one that fell (so its fall is seen), else the winner's
@@ -2365,6 +2387,7 @@ function Session:snapshotTable()
 		engine = session.engineTag,
 		opts = self.opts,
 		save = save.pack(self.m, nil),
+		wear = tw.ground.pack(self.ground),
 		throws = self.throws,
 		finish = self.finish,
 		resignPending = self.resignPending,
@@ -2409,6 +2432,7 @@ function session.restore(text, control, opts)
 	s.opts = d.opts
 	s.opts.cpu = s.opts.cpu or {}
 	s.seed = I(d.opts.seed)
+	s.ground = newGround(s, d.wear)
 	s.throws = I(d.throws)
 	s.finish = d.finish
 	s.resignPending = d.resignPending
@@ -2418,7 +2442,7 @@ function session.restore(text, control, opts)
 	m.cpu = s.opts.cpu
 	s.m = m
 	s.m.scene = s.opts.scene
-	s.m.ground = s:groundOf()   -- (1.8.0) the pitch, from the seed: never saved
+	s.m.ground = s.ground
 	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
 	s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }

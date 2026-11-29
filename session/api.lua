@@ -99,6 +99,8 @@ end
 
 local function startJob(method, fn, b, head, post)
 	local j = { job = slice.new(method, fn), method = method, head = head, post = post }
+	-- Between slices a view still describes the pre-throw pitch.
+	j.groundRevision = S and S.ts.ground and S.ts.ground.wearRevision
 	J = j
 	local ok, err = pcall(slice.resume, j.job, budgetArg(b))
 	if not ok then J = nil; error(err, 0) end
@@ -390,10 +392,14 @@ local function flagged(r)
 	o.inFlight = true
 	return o
 end
-function M.view() return flagged(need():view()) end
 -- The view in the thrower's frame even while the wide view is on: what a report
 -- records, so tools/reports.mjs can compare it with a replay (not in WIDE).
-function M.frameView() return need():view() end
+function M.frameView()
+	local v = need():view()
+	if J then v.groundRevision = J.groundRevision end
+	return v
+end
+function M.view() return flagged(M.frameView()) end
 function M.need() return flagged(need():need()) end
 function M.aim() local s = need(); return { aim = s:aimView(), camera = s.ts.aimCam } end
 -- frame { ..., slice? }: with slice, a release returns { event, action, dial, inFlight,
@@ -609,7 +615,7 @@ end
 function M.recording() return need().recording or json.object() end
 function M.sheet() return need():sheet() or json.object() end
 -- ground (1.8.0; feature "ground"; docs/SESSION.md "The pitch"): what a client draws the
--- session's pitch from, once a match (it is fixed for the whole match). a.step: metres
+-- session's pitch from, refreshed when a committed view's groundRevision changes. a.step: metres
 -- between samples (0.1 to 1; 0.25 unless given). Returns { on = false } where the tune keeps
 -- the plane (the core's defaults), else { on = true, pitch = core/ground's describe }.
 function M.ground(a)

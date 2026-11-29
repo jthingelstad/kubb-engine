@@ -26,12 +26,16 @@ the tagged commit's.
   Mars inkast aim was measured again with these contact normals. The corpus also
   covers a Beach match at seed 86. On sand in the Beach scene, kubbs and the king
   can rest or strike on a crest between their vertices, including the lip of a footprint.
+  On the faithful grass pitch, impacts leave depressions that later throws encounter.
+  The inkast aim for grass uses measured resting places on Park, Camping and Tournament.
 - **Shares a match with**: 1.8.x only. Not 1.7.
 - **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
   iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action
   through as the engine makes it (the new `swing.cant`); the recording's `result.arrival` is
   new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
-  (in progress)").
+  (in progress)"). On a committed view’s `groundRevision` change,
+  refresh the pitch for the next aim. Keep the release-time field throughout playback.
+  Worn grass uses the same local detail grids as the Beach trail.
 
 Camping gains low, seeded ridges over buried roots in the forest floor.
 Beach gains a short seeded trail of shallow footprints with deeper heel impressions.

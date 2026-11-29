@@ -467,7 +467,20 @@ function match.setup(m)
 	debris.applyExact(m.debris, s.pieces, side)
 	s.debris = debris.pieces(m.debris, side)
 	-- settling can move the advantage line (and so the throw request's line)
-	if m.debris.settle and match.settleStanding(m, s) > 0 then n = g:need() end
+	if m.debris.settle and match.settleStanding(m, s) > 0 then
+		n = g:need()
+		-- The raise animation ends where the piece rests after its props move.
+		-- Its lying pose and its surroundings were observed at the decision.
+		for _, e in ipairs(list) do
+			local final = poseCopy(g.kubbs[e.id].pose)
+			if e.kind == "raise" then e.standing = final else e.pose = final end
+			local exact = m.debris.exact[e.id]
+			if exact and exact.standing then
+				e.seat = (exact.qx ~= 0 or exact.qy ~= 0)
+					and { qw = exact.qw, qx = exact.qx, qy = exact.qy, qz = exact.qz } or nil
+			end
+		end
+	end
 	if g.advantageY then s.advY = frame.y(side, g.advantageY) end
 	if g.rules == "kid" then
 		-- the Kid rules: the thrower stands up to the Kid line (or the advantage line

@@ -171,7 +171,9 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   as `raiseInfo`'s `others`; for a punishment kubb only those near its half, as
   `punishInfo`'s) and `king` (its pose), in the same raiser's view frame (the world frame,
   turned, in the wide view). They are per entry: a kubb raised earlier stands among the
-  next one's `others`. So a client draws the engine's raise with the code and the picture
+  next one's `others`. If a neighbour moves when its prop is removed, `standing` (or a
+  punishment kubb's `pose`) and `seat` show the settled endpoint. The `lying` pose,
+  chosen end and surroundings still describe the original decision. So a client draws the engine's raise with the code and the picture
   it draws a raise by hand with, and the next thrower's `items` (in the other team's
   frame) are not needed for it.
   `cpu`: the computer throws (a side the computer plays, or since 0.17 a computer player
@@ -1833,8 +1835,7 @@ defaults keep the plane, so the Playdate plays as before.
   `session.GROUND_PURPOSE`) seeds it; the scene sets its shape (core/scenes entries'
   `ground`: the fall, the bumps, the patches) and the surface its material
   (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
-  replay and a `rebuild` stand on the same pitch: nothing of it is in the snapshot, it is
-  made again from the seed. Practice plays seed 0's pitch of its scene. Black & White takes
+  replay and a `rebuild` stand on the same seeded base. Practice plays seed 0's pitch of its scene. Black & White takes
   the background shape of the scene that plays its surface (Park's for grass).
   The seeded trail on sand belongs to Beach. The Tournament's neighbouring pitches
   play on the plane (they are scenery).
@@ -1853,10 +1854,27 @@ defaults keep the plane, so the Playdate plays as before.
   x (sample (i, j), counted from 0, is index j nx + i + 1). `h` is the height in mm,
   `slopeX` and `slopeY` the height's change in mm a metre, `hard` and `thick` the material in
   hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` describe
-  the vertical extent in mm. All integers. Fetch it once a match: it does not change. A client in Team
+  the vertical extent in mm. All integers. Cache this grid for the installed pitch. A client in Team
   B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
   the items and the recording) are on this ground: draw the ground at these heights, or the
   pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
+- **Worn grass.** After a permanent depression forms, committed views include an integer
+  `groundRevision`. Missing means pristine or static. Compare it only within the same
+  installed, forward-playing pitch. It can match a different field after restore,
+  practice reset or replay seek. Discard the cache on these operations. During sliced
+  computation, `view` and `frameView` retain the preceding revision and `ground` is
+  unavailable. After playback compare the next committed view and fetch `ground` only
+  if needed. The revision is derived from physical wear and is never saved.
+  When the requested step exceeds 0.1 m, `pitch.detail` includes native 0.1 m grids
+  covering the bilinear cells beside worn nodes. They use the same rectangle and
+  absolute height/slope format as Beach. In this case the coarse height and slope
+  arrays retain the seeded base, so interpolation outside a mark cannot spread a
+  10 cm depression over a whole 50 cm cell. Sample each rectangle in place of the coarse
+  geometry, keep the coarse material, and join its boundary to the surrounding mesh.
+  For positions outside the sampled pitch, clamp x and y to its bounds before
+  selecting a rectangle, as the physical grid extends its edge values. These rectangles
+  contain the current surface, so applying a second displacement would double the depression. Inside these cells height error from integer export is at most
+  0.5 mm. At 0.1 m the regular grid already captures the wear.
 - **Beach footprints.** Beach includes `pitch.detail`, six local grids in the same
   pitch frame and row order. Each has `x0, y0, step, nx, ny, h, slopeX, slopeY` in
   the same units, sampled every 0.02 m. Use these heights and slopes in place of

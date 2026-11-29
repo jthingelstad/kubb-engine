@@ -28,7 +28,7 @@
 import "core/tw"
 import "core/scenes"
 
-local sqrt, floor, ceil, min = math.sqrt, math.floor, math.ceil, math.min
+local sqrt, floor, ceil, min, max = math.sqrt, math.floor, math.ceil, math.min, math.max
 
 local ground = {}
 
@@ -398,24 +398,185 @@ function ground.get(seed, sceneId, surface)
 	return G
 end
 
+-- The match owns only its permanent depressions. The shape, material and initial
+-- heights are shared by seed. Adjust the original height grid, so collision,
+-- drawing and both players get the same bilinear height and normal.
+local WEAR_STEP = 0.002
+local GRASS_LAYER = 0.030 -- modelled thickness of thatch and mat, m
+local RETAINED = 5 / 7    -- residual / peak displacement in the field-plunger press
+ground.retained = RETAINED
+local MAX_LEVEL = floor(GRASS_LAYER * RETAINED / WEAR_STEP + 0.5)
+local WEAR_COUNT = HNX * HNY
+local HEX = "0123456789abcdef"
+local INVALID_LEVEL = "[^" .. HEX:sub(1, MAX_LEVEL + 1) .. "]"
+
+local function setDepth(G, index, level)
+	local before = G.wear[index] or 0
+	if level <= before then return end
+	-- Within this owner the sum changes exactly when its permanent surface changes.
+	G.wearRevision = (G.wearRevision or 0) + level - before
+	G.wear[index] = level
+	G.H[index] = G.base.H[index] - level * WEAR_STEP
+	G.bottom = min(G.bottom, G.H[index])
+	if index > G.wearLast then G.wearLast = index end
+end
+
+function ground.validWear(text)
+	if text == nil then return true end
+	if type(text) ~= "string" or #text == 0 or #text > WEAR_COUNT then return false end
+	if text:sub(1, 1) == "s" then
+		if #text == 1 or (#text - 1) % 5 ~= 0 or text:find("[^0-9a-f]", 2) then return false end
+		local last = 0
+		for i = 2, #text, 5 do
+			local k = tonumber(text:sub(i, i + 3), 16)
+			local level = tonumber(text:sub(i + 4, i + 4), 16)
+			if k <= last or k > WEAR_COUNT or level < 1 or level > MAX_LEVEL then return false end
+			last = k
+		end
+		return #text < last
+	end
+	if text:find(INVALID_LEVEL) or text:sub(-1) == "0" then return false end
+	local _, zeros = text:gsub("0", "")
+	return #text <= 1 + 5 * (#text - zeros)
+end
+
+function ground.owned(base, text)
+	if not (base and base.surface == "grass" and tw.world.tune.grassStiffness > 0) then
+		if text ~= nil then return nil, "wear requires compressible grass" end
+		return base
+	end
+	if not ground.validWear(text) then return nil, "invalid ground wear" end
+	base = base.base or base
+	local G = {}
+	for k, v in pairs(base) do G[k] = v end
+	G.base, G.wear, G.wearLast = base, {}, 0
+	-- Most throws change very few samples. Share every untouched original height.
+	G.H = setmetatable({}, { __index = base.H })
+	G.flat = false
+	G.views = { A = { G = G, flip = false, top = G.top }, B = { G = G, flip = true, top = G.top } }
+	if text and text:sub(1, 1) == "s" then
+		for i = 2, #text, 5 do
+			setDepth(G, tonumber(text:sub(i, i + 3), 16), tonumber(text:sub(i + 4, i + 4), 16))
+		end
+	elseif text then
+		for i = 1, #text do setDepth(G, i, tonumber(text:sub(i, i), 16)) end
+	end
+	return G
+end
+
+function ground.pack(G)
+	if not G or not G.wear or G.wearLast == 0 then return nil end
+	local keys = {}
+	for k in pairs(G.wear) do keys[#keys + 1] = k end
+	local out = {}
+	if 1 + 5 * #keys < G.wearLast then
+		table.sort(keys)
+		out[1] = "s"
+		for i, k in ipairs(keys) do out[i + 1] = string.format("%04x%x", k, G.wear[k]) end
+	else
+		for k = 1, G.wearLast do
+			local digit = 1 + (G.wear[k] or 0)
+			out[k] = HEX:sub(digit, digit)
+		end
+	end
+	return table.concat(out)
+end
+
+function ground.merge(dst, trial)
+	if not dst or not dst.wear or not trial or not trial.wear then return end
+	assert(dst.base == trial.base, "ground wear belongs to a different pitch")
+	for k, level in pairs(trial.wear) do setDepth(dst, k, level) end
+end
+
+function ground.fork(G)
+	if not G then return G end
+	local copy = ground.owned(G.base or G)
+	if G.wear then ground.merge(copy, G) end
+	return copy
+end
+
+function ground.residual(V, x, y)
+	if V.flip then x, y = -x, 8 - y end
+	local k, u, v = cell(x, y, H_STEP, HNX, HNY)
+	local w = V.G.wear
+	return WEAR_STEP * ((1 - v) * ((1 - u) * (w[k] or 0) + u * (w[k + 1] or 0))
+		+ v * ((1 - u) * (w[k + HNX] or 0) + u * (w[k + HNX + 1] or 0)))
+end
+
+-- Project the retained portion of the peak vertical depth onto the four nearby
+-- original height samples. A point between samples leaves a broader, shallower
+-- depression. Maximum absolute depth prevents repeatedly adding the same press.
+function ground.press(V, x, y, depth)
+	if V.flip then x, y = -x, 8 - y end
+	if x < X0 or x > X1 or y < Y0 or y > Y1 then return end
+	local k, u, v = cell(x, y, H_STEP, HNX, HNY)
+	local peak = min(GRASS_LAYER, depth) * RETAINED / WEAR_STEP
+	local G = V.G
+	setDepth(G, k, floor(peak * (1 - u) * (1 - v) + 0.5))
+	setDepth(G, k + 1, floor(peak * u * (1 - v) + 0.5))
+	setDepth(G, k + HNX, floor(peak * (1 - u) * v + 0.5))
+	setDepth(G, k + HNX + 1, floor(peak * u * v + 0.5))
+end
+
 local function round(v) return floor(v + 0.5) end
 
--- The coarse grid can skip a whole heel. Supply a small fine grid around each
--- print, sampled from the same height and derivatives as the collision field.
-local function describeFootprints(G, V)
-	local step, details = PRINT_STEP, {}
-	for i, p in ipairs(G.footprints) do
-		local x0, y0, nx, ny = p.x0, p.y0, p.nx, p.ny
-		local h, sx, sy = {}, {}, {}
-		local k = 0
-		for jy = 0, ny - 1 do
-			for jx = 0, nx - 1 do
-				local hh, gx, gy = ground.at(V, x0 + jx * step, y0 + jy * step)
-				k = k + 1
-				h[k], sx[k], sy[k] = round(hh * 1000), round(gx * 1000), round(gy * 1000)
-			end
+-- Nested height grids contain the full surface, in the same frame and units as the coarse grid.
+local function describeRect(V, x0, y0, step, nx, ny)
+	local h, sx, sy = {}, {}, {}
+	for jy = 0, ny - 1 do
+		for jx = 0, nx - 1 do
+			local hh, gx, gy = ground.at(V, x0 + jx * step, y0 + jy * step)
+			local k = jy * nx + jx + 1
+			h[k], sx[k], sy[k] = round(hh * 1000), round(gx * 1000), round(gy * 1000)
 		end
-		details[i] = { x0 = x0, y0 = y0, step = step, nx = nx, ny = ny, h = h, slopeX = sx, slopeY = sy }
+	end
+	return { x0 = x0, y0 = y0, step = step, nx = nx, ny = ny, h = h, slopeX = sx, slopeY = sy }
+end
+
+local function describeFootprints(G, V)
+	local details = {}
+	for i, p in ipairs(G.footprints) do
+		details[i] = describeRect(V, p.x0, p.y0, PRINT_STEP, p.nx, p.ny)
+	end
+	return details
+end
+
+-- A worn node supports the four bilinear cells beside it. Join each row of
+-- affected cells into runs, then stack runs of equal width into rectangles.
+-- Untouched gaps between distant throws never require fine samples.
+local function describeWear(G, V)
+	local stride, touched = HNX - 1, {}
+	for index in pairs(G.wear) do
+		local x, y = (index - 1) % HNX, (index - 1) // HNX
+		for j = max(0, y - 1), min(HNY - 2, y) do
+			for i = max(0, x - 1), min(stride - 1, x) do touched[j * stride + i] = true end
+		end
+	end
+	local cells = {}
+	for k in pairs(touched) do cells[#cells + 1] = k end
+	table.sort(cells)
+	local rects, above, n = {}, {}, 1
+	while n <= #cells do
+		local first, last = cells[n], cells[n]
+		local y = first // stride
+		while cells[n + 1] == last + 1 and last % stride < stride - 1 do
+			n, last = n + 1, last + 1
+		end
+		local x0, x1 = first % stride, last % stride + 1
+		local r = above[x0]
+		if r and r.x1 == x1 and r.y1 == y then
+			r.y1 = y + 1
+		else
+			r = { x0 = x0, x1 = x1, y0 = y, y1 = y + 1 }
+			rects[#rects + 1] = r
+			above[x0] = r
+		end
+		n = n + 1
+	end
+	local details = {}
+	for i, r in ipairs(rects) do
+		details[i] = describeRect(V, X0 + r.x0 * H_STEP, Y0 + r.y0 * H_STEP, H_STEP,
+			r.x1 - r.x0 + 1, r.y1 - r.y0 + 1)
 	end
 	return details
 end
@@ -428,6 +589,10 @@ end
 function ground.describe(G, step)
 	step = step or 0.25
 	local V = ground.view(G, "A")
+	local fineWear = G.wearRevision and step > H_STEP
+	-- A changed coarse vertex would spread a narrow depression across its
+	-- entire coarse cell. The nested grid alone supplies that displacement.
+	local coarse = fineWear and G.base.views.A or V
 	local nx = floor((X1 - X0) / step + 0.5) + 1
 	local ny = floor((Y1 - Y0) / step + 0.5) + 1
 	local h, sx, sy, hard, thick = {}, {}, {}, {}, {}
@@ -436,21 +601,24 @@ function ground.describe(G, step)
 		local y = Y0 + jy * step
 		for jx = 0, nx - 1 do
 			local x = X0 + jx * step
-			local hh, gx, gy = ground.at(V, x, y)
+			local hh, gx, gy = ground.at(coarse, x, y)
 			local hd, th = ground.stuff(V, x, y)
 			i = i + 1
 			h[i], sx[i], sy[i] = round(hh * 1000), round(gx * 1000), round(gy * 1000)
 			hard[i], thick[i] = round(hd * 100), round(th * 100)
 		end
 	end
+	local detail
+	if G.footprints then detail = describeFootprints(G, V)
+	elseif fineWear then detail = describeWear(G, V) end
 	return {
 		seed = G.seed, scene = G.scene, surface = G.surface, flat = G.flat, obstacles = G.obstacles,
-		detail = G.footprints and describeFootprints(G, V),
+		detail = detail,
 		x0 = X0, y0 = Y0, step = step, nx = nx, ny = ny,
 		-- The local detail can lie between coarse vertices. Round its bounds
 		-- outwards so that they enclose every point of the continuous field.
-		top = G.footprints and ceil(G.top * 1000) or round(G.top * 1000),
-		bottom = G.footprints and floor(G.bottom * 1000) or round(G.bottom * 1000),
+		top = detail and ceil(G.top * 1000) or round(G.top * 1000),
+		bottom = detail and floor(G.bottom * 1000) or round(G.bottom * 1000),
 		h = h, slopeX = sx, slopeY = sy, hard = hard, thick = thick,
 	}
 end
