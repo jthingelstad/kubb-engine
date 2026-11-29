@@ -150,6 +150,11 @@ Beach and Snow use terrain seeds 1100–1119. Errors are in metres from the mark
 | Snow | 0.29 → 0.26 | 0.67 → 0.61 | +0.12 → 0.00 |
 | Techno | 0.41 → 0.27 | 0.81 → 0.80 | +0.17 → −0.02 |
 
+The same held-out Beach check after adding whole-box contact gives a 0.20 m median
+and 0.48 m 90th percentile with the existing measured aim. Mean forward error moves
+from −0.03 m to −0.02 m. See the [pitch contact model](physics.md#the-pitch-180-built-switched-off-on-for-the-web-and-the-iphone)
+for the terrain geometry.
+
 These curves describe the materials and terrain in this version. Remeasure a
 surface when its mechanics change.
 

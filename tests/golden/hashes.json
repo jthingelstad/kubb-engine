@@ -1431,18 +1431,18 @@
     {
       "name":"m33-beach","start":"6e8aa916","turns":4,"winner":{"hits":0,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
       "actions": [
-        {"hash":"d96b82e5","type":"throw"},
-        {"hash":"c24efb5d","type":"throw"},
-        {"hash":"fa7061e7","type":"throw"},
-        {"hash":"5b4dea1c","type":"throw"},
-        {"hash":"2ef42292","type":"throw"},
-        {"hash":"31bfe433","type":"throw"},
-        {"hash":"f5ae8d20","type":"throw"},
-        {"hash":"8f212084","type":"throw"},
-        {"hash":"754fc565","type":"throw"},
-        {"hash":"5aa02be1","type":"throw"},
-        {"hash":"c6ed2a5a","type":"throw"},
-        {"hash":"56496d70","type":"throw"}
+        {"hash":"03e47faf","type":"throw"},
+        {"hash":"be4ebc5a","type":"throw"},
+        {"hash":"2b7ee3e8","type":"throw"},
+        {"hash":"bf5f006d","type":"throw"},
+        {"hash":"78a8cbaf","type":"throw"},
+        {"hash":"7f00c752","type":"throw"},
+        {"hash":"bde050f7","type":"throw"},
+        {"hash":"aa2acea7","type":"throw"},
+        {"hash":"a0df6a98","type":"throw"},
+        {"hash":"221414f6","type":"throw"},
+        {"hash":"7550caf5","type":"throw"},
+        {"hash":"f64a33ed","type":"throw"}
       ]
     }
   ]

@@ -24,7 +24,8 @@ the tagged commit's.
   changed 10 of the 29 existing matches. Two new matches cover Court and Mars. Contact normals now follow the slope of the
   interpolated pitch height, including the flat extension at each boundary. The
   Mars inkast aim was measured again with these contact normals. The corpus also
-  covers a Beach match at seed 86.
+  covers a Beach match at seed 86. On sand in the Beach scene, kubbs and the king
+  can rest or strike on a crest between their vertices, including the lip of a footprint.
 - **Shares a match with**: 1.8.x only. Not 1.7.
 - **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
   iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action

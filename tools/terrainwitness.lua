@@ -1,4 +1,4 @@
--- lua5.4 tools/terrainwitness.lua [dense subdivisions (128)] [timing repetitions (200)]
+-- lua5.4 tools/terrainwitness.lua [dense subdivisions (128)] [timing repetitions (200)] [seeded placement checks (0)]
 -- Desktop geometry diagnostic. Positive overlap is the vertical lift that brings a
 -- convex prism clear of the continuous terrain at a fixed horizontal pose/orientation.
 -- Reports signed overlap, gain over the deepest box vertex, and the gap to dense
@@ -243,3 +243,40 @@ assert(abs(edge.p[1]-midpoint)<1e-10 and abs(edge.p[2]-4-midpoint)<1e-10)
 assert(abs(edge.depth-0.3*(0.5+midpoint)^2)<1e-12 and edge.depth>edge.vertices)
 print(string.format("analytic chamfer edge: exact %.9f mm, %.9f mm above vertices",
 	edge.depth*1000,(edge.depth-edge.vertices)*1000))
+
+-- Compare normal placement to the independent clipped-cell answer at unseated
+-- initial poses. Math.random here drives this desktop measuring tool only.
+local count=math.tointeger(tonumber(arg[3] or 0))
+assert(count and count>=0)
+if count>0 then
+	local G=ground.get(1038,"beach","sand")
+	math.randomseed(2127)
+	local worst,nonvertex=0,0
+	for i=1,count do
+		local b=body.new(i%5==0 and "king" or "kubb","sample")
+		if i%7==0 then b.bevel=0 end
+		local axis=math.random()*2*math.pi
+		local phase=i%6
+		local angle
+		if phase==0 then angle=math.pi
+		elseif phase==1 then angle=0
+		elseif phase==2 then angle=math.pi/2
+		else angle=math.random()*math.pi end
+		if phase==3 then angle=0.02*math.random() end
+		local print=G.footprints[1+i%6]
+		local x=print.x+(math.random()-0.5)*0.4
+		local y=print.y+(math.random()-0.5)*0.4
+		local V=i%2==0 and G.views.A or G.views.B
+		if V.flip then x,y=-x,8-y end
+		local yaw=math.random()*2*math.pi
+		body.setPose(b,x,y,0,quat.mul(math.cos(yaw/2),0,0,math.sin(yaw/2),
+			quat.fromAxisAngle(math.cos(axis),math.sin(axis),0,angle)))
+		tw.world.restZ(b,V)
+		local hit=witness(b,V)
+		worst=max(worst,abs(hit.depth))
+		if hit.depth-hit.vertices>1e-9 then nonvertex=nonvertex+1 end
+		assert(abs(hit.depth)<1e-9,string.format("placement %d residual %.12g m",i,hit.depth))
+	end
+	print(string.format("terrain 1038 pose seed 2127: %d placements, %d nonvertex, worst %.12g m",
+		count,nonvertex,worst))
+end
