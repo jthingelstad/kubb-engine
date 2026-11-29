@@ -2299,7 +2299,8 @@ from its match seed, as the session plays one): the recorded people (hand x1) ag
 40.8% (36.8 to 44.7) before, 45.0% (40.9 to 49.1) after; a newcomer (hand x2) against beginner
 62.2% (58.4 to 66.0) before, 63.0% (59.3 to 66.7) after; a child (hand x3, Kid rules) against
 the Kid computer 88.3% (85.7 to 91.0) before, 90.5% (88.2 to 92.8) after (a child has fun).
-The people against club moved 4.2 points, past "a few": the computer's inkast and the
+(Measured at 5b08e29, before the stakes stood on the pitch; at 6057124 the people against club
+read 45.6%, 41.5 to 49.7.) The people against club moved about 4 to 5 points, past "a few": the computer's inkast and the
 person's both lose the catch, and the computer leaned on it more (its drilled kubbs stopped
 81% of the time at club, now 26%). No level is retuned here; that is the owner's call. A
 lone kubb at 1 to 8 m (`lua5.4 tools/aimprobe.lua --n 100`): hits 66% at club and 83% at pro
