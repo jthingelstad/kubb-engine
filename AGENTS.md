@@ -148,7 +148,7 @@ Kubb: Pitchside (`pitchside`, record mode).
   driveprobe, arrivalprobe, aimsweep, physfuzz) applies tune/faithful.lua and tune/faithfulplan.lua;
   `--pieces` the pieces alone.
 - `lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--levels ...] [--targets king,base,field2,...]
-  [--set autothrow.tune.tiltApart=1] [--faithful]` (2026-11-28): the computer's batons at a lone king, base
+  [--set autothrow.tune.tiltApart=0] [--faithful]` (2026-11-28; the hand on since 1.7.0, 0 is 1.5's): the computer's batons at a lone king, base
   or field kubb through `autothrow.choose`: helicopters, mean tilt, hits, and the misses by kind
   (docs/notes/computer-player.md "Rare helicopters").
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
