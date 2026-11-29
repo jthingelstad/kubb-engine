@@ -76,6 +76,25 @@ These are court design dimensions. The collision solver uses the engine's wood p
 friction and restitution at the boards and pins. A piece that clears one can leave
 the enclosure. The painted boundaries still decide where a kubb can be raised.
 
+### Aiming an inkast on acrylic
+
+The pointer and touch plans use a table measured on the acrylic slab with the faithful
+pieces. Each launch loft, spin and carry gives the mean rest along and across the launch
+line. The plan intersects this curve with the marker's range and turns the launch by its
+predicted sideways travel. The physics that follows the release is independent of the
+table. A collision with a board, pin or another piece can change the rest.
+
+`lua5.4 tools/courtaim.lua` generates both tables from 4,032 fixed launches on an empty
+slab. Each cell samples 12 nearby carries and lofts at different headings, in both spin
+directions for the nonzero spin settings. All pieces slept before the 12 s time limit.
+`lua5.4 tools/courtaim.lua check` aims at 160 other markers, between the table nodes,
+with the same clean hand. There is no random seed in either measurement. On desktop Lua,
+the signed mean error down the pitch changed from +0.68 m with the grass allowance to
++0.04 m with the acrylic allowance. The median distance from the marker changed from
+1.18 m to 0.75 m, and the 90th percentile from 2.30 m to 1.58 m. The table estimates a
+mean rebound across contact attitudes. Individual runs on the hard court can finish far
+from that mean even with an exactly repeated release.
+
 ## How the rule is applied
 
 A scene decides where a client sets options, and nowhere else:

@@ -7,6 +7,8 @@
 -- which vendors core/ alone, keeps the plan and the hand of the core bit for bit.
 --
 -- What the plan reads from the pieces, and where:
+--   the ground   measured final positions of drilled kubbs across surfaces, spins,
+--                lofts and ranges (tune/drillaim.lua, tools/courtaim.lua).
 --   the mass     the air's drag. flight.tune.dragK is k = 0.5 rho Cd A / m per kind, its
 --                figures worked out for the core's masses (flight.tune.dragMass); a piece
 --                of another mass has the same Cd A and k in inverse proportion. The aim
@@ -36,6 +38,7 @@ import "core/body"
 import "core/flight"
 import "core/autothrow"
 import "core/throwplan"
+import "tune/drillaim"
 
 local body, flight, autothrow, plan = tw.body, tw.flight, tw.autothrow, tw.plan
 
@@ -84,6 +87,7 @@ local applied = false
 function tune.apply()
 	if applied then return end
 	applied = true
+	tw.drill.tune.measuredAim = tw.tune.drillaim
 	local dk = flight.tune.dragK
 	local kinds = {}
 	for kind in pairs(dk) do kinds[#kinds + 1] = kind end
