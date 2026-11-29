@@ -19,11 +19,14 @@ the tagged commit's.
 ## 1.8.0 (in progress)
 
 - **Throws**: changed: every golden hash but one match's moved (`make golden` at 1.8.0 for the
-  pitch and the landing by the contact: 28 of 29 matches, 1,034 of 1,073 actions).
+  pitch and the landing by the contact: 28 of 29 matches, 1,034 of 1,073 actions; and again for
+  the arm's release: GOLDEN_ARM).
 - **Shares a match with**: 1.8.x only. Not 1.7.
 - **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
-  iPhone must draw the pitch (`ground()`, feature `"ground"`); the Playdate and Pitchside
-  change nothing (docs/CLIENTS.md "1.8.0 (in progress)").
+  iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action
+  through as the engine makes it (the new `swing.cant`); the recording's `result.arrival` is
+  new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
+  (in progress)").
 
 **The pitch is a place, and the ground decides how a kubb lands** (on for the web and the
 iPhone through tune/faithful.lua; the core's defaults, the Playdate's, are unchanged).
@@ -47,6 +50,31 @@ iPhone through tune/faithful.lua; the core's defaults, the Playdate's, are uncha
 - Tools: `meterprobe`'s drill part gives the share that stopped within a kubb's length of its
   touch and the group's spread, and with the ground on spreads its throws over `--pitches` of a
   `--scene`'s pitches; the Gym plays each match on its own pitch.
+
+**A person's own hand in how a baton flies** (docs/notes/throw.md "The arm's release"). The
+owner: "everything is too perfect. Every baton rotates and lands perfect", and "stop making
+rules about physics and object behavior. That needs to be driven by the math." On the web and
+the iPhone a person's baton (the Easy, Standard and Hard meters, from `flight.tune.nearM`
+out) now leaves a hinged hand, two links, in place of the square plan's chosen lean and turn:
+the arm as the swing measured it, its angle at the stop leaning the baton (`plan.armTip`) and
+its angular velocity, the launch speed over `armR`, turning it (`plan.armRate`); and the
+wrist, the thrower's habitual technique chosen by the plan as the aim is (`plan.wristFor`:
+neutral angle, and of the level arrivals the wrist's range allows, from a measured underarm
+wrist speed, the one whose turn is nearest the owner's observed habit, `squareTurnsPerM`, as
+1.7.0's square plan chose its turn). Nothing forgiven in the rotation, no draw: a
+perfect swing arrives square, and a real swing's stop and arm show in the arrival. On a touch
+stroke the swing plane's measured tilt (the finger's sideways path at the release) cants the
+baton too, carried as the new action field `swing.cant`. The bars still forgive line, length
+and loft as before. The check pins the lean, the turn and the tilt to the stop, the speed, the
+re-solved plan's wrist and `swing.cant`. The recording says how the baton met the first piece
+it touched (`result.arrival { att, turn }`). Off in the core's tables, so the Playdate, the Kid
+meter and every computer throw as before (`tests/lua/test_coredefaults.lua`). Measured with
+`tools/handprobe.lua` (new): a good swing's baton turns about one turn at 8 m and seven
+tenths at 4 m and meets a kubb 0 to 6 degrees off level at 8 m and 0 to 15 at 4 m (0 to 2 and 0
+to 5 before), no helicopters without a cant, kubbs felled at every range within a few points of
+1.7.0's; a stroke about 28 degrees off its line helicopters. In the Gym (no finger paths, so no
+cant) the recorded people score 34.7% against club (39.6% before, 600 seeds), a newcomer 63.1%
+against beginner (62.2%), the child against the Kid computer 88.3% (unchanged). The levels are not retuned here: the owner decides.
 
 ## 1.7.0 (2026-11-28)
 

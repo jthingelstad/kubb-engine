@@ -42,3 +42,12 @@ test("the core's ground (1.8.0): a pitch given to a world is not stood on with t
 	local a, b = w.byId.k, plain.byId.k
 	for _, f in ipairs { "x", "y", "z", "qw", "qx", "qy", "qz" } do expect.eq(a[f], b[f], f) end
 end)
+
+test("the core's plan: no meter or level has the arm's release (1.8.0)", function()
+	import "core/throwplan"
+	local plan = tw.plan
+	for name, m in pairs(plan.meters) do expect.eq(m.arm, nil, "plan.meters." .. name .. ".arm") end
+	for name, lv in pairs(plan.levels) do expect.eq(lv.arm, nil, "plan.levels." .. name .. ".arm") end
+	expect.eq(plan.tune.gripDeg, 0)
+	expect.eq(plan.tune.armR, 0.9)
+end)

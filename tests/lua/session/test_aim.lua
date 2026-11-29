@@ -82,7 +82,8 @@ test("the square plan's aim arc ends where the throw goes, at the plan's aim hei
 	local s = session.new { mode = "practice" }
 	local ts = s.ts
 	local sol = ts.sol
-	expect.eq(sol.square, true, "the Standard meter plans square")
+	-- (1.8.0: by the arm's release, plan.armFor: the same aim, from the arrival it predicts)
+	expect.eq(sol.arm, true, "the Standard meter plans square, by the arm")
 	expect.truthy(sol.aimZ > 0 and sol.aimZ < tw.plan.aimZFor("kubb"), "aimed lower: " .. sol.aimZ)
 	local carry = tw.flight.carry(sol.speed, math.rad(sol.loft), sol.handZ - sol.aimZ, tw.flight.tune.dragK.baton)
 	expect.truthy(carry < sol.dist - (sol.handFwd or 0) - 0.1, "the line solved shorter")

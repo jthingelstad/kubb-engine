@@ -209,6 +209,28 @@ plan.tune = {
 	                       -- turn (driveTurnToDeg) would keep under half the turn, the square turn whole
 	                       -- where it would keep more (two good arrivals; between them is the bad one,
 	                       -- as flight.tune.nearTurnM's step); 0 the square turn eased as before
+	-- The arm's release (1.8.0, built switched off: no core table has arm = 1; on for a
+	-- person's Easy, Standard and Hard meters through tune/faithfulplan.lua, the web and the
+	-- iPhone; docs/notes/throw.md "The arm's release"). The owner, 2026-11-29: "stop making
+	-- rules about physics and object behavior. That needs to be driven by the math." With it
+	-- a person's baton leaves a hinged hand, two links, the arm and the wrist:
+	--   the arm    as the swing measured it, nothing forgiven: its angle at the stop the
+	--              swing recorded leans the baton (plan.armTip), and its angular velocity,
+	--              the launch speed over armR, turns it (plan.armRate)
+	--   the wrist  the thrower's setting, as the aim is: chosen by plan.solve (plan.wristFor)
+	--              for the planned swing, its angle neutral and its rate relative to the arm
+	--              the one that brings that swing in level and end on with the turn nearest
+	--              the thrower's observed habit (squareTurnsPerM), inside the wrist's range
+	-- So a perfect swing arrives square, and a real swing's early or late stop and its fast
+	-- or slow arm show in the arrival through the two links alone. No turn count chosen, no
+	-- lean curve, no draw. Physical quantities only:
+	gripDeg = 0,           -- the baton's lean from the arm's line in the hand: 0, held in line
+	                       -- (armR below is the shoulder to the baton's centre)
+	wristRateMax = 21.3,   -- rad/s (1220 deg/s): the wrist's flexion speed in an underarm throw,
+	                       -- the windmill softball pitch's (high-velocity pitchers, 1220 +/- 505
+	                       -- deg/s; a 2001 study in the ISBS proceedings archive,
+	                       -- ojs.ub.uni-konstanz.de/cpa/article/view/3831); taken the same either way
+	                       -- (a check, extension, is not measured there: that half is an estimate)
 	-- The wrist checks the arm's rotation to aim for the level's tumbleTurns.
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
@@ -702,6 +724,68 @@ local function squareTurn(speed, Tc, tip, d, least, th0)
 	return th, r
 end
 
+-- The arm's release (plan.tune "The arm's release", 1.8.0): is it on for level or meter lv
+-- (its arm field, 1 on; off in every core table, on for a person's Easy, Standard and Hard
+-- meters through tune/faithfulplan.lua)? It is how a square plan's baton is let go, so it
+-- needs the square arrival on too (plan.squareFor): with square 0 a baton leaves upright
+-- as before 1.5.0, whatever arm says.
+function plan.armFor(lv)
+	if type(lv) ~= "table" then lv = levelOf(lv) end
+	return lv.arm == 1 and lv.square == 1
+end
+
+-- How far (rad) a baton held in line with the arm leans forward from upright as the arm
+-- lets it go at rel degrees past 6 o'clock: the arm's own angle, plus the grip's
+-- (gripDeg). A rigid baton turns with the arm until it leaves the hand.
+function plan.armTip(rel)
+	return rad(rel + plan.tune.gripDeg)
+end
+
+-- The baton's end-over-end rate (rad/s) as it leaves an arm whose hand sends its centre off
+-- at speed (m/s): the arm's angular velocity, speed / armR (a rigid body turning about the
+-- shoulder, its centre armR out).
+function plan.armRate(speed)
+	return speed / plan.tune.armR
+end
+
+-- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
+-- and the rate (rad/s, relative to the arm) a thrower's wrist adds for a baton the arm
+-- lets go leaning tip (rad) and turning at r (rad/s) that reaches its touch Tc (s) later, d
+-- (m) from the stance. The angle is the wrist's neutral, 0: in line with the arm, so the lean
+-- stays the arm's measured angle. The rate is the thrower's habitual technique, taken from
+-- observation, as 1.7.0's square plan chose its turn: of the arrivals level and end on (the
+-- turn tip + turn a quarter turn plus a whole number of half turns) whose rate the wrist's
+-- range allows (|rate| up to wristRateMax, and the baton not planned to turn backwards: r +
+-- rate at least tumbleMin), the one whose turn is nearest squareTurnsPerM turns a metre (the
+-- owner's half a turn at 4 m and one at 8 m). The wrist rate follows from that turn and what
+-- the arm gives. When no level arrival lies inside the range, the range's nearer end, and the
+-- arrival is what that gives.
+function plan.wristFor(tip, r, Tc, d)
+	if not (Tc and Tc > 0) then return 0, 0 end
+	local t = plan.tune
+	local m = t.wristRateMax
+	local lo, hi = r - m, r + m
+	if lo < t.tumbleMin then lo = t.tumbleMin end
+	if hi < lo then return 0, lo - r end
+	-- the level arrival nearest the habit: a turn th = pi/2 + k pi - tip
+	local k = floor((2 * pi * t.squareTurnsPerM * (d or 0) + tip - 0.5 * pi) / pi + 0.5)
+	local th = 0.5 * pi + pi * k - tip
+	-- inside the range: the nearest level arrival the wrist can give
+	while th / Tc > hi and (th - pi) / Tc >= lo do th = th - pi end
+	while th / Tc < lo and (th + pi) / Tc <= hi do th = th + pi end
+	local w = th / Tc
+	if w > hi then w = hi elseif w < lo then w = lo end
+	return 0, w - r
+end
+-- The arrival plan.solve predicts with the arm's release, wrapped to (-pi/2, pi/2]: 0 is
+-- level and end on, + turned past it, - short of it.
+local function wrapArrival(A)
+	local g = (A - 0.5 * pi) % pi
+	if g > 0.5 * pi then g = g - pi end
+	return g
+end
+plan.wrapArrival = wrapArrival
+
 -- Clamp a planned release to releaseMinDeg..releaseMaxDeg (projectile "kubb": from
 -- driveKneeDeg, a thrown kubb has no drive).
 function plan.clampRelease(releaseDeg, projectile)
@@ -996,6 +1080,12 @@ end
 --              (plan.squareFor), a baton from nearM out: true,
 --              the planned release's lean (rad, plan.releaseTip) and the turn (rad) to a level
 --              arrival; else nil
+--   arm, arrival, touchT   with the arm's release on (plan.armFor, 1.8.0) in place of the
+--              chosen lean and turn: true, the arrival it predicts (rad in the turning plane,
+--              plan.wrapArrival folds it to level 0) and the time to that touch (s);
+--              squareTip and squareTurn are then the arm's lean and the turn to the touch, and
+--              tumble the arm's rate plus the wrist's (plan.armTip, plan.armRate);
+--              wristAngle, wristRate the wrist's setting (plan.wristFor); else nil
 -- For a kubb also drill.solveAt's x, band and T.
 function plan.solve(q, out)
 	local lv = q.meter or levelOf(q.level)
@@ -1050,7 +1140,44 @@ function plan.solve(q, out)
 		out.swivel, out.dist, out.loft, out.aimZ = atan(dx, dy), d, loft, z
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
-		if plan.squareFor(lv) and near == 0 and T and T > 0 then
+		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
+		if plan.armFor(lv) and near == 0 and T and T > 0 then
+			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
+			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
+			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
+			-- relative to the arm (plan.wristFor), the least that makes the planned swing arrive
+			-- level and end on, inside the wrist's range. At a piece the line is solved as the
+			-- square arrival's is, so the leading end meets the face squareMidShare up by how
+			-- level the predicted arrival is (the aim, not the flight), and the wrist again
+			local B, K = body.kinds.baton, body.kinds.kubb
+			local lead = B.hl + B.r + K.hx
+			local Tc = T
+			if z > 0 and R > lead then Tc = T * (R - lead) / R end
+			local tip, r = plan.armTip(rel), plan.armRate(speed)
+			local wa, wr = plan.wristFor(tip, r, Tc, d)
+			local A = tip + wa + (r + wr) * Tc
+			if z > 0 then
+				local mid = (z - B.hl) / pt.aimHeightShare * pt.squareMidShare
+				if mid > 0 and mid < z then
+					local c, sn = cos(A), sin(A)
+					if c < 0 then c = -c end
+					if sn < 0 then sn = -sn end
+					local R2 = R - lead * sn
+					if R2 < 0.1 then R2 = 0.1 end
+					z = mid + (z - mid) * c
+					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z)
+					Tc = T
+					tip, r = plan.armTip(rel), plan.armRate(speed)
+					wa, wr = plan.wristFor(tip, r, Tc, d)
+					A = tip + wa + (r + wr) * Tc
+					out.loft, out.aimZ, out.speed = loft, z, speed
+				end
+			end
+			out.tumble, out.flightT = r + wr, T
+			out.arm, out.arrival, out.touchT = true, A, Tc
+			out.wristAngle, out.wristRate = wa, wr
+			out.squareTip, out.squareTurn = tip + wa, (r + wr) * Tc
+		elseif plan.squareFor(lv) and near == 0 and T and T > 0 then
 			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
 			-- near face at the piece's middle (from plan.aimZFor's height and the centre's
@@ -1105,8 +1232,8 @@ function plan.solve(q, out)
 		end
 		-- a drive does not flip (plan.tune.driveTurnToDeg): from the knee's loft down
 		-- the planned turn eases to none
-		if not out.square then out.tumble = driveTurn(out.tumble, rel) end
-		if pt.aimByTurn == 1 and not out.square and near == 0 and z > 0 and T and T > 0 then
+		if not out.square and not out.arm then out.tumble = driveTurn(out.tumble, rel) end
+		if pt.aimByTurn == 1 and not out.square and not out.arm and near == 0 and z > 0 and T and T > 0 then
 			-- the aim by how the baton arrives (1.3.0): plan.aimZFor puts the centre a half
 			-- length over the lower end, for a baton that arrives upright. One that has made
 			-- about a quarter turn (a drive at 3 to 4 m: the drive's turn eases to none) arrives
@@ -1310,7 +1437,10 @@ end
 --              nerves draw of sdTurns turns over the planned flight (plan.tune "the baton's tumble")
 --   tip        a baton planned square (sol.square): how far (rad) it leans forward from
 --              upright as it leaves the hand, plan.releaseTip of the release as it counts
---              (world.batonLaunchState's tip; the action's launch.tip). nil otherwise
+--              (world.batonLaunchState's tip; the action's launch.tip). nil otherwise.
+--              With the arm's release (sol.arm, plan.armFor, 1.8.0) the arm's angle at the
+--              measured stop (plan.armTip), and tumble the arm's rate for the launch's speed
+--              (plan.armRate), each plus the plan's wrist (sol.wristAngle, sol.wristRate)
 -- For a kubb also noseDown, rollLand, spin (rad/s), wobble, jerk
 -- (drill.body: world.launchDrill's arguments after the loft and speed);
 -- tumble is 0 and tilt is only the shake's.
@@ -1401,6 +1531,14 @@ function plan.launch(sol, r, opts, out)
 		-- tilt apart from the shake, autothrow.tune.tiltApart) in place of the shake's
 		local ht = opts.handTilt
 		local tilt = (opts.tilt or 0) + (ht or pull * shakeTilt)
+		-- the arm's release (1.8.0): the swing plane's own tilt, as a touch stroke measured it
+		-- (r.cantDeg, session/touch: the finger's sideways path at the release), cants the
+		-- baton too; the line is not moved by it. Nothing forgiven, no bound
+		out.cant = nil
+		if sol.arm and r.cantDeg then
+			out.cant = r.cantDeg
+			tilt = tilt + r.cantDeg
+		end
 		out.tilt = tilt
 		out.legal = (tilt < 0 and -tilt or tilt) <= t.legalTiltDeg
 		-- the release's tumble: the plan's rate (a solve without one: worked
@@ -1420,6 +1558,17 @@ function plan.launch(sol, r, opts, out)
 		-- hand let go of it, at the release as it counts (plan.releaseTip); else nil, the
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
+		if sol.arm then
+			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing
+			-- stopped (the measured stop, before the bars' forgiveness and a sky ball's extra) and
+			-- the turn the arm's rate for the speed the baton leaves with, each plus the wrist's
+			-- setting the plan chose (sol.wristAngle, sol.wristRate). Nothing forgiven, no
+			-- draw: the same swing, the same baton
+			local stop = r.releaseAngle or sol.release
+			if stop < 0 then stop = 0 end
+			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
+			out.tumble, out.sdTurns = plan.armRate(out.speed) + (sol.wristRate or 0), 0
+		end
 	end
 	if kubb then out.tip = nil end
 	return out

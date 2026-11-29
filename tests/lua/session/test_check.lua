@@ -284,6 +284,66 @@ test("a Kid match: checkThrow holds a person's throws to the Kid meter, and the 
 	expect.truthy(n > 20, "throws checked: " .. n)
 end)
 
+-- The cant (1.8.0): a touch stroke's swing plane tilt rides in the action as swing.cant and
+-- the check pins the tilt to the plan's + the shake's + it; a forged one is refused
+test("check: swing.cant, a touch stroke's measured cant, is pinned; a forged or stray one is refused", function()
+	local n, nonzero, pointer = 0, 0, 0
+	for _, seed in ipairs { 4, 5 } do for _, t in ipairs(match(seed, { touch = true }).throws) do
+		local a = t.action
+		if a.how == "baton" and a.launch.tip and a.swing and a.swing.stop < tw.swing.tune.skyDeg then
+			local s = session.restore(t.before)
+			if s.ts.sol and s.ts.sol.arm then
+				if a.input == "touch" then
+					expect.truthy(a.swing.cant ~= nil, "a touch throw carries its cant")
+					expect.truthy(check.throw(s, a).ok, "honest: " .. tostring(check.throw(s, a).why))
+					if a.swing.cant ~= 0 then nonzero = nonzero + 1 end
+					local f = copy(a)
+					f.swing.cant = f.swing.cant + 3
+					expect.truthy(not check.throw(s, f).ok, "a cant the tilt does not carry")
+					f = copy(a)
+					f.swing.cant = 90.5
+					expect.truthy(not check.throw(s, f).ok, "a cant past what a stroke makes")
+					f = copy(a)
+					f.input = "pointer"
+					if a.swing.cant ~= 0 then expect.truthy(not check.throw(s, f).ok, "a cant from the dial") end
+					n = n + 1
+				else
+					expect.eq(a.swing.cant, nil, "the dial measures no cant")
+					pointer = pointer + 1
+				end
+			end
+		end
+	end end
+	expect.truthy(n >= 3 and nonzero >= 1, "touch batons checked: " .. n .. ", with a cant " .. nonzero)
+end)
+
+-- The arm's release (1.8.0): a person's baton's lean is the arm's angle at the stop and its
+-- turn the arm's rate for its speed, both pinned; the honest throws are the test above
+test("check: the arm's release pins a person's lean and turn; a forged one is refused", function()
+	local n = 0
+	for _, seed in ipairs { 2, 3 } do for _, t in ipairs(match(seed).throws) do
+		local a = t.action
+		if a.how == "baton" and a.launch.tip and a.swing.stop < tw.swing.tune.skyDeg then
+			local s = session.restore(t.before)
+			if s.ts.sol and s.ts.sol.arm then
+				expect.truthy(check.throw(s, a).ok, "honest")
+				-- (the lean and the turn's own formulas are test_armrelease.lua's: here the check)
+				local f = copy(a)
+				f.launch.tip = f.launch.tip + 0.02
+				expect.truthy(not check.throw(s, f).ok, "a forged lean")
+				f = copy(a)
+				f.launch.tumble = f.launch.tumble * 1.02
+				expect.truthy(not check.throw(s, f).ok, "a forged turn")
+				f = copy(a)
+				f.launch.tip = nil
+				expect.truthy(not check.throw(s, f).ok, "no lean")
+				n = n + 1
+			end
+		end
+	end end
+	expect.truthy(n >= 3, "a person's batons with the arm's release: " .. n)
+end)
+
 test("checkThrow refuses a throw at 30 m/s and other throws the dial cannot make", function()
 	local m = match(1)
 	local bat, kub

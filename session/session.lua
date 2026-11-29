@@ -305,7 +305,7 @@ local function throwProblem(a)
 	local sw = a.swing
 	if sw ~= nil then
 		if type(sw) ~= "table" then return "swing is not an object" end
-		if not (saneOr(sw.back, LAUNCH_MAX) and saneOr(sw.stop, LAUNCH_MAX)) then
+		if not (saneOr(sw.back, LAUNCH_MAX) and saneOr(sw.stop, LAUNCH_MAX) and saneOr(sw.cant, LAUNCH_MAX)) then
 			return "swing is not a number a throw can have"
 		end
 	end
@@ -1324,7 +1324,11 @@ function Session:throwAction(L, how, info)
 		target = { x = ts.markerX, y = ts.markerY, set = ts.markerSet, on = ts.markerOnId },
 		scripted = info.scripted or false, input = info.input,
 	}
-	if info.back then a.swing = { back = info.back, stop = info.stop } end
+	if info.back then
+		-- (1.8.0) cant: the swing plane's tilt a touch stroke measured (session/touch), which the
+		-- baton's tilt carries beside the shake's; only a throw whose launch took one has it
+		a.swing = { back = info.back, stop = info.stop, cant = info.cant }
+	end
 	-- a person's throw names its plan (since 0.9): the planned release and the baton's tilt
 	-- or the kubb's spin as the thrower chose them. Every client applies the launch, never
 	-- these; the kubb's spin is kept for the side's next kubb (throw.prepare) and a server
@@ -1661,7 +1665,7 @@ local TOGO_KEEP = {
 		scatter = "number", tip = "number" },
 	stance = { x = "number", y = "number", set = "boolean" },
 	target = { x = "number", y = "number", set = "boolean", on = "string" },
-	swing = { back = "number", stop = "number" },
+	swing = { back = "number", stop = "number", cant = "number" },
 	verdicts = { powerV = "number", releaseV = "number", steady = "boolean", sideV = "number" },
 	plan = { release = "number", tilt = "number", spin = "number" },
 }
@@ -1931,7 +1935,7 @@ function Session:frame(inp)
 		if ev == "release" then
 			local r = ts.swing.result
 			L, how = throw.playerLaunch(ts, r)
-			info = { input = input or "pointer", back = r.back, stop = r.releaseAngle, verdicts = L }
+			info = { input = input or "pointer", back = r.back, stop = r.releaseAngle, verdicts = L, cant = L.cant }
 		end
 	end
 	out.event = ev
