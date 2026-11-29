@@ -8,37 +8,8 @@ local session, json, throw, autothrow = tw.web.session, tw.web.json, tw.web.thro
 
 local START = { year = 2026, month = 11, day = 15, hour = 10, min = 0 }
 
-local function teams(na, nb)
-	local A, B = { "Alex", "Kim", "Max", "Nell", "Otto", "Pia" }, { "Sam", "Lee", "Dana", "Rae", "Sol", "Tam" }
-	local ta, tb = { name = "North", players = {} }, { name = "South", players = {} }
-	for i = 1, na do ta.players[i] = { name = A[i] } end
-	for i = 1, nb do tb.players[i] = { name = B[i] } end
-	return { A = ta, B = tb }
-end
-_G.matchTeams = teams
-
--- Run frames until the computer's throw leaves; returns the frame's output.
-local function cpuThrow(s)
-	for _ = 1, 600 do
-		local o = s:frame { dt = 1 / 60 }
-		if o.action then return o end
-	end
-	error("the computer did not throw")
-end
-_G.cpuThrow = cpuThrow
-
--- A scripted human throw: the computer's choice for this set-up (its own rng,
--- scatter `scale`), thrown as a human action.
-local function scriptedAction(s, r, scale)
-	local ts = s.ts
-	local a = autothrow.choose(s.setup, r, scale)
-	throw.showAim(ts, a)
-	local L, how = throw.cpuLaunch(ts, a)
-	ts.playerX, ts.playerY = a.x, a.y
-	return json.decode(json.encode(s:throwAction(L, how, { back = a.swing.back, stop = a.swing.releaseAngle,
-		verdicts = L })))
-end
-_G.scriptedAction = scriptedAction
+import "tests/lua/session/helpers" -- matchTeams, cpuThrow, scriptedAction
+local teams = matchTeams
 
 test("the computer against the computer, to a winner, with the game file", function()
 	local s = session.new { mode = "match", cpu = "both", seed = 7, teams = teams(2, 3), start = START,

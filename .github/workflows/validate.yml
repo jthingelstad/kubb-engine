@@ -1,11 +1,14 @@
 name: validate
 
-# The engine's check: the core's, the session's and the pitch's Lua tests on Lua 5.4, the
-# notation gate and its refusal cases, the session under wasmoon and the strength gate,
-# the golden hashes with the version rule against the base, the engine.json check and the
-# fixed-seed physics fuzz gate (`make test`), then the headless games
-# (`make games`). The job's name is the check a main ruleset would
-# require: rename them together.
+# The engine's check, `make test` (less `make slices`, as before) and `make games`, split
+# into jobs that run side by side: the core's, the pitch's and the names' Lua tests with
+# the notation gate, engine.json and the play reference; the session's Lua tests in
+# shards; the Node tests under wasmoon (the strength gate among them) in shards; the golden
+# hashes with the version rule against the base; the physics fuzz gate and the headless
+# games. The last job, `validate`, is the check the main ruleset requires: it fails unless
+# every job above passed. Rename them together. A pull request that changes only prose
+# (Markdown outside docs/reference and the code folders) runs none of them and `validate`
+# passes on the `changes` job alone.
 on:
   push:
     branches: [main]
@@ -16,86 +19,219 @@ concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# No default token permissions; the job asks for its own. Actions are pinned
+# No default token permissions; each job asks for its own. Actions are pinned
 # to commit SHAs and checkout leaves no token behind.
 permissions: {}
 
 jobs:
-  validate:
-    name: validate
+  # Whether the heavy jobs run: always on main; on a pull request unless every file it
+  # changes is Markdown outside docs/reference (refcheck reads it) and outside the code,
+  # test, tool and workflow folders. Anything else, and anything it cannot tell, runs all.
+  changes:
+    name: changes
     runs-on: ubuntu-latest
-    # 30 since 1.8.0: main's runs took 12 to 20 minutes, and the pitch's contacts made the
-    # session tests and the fuzz dearer (docs/notes/physics.md "The pitch", the cost)
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      heavy: ${{ steps.diff.outputs.heavy }}
+    steps:
+      # on a pull request HEAD is GitHub's merge commit and HEAD^1 the base branch's tip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          heavy=true
+          if [ "$EVENT" = pull_request ] && files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
+            echo "$files"
+            heavy=false
+            while IFS= read -r f; do
+              case "$f" in
+                core/*|session/*|pitch/*|tune/*|tests/*|tools/*|.github/*|docs/reference/*) heavy=true ;;
+                *.md|*.MD) ;;
+                *) heavy=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "heavy=$heavy" | tee -a "$GITHUB_OUTPUT"
+
+  # Small checks, side by side on the runner's cores (make -j; none shares an output).
+  lua:
+    name: lua, pitch, notation, names, manifest, refcheck
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      # Full history and tags: on a pull request HEAD is GitHub's merge commit and HEAD^1
-      # the base branch's tip, the base the golden check holds the version rule against, and
-      # the rule needs the newest v* tag that base contains (tests/golden/rule.mjs). A
-      # shallow checkout reaches no tag and the check falls back to the stricter rule.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make -j"$(nproc)" --output-sync=target test-lua test-pitch test-node manifest-check refcheck names-check LUA=lua5.4 NODE=node
+
+  # The session's Lua tests (make test-session), each file a process of its own, the
+  # runner's cores at a time; files dealt round robin into the shards (tests/ci/shard.mjs),
+  # which first proves each file is in exactly one shard of this matrix.
+  session:
+    name: session ${{ matrix.shard }}
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: node tests/ci/shard.mjs verify session ${{ strategy.job-total }}
+      - run: node tests/ci/shard.mjs run session ${{ matrix.shard }}/${{ strategy.job-total }} --jobs "$(nproc)"
+        env:
+          LUA: lua5.4
+
+  # The Node tests under wasmoon (make test-wasm), in shards the same way. Full history and
+  # tags: golden-rule's tests read this repository's v* tags.
+  wasm:
+    name: wasmoon ${{ matrix.shard }}
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: install Lua 5.4
-        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.4
-      - name: npm ci (wasmoon)
-        run: npm ci --no-audit --no-fund
-      - name: Lua tests
-        run: make test-lua LUA=lua5.4
-      - name: Session tests
-        run: make test-session LUA=lua5.4
-      - name: Pitch tests
-        run: make test-pitch LUA=lua5.4
-      - name: Notation gate
-        run: make test-node NODE=node
-      - name: Session under wasmoon
-        run: make test-wasm NODE=node
-      - name: Golden hashes
-        run: make golden-check NODE=node
+      - uses: ./.github/actions/setup
+      - run: node tests/ci/shard.mjs verify node ${{ strategy.job-total }}
+      - run: node tests/ci/shard.mjs run node ${{ matrix.shard }}/${{ strategy.job-total }} --jobs "$(nproc)"
         env:
-          GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-      - name: engine.json
-        run: make manifest-check NODE=node
-      - name: Play reference
-        run: make refcheck NODE=node
-      - name: Generated names
-        run: make names-check LUA=lua5.4
-      - name: Physics fuzz gate
-        run: make fuzz-check LUA=lua5.4
-      - name: Headless games
-        run: make games LUA=lua5.4 NODE=node
+          LUA: lua5.4
 
-  # The Kubb Gym's quick scorecard (docs/notes/gym.md): a measurement, not a check of
-  # rates. It fails only when the tool fails or a throw shows a hard defect (a body
-  # still moving at the time limit, or a state that is not a number); the scorecard's
-  # JSON is kept as an artifact. No real games and no recorded matches here.
-  gym:
-    name: gym
-    if: github.event_name == 'pull_request'
+  # One wasmoon state plays every golden match in order, as the corpus was written: left
+  # whole. Full history and tags: on a pull request HEAD^1 is the base branch's tip, the base
+  # the golden check holds the version rule against, and the rule needs the newest v* tag
+  # that base contains (tests/golden/rule.mjs). A shallow checkout reaches no tag and the
+  # check falls back to the stricter rule.
+  golden:
+    name: golden hashes
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./.github/actions/setup
+      - run: make golden-check NODE=node
+        env:
+          GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
+  # The fuzz gate's six runs and the headless games' six folders, side by side.
+  fuzz-games:
+    name: fuzz gate and headless games
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-      - name: install Lua 5.4
-        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.4
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make -j"$(nproc)" --output-sync=target fuzz-check games LUA=lua5.4 NODE=node
+
+  # The required check. It runs whatever happened above, and passes only when every job
+  # passed, or, for a prose-only pull request, when `changes` passed and the rest were
+  # skipped for that reason. A failed, cancelled or otherwise skipped job fails it.
+  validate:
+    name: validate
+    needs: [changes, lua, session, wasm, golden, fuzz-games]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e '
+            (.changes.result == "success") and
+            (if .changes.outputs.heavy == "false"
+              then [del(.changes)[] | .result] | all(. == "skipped")
+              else [del(.changes)[] | .result] | all(. == "success") end)' > /dev/null
+
+  # The Kubb Gym's quick scorecard (docs/notes/gym.md): a measurement, not a check of
+  # rates. It fails only when the tool fails or a throw shows a hard defect (a body
+  # still moving at the time limit, or a state that is not a number); the scorecard's
+  # JSON is kept as an artifact. No real games and no recorded matches here. One job a
+  # level: a configuration's matches are seeded by their number, whatever the batching, so
+  # each level's rows are the ones the whole run gives; `gym` passes when all three do.
+  gym-level:
+    name: gym ${{ matrix.level }}
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [beginner, club, pro]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: quick scorecard
-        run: node tools/gym.mjs --quick --gate --real none --json build/gym-quick.json
+        run: node tools/gym.mjs --quick --gate --real none --levels ${{ matrix.level }} --json build/gym-quick-${{ matrix.level }}.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: gym-quick
-          path: build/gym-quick.json
+          name: gym-quick-${{ matrix.level }}
+          path: build/gym-quick-${{ matrix.level }}.json
           if-no-files-found: warn
+
+  gym:
+    name: gym
+    needs: [changes, gym-level]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e '
+            (.changes.result == "success") and
+            (if .changes.outputs.heavy == "false" then .["gym-level"].result == "skipped"
+              else .["gym-level"].result == "success" end)' > /dev/null

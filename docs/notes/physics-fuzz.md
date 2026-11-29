@@ -400,7 +400,7 @@ contact solver are not the cause.
 
 ## The CI check (2026-11-28)
 
-`make fuzz-check`, part of `make test` and a step of CI's validate job: 300 throws on
+`make fuzz-check`, part of `make test` and of CI's fuzz job (its six runs side by side, `make -j`): 300 throws on
 each surface, seed 1, the four per-step checks (`--only energy,penetration,rest,finite`;
 the mirror and 480 Hz runs would take four times as long), and `--max check=count`, which
 exits 1 when a check fails more throws than its ceiling. The throws are fixed by the

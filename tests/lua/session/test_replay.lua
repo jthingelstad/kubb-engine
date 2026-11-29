@@ -1,6 +1,7 @@
 -- Replays (session/replay.lua): a recorded match played again from its options and its
 -- log reproduces every hash and the result; BACK and REWIND land where they should; a
 -- replay belongs to nobody and refuses every action from outside.
+import "tests/lua/session/helpers" -- matchTeams, cpuThrow, scriptedAction
 import "session/session"
 import "session/json"
 import "session/replay"
