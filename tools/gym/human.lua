@@ -126,7 +126,17 @@ end
 function human.choose(s, r, level, model, hand)
 	-- the computer's choice of target and stance, thrown clean (scale 0: no
 	-- mistakes, no nerves; it still draws its numbers from r)
-	local a0 = autothrow.choose(s, r, 0, level)
+	-- (1.7.0) with the computer's hand tilt apart from its shake (autothrow.tune.tiltApart) the
+	-- clean throw would draw three more numbers (autothrow.handTilt, then zeroed at scale 0) and
+	-- move every later swing of the person's: the computer's hand is not the person's, so the
+	-- clean choice is made with it off, and a person's draws are the same whichever hand the
+	-- computer throws with
+	local at = autothrow.tune
+	local tiltApart = at.tiltApart
+	if tiltApart ~= nil then at.tiltApart = 0 end
+	local ok, a0 = pcall(autothrow.choose, s, r, 0, level)
+	if tiltApart ~= nil then at.tiltApart = tiltApart end
+	if not ok then error(a0, 0) end
 	local P = a0.plan
 	local kubb = s.kind == "toss"
 	-- a kubb's spin is the computer's for the level (from 0.11 the taps set the roll,

@@ -165,7 +165,7 @@ autothrow.tune = {
 	shakyChance = 0.015,     -- chance of a shaky swing ...
 	shaky = { 0.25, 0.6 },   -- ... with this much shake (over about 0.44 a baton is a helicopter at club)
 	-- The hand's tilt apart from its shake (built switched off 2026-11-28; switched on at every
-	-- level in 1.6.0; docs/notes/computer-player.md "Rare helicopters"). Off (0), a baton's sideways
+	-- level in 1.7.0; docs/notes/computer-player.md "Rare helicopters"). Off (0), a baton's sideways
 	-- tilt is the shake's (tw.plan.launch: shakeTiltDeg x the shake as it counts), so a level
 	-- made weaker by its swingScale, and the king shot by its kingScale, tilts more, and past
 	-- legalTiltDeg throws helicopters: up to 55% of beginner's king shots (the owner,

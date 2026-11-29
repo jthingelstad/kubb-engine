@@ -439,9 +439,9 @@ set to 0 the counts are 1.4.1's to the throw (17, 19, 13), so the whole fall is 
 arrival (field.king and Choose's own stream do not reach these single throws). The physics
 is unchanged: what changed is how the batons arrive.
 
-### 1.6.0: the computer's tilt apart from its shake (2026-11-28)
+### 1.7.0: the computer's tilt apart from its shake (2026-11-28)
 
-1.6.0 switches on the computer's hand with its sideways tilt drawn apart from its swing's
+1.7.0 switches on the computer's hand with its sideways tilt drawn apart from its swing's
 shake (docs/notes/computer-player.md "Rare helicopters"), so the fuzzer's club and beginner
 batons tilt less (a few degrees, now and then a helicopter) and the shake no longer tilts
 them. The same 300 throws a surface, seed 1, with the switch off (`--set

@@ -1,5 +1,5 @@
 -- The computer's helicopters (2026-11-28; docs/notes/computer-player.md "Rare helicopters").
--- autothrow.tune.tiltApart (built switched off, on at every level since 1.6.0) draws a baton's
+-- autothrow.tune.tiltApart (built switched off, on at every level since 1.7.0) draws a baton's
 -- sideways tilt apart from the
 -- swing's shake, so a level's mistakes and the king shot's pressure no longer tilt it past
 -- plan.tune.legalTiltDeg. The owner: "Helicopters in general are very rare"
@@ -57,7 +57,7 @@ end
 -- the rate is apart.heli plus the normal's tail past legalTiltDeg, under 0.01% at every level.
 local CEIL = { kid = 0.035, beginner = 0.03, club = 0.008, pro = 0.005 }
 
-test("helicopters: on by default since 1.6.0 (the hand's tilt apart from its shake)", function()
+test("helicopters: on by default since 1.7.0 (the hand's tilt apart from its shake)", function()
 	expect.eq(autothrow.tune.tiltApart, 1)
 end)
 
