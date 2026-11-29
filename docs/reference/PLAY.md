@@ -181,7 +181,8 @@ The inkast is where the levels differ most (owner), and it is what the videos te
   too (the owner, `owner-2026-11-28#s19`). The scored games record none: no `Z` in 5,610
   batons, none in 129 at the king. A level misses by line and by length, not by throwing
   its baton away (`g.illegal` and `g.kingIllegal`: under 3% at beginner, 1% at club,
-  0.5% at pro, the owner's word over a count of zero).
+  0.5% at pro, the owner's word over a count of zero). The computer meets it since 1.7.0
+  (its tilt apart from its shake; docs/notes/gym.md "Rare helicopters").
 
 ## What the Gym should take from this
 

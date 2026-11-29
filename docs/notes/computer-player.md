@@ -499,12 +499,23 @@ throw the same way. `cpu.tune.stream.on = 0` is 1.4's: the coin from the throw's
 0.11 fixture's engine). The raise does not take a stream yet; a beginner's random end can
 now use one.
 
-## Rare helicopters (the tilt apart, built switched off 2026-11-28)
+## Rare helicopters (the tilt apart, built switched off 2026-11-28, on in 1.7.0)
 
-**Where it stands (2026-11-28).** Built switched off at every level
-(`autothrow.tune.tiltApart = 0`); every golden hash and `tests/fixtures/cpu/choose.txt`
-as on main. Proven in the Gym below; switched on, if at all, in the 1.6.0 pull request,
-which sets `tiltApart = 1` and moves `tune.apart`'s numbers into the level tables.
+**Where it stands (2026-11-28).** **Switched on at every level in 1.7.0**
+(`autothrow.tune.tiltApart = 1`, with the retuned hand in `tune.apart`, on the core's
+pieces): `make golden` and `tests/fixtures/cpu/choose.txt` rewritten on purpose. The switch
+stays (0 plays 1.5's hand exactly) so the Gym can still play one against the other; the
+numbers stay in `tune.apart`, not the level tables, so off is the hand before it. It was
+built switched off (below) and proven in the Gym; 1.7.0's own measurements, the two
+difficulty figures and every level's rows against play-levels.json, are in
+docs/notes/gym.md "Rare helicopters", "1.7.0: switched on": the recorded people win 41.1 in
+100 against club (38.3 to 43.9, 600 seeds), a newcomer 62.0 against beginner (58.4 to 65.6:
+an open product question, the alternative beginner and its cost are there), a child 86.0
+against the Kid computer (85.8 before). The number 1.6 is not used: the owner releases
+everything in progress together as 1.7.0. **The faithful pieces are not part of this
+switch-on** (tune/faithful.lua and tune/faithfulplan.lua stay unapplied): their cost would
+stall a phone's browser at release until the session can compute a throw in slices, later
+1.7 work; "With the faithful pieces" below is what they would want of the hand.
 
 **The defect.** A level was made weaker by scaling its swing's mistakes (`swingScale`, and
 `kingScale` on the king shot), and the swing's shake both pulls the line and tilts the baton
@@ -640,7 +651,9 @@ Kid want the same numbers on both. The strength pairs with both switched on: clu
 beginner 100.0%, pro over club 98.7% (97.4 to 100.0), the child over the Kid computer 89.0%
 (85.5 to 92.5): over the floors 90, 85 and 65.
 
-`tests/lua/test_helicopters.lua` pins the rates with the switch on: each level's
+`tests/lua/test_helicopters.lua` pins the rates as the game throws (since 1.7.0 the default
+tune, no switch set; over seeds 1 to 2,000 kid 1.85%, beginner 1.50%, club 0.40%, pro 0.20%,
+the same at every target): each level's
 helicopters over seeds 1 to 2,000 at the king, a base kubb and field kubbs 2, 4 and 6 m out
 under 3.5% (kid), 3% (beginner), 0.8% (club) and 0.5% (pro), measured over 20,000 seeds a
 cell at 2.2, 1.7, 0.3 and 0.1%; the king's tilt the field's; and off, beginner's and club's
