@@ -686,12 +686,13 @@ the default since 1.7.0):
 
 | the person | against | core pieces (1.7.0 before this) | faithful, the core's hand | faithful, the hand above | the owner's figure |
 | --- | --- | --- | --- | --- | --- |
-| the recorded people (hand x1), Standard meter | club | 41.1% (38.3 to 43.9, 600 seeds) | 50.5% (44.9 to 56.1, 150 seeds) | 40.8% (36.8 to 44.7); at 1.5 and 1.1: 37.6% (33.6 to 41.6) | about 40 ("4 in 10", 37 to 43) |
+| the recorded people (hand x1), Standard meter | club | 41.1% (38.3 to 43.9, 600 seeds) | 50.5% (44.9 to 56.1, 150 seeds) | 40.8% (36.8 to 44.7); seed 2: 37.2% (33.4 to 40.9); the 600 seeds 39.0% (36.3 to 41.7); at 1.5 and 1.1: 37.6% (33.6 to 41.6) | about 40 ("4 in 10", 37 to 43) |
 | a newcomer (hand x2) | beginner | 62.0% (58.4 to 65.6) | 67.6% (64.0 to 71.2) | 62.2% (58.4 to 66.0) | open (owner question; held at today's 62) |
 | a child (hand x3, Kid rules) | the Kid computer | 86.0% (83.3 to 88.7) | 88.3% (85.7 to 91.0) | 88.3% (the same: Kid takes the core's numbers) | where it was |
 
 Club's two numbers move together, as the 1.7.0 retune moved them; 1.52 and 1.12 put the
-people at 40.8, the middle of the owner's band (1.5 and 1.1 at 37.6, its bottom edge).
+people at 40.8 on seed 1 and 37.2 on seed 2, 39.0 over the 600 seeds, inside the owner's
+band (1.5 and 1.1 at 37.6 on seed 1).
 Beginner's swing scale alone brings the newcomer back to 62.2; its king scale and nerves stay.
 The newcomer's own target is still the owner's to choose (docs/notes/gym.md "Rare
 helicopters": about 52 at 2.35 and its own nerves on the core's pieces).

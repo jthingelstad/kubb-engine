@@ -76,8 +76,8 @@ entry grows with them until the tag.
   the Playdate's): club swing scale 1.52 and king scale 1.12 (core 1.6, 1.15), beginner swing
   scale 2.45 (2.55), pro's nerves x0.85 (x1); kid unchanged. Measured in the Gym on the faithful
   pieces (300 seeds both ways round, grass; docs/notes/computer-player.md "The hand on the real
-  pieces (1.7.0)"): the recorded people win 40.8 in 100 against club (36.8 to 44.7; 50.5 with
-  the core's numbers on these pieces), a newcomer 62.2 against beginner (58.4 to 66.0; 67.6),
+  pieces (1.7.0)"): the recorded people win 39.0 in 100 against club (36.3 to 41.7 over 600
+  seeds; seed 1 alone 40.8; 50.5 with the core's numbers on these pieces), a newcomer 62.2 against beginner (58.4 to 66.0; 67.6),
   a child 88.3 against the Kid computer (85.7 to 91.0; 86.0 on the core's pieces). Against 1.5's
   hand on the same pieces: beginner 65.9%, club 41.0%, pro 56.2%, kid 44.7% (Kid rules). Pro's
   base kubbs from 8 m come into their range (40.3, 39 to 48) with its cleared turns (93.7).
