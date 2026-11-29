@@ -2165,6 +2165,16 @@ tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune
   pitches of the Tournament play on the plane.
 - **Cost of building one:** 10,721 height nodes (71 by 151) and 1,769 material nodes (29 by 61), built once a match (cached).
 
+For a static check of a kubb's whole surface, run `lua5.4 tools/terrainwitness.lua 256 200`
+from the repository root (256 dense sampling subdivisions, 200 timing repetitions). The tool
+clips every downward-facing box face to the terrain cells, including Beach's 2 cm footprint
+cells, and locates the greatest vertical overlap. On Beach match seed 1038 the ground rises
+0.13350 mm above the seated base of b4 between its vertices. At the lip of the third
+footprint, the measured gap reaches 2.60631 mm under a kubb lying on its side. Both player
+frames agree. The tool checks against dense sampling and an analytic chamfer-edge case.
+Its timings cover one fixed pose on desktop Lua. Contact forces and motion require separate
+solver tests.
+
 ### The numbers and their basis
 
 | scene | fall (slope) | relief (m) | bump scale (m) | patch share | patch scale (m) |
