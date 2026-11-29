@@ -2336,3 +2336,7 @@ throws; the session's unsliced release call median 11.6 ms, worst 44.4 (12.4 and
 over each version's own 2 computer matches). Building a pitch: about 10 ms natively, once a
 match (cached). A whole-throw computation (a client that does not slice, or a check) roughly
 doubles where pieces touch; not reduced here.
+
+## Turf instrument comparisons
+
+The rooted-turf field measurements, guided impact controls and reproduction commands are in [Measuring the give of rooted turf](turf-instruments.md).
