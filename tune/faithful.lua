@@ -13,8 +13,9 @@
 import "core/tw"
 import "core/body"
 import "core/world"
+import "core/collide"
 
-local body, world = tw.body, tw.world
+local body, world, collide = tw.body, tw.world, tw.collide
 
 local tune = {}
 
@@ -27,6 +28,10 @@ tune.body = {
 }
 tune.world = {
 	seatHold = 1,      -- a standing kubb's base held by the turf until it slides or lifts
+	islands = 8,       -- pieces in reach of another stepped in 8 substeps, pair contacts warm started
+}
+tune.collide = {
+	prismSweep = 1,    -- bevelled kubbs apart now met on the axis that parts them at the step's end
 }
 
 -- Put the set into the core's tune tables. Bodies made before it keep their shapes, so a
@@ -42,6 +47,10 @@ function tune.apply()
 	for k, v in pairs(tune.world) do
 		assert(world.tune[k] ~= nil, "no world.tune." .. k)
 		world.tune[k] = v
+	end
+	for k, v in pairs(tune.collide) do
+		assert(collide.tune[k] ~= nil, "no collide.tune." .. k)
+		collide.tune[k] = v
 	end
 end
 

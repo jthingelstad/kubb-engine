@@ -122,6 +122,11 @@ world.tune = {
 	outMargin = 0.04,      -- m beyond a pitch line before a center counts as out (base kubbs
 	                       -- stand centered on the baselines)
 	maxTime = 12,          -- s; a throw is called at rest after this long regardless
+	islands = 0,           -- n > 0 (built switched off; tune/faithful.lua): the island, every awake piece within
+	                       -- reach of another piece, is stepped in n substeps of dt / n, its pair contacts
+	                       -- warm started substep to substep and step to step; the rest once (world.step,
+	                       -- docs/notes/physics.md "The real pieces"). 0: one step for all, as before
+	islandWarm = 1,        -- (with islands) 0: the pair contacts start each substep at zero, as without
 	atTouch = 0,           -- 1 (1.5.0, built switched off): a fast baton's contacts with a box are met
 	                       -- again at the moment of touch (atTouch), and a footing a blow drives into
 	                       -- the ground inside the step bounces (docs/notes/physics.md "The real pieces")
@@ -642,6 +647,8 @@ local K_PX <const>, K_PY <const>, K_PZ <const> = 74, 75, 76   -- the contact poi
 local K_TW <const> = 77      -- the manifold's accumulated twist impulse about its normal
 local K_GF <const> = 78      -- the step in which the bounce passes take the manifold whole
 local K_PS <const> = 79      -- the contact's gap (B's own surface is sep along -n from the point)
+local K_LW <const>, K_LW1 <const>, K_LW2 <const> = 80, 81, 82   -- (tune.islands) a pair contact's impulses
+                                                                -- before the bounce passes: its warm start
 local MF_MAX <const> = 8     -- the most records a manifold takes (body.tune.rimPoints)
 
 local REC = {}   -- the records of this step's active contacts, 1 .. nRec (reused)
@@ -662,6 +669,14 @@ local OVX, OVY, OVZ = {}, {}, {}
 -- which its pairs with sleepers were passed untested (world.step).
 local WK, WLO = {}, {}
 local WT, WPOS = {}, {}
+-- (tune.islands) which bodies a run of the step takes: SEL 0 every awake body, 1 the
+-- island (b.isle == ISLE), 2 the rest; ISL: this step is the islands' (runs stamped by
+-- w.runs, each body's own last run, b.runPrev); EX: an awake body another run takes
+local SEL, ISL, ISLE = 0, false, 0
+local WARMP = true   -- tune.islandWarm
+local DEADOK = false -- (tune.islands) the dead landing's rule has yet to run this step
+local EX = {}
+local cFeat = C.feat
 
 -- Implicit gyroscopic step (Bullet's computeGyroscopicImpulseImplicit_Body):
 -- one Newton step of I w' = I w - dt w' x I w' in the body frame. Keeps a
@@ -1605,21 +1620,13 @@ local function loneStep(w, b, t, P)
 	return true
 end
 
-function world.step(w)
-	local t = world.tune
-	AT_ON, RS_IN = t.atTouch > 0, t.restitutionSpeed
-	local P = world.prof
-	if world.loneFlight then
-		if w.loneEpoch ~= epoch then loneRefresh(w) end
-		local b = w.lone
-		if b and loneStep(w, b, t, P) then return w end
-	end
-	local dt = t.dt
+-- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
+-- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
+local function run(w, t, dt, stamp, P)
 	local invDt = 1 / dt
 	local surf = w.surface
 	local biteFade = 1 - dt / (surf.biteTime or 1)
 	local bodies, nb = w.bodies, w.n
-	local stamp = w.steps
 	local pc, pt
 	if P then pc = P.clock; pt = pc() end
 	local g = t.g
@@ -1628,9 +1635,12 @@ function world.step(w)
 	local awakeCount = 0
 	local useGyro = t.gyro
 	local inAir = not w.firstContact
-	if t.deadLanding > 0 and w.projectile and w.projectile.dead then
+	if t.deadLanding > 0 and w.projectile and w.projectile.dead
+		and (not ISL or (DEADOK and w.projectile.awake and (SEL == 0 or (w.projectile.isle == ISLE) == (SEL == 1)))) then
 		-- the turf holds the caught kubb's nose like a socket: it keeps its spin until it
-		-- has lain down, then the spin rolls it
+		-- has lain down, then the spin rolls it. (tune.islands: once a step, at the top of
+		-- the first run that takes it, as without substeps)
+		DEADOK = false
 		local pj = w.projectile
 		if w.time - pj.deadAt > t.deadHold then
 			pj.dead = nil   -- held up (on another kubb): the turf lets go, the spin is the ground's to stop
@@ -1681,7 +1691,19 @@ function world.step(w)
 	local proj = w.projectile
 	for i = 1, nb do
 		local b = bodies[i]
-		if b.awake then
+		local take = b.awake
+		if ISL and take then
+			-- (tune.islands) this run's bodies, and each one's runs (its warm starts' stamps)
+			take = SEL == 0 or (b.isle == ISLE) == (SEL == 1)
+			if take then
+				b.inRun = stamp
+				-- (never run yet: as the world's first step, where every ground slot's stamp, -1,
+				-- is the step before; woken later, nothing to warm start, -2)
+				b.runPrev, b.runNow = b.runNow or ((w.steps == 0) and -1 or -2), stamp
+				b.dtPrev, b.dtNow = b.dtNow or dt, dt
+			end
+		end
+		if take then
 			awakeCount = awakeCount + 1
 			OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
 			b.vz = b.vz - g * dt
@@ -1711,6 +1733,12 @@ function world.step(w)
 		BX[i], BY[i], BZ[i], BR[i] = b.x, b.y, b.z, b.radius
 		if b.rim > 0 then anyRim = true end
 		local aw = b.awake
+		if ISL then
+			-- (tune.islands) an awake body another run takes is neither partner nor sleeper here
+			local mine = aw and b.inRun == stamp
+			EX[i] = aw and not mine
+			aw = mine
+		end
 		AW[i] = aw
 		if aw then
 			local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
@@ -1740,7 +1768,7 @@ function world.step(w)
 				local margin = tmargin + (sa + SPD[j]) * dt
 				local dx, dy, dz = ax - BX[j], ay - BY[j], az - BZ[j]
 				local reach = ar + BR[j] + margin
-				if dx * dx + dy * dy + dz * dz < reach * reach then
+				if dx * dx + dy * dy + dz * dz < reach * reach and not (ISL and (EX[i] or EX[j])) then
 					local a, b = bodies[i], bodies[j]
 					local before = C.n
 					if P then P.narrow = P.narrow + 1 end
@@ -1790,6 +1818,12 @@ function world.step(w)
 							end
 							-- the group it rests against wakes with it (below)
 							o.wokeStep = stamp
+							if ISL then
+								o.inRun = stamp
+								if SEL == 1 then o.isle = ISLE end
+								o.runPrev, o.runNow = o.runNow or -2, stamp
+								o.dtPrev, o.dtNow = o.dtNow or dt, dt
+							end
 							nWoke = nWoke + 1
 							WK[nWoke] = s
 							WLO[nWoke] = (s == i) and j or s
@@ -1825,7 +1859,9 @@ function world.step(w)
 			local o = bodies[s]
 			local ts = WT[s]
 			for k = 1, nb do
-				if k ~= s and (AW[k] or bodies[k].static) then
+				if k ~= s and ISL and EX[k] then
+					-- (tune.islands) another run's body: nothing here
+				elseif k ~= s and (AW[k] or bodies[k].static) then
 					-- awake already, or a stake: only the contact, nobody wakes
 					local c = bodies[k]
 					local pt = (k < s) and (k * (nb + 1) + s) or (s * (nb + 1) + k)
@@ -1876,6 +1912,12 @@ function world.step(w)
 								c.vz = c.vz - g * dt
 								c.groundImpulse = 0
 								c.wokeStep = stamp
+								if ISL then
+									c.inRun = stamp
+									if SEL == 1 then c.isle = ISLE end
+									c.runPrev, c.runNow = c.runNow or -2, stamp
+									c.dtPrev, c.dtNow = c.dtNow or dt, dt
+								end
 								AW[k] = true
 								local vx, vy, vz, wx, wy, wz = c.vx, c.vy, c.vz, c.wx, c.wy, c.wz
 								SPD[k] = sqrt(vx * vx + vy * vy + vz * vz) + sqrt(wx * wx + wy * wy + wz * wz) * c.radius
@@ -1896,7 +1938,7 @@ function world.step(w)
 	local nPair = C.n
 	for i = 1, nb do
 		local b = bodies[i]
-		if b.awake then
+		if b.awake and (not ISL or b.inRun == stamp) then
 			local nvz = -b.vz
 			if nvz < 0 then nvz = 0 end
 			local wx, wy, wz = b.wx, b.wy, b.wz
@@ -1989,11 +2031,14 @@ function world.step(w)
 				local biteVar = 0
 				local sx, sy = 0, 0
 				local ln, l1, l2 = 0, 0, 0
-				if a.gStamp[k] == stamp - 1 then
+				if (not ISL and a.gStamp[k] == stamp - 1) or (ISL and a.gStamp[k] == a.runPrev) then
 					dig = a.gDig[k]
 					-- the bite weakens as the edge works the turf loose
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
-					ln, l1, l2 = a.gN[k] * warmF, a.gT1[k] * warmF, a.gT2[k] * warmF
+					-- (tune.islands: the impulses of a run of another length, scaled to this one)
+					local wf = warmF
+					if ISL then wf = warmF * dt / a.dtPrev end
+					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
 					dig = 0
@@ -2180,6 +2225,29 @@ function world.step(w)
 				r[K_V0] = v0
 				r[K_MU], r[K_E] = pairMu, pairE
 				r[K_LN] = 0
+				-- (tune.islands) the same contact in A's last run, by its feature: warm started
+				-- as the ground's are (a rim's manifold, slots 11 and 12, starts at zero)
+				if ISL and WARMP and a.pw then
+					local pw = a.pw
+					local prev, f = a.runPrev, cFeat[i]
+					local other = (cA[i] == a) and cB[i] or cA[i]
+					local s = cSlot[i]
+					if s ~= 11 and s ~= 12 then
+						local PS, PF, PB = pw.S, pw.F, pw.B
+						for q = 1, pw.n do
+							if PS[q] == prev and PF[q] == f and PB[q] == other then
+								local sc = warmF * dt / a.dtPrev
+								local ln = pw.N[q] * sc
+								local fx, fy, fz = pw.X[q] * sc, pw.Y[q] * sc, pw.Z[q] * sc
+								r[K_LN] = ln
+								r[K_LT1] = fx * t1x + fy * t1y + fz * t1z
+								r[K_LT2] = fx * t2x + fy * t2y + fz * t2z
+								warm = true
+								break
+							end
+						end
+					end
+				end
 			end
 		end
 	end
@@ -2249,7 +2317,30 @@ function world.step(w)
 	if warm then
 		for i = 1, m do
 			local r = REC[i]
-			if r[K_KIND] == 1 then
+			local kind = r[K_KIND]
+			if ISL and (kind == 2 or kind == 3) and r[K_IDX] <= nPair then
+				-- (tune.islands) a pair contact's warm start: its push and friction on both
+				local ln, l1, l2 = r[K_LN], r[K_LT1], r[K_LT2]
+				if ln > 0 or l1 ~= 0 or l2 ~= 0 then
+					local a = r[K_A]
+					local px = ln * r[K_NX] + l1 * r[K_T1X] + l2 * r[K_T2X]
+					local py = ln * r[K_NY] + l1 * r[K_T1Y] + l2 * r[K_T2Y]
+					local pz = ln * r[K_NZ] + l1 * r[K_T1Z] + l2 * r[K_T2Z]
+					local ima = a.im
+					a.vx, a.vy, a.vz = a.vx + ima * px, a.vy + ima * py, a.vz + ima * pz
+					a.wx = a.wx + ln * r[K_WANX] + l1 * r[K_WA1X] + l2 * r[K_WA2X]
+					a.wy = a.wy + ln * r[K_WANY] + l1 * r[K_WA1Y] + l2 * r[K_WA2Y]
+					a.wz = a.wz + ln * r[K_WANZ] + l1 * r[K_WA1Z] + l2 * r[K_WA2Z]
+					if kind == 2 then
+						local b = r[K_B]
+						local imb = b.im
+						b.vx, b.vy, b.vz = b.vx - imb * px, b.vy - imb * py, b.vz - imb * pz
+						b.wx = b.wx - ln * r[K_WBNX] - l1 * r[K_WB1X] - l2 * r[K_WB2X]
+						b.wy = b.wy - ln * r[K_WBNY] - l1 * r[K_WB1Y] - l2 * r[K_WB2Y]
+						b.wz = b.wz - ln * r[K_WBNZ] - l1 * r[K_WB1Z] - l2 * r[K_WB2Z]
+					end
+				end
+			elseif kind == 1 then
 				local ln, l1, l2 = r[K_LN], r[K_LT1], r[K_LT2]
 				if ln > 0 or l1 ~= 0 or l2 ~= 0 then
 					local a = r[K_A]
@@ -2279,7 +2370,7 @@ function world.step(w)
 	local h = 0.5 * dt
 	for i = 1, nb do
 		local b = bodies[i]
-		if b.awake then
+		if b.awake and (not ISL or b.inRun == stamp) then
 			if b.cStep == stamp then
 				b.x, b.y, b.z = b.x + b.vx * dt, b.y + b.vy * dt, b.z + b.vz * dt
 			else
@@ -2356,6 +2447,12 @@ function world.step(w)
 	-- other pass after pass (a spinning baton's corner swung between all of
 	-- its bounce and none), and the fuzz's energy rises went from 5 to 24.
 	local rs = t.restitutionSpeed
+	if ISL and WARMP then
+		for i = 1, m do
+			local r = REC[i]
+			r[K_LW], r[K_LW1], r[K_LW2] = r[K_LN], r[K_LT1], r[K_LT2]
+		end
+	end
 	local any, pair, row = false, false, false
 	for i = 1, m do
 		local r = REC[i]
@@ -2575,16 +2672,43 @@ function world.step(w)
 		end
 	end
 
+	if ISL and WARMP then
+		-- (tune.islands) each pair contact's impulses, by its feature, on its A: next run's warm start
+		for i = 1, m do
+			local r = REC[i]
+			local kind = r[K_KIND]
+			local idx = r[K_IDX]
+			if (kind == 2 or kind == 3) and idx <= nPair then
+				local a = r[K_A]
+				local pw = a.pw
+				if not pw then
+					pw = { n = 0, S = {}, F = {}, B = {}, N = {}, X = {}, Y = {}, Z = {} }
+					a.pw = pw
+				end
+				local PS = pw.S
+				local q = 1
+				while q <= pw.n and PS[q] == stamp do q = q + 1 end
+				if q > pw.n then pw.n = q end
+				-- (what the push and relax passes left, not the bounce: next run starts from the
+				-- contact's push, not from this run's impact)
+				local ln, l1, l2 = r[K_LW], r[K_LW1], r[K_LW2]
+				PS[q], pw.F[q], pw.B[q], pw.N[q] = stamp, cFeat[idx], (cA[idx] == a) and cB[idx] or cA[idx], ln
+				pw.X[q] = l1 * r[K_T1X] + l2 * r[K_T2X]
+				pw.Y[q] = l1 * r[K_T1Y] + l2 * r[K_T2Y]
+				pw.Z[q] = l1 * r[K_T1Z] + l2 * r[K_T2Z]
+			end
+		end
+	end
 	if P then local now = pc(); P.store = P.store + now - pt; pt = now end
 	-- rolling resistance and dig, then sleep and bookkeeping
 	w.time = w.time + dt
-	w.steps = stamp + 1
+	if not ISL then w.steps = stamp + 1 end
 	local sinTopple = sin(rad(t.toppleDeg))
 	local half, len, om = t.pitchHalfWidth, t.pitchLength, t.outMargin
 	local sleepLin2, sleepAng2, sleepTime = t.sleepLin * t.sleepLin, t.sleepAng * t.sleepAng, t.sleepTime
 	for i = 1, nb do
 		local b = bodies[i]
-		if b.awake then
+		if b.awake and (not ISL or b.inRun == stamp) then
 			local gi = b.groundImpulse
 			if gi <= 0 then b.plough = 0 end   -- off the ground: the ploughed snow is left behind
 			if gi > 0 then
@@ -2800,6 +2924,7 @@ function world.step(w)
 				if ready then
 					epoch = epoch + 1
 					b.awake = false
+					if ISL then b.runNow = -2 end   -- (tune.islands) woken again, it starts afresh
 					b.vx, b.vy, b.vz, b.wx, b.wy, b.wz = 0, 0, 0, 0, 0, 0
 					b.dig = 0
 					-- the leaner rule: a piece that comes to rest propped on another is
@@ -2812,6 +2937,102 @@ function world.step(w)
 		end
 	end
 	if P then local now = pc(); P.tail = P.tail + now - pt end
+end
+
+-- (tune.islands) The step with islands: the island (every awake piece within reach of
+-- another piece, sleeping or awake or a stake: the pair loop's own test, the bounding
+-- spheres apart by less than the margin and what both can close in the step) in
+-- tune.islands substeps of dt / n, then the rest (awake pieces alone, on the ground or in
+-- the air) in one run of dt. A pair contact is warm started from the same contact (its
+-- feature, core/collide C.feat) in its A's last run, a ground contact from its slot's, each
+-- scaled to the run's length. Why (docs/notes/physics.md "The real pieces"): inside one
+-- step of 1/240 s a blow does not travel kubb to kubb (a contact whose approach begins
+-- inside the step has none when it begins, and its margin is from the speeds before the
+-- solve), so a touching column moved as a block; in substeps each face meets its approach
+-- within a substep. And a touch then falls within dt / n of where it truly falls.
+local function islandStep(w, t, P)
+	local dt, g = t.dt, t.g
+	local bodies, nb = w.bodies, w.n
+	if not w.runs then w.runs = w.steps end
+	ISLE = ISLE + 1
+	local tm = t.margin
+	for i = 1, nb do
+		local b = bodies[i]
+		if b.awake then
+			local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
+			SPD[i] = sqrt(vx * vx + vy * vy + vz * vz) + g * dt + sqrt(wx * wx + wy * wy + wz * wz) * b.radius
+		else
+			SPD[i] = 0
+		end
+	end
+	local island, rest = false, false
+	for i = 1, nb do
+		local b = bodies[i]
+		if b.awake then
+			local near = false
+			local x, y, z, r, s = b.x, b.y, b.z, b.radius, SPD[i]
+			for j = 1, nb do
+				if j ~= i then
+					local c = bodies[j]
+					local dx, dy, dz = x - c.x, y - c.y, z - c.z
+					local reach = r + c.radius + tm + (s + SPD[j]) * dt
+					if dx * dx + dy * dy + dz * dz < reach * reach then near = true break end
+				end
+			end
+			if near then b.isle = ISLE; island = true else rest = true end
+		end
+	end
+	local t0 = w.time
+	local awake, contacts = 0, 0
+	ISL, DEADOK = true, true
+	if island then
+		local n = t.islands
+		local h = dt / n
+		SEL = 1
+		collide.dt = h
+		for s = 1, n do
+			w.runs = w.runs + 1
+			w.time = t0 + (s - 1) * h
+			run(w, t, h, w.runs, P)
+			if w.awakeCount > awake then awake = w.awakeCount end
+			contacts = contacts + w.contacts
+		end
+	end
+	local na = awake
+	if rest or not island then
+		SEL = island and 2 or 0
+		collide.dt = dt
+		w.runs = w.runs + 1
+		w.time = t0
+		run(w, t, dt, w.runs, P)
+		na = na + w.awakeCount
+		contacts = contacts + w.contacts
+	end
+	SEL, ISL = 0, false
+	w.time = t0 + dt
+	w.steps = w.steps + 1
+	w.awakeCount, w.contacts = na, contacts
+	return w
+end
+
+function world.step(w)
+	local t = world.tune
+	AT_ON, RS_IN = t.atTouch > 0, t.restitutionSpeed
+	local P = world.prof
+	if world.loneFlight then
+		if w.loneEpoch ~= epoch then loneRefresh(w) end
+		local b = w.lone
+		if b and loneStep(w, b, t, P) then
+			if t.islands > 0 then b.runNow = -2 end   -- (tune.islands) off the ground: nothing to warm start
+			return w
+		end
+	end
+	if t.islands > 0 then
+		WARMP = t.islandWarm > 0
+		return islandStep(w, t, P)
+	end
+	collide.dt = t.dt
+	run(w, t, t.dt, w.steps, P)
 	return w
 end
 
