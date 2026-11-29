@@ -6,7 +6,7 @@
 -- ranked by how often a realistic throw meets them, each with a repro.
 --
 --   lua5.4 tools/physfuzz.lua [--n 2000] [--seed 1] [--surface Grass|Sand|Snow]
---     [--only energy,penetration,rest,finite,mirror,dt,aim] [--kind baton|kubb] [-v]
+--     [--only energy,penetration,rest,finite,mirror,dt,aim] [--kind baton|kubb] [-v] [--aim-clean]
 --   lua5.4 tools/physfuzz.lua --repro <seed>:<i> [--surface ...] [--dump file] [--every 1] [--case]
 --   lua5.4 tools/physfuzz.lua --selftest [--n 40]
 --   lua5.4 tools/physfuzz.lua --grid drill|tilt [--seeds 24] [--surface ...]
@@ -36,7 +36,9 @@
 -- lying or leaning are run to rest first, so the pitch is a settled one.
 -- An aim iteration instead throws the plan's clean baton at a lone kubb from
 -- 3, 5.27 or 8 m (tools/aimsweep.lua's set-up) for the claimed hit rates, leaning as
--- the plan's square arrival lets go of it (2026-11-28; --aim-upright launches it upright
+-- the plan's square arrival lets go of it, its tumble 0.8 to 1.2 of the plan's (the table
+-- gives the plan's own tumble apart; --aim-clean throws them all at it)
+-- (2026-11-28; --aim-upright launches it upright
 -- from the feet, as before, when every square plan arrived a quarter turn off).
 -- --faithful applies tune/faithful.lua and tune/faithfulplan.lua (the real pieces and the
 -- plan's values for them), --pieces the pieces alone.
@@ -89,6 +91,7 @@ local sets = {}
 local dist = false
 local maxFails = nil   -- --max check=count,...: exit 1 when a check fails more throws than this
 local grid, gridSeeds, surfaceGiven = nil, 24, false
+local aimClean = false  -- --aim-clean: the aim throw at the plan's own tumble (AIM_TUMBLE's draw kept, unused)
 local aimUpright = false -- --aim-upright: the aim throw launched upright, as before 2026-11-28
 do
 	local i = 1
@@ -118,6 +121,7 @@ do
 		elseif a == "--selftest" then selftest = true
 		elseif a == "-v" then verbose = true
 		elseif a == "--aim-upright" then aimUpright = true
+		elseif a == "--aim-clean" then aimClean = true
 		else error("unknown argument " .. a) end
 		i = i + 1
 	end
@@ -385,6 +389,7 @@ local function drawThrow(i)
 		T.proj, T.projectile = "aim", "baton"
 		T.d = AIM_D[math.floor(1 + r.next() * #AIM_D)]
 		T.tumble = AIM_TUMBLE[math.floor(1 + r.next() * #AIM_TUMBLE)]
+		if aimClean then T.tumble = 1 end
 		T.groundSeed = math.floor(1 + r.next() * 1e6)
 		T.layoutKind = fmt("aim %.2f m", T.d)
 		T.pieces = { { id = "k", kind = "kubb", x = 0, y = T.d } }
@@ -987,7 +992,7 @@ local deadN, deadW = 0, 0   -- throws whose dead landing gave energy by design (
 for _, c in ipairs(CHECKS) do failsBy[c], wFailsBy[c], infosBy[c] = 0, 0, 0 end
 local clusters, order = {}, {}
 local aim = {}
-for _, d in ipairs(AIM_D) do aim[d] = { n = 0, hit = 0, misses = {} } end
+for _, d in ipairs(AIM_D) do aim[d] = { n = 0, hit = 0, misses = {}, n1 = 0, hit1 = 0 } end
 local anyFailW = 0
 local distV = {}
 
@@ -1030,6 +1035,11 @@ for i = 1, n do
 			local A = aim[T.d]
 			A.n = A.n + 1
 			if T.hit then A.hit = A.hit + 1 else A.misses[#A.misses + 1] = i end
+			-- (the plan's own tumble, the clean throw the claim is for, counted apart)
+			if T.tumble == 1 then
+				A.n1 = A.n1 + 1
+				if T.hit then A.hit1 = A.hit1 + 1 end
+			end
 		end
 		local seen, worst = {}, {}
 		for _, f in ipairs(res.fails) do
@@ -1093,8 +1103,12 @@ if tally.dtThrows then
 end
 if on("aim") then
 	print("")
-	print("| aim (plan's clean baton, lone kubb) | hit | rate | 95% interval | claimed |")
-	print("|---|---|---|---|---|")
+	-- The tumble rate is drawn at 0.8 to 1.2 of the plan's (AIM_TUMBLE): four draws in five
+	-- are a throw turning 10 to 20% off the plan, not the clean throw the claim is for. The
+	-- claim is read against the plan's own tumble (the last column; --aim-clean throws
+	-- every aim iteration at it).
+	print("| aim (plan's baton, lone kubb, tumble 0.8 to 1.2 of the plan's) | hit | rate | 95% interval | claimed | at the plan's tumble |")
+	print("|---|---|---|---|---|---|")
 	for _, d in ipairs(AIM_D) do
 		local A = aim[d]
 		local p = A.n > 0 and A.hit / A.n or 0
@@ -1108,8 +1122,8 @@ if on("aim") then
 			lo, hi = c - h, c + h
 		end
 		local claim = AIM_CLAIM[d]
-		print(fmt("| %.2f m | %d of %d | %.0f%% | %.0f to %.0f%% | %s |", d, A.hit, A.n, 100 * p, 100 * lo, 100 * hi,
-			(surface == "grass" and claim) and fmt("%.0f%%", 100 * claim) or "none"))
+		print(fmt("| %.2f m | %d of %d | %.0f%% | %.0f to %.0f%% | %s | %d of %d |", d, A.hit, A.n, 100 * p, 100 * lo,
+			100 * hi, (surface == "grass" and claim) and fmt("%.0f%%", 100 * claim) or "none", A.hit1, A.n1))
 	end
 end
 if dist then

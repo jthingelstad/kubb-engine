@@ -131,6 +131,26 @@ test("islands: a lone flight takes the lone step as before", with({ ["world.isla
 	expect.eq(w.loneStep, w.steps, "the lone path")
 end))
 
+-- (world.tune.islandSub) the island's substeps follow its fastest piece: a column struck
+-- hard takes them all; once it is slow, one step
+test("islands: islandSub gives a fast island its substeps and a slow one a single step", with({
+	["world.islands"] = 8, ["world.islandSub"] = 1 }, function()
+	local w = world.new { surface = "grass", stakes = false, pieces = {
+		{ id = "a", kind = "kubb", x = 0, y = 1, yaw = 0 }, { id = "b", kind = "kubb", x = 0, y = 1.07, yaw = 0 } } }
+	local a = w.byId.a
+	body.setVelocity(a, 0, 3.5, 0, 0, 0, 0)
+	world.wake(a)
+	local r0 = w.runs or w.steps
+	world.step(w)
+	expect.eq(w.runs - r0, 4, "3.5 m/s and the step's fall: four substeps")
+	body.setVelocity(a, 0, 0.2, 0, 0, 0, 0)
+	body.setVelocity(w.byId.b, 0, 0.2, 0, 0, 0, 0)
+	world.wake(w.byId.b)
+	r0 = w.runs
+	world.step(w)
+	expect.eq(w.runs - r0, 1, "slow: one step")
+end))
+
 -- a kubb lying across two lying kubbs: it settles and sleeps, warm started
 local function stack()
 	local quat = tw.quat
@@ -166,8 +186,13 @@ end))
 local cases = dofile("tools/mjref/cases.lua")
 local COLS = dofile("tests/fixtures/contact/columns.lua")
 local LIST = cases.columnFrom(COLS)
-local FAITHFUL = { ["body.realWeights"] = 1, ["body.batonEnd"] = 1, ["body.rimPoints"] = 8, ["body.rimExact"] = 1,
-	["body.bevel"] = 1, ["world.seatHold"] = 1, ["collide.prismSweep"] = 1, ["world.islands"] = 8 }
+-- the faithful set as tune/faithful.lua lists it (its apply is not called: each test sets it
+-- and puts it back)
+import "tune/faithful"
+local FAITHFUL = {}
+for _, mod in ipairs { "body", "world", "collide" } do
+	for k, v in pairs(tw.tune.faithful[mod]) do FAITHFUL[mod .. "." .. k] = v end
+end
 local function but(sets, changes)
 	local s = {}
 	for k, v in pairs(sets) do s[k] = v end
@@ -182,9 +207,9 @@ local function flat()
 	return s
 end
 
-local function toppled(layout, kind)
+local function toppled(layout, kind, list)
 	local down, of = 0, 0
-	for _, c in ipairs(LIST) do
+	for _, c in ipairs(list or LIST) do
 		if c.extra.layout == layout and c.extra.kind == kind then
 			local w = world.new { surface = flat(), stakes = false, groundSeed = 1 }
 			for _, d in ipairs(c.bodies) do
@@ -247,3 +272,18 @@ test("faithful set: a touching column of six struck by a baton, the islands' wor
 	-- ours 6 of 54 (11%); MuJoCo 5 to 7 (9 to 13%); without the islands 10 (19%)
 	within("col6-0 push", d, of, 2, 9, "5 to 7")
 end))
+
+-- A baton tipped 45 degrees, lower end first, into a touching column of five at 8 m/s
+-- (tools/arrivalprobe.lua's sweep, attitude 135; tools/mjref `--cases tipped`, 12 phases):
+-- its lower end meets the front kubb's face low and is thrown up over the column (it
+-- leaves at 1.3 m/s along the throw and 3.2 up in ours, 1.25 to 1.29 and 3.4 to 3.5 in
+-- MuJoCo), so the column is pushed, not felled. MuJoCo with the same pieces fells 0 to 16
+-- of 60 (0 to 1.3 a throw); ours 12. Without the islands the column took the blow as one
+-- block (every kubb 0.66 to 0.78 m/s in the step of the touch) and fell: 41 of 60.
+test("faithful set: a baton tipped lower end first fells as few of a touching column as MuJoCo's", with(FAITHFUL,
+	function()
+		local list = cases.tipped({ speeds = { 8 }, attitudes = { 135 }, phases = 12 })
+		local d, of = toppled("col5", "tipped", list)
+		expect.eq(of, 60)
+		within("tipped 135 at 8 m/s", d, of, 0, 24, "0 to 16")
+	end))

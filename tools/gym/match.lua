@@ -26,7 +26,8 @@
 -- Match i of seed s is the same match whichever worker plays it: its stream is
 -- autothrow.rng(s * 7919 + i) and its teams are physmatch's (Team A (i - 1) % 6 + 1
 -- players, Team B (i + 1) % 6 + 1), so the computer's matches are physmatch's to the bit.
--- --set path=value sets a number in the engine's tune tables before the first throw,
+-- --set path=value sets a number in the engine's tune tables before the first throw
+-- (--set faithful=1: the faithful set, tune/faithful.lua and tune/faithfulplan.lua, first),
 -- by its path from tw (plan.tune.aimHeightShare=0.4, world.tune.dt=0.002,
 -- autothrow.tune.swingScale.pro=1.2, plan.levels.pro.nervesDeg=0.4: a level's nerves
 -- and tumble go to the computer's level table too). --repro plays match <match> up to
@@ -108,7 +109,18 @@ end
 
 -- --set: a number in tw's tune tables, by path
 local LEVEL_TO_CPU = { nervesDeg = true, nervesLen = true, tumbleTurns = true, tumbleSd = true, square = true }
+-- --set faithful=1: tune/faithful.lua and tune/faithfulplan.lua applied first, as the web and
+-- the iPhone will have them (docs/notes/physics.md "The real pieces"); the other sets after
 for _, s in ipairs(opt.sets) do
+	if s == "faithful=1" then
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		import "tune/faithfulplan"
+		tw.tune.faithfulplan.apply()
+	end
+end
+for _, s in ipairs(opt.sets) do
+	if s == "faithful=1" then goto continue end
 	local path, val = s:match("^([%w_%.]+)=(.+)$")
 	assert(path, "--set path=value, got " .. s)
 	local v = assert(tonumber(val), "--set: not a number: " .. val)
@@ -125,6 +137,7 @@ for _, s in ipairs(opt.sets) do
 	if keys[1] == "plan" and keys[2] == "levels" and #keys == 4 and LEVEL_TO_CPU[last] then
 		autothrow.cpuLevel(keys[3])[last] = v
 	end
+	::continue::
 end
 
 -- versus: each team's spec, installed in the tune tables (switched by versus.use)

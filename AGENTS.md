@@ -154,6 +154,11 @@ Kubb: Pitchside (`pitchside`, record mode).
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").
+- `node tools/impactbench.mjs [--reps 4] [--jitter 4] [--faithful] [--set world.islandSub=0.5]` (or
+  `lua5.4 tools/impactbench.lua`, the same file natively): the physics step's cost under wasmoon, the
+  web's Lua, per throw (ms a step, the dearest four steps, the whole throw, which the clients compute
+  at release) for perfbench's throws, a lone flight, a struck column and a pile (docs/notes/physics.md
+  "The cost where it runs").
 - `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
   live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
   recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live

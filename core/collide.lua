@@ -764,30 +764,80 @@ end
 -- AX_EB its overlap, (AX_EX, AX_EY, AX_EZ) the axis from B toward A; AX_EI 0: none).
 local AX_BEST, AX_BW, AX_BK, AX_BS = 0, 0, 0, 1
 local AX_EB, AX_EI, AX_EJ, AX_EX, AX_EY, AX_EZ = 0, 0, 0, 0, 0, 0
+-- prismAxis's working state: both pieces' rotations and extents read once into locals, and
+-- their ten directions (1 .. 5 A's, 6 .. 10 B's, as pdir gives them) into DX, DY, DZ; pextAB
+-- is pext(A, l) + pext(B, l) reckoned as pext reckons each, so the test is the same to the
+-- last bit, without a table read for every axis (the narrow phase's dearest part where
+-- bevelled kubbs touch)
+local a11, a12, a13, a21, a22, a23, a31, a32, a33 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+local ahx, ahy, ahz, ahyc, ahxc = 0, 0, 0, 0, 0
+local b11, b12, b13, b21, b22, b23, b31, b32, b33 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+local bhx, bhy, bhz, bhyc, bhxc = 0, 0, 0, 0, 0
+local DX, DY, DZ = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+local function pextAB(lx, ly, lz)
+	local a = a11 * lx + a21 * ly + a31 * lz
+	local b = a12 * lx + a22 * ly + a32 * lz
+	local z = a13 * lx + a23 * ly + a33 * lz
+	if a < 0 then a = -a end
+	if b < 0 then b = -b end
+	if z < 0 then z = -z end
+	local e1, e2 = ahx * a + ahyc * b, ahxc * a + ahy * b
+	local ea = ahz * z + ((e1 > e2) and e1 or e2)
+	a = b11 * lx + b21 * ly + b31 * lz
+	b = b12 * lx + b22 * ly + b32 * lz
+	z = b13 * lx + b23 * ly + b33 * lz
+	if a < 0 then a = -a end
+	if b < 0 then b = -b end
+	if z < 0 then z = -z end
+	e1, e2 = bhx * a + bhyc * b, bhxc * a + bhy * b
+	return ea + (bhz * z + ((e1 > e2) and e1 or e2))
+end
 local function prismAxis(A, B, margin)
 	local dx, dy, dz = A.x - B.x, A.y - B.y, A.z - B.z
+	a11, a12, a13, a21, a22, a23, a31, a32, a33 = A.r11, A.r12, A.r13, A.r21, A.r22, A.r23, A.r31, A.r32, A.r33
+	b11, b12, b13, b21, b22, b23, b31, b32, b33 = B.r11, B.r12, B.r13, B.r21, B.r22, B.r23, B.r31, B.r32, B.r33
+	local c = A.bevel
+	if c < CEPS then c = CEPS end
+	ahx, ahy, ahz = A.hx, A.hy, A.hz
+	ahyc, ahxc = ahy - c, ahx - c
+	c = B.bevel
+	if c < CEPS then c = CEPS end
+	bhx, bhy, bhz = B.hx, B.hy, B.hz
+	bhyc, bhxc = bhy - c, bhx - c
+	DX[1], DY[1], DZ[1] = a11, a21, a31
+	DX[2], DY[2], DZ[2] = a12, a22, a32
+	DX[3], DY[3], DZ[3] = a13, a23, a33
+	DX[4], DY[4], DZ[4] = SQ * (a11 + a12), SQ * (a21 + a22), SQ * (a31 + a32)
+	DX[5], DY[5], DZ[5] = SQ * (a11 - a12), SQ * (a21 - a22), SQ * (a31 - a32)
+	DX[6], DY[6], DZ[6] = b11, b21, b31
+	DX[7], DY[7], DZ[7] = b12, b22, b32
+	DX[8], DY[8], DZ[8] = b13, b23, b33
+	DX[9], DY[9], DZ[9] = SQ * (b11 + b12), SQ * (b21 + b22), SQ * (b31 + b32)
+	DX[10], DY[10], DZ[10] = SQ * (b11 - b12), SQ * (b21 - b22), SQ * (b31 - b32)
 	-- the face axes: A's five, then B's
 	local best, bw, bk, bs = math.huge, 0, 0, 1
-	for w = 1, 2 do
-		local P = (w == 1) and A or B
-		for k = 1, 5 do
-			local lx, ly, lz = pdir(P, k)
-			local d = dx * lx + dy * ly + dz * lz
-			local o = pext(A, lx, ly, lz) + pext(B, lx, ly, lz) - ((d < 0) and -d or d)
-			if o <= -margin then return false end
-			if (w == 1 and o < best) or (w == 2 and o < best - PFACE_TOL) then
-				best, bw, bk = o, w, k
+	for q = 1, 10 do
+		local lx, ly, lz = DX[q], DY[q], DZ[q]
+		local d = dx * lx + dy * ly + dz * lz
+		local o = pextAB(lx, ly, lz) - ((d < 0) and -d or d)
+		if o <= -margin then return false end
+		if q <= 5 then
+			if o < best then
+				best, bw, bk = o, 1, q
 				-- the reference face's outward normal points at the other piece
-				if w == 1 then bs = (d < 0) and 1 or -1 else bs = (d > 0) and 1 or -1 end
+				bs = (d < 0) and 1 or -1
 			end
+		elseif o < best - PFACE_TOL then
+			best, bw, bk = o, 2, q - 5
+			bs = (d > 0) and 1 or -1
 		end
 	end
 	-- the edge axes
 	local eb, ei, ej, ex, ey, ez = best - EDGE_TOL, 0, 0, 0, 0, 0
 	for i = 1, 5 do
-		local ax, ay, az = pdir(A, i)
+		local ax, ay, az = DX[i], DY[i], DZ[i]
 		for j = 1, 5 do
-			local bx, by, bz = pdir(B, j)
+			local bx, by, bz = DX[5 + j], DY[5 + j], DZ[5 + j]
 			local lx, ly, lz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
 			local l2 = lx * lx + ly * ly + lz * lz
 			if l2 > 1e-6 then
@@ -795,7 +845,7 @@ local function prismAxis(A, B, margin)
 				lx, ly, lz = lx * il, ly * il, lz * il
 				local d = dx * lx + dy * ly + dz * lz
 				if d < 0 then lx, ly, lz, d = -lx, -ly, -lz, -d end
-				local o = pext(A, lx, ly, lz) + pext(B, lx, ly, lz) - d
+				local o = pextAB(lx, ly, lz) - d
 				if o <= -margin then return false end
 				if o < eb then eb, ei, ej, ex, ey, ez = o, i, j, lx, ly, lz end
 			end

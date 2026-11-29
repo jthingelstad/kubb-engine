@@ -494,4 +494,50 @@ function cases.columnFrom(C)
 	return list
 end
 
+-- A tipped hit (2026-11-28, docs/notes/physics.md "The real pieces"): a baton arriving
+-- level in flight with its lower end leading, tipped from end on (attitude 90) toward
+-- upright (180), into the touching column of five tools/arrivalprobe.lua's sweep uses,
+-- launched as that sweep launches it (loft 0, a gap of 0.35 m plus 1 mm a phase from its
+-- leading point to the front face, its tip chosen so the attitude at contact is the one
+-- asked, turning at the pro plan's rate at 8 m). Not part of cases.all(): export.lua
+-- --cases tipped. Ids start "col-" so column.py reads them; extra.field the column.
+function cases.tipped(opts)
+	opts = opts or {}
+	import "core/autothrow"
+	local kk, bk = body.kinds.kubb, body.kinds.baton
+	local sol = plan.solve({ projectile = "baton", px = 0, py = 0, tx = 0, ty = 8, release = plan.sharedArcFor(8),
+		level = tw.autothrow.cpuLevel("pro"), aimZ = plan.aimZFor("kubb") }, {})
+	local rate = sol.tumble
+	local list = {}
+	local G = 9.81
+	for _, v in ipairs(opts.speeds or { 6, 8, 10 }) do
+		for _, a in ipairs(opts.attitudes or { 90, 105, 120, 135, 150 }) do
+			for ph = 0, (opts.phases or 12) - 1 do
+				local th = rad(a)
+				local reach = bk.hl * math.abs(sin(th)) + bk.r
+				local gap = 0.35 + 0.001 * ph
+				local tc = gap / v
+				local tip = th - rate * tc
+				local c = math.max(math.abs(cos(tip)), math.abs(cos(th)))
+				if (tip < 0 and th > 0) or (tip < math.pi and th > math.pi) then c = 1 end
+				local zc = math.max(kk.hz, bk.hl * c + bk.r + 0.005)
+				local z0 = zc + 0.5 * G * tc * tc
+				local bodies, field = {}, {}
+				for k = 1, 5 do
+					bodies[k] = resting("k" .. k, "kubb", 0, (k - 1) * 0.07)
+					field[k] = "k" .. k
+				end
+				local y0 = -kk.hy - gap - reach
+				bodies[6] = fromState("baton", "baton", { world.batonLaunchState(0, y0, 0, 0, v, rate, 0, z0, 0, tip) },
+					{ projectile = true })
+				add(list, { id = string.format("col-tip-a%d-v%g-p%d", a, v, ph), scen = "column",
+					group = string.format("tipped a%d v%g", a, v), params = { attitude = a, v = v, phase = ph },
+					surface = "grass", duration = 3, extra = { field = field, kind = "tipped", layout = "col5" },
+					bodies = bodies })
+			end
+		end
+	end
+	return list
+end
+
 return cases

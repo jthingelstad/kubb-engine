@@ -1,6 +1,7 @@
 -- The faithful pieces (built switched off; on in 1.6.0 at the earliest; docs/notes/physics.md "The real pieces"):
 -- the physics switches that make the pieces as a weighed tournament set has them, and
--- the turf's hold on a raised kubb's base, at no step-cost limit. Pure Lua. Not a host's tune
+-- the turf's hold on a raised kubb's base, at the cost the web and the iPhone can carry (the
+-- islands' substeps follow the island's speed, islandSub). Pure Lua. Not a host's tune
 -- of its own: no host applies it yet. The pull request that switches the set on adds
 -- `tw.tune.faithful.apply()` to tune/pointer.lua's apply (tune/touch.lua takes pointer's
 -- apply, so the web and the iPhone stay alike, hash for hash), with a minor version and
@@ -28,7 +29,11 @@ tune.body = {
 }
 tune.world = {
 	seatHold = 1,      -- a standing kubb's base held by the turf until it slides or lifts
-	islands = 8,       -- pieces in reach of another stepped in 8 substeps, pair contacts warm started
+	islands = 8,       -- pieces in reach of another stepped in up to 8 substeps, pair contacts warm started
+	islandSub = 0.5,   -- as many substeps as the island's fastest piece needs (its speed over 0.5 m/s,
+	                   -- rounded up): 8 for a blow, one for a pile settling; a quarter to a half of
+	                   -- the cost of 8 always where pieces touch, the kubb-on-kubb table and the
+	                   -- grazes as with 8 (docs/notes/physics.md "The cost where it runs")
 }
 tune.collide = {
 	prismSweep = 1,    -- bevelled kubbs apart now met on the axis that parts them at the step's end
