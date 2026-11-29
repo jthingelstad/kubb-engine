@@ -1519,8 +1519,10 @@ at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.
 ## The aim with the real pieces (2026-11-28, current state; built switched off with them)
 
 The faithful set (docs/notes/physics.md "The real pieces": the weighed weights, the baton's
-flat end with its rim, the bevels, the seated base) is to be switched on for the web and the
-iPhone in 1.6.0; the Playdate keeps the core's pieces. Its notes reported that the plan's
+flat end with its rim, the bevels, the seated base) is switched on for the web and the
+iPhone in 1.7.0 (docs/notes/physics.md "1.7.0: switched on"); the Playdate keeps the core's
+pieces. Since then every tool here measures the web's pieces by default and `--core` the
+core's; the `--faithful` in the commands below is that default. Its notes reported that the plan's
 clean baton at 8 m landed about 20 cm short, end first, and that the flat end bounced over
 the kubb (tools/topprobe.lua: the clean baton missed at 7 to 8 m), and asked for the aim to
 be checked. Checked here, at every distance from 1 to 8 m and for the drive.

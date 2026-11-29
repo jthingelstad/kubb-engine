@@ -458,3 +458,22 @@ Different throws, the same physics: a count moves by a throw or two either way, 
 now meet the pitch more nearly level. Sand's energy reached its ceiling (6 of 6), so it goes
 to 9 by the rule above (the count plus about half again); every other ceiling stands, and
 finite stays at zero.
+
+### 1.7.0: the faithful pieces on the web and the iPhone (2026-11-28)
+
+1.7.0 gives the web and the iPhone the faithful pieces (docs/notes/physics.md "1.7.0: switched
+on"), and the fuzzer, like every tool that loads the core by itself, now throws them by default
+(`tools/pieces.lua`; `--core` the core's, the Playdate's). `make fuzz-check` runs both: the same
+300 throws a surface, seed 1, on the web's pieces with the computer's hand on them, then with
+`--core`:
+
+| check | grass web / core / ceiling | sand | snow |
+| --- | --- | --- | --- |
+| energy | 0 / 2 / 3 | 6 / 6 / 9 | 0 / 1 / 3 |
+| penetration | 0 / 0 / 3 | 0 / 1 / 3 | 0 / 1 / 3 |
+| rest | 0 / 1 / 3 | 0 / 0 / 3 | 0 / 0 / 3 |
+| finite | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+The core's counts are 1.7.0's "on" column above to the throw (the core did not change). The
+faithful pieces fail fewer throws on every surface but sand's energy (6, the same), so every
+ceiling stands for both: none is loosened.

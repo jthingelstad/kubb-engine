@@ -41,10 +41,14 @@ export const GATE = { n: 40, seed: 1, maxturns: 40 };
 
 const jobs = Math.max(2, Math.min(8, (os.availableParallelism?.() || os.cpus().length)));
 
-for (const p of PAIRS) {
-  test(`${p.a} beats ${p.b}${p.rules ? ` (${p.rules} rules)` : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
+// Since 1.7.0 the Gym plays the web's and the iPhone's pieces and hand by default (the faithful
+// set, tools/pieces.lua); the Playdate's levels are the core's, so each pair is gated on both.
+// Measured on the faithful pieces (300 seeds): club v beginner 100.0%, pro v club 99.3% (98.7 to
+// 100.0), the child v the Kid computer 88.3% (85.7 to 91.0); the core's are 1.7.0's above.
+for (const core of [false, true]) for (const p of PAIRS) {
+  test(`${p.a} beats ${p.b}${p.rules ? ` (${p.rules} rules)` : ''}${core ? ', the core\'s pieces' : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
     const o = {
-      ...GATE, jobs, probe: 0, sets: [], rules: p.rules,
+      ...GATE, jobs, probe: 0, sets: [], rules: p.rules, core,
       model: path.join(root, 'tools', 'gym', 'human-model.json'),
     };
     const r = await versusRun(o, parseSpec(p.a, 'A'), parseSpec(p.b, 'B'), 'Grass');

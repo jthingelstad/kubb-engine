@@ -18,19 +18,21 @@ the tagged commit's.
 
 ## 1.7.0 (in progress, not yet tagged)
 
-- **Throws**: changed: every golden hash moved (`make golden` at 1.7.0; 29 matches, 1,181
-  actions). More of 1.7 follows before the tag and may move them again.
+- **Throws**: changed: every golden hash moved (`make golden` at 1.7.0 for the computer's
+  hand, and again for the faithful pieces; 29 matches, 1,162 actions). More of 1.7 may
+  follow before the tag and move them again.
 - **Shares a match with**: 1.7.x only. Not 1.5.
 - **For clients**: Sync `v1.7.0` once it is tagged and carry 1.5 beside it while builds on
-  1.5 are out. Nothing else to change for this part: the computer's throws are re-made by
-  `applyFrom`'s check, so both clients must be on 1.7 for a 1.7 match, as always
-  (docs/CLIENTS.md "1.7.0").
+  1.5 are out. The web and the iPhone must compute every throw in slices (the faithful
+  pieces cost too much to compute whole at the release); the Playdate and Pitchside change
+  nothing (docs/CLIENTS.md "1.7.0", "1.7.0: sliced throws", "1.7.0: the faithful pieces").
 
 **1.7.0** (minor, in progress). The owner releases everything now in progress together as
 1.7.0 ("Let's release everything on 1.7.0"), so the number 1.6 is not used: there is no
-1.6.0. This part switches on one thing, the computer's rare-helicopter hand; more of 1.7
-follows in later pull requests (the session's throw computed in slices, and the faithful
-pieces), and this entry grows with them until the tag.
+1.6.0. Three parts, in the order they landed: the computer's rare-helicopter hand, the
+session's throw computed in slices (opt in, hash for hash the same: docs/SESSION.md "Sliced
+throws"), and the faithful pieces for the web and the iPhone, which need the slices. This
+entry grows with them until the tag.
 - **The computer's tilt apart from its shake, switched on at every level** (kid,
   beginner, club, pro; `autothrow.tune.tiltApart = 1` with the retuned hand in
   `tune.apart`; built switched off on 2026-11-28; docs/notes/computer-player.md "Rare
@@ -55,10 +57,39 @@ pieces), and this entry grows with them until the tag.
   round, grass: beginner 62.7% (59.3 to 66.2: its batons are no longer thrown away), club
   35.8% (32.3 to 39.4: weaker, as the owner's 4 in 10 asks), pro 51.9% (47.9 to 55.9) and
   kid 51.7% (47.9 to 55.5, Kid rules): the same.
-- **Not in this part: the faithful pieces** (tune/faithful.lua and tune/faithfulplan.lua,
-  docs/notes/physics.md "The real pieces") stay unapplied. Their cost would stall a phone's
-  browser at release until the session can compute a throw in slices, which is later 1.7
-  work.
+- **The faithful pieces, on the web and the iPhone** (tune/faithful.lua and
+  tune/faithfulplan.lua, applied by the pointer tune and so by the touch tune;
+  docs/notes/physics.md "1.7.0: switched on"). What a player will notice: the pieces behave
+  like a weighed tournament set. Batons are heavier (320 g) with a flat end, kubbs heavier
+  (460 g) with bevelled edges, and a standing kubb sits in the turf until it is really hit. A
+  square, end-on hit into kubbs standing close together now passes the blow down the line,
+  so a tight group or a column can go over together, where before the front kubb took the
+  blow and the rest stood; a grazing touch tips a kubb less often. A clean throw still fells
+  what it is aimed at from 1 to 8 m, and every meter feels as before (Easy, Standard, Hard
+  and Kid, within a point or two). The computer is retuned on these pieces so each level
+  stays where it was: the recorded people still win about 4 in 10 against club, a newcomer
+  about 6 in 10 against beginner. A throw costs more to compute, which is why the web and the
+  iPhone compute it in slices. **The Playdate keeps its cheaper pieces and its computer
+  exactly as they were**: nothing under `core/` changed for this, and a Playdate match plays
+  bit for bit as before.
+  The hand on the real pieces (tune/faithfulplan.lua's `tune.hand`; the core keeps its own,
+  the Playdate's): club swing scale 1.52 and king scale 1.12 (core 1.6, 1.15), beginner swing
+  scale 2.45 (2.55), pro's nerves x0.85 (x1); kid unchanged. Measured in the Gym on the faithful
+  pieces (300 seeds both ways round, grass; docs/notes/computer-player.md "The hand on the real
+  pieces (1.7.0)"): the recorded people win 40.8 in 100 against club (36.8 to 44.7; 50.5 with
+  the core's numbers on these pieces), a newcomer 62.2 against beginner (58.4 to 66.0; 67.6),
+  a child 88.3 against the Kid computer (85.7 to 91.0; 86.0 on the core's pieces). Against 1.5's
+  hand on the same pieces: beginner 65.9%, club 41.0%, pro 56.2%, kid 44.7% (Kid rules). Pro's
+  base kubbs from 8 m come into their range (40.3, 39 to 48) with its cleared turns (93.7).
+  The strength gate, now run on both pieces, and the fuzz gate hold with no floor or ceiling
+  moved. Cost under wasmoon: a struck pile of seven computed whole takes 304 ms (82 on the
+  core's pieces); sliced at 4 ms a frame no session call in two computer matches took over
+  6.0 ms, and the worst single physics step is about 10.6 ms (a struck column).
+- Also in this part: every measuring tool and the Gym measure the web's pieces by default
+  (`tools/pieces.lua`; `--core` the Playdate's); `names.check` allows a kubb lying on another
+  piece (`pose.onTop`), which an honest match on these pieces writes; the neighbours' step
+  budget is no longer passed by a pitch resumed after others spent it; the Gym's person no
+  longer draws a backswing shorter than a swing can record.
 - Measuring: the fuzz gate re-counted (sand's energy ceiling 9; docs/notes/physics-fuzz.md
   "1.7.0"); `tools/physfuzz.lua --set autothrow.tune.name=value`; the Gym's person makes its
   clean choice with the computer's tilt apart off, so its draws do not depend on the

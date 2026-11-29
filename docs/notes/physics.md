@@ -1333,7 +1333,7 @@ DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
   tests and the bigger contact margin gives ghost hits; 3 solver iterations instead of 4
   would save about 8% of a collision step but changes the feel, so it was not applied.
 
-## The real pieces (2026-11-28; built switched off, on in 1.6.0 at the earliest)
+## The real pieces (2026-11-28; built switched off, on for the web and the iPhone in 1.7.0)
 
 The pieces as a weighed tournament set has them (owner-2026-11-28#s1 to #s5), the turf's
 hold on a raised kubb's base (#s14, #s15) and the moment of touch. The owner, 2026-11-28:
@@ -1355,11 +1355,11 @@ world, body, collide }`).
 `tune/faithful.lua` lists the set and applies it (`tw.tune.faithful.apply()`): the
 weights, the flat end with eight rim points and the exact deepest point, the bevels with
 the prism sweep, the seated base and the islands. `world.tune.atTouch` is not in it
-(below). No host applies it yet. The
-pull request that switches it on adds one line, `tw.tune.faithful.apply()`, to
-`tune/pointer.lua`'s `apply` (before the session makes any world); `tune/touch.lua`
-already takes pointer's `apply`, so the web (pointer) and the iPhone (touch) stay
-identical, hash for hash. The Playdate changes nothing and keeps every switch off.
+(below). Since 1.7.0 `tune/pointer.lua`'s `apply` runs `tw.tune.faithful.apply()` and
+then `tw.tune.faithfulplan.apply()` (before the session makes any world); `tune/touch.lua`
+takes pointer's `apply`, so the web (pointer) and the iPhone (touch) stay identical, hash
+for hash. The Playdate changes nothing and keeps every switch off ("1.7.0: switched on"
+below).
 
 | switch | default | faithful | what it is |
 | --- | --- | --- | --- |
@@ -2019,3 +2019,84 @@ whole column took the blow as one block.
    family (rigid against compliant). The tipped hit at 45 degrees is settled ("The tipped
    hit"), and the plan's clean throw fells a lone kubb from 1 to 8 m every time with the set
    (docs/notes/throw.md "The aim with the real pieces").
+
+### 1.7.0: switched on (2026-11-28)
+
+**What is on, and where.** `tune/pointer.lua`'s apply runs `tw.tune.faithful.apply()` and
+then `tw.tune.faithfulplan.apply()`; `tune/touch.lua` takes that apply, so the web and the
+iPhone play the set, hash for hash. `world.tune.atTouch` stays off. tune/faithfulplan.lua also
+carries the computer's hand on these pieces (docs/notes/computer-player.md "The hand on the real
+pieces (1.7.0)"). Nothing under `core/` changed, so the Playdate, which vendors `core/` alone
+and applies no tune, keeps every switch off. `make golden` at 1.7.0 (29 matches, 1,162
+actions); `make slices-all` gives every hash and recording of all of them sliced as unsliced
+(one step a slice, a zero budget and random budgets).
+
+**The core's defaults are unchanged** (what the Playdate plays): `tools/physdump.lua --games
+2`, `tools/physmatch.lua --n 6 --seed 1` and `--n 4 --rules kid --level kid` (each now with
+`--core`) give byte-identical output to the commit this was built on (sha256 of the three
+together `5d39c2b965ec07ab...` before and after), `tests/fixtures/cpu/choose.txt` is unchanged,
+the Gym's computer rows with `--core` are 1.7.0's to the digit, and `make fuzz-check`'s `--core`
+counts are 1.7.0's to the throw. `tests/lua/test_coredefaults.lua` pins the switches off and the
+core's hand in the core's own Lua state; `tests/lua/session/test_faithfulon.lua` pins the set
+and the hand under the pointer tune.
+
+**What every tool measures.** Since the tune applies the set, every tool that loads the core
+by itself applies the same two files first (`tools/pieces.lua`): the probes, physfuzz,
+physmatch, clusters, columnprobe, grazeprobe, impactbench, tools/mjref and the Gym's workers;
+`--core` measures the Playdate's pieces. Tools that go through the session (trustcheck,
+slicebench, the golden and slices drivers, the session tests) get it from `useTune`.
+`make fuzz-check`, `make games` and the strength gate run both.
+
+**The cost** (wasmoon 1.16.0 under Node, an Apple M4 Pro, the web's Lua):
+
+- whole throws (`node tools/impactbench.mjs --reps 4 --jitter 4`, mean / worst ms, the core's
+  pieces then the set): lone flight 2.9 / 3.6 -> 5.1 / 6.9; 8 m at a base kubb 5.8 / 6.4 -> 15.5
+  / 17.2; cluster from 5 m 14.0 / 15.8 -> 84.5 / 142.0; cluster from 1 m 15.1 / 16.9 -> 125.9 /
+  172.2; drive from 1.5 m 18.4 / 23.3 -> 106.0 / 176.4; a column of six struck 60.4 / 63.9 ->
+  169.6 / 177.0; a pile of seven struck 81.6 / 84.4 -> 303.8 / 321.3. The dearest four steps (a
+  60 Hz frame) at most 5.2 -> 37.4 ms (the pile).
+- sliced (`node tools/slicebench.mjs`): the longest slice at a 4 ms budget is 4.0 to 4.7 ms
+  wherever pieces do not pile (5.9 for the match's field hit), and 9.6 to 10.8 ms for a struck column or pile, where one step
+  alone costs about 10 ms (at a 2 ms budget the longest slice is 10.6 ms, one step: the worst
+  single step measured). Through the session, two computer matches (47 throws): the release
+  call computed whole takes 12.2 ms at the median and 45.2 at the worst; sliced at 4 ms every
+  call is at most 5.97 ms (99th 5.21), none over the budget by 2 ms, for 10% more time in all;
+  at 2 ms, 4.96 at most. The computation stays ahead of the picture except where a throw
+  starts at the strike (col6, pile7: no flight to get ahead in) and, on the phone estimate
+  (a third of the steps a slice), the drive at 2 ms.
+
+**The live check** (`lua5.4 tools/trustcheck.lua`): every throw of the golden corpus (891 of
+the computer's, 144 of a person's, 7 batons to go) and 343 of the recorded hand at x2, x1 and
+x0.5 against the club computer pass; none refused; the computer's check 1.47 ms mean, 2.70 at
+most, natively. (One of the recorded hand's newcomer throws was refused at first, "the
+backswing is outside what the swing records": the Gym's human thrower could draw a backswing
+short of `swing.tune.startBackDeg`, which no swing records. Fixed in the tool, tools/gym/human.lua;
+the check is right.)
+
+**Fixed on the way** (the set's matches reach places the core's did not): `names.check` refused
+an honest snapshot with a kubb lying on another (`pose.onTop`, a piece's id; session/namecheck.lua
+now allows it), and the neighbours' step budget could be passed by one unit when a pitch that
+had waited was resumed after others had spent the call's budget (session/neighbours.lua: the
+unit is held to what is left again). Three session tests that need a match to reach a place
+(a punishment kubb, a crowded raise) take new seeds.
+
+**Against MuJoCo** (`make mjref` with the set, the default since 1.7.0, and `MJARGS=--core`;
+1,129 cases, `tools/mjref/headline.py`; ours, then MuJoCo's band over its variants; MuJoCo is
+given the same pieces each time, so its band moves too):
+
+| row | the core's pieces | the set |
+| --- | --- | --- |
+| a baton landing at 0 to 60 degrees, grass: speed kept | 0.486 / 0.405 to 0.411 | 0.488 / 0.427 to 0.471 |
+| the same: run on (m) | 1.13 / 1.22 to 1.24 | 1.14 / 1.32 to 1.94 |
+| an end-first landing, grass: run on (m) | 4.42 / 3.57 to 3.98 | 4.05 / 2.52 to 3.01 |
+| broadside on a standing kubb: the baton's rebound | 0.221 / 0.180 to 0.205 | 0.254 / 0.218 to 0.237 |
+| Tyler's end-on case: kubb travel (m) | 0.337 / 0.306 to 0.340 | 0.294 / 0.323 to 0.349 |
+| dominoes: the second kubb toppled | 0.194 / 0.222 to 0.250 | 0.181 / 0.222 to 0.236 |
+| tip threshold J, grass, 2 cm up | 0.435 / 0.345 | 0.373 / 0.345 |
+| tip threshold J, snow, 4 cm / 6 cm up | 0.320 / 0.296, 0.745 / 0.639 | 0.373 / 0.296, 0.869 / 0.690 |
+
+Nearer MuJoCo with the set: the landing's speed kept, the end-first run on, the grass tip at 2
+cm. Further: the run on after a flat landing, Tyler's end-on travel (in MuJoCo's band on the
+core's pieces, 3 cm under it with the set), the broadside rebound and the snow tips (the seated
+base holds a kubb that MuJoCo's turf-less pieces tip: open item 3 above). None of these rows is
+a gate, and none decides the switch-on; they are recorded for the open items.

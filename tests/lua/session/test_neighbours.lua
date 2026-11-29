@@ -308,11 +308,12 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 	-- matches otherwise; seed 6 since 1.2.0, whose inkast plays seed 2 otherwise; seed 7
 	-- since 1.3.0, whose row plays seed 6 otherwise; seed 8 since 1.5.0, whose square arrival
 	-- and field.king play seed 7 otherwise; seed 2 since 1.7.0, whose computer's tilt apart
-	-- from its shake plays seed 8 otherwise)
+	-- from its shake plays seed 8 otherwise; seed 12 since 1.7.0's faithful pieces and the
+	-- computer's hand on them, which play seed 2 otherwise)
 	local nc, searched = tw.raising.nearestClear, 0
 	tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
 	local function byPitch(budget)
-		call("neighbours.open", { seed = 2, count = 4 })
+		call("neighbours.open", { seed = 12, count = 4 })
 		local ev = run(0, 500, 1 / 60, budget)
 		call("neighbours.close")
 		local out = {}

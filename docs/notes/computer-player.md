@@ -512,10 +512,10 @@ docs/notes/gym.md "Rare helicopters", "1.7.0: switched on": the recorded people 
 100 against club (38.3 to 43.9, 600 seeds), a newcomer 62.0 against beginner (58.4 to 65.6:
 an open product question, the alternative beginner and its cost are there), a child 86.0
 against the Kid computer (85.8 before). The number 1.6 is not used: the owner releases
-everything in progress together as 1.7.0. **The faithful pieces are not part of this
-switch-on** (tune/faithful.lua and tune/faithfulplan.lua stay unapplied): their cost would
-stall a phone's browser at release until the session can compute a throw in slices, later
-1.7 work; "With the faithful pieces" below is what they would want of the hand.
+everything in progress together as 1.7.0. **The faithful pieces were not part of this
+switch-on**; they came later in 1.7.0, for the web and the iPhone, with the sliced throws, and
+with them club, beginner and pro take their own numbers on the real pieces ("The hand on the
+real pieces (1.7.0)" below; "With the faithful pieces" below is what was measured first).
 
 **The defect.** A level was made weaker by scaling its swing's mistakes (`swingScale`, and
 `kingScale` on the king shot), and the swing's shake both pulls the line and tilts the baton
@@ -660,6 +660,99 @@ cell at 2.2, 1.7, 0.3 and 0.1%; the king's tilt the field's; and off, beginner's
 king shots helicopter as shipped. The Gym's new row `g.kingIllegal` (illegal throws at the
 king, of batons thrown at it) and the targets `g.illegal` and `g.kingIllegal` in
 play-levels.json show it on every scorecard.
+
+## The hand on the real pieces (1.7.0)
+
+The web and the iPhone play the faithful pieces since 1.7.0 (docs/notes/physics.md "1.7.0:
+switched on"); the Playdate keeps the core's. The pieces fell more for the same hand (a
+heavier baton, the islands passing a blow down a group, the seated base), so on them a level
+the owner set lands elsewhere: with the core's numbers the recorded people won 50.5 in 100
+against club (150 seeds, "With the faithful pieces" above) and a newcomer 67.6 against
+beginner (300 seeds). So the levels take numbers of their own on the real pieces, in
+`tune/faithfulplan.lua`'s `tune.hand` (put into `autothrow.tune.apart` by its apply, which
+only the pointer and touch tunes run); the core's `tune.apart` keeps the Playdate's.
+
+| level | number | core (Playdate) | faithful (web, iPhone) | why |
+| --- | --- | --- | --- | --- |
+| club | `swingScale` | 1.6 | 1.52 | the recorded people at 4 in 10 |
+| club | `kingScale` | 1.15 | 1.12 | the same |
+| beginner | `swingScale` | 2.55 | 2.45 | the newcomer where it is on 1.7's core pieces, about 62 |
+| pro | `nerves` | 1 | 0.85 | pro's base kubbs from 8 m and its cleared turns into their ranges |
+| kid | every number | | the core's | the child where it was |
+
+Measured (`gym versus`, grass, seed 1, 300 seeds both ways round, turn limit 40; the
+person's score paired by seed, 95%; desktop Lua 5.4, every Gym run on the faithful pieces,
+the default since 1.7.0):
+
+| the person | against | core pieces (1.7.0 before this) | faithful, the core's hand | faithful, the hand above | the owner's figure |
+| --- | --- | --- | --- | --- | --- |
+| the recorded people (hand x1), Standard meter | club | 41.1% (38.3 to 43.9, 600 seeds) | 50.5% (44.9 to 56.1, 150 seeds) | 40.8% (36.8 to 44.7); at 1.5 and 1.1: 37.6% (33.6 to 41.6) | about 40 ("4 in 10", 37 to 43) |
+| a newcomer (hand x2) | beginner | 62.0% (58.4 to 65.6) | 67.6% (64.0 to 71.2) | 62.2% (58.4 to 66.0) | open (owner question; held at today's 62) |
+| a child (hand x3, Kid rules) | the Kid computer | 86.0% (83.3 to 88.7) | 88.3% (85.7 to 91.0) | 88.3% (the same: Kid takes the core's numbers) | where it was |
+
+Club's two numbers move together, as the 1.7.0 retune moved them; 1.52 and 1.12 put the
+people at 40.8, the middle of the owner's band (1.5 and 1.1 at 37.6, its bottom edge).
+Beginner's swing scale alone brings the newcomer back to 62.2; its king scale and nerves stay.
+The newcomer's own target is still the owner's to choose (docs/notes/gym.md "Rare
+helicopters": about 52 at 2.35 and its own nerves on the core's pieces).
+
+**Every level's rows** (`node tools/gym.mjs --throwers cpu --levels kid,beginner,club,pro
+--n 300`, the computer against itself; core, then faithful with the hand above; the row's
+range from docs/reference/play-levels.json; out: outside it on the faithful pieces):
+
+| row | beginner | club | pro | kid |
+| --- | --- | --- | --- | --- |
+| illegal throws, of batons | 1.4 -> 1.5 [0-3] | 0.3 -> 0.3 [0-1] | 0.1 -> 0.1 [0-0.5] | 2.0 -> 2.1 |
+| illegal at the king, of king shots | 1.4 -> 1.4 [0-3] | 0.2 -> 0.7 [0-1] | 0.0 -> 0.0 [0-0.5] | 3.2 -> 1.5 |
+| turns a game | 19.3 -> 20.1 [14-24] | 16.2 -> 15.3 [8-14] out | 9.6 -> 8.8 [6-10] | 23.3 -> 23.1 |
+| field batons missed | 56.6 -> 55.7 [45-60] | 23.5 -> 23.8 [30-40] out | 8.6 -> 8.0 [12-19] out | 33.2 -> 36.4 |
+| field batons, two | 4.5 -> 5.0 [1-5] | 15.2 -> 17.0 [8-13] out | 26.9 -> 27.7 [17-23] out | 8.7 -> 8.0 |
+| field batons, three or more | 0.4 -> 0.5 [0-1] | 2.9 -> 3.7 [3-7] | 12.2 -> 14.5 [12-18] | 0.9 -> 1.0 |
+| turns with field kubbs cleared | 56.7 -> 57.2 [35-55] out | 72.3 -> 75.5 [68-80] | 88.3 -> 93.7 [87-94] | 74.1 -> 74.4 |
+| turns from an advantage line | 34.2 -> 34.0 [30-50] | 24.2 -> 21.4 [15-22] | 9.9 -> 5.3 [8-15] out | 21.1 -> 21.0 |
+| base kubb from 8 m | 9.2 -> 8.7 [7-13] | 21.9 -> 21.9 [19-27] | 39.9 -> 40.3 [39-48] | 7.2 -> 6.6 |
+| base kubb from an advantage line | 25.6 -> 24.7 [20-32] | 58.9 -> 57.6 [33-45] out | 92.2 -> 81.7 [58-82] | 46.7 -> 41.9 |
+| king shots that toppled it | 50.8 -> 44.5 [40-60] | 64.4 -> 67.1 [62-75] | 87.0 -> 89.3 [84-96] | 81.7 -> 71.4 |
+| kubbs rethrown, of kubbs thrown in | 4.6 -> 4.2 [15-30] out | 0.9 -> 0.9 [11-18] out | 0.3 -> 0.2 [8-17] out | 5.3 -> 5.4 |
+| punishment kubbs, of kubbs thrown in | 0.4 -> 0.3 [3-8] out | 0.0 -> 0.0 [1-2.5] out | 0.0 -> 0.0 [0.5-1.5] out | 0.3 -> 0.4 |
+
+(The core column is this branch run with `--core`: 1.7.0's own figures to the digit, the
+core's hand and pieces unchanged. Pro's faithful column is with `nerves` 0.85; with the core's
+1 it was base kubbs from 8 m 36.7 (out), cleared 94.4 (out), from an advantage line 4.7 and
+88.1 (both out); at 0.7, 44.0, 93.1, 5.8 and 93.9, and the king's illegal throws 0.6.)
+
+Out on the faithful pieces, and why:
+
+- club's field misses, two-kubb batons, turns a game and base kubbs from an advantage line:
+  out on the core's pieces too, for the reason there (a club that misses 30% of its field
+  batons lets the recorded people win about 6 in 10; the owner's figure wins over the
+  estimated rows). Its three-kubb batons and turns from an advantage line come into range.
+- beginner's turns cleared, 57.2 against 35 to 55: out on the core's pieces too (56.7);
+  bringing it in is the newcomer question.
+- pro's field misses and two-kubb batons: out before 1.7 and since; pro's turns from an
+  advantage line, 5.3 against 8 to 15 (9.9 on the core's): pro clears its field in 94 turns of
+  100 on the real pieces, so few turns start from an advantage line; a weaker field would
+  take its cleared turns and its base kubbs out again.
+- every level's rethrown and punishment kubbs: out at every level on every engine since
+  the rows were set (the computer's inkast rarely runs a kubb short).
+
+**1.7.0 on the faithful pieces against 1.5's hand on them** (`gym versus --a "level=L" --b
+"level=L;autothrow.tune.tiltApart=0"`, 300 seeds both ways round, grass; 1.7.0's score
+paired by seed; a versus cannot put the faithful pieces against the core's, so 1.5's hand
+plays on the same pieces): beginner 65.9% (62.4 to 69.5), club 41.0% (37.1 to 44.9), pro
+56.2% (52.3 to 60.1), kid 44.7% (40.7 to 48.6, Kid rules). Beginner stops throwing batons
+away and beats its 1.5 self, club is weaker on purpose (the owner's 4 in 10), pro a little
+stronger (its nerves), and the Kid computer a little weaker than 1.5's on these pieces, where
+the child it is tuned against wins 88.3 in 100 (86.0 on the core's).
+
+**The strength gate** on the faithful pieces (300 seeds, turn limit 40): club over beginner
+100.0% (600 of 600), pro over club 99.3% (98.7 to 100.0), the child over the Kid computer
+88.3% (85.7 to 91.0). The floors 90, 85 and 65 stand; `tests/node/strength.test.mjs` plays its
+40 seeds on the faithful pieces, and on the core's (`--core`) as well, since the Playdate's
+levels are the core's.
+
+`tests/lua/session/test_faithfulon.lua` pins that the pointer tune applies these numbers and
+`tests/lua/test_coredefaults.lua` that the core keeps its own.
 
 ## Computer players in teams (0.17.0)
 
