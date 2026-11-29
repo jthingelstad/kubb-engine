@@ -130,7 +130,7 @@ assert(world.surfaces[surface], "unknown surface " .. surface)
 -- --set world.name=value, collide.name=value or check.name=value: try a tunable
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")
-	-- autothrow.tune.name=value (1.6.0: autothrow.tune.tiltApart=0 is 1.5's hand)
+	-- autothrow.tune.name=value (1.7.0: autothrow.tune.tiltApart=0 is 1.5's hand)
 	local akey, aval = kv:match("^autothrow%.tune%.([%w_]+)=(.+)$")
 	if akey then
 		assert(tw.autothrow.tune[akey] ~= nil, "--set autothrow.tune.name=value: " .. kv)

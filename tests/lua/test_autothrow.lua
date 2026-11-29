@@ -346,7 +346,7 @@ end) end)
 -- own line (field.drive at club and pro, the line before at beginner)
 test("a mixed team: each computer player's king scale and line are its own level's", function()
 	local t = autothrow.tune
-	-- the king scales the hand reads: tune.apart's with the tilt apart (1.6.0), else tune's
+	-- the king scales the hand reads: tune.apart's with the tilt apart (1.7.0), else tune's
 	local kingScale = t.tiltApart == 1 and t.apart.kingScale or t.kingScale
 	local saved = {}
 	for k, v in pairs(kingScale) do saved[k] = v end
