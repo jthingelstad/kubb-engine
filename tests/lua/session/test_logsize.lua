@@ -159,8 +159,11 @@ test("natural matches: the measure is 0.7.2's at every action", function()
 	-- (seed 13 from 1.0.0, 406 actions: the propped corner's fix made seed 12's match long
 	-- enough to cross LOG_BUDGET, as the beginner computer's harder king shot made seed 8's
 	-- and the baton's blow seed 21's in 0.18.0, and field.king and Choose's own stream seed
-	-- 13's in 1.5.0, 964 actions; seed 16 since, 508; the test below covers the crossing)
-	for _, seed in ipairs { 16, 11 } do
+	-- 13's in 1.5.0, 964 actions; seed 16 since, 508; the test below covers the crossing.
+	-- 1.8.0: on the pitch, with no catch, a seed's match differs more between desktop Lua's
+	-- libms, and CI's Linux played one of 16 and 11 to 646 actions, past the budget, where
+	-- macOS plays 118 and 317: two short matches, 63 and 85 actions here)
+	for _, seed in ipairs { 3, 7 } do
 		local s, doc, n = replayed("natural " .. seed, seed, 200)
 		expect.eq(s.measured, n, "every action measured")
 		expect.eq(#s.drops, 0)

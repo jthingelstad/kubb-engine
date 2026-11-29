@@ -474,7 +474,7 @@ end
 
 -- (tune.ground) The height at which body b, as it is turned, rests on the pitch V: its
 -- lowest point on the ground under it, found with the contacts the step makes (collide's
--- groundField), twice, so a box over a bump settles on the corner that meets it first.
+-- groundField), three times, so a box over a bump settles on the corner that meets it first.
 function world.restZ(b, V)
 	local C = collide.C
 	local h = tw.ground.at(V, b.x, b.y)
