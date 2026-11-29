@@ -85,8 +85,11 @@ test("settled: the computer's raises and an automatic match's, kubb by kubb, as 
 		-- crowded raise. 1.3.0's row plays 37 otherwise too; 40 has one; 1.7.0's faithful
 		-- pieces play 40 otherwise, and 36 has one)
 		{ seed = 36, cpu = { "A", "B" }, raising = "auto" },
-		-- (1.8.0: the pitch and the landing by the contact play 36 otherwise; 41 has one)
+		-- (1.8.0: the pitch and the landing by the contact play 36 otherwise; 41 and 47 have
+		-- one each on macOS's desktop Lua, two seeds so a desktop Lua whose libm plays one
+		-- otherwise still meets one)
 		{ seed = 41, cpu = { "A", "B" }, raising = "auto" },
+		{ seed = 47, cpu = { "A", "B" }, raising = "auto" },
 	} do
 		local m = { mode = "match", start = START, maxTurns = 14,
 			teams = { A = { name = "Ada", players = { { name = "Ada", level = "club", key = "m1" } } },
