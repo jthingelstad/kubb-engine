@@ -755,6 +755,20 @@ levels are the core's.
 `tests/lua/session/test_faithfulon.lua` pins that the pointer tune applies these numbers and
 `tests/lua/test_coredefaults.lua` that the core keeps its own.
 
+## The hand on the grass pitch (1.8.0)
+
+The grass pitch retains impressions and its inkast aim uses measured travel. On that pitch the recorded Standard-meter newcomer (hand ×2) scored 59.0% against Beginner with the 1.7 faithful hand. Increasing only the Beginner computer's swing scale from 2.45 to 2.55 puts the newcomer at 68.0%. The larger swing variation uses the existing core value. It applies to the computer's baton hand on the faithful pieces on every surface. The comparison used Grass. The 1,800 baseline matches took 18 min 26 s across five native workers, including a brief pause. The 600-game Beginner comparison took 7 min 28 s. All 278,960 baseline throws and 97,232 comparison throws settled before the physics time limit. These are simulated matches drawn from the recorded hand model.
+
+| Person on the Standard meter | Computer | Paired seeds | Wins / losses / turn limits | Person's score (95%) |
+| --- | --- | ---: | --- | --- |
+| Recorded hand ×1 | Club | 600 | 422 / 753 / 25 | 36.2% (33.5–38.9) |
+| Newcomer, hand ×2 | Beginner at 2.45 | 300 | 329 / 221 / 50 | 59.0% (55.3–62.7) |
+| Newcomer, hand ×2 | Beginner at 2.55 | 300 | 379 / 163 / 58 | 68.0% (64.6–71.4) |
+
+Each seed was played twice, trading sides and the opening throw. A game at the 40-turn limit awards a half point. The interval uses the standard error over paired seeds. Comparing Beginner on those same seeds gives a +9.0-point change (95% +4.3 to +13.7). On a separate seed-3 group of 60 pairs, the newcomer scored 57.5% at 2.45 and 63.3% at 2.55 (paired difference +5.8 points, −5.4 to +17.1). Club's seed-1 score was 35.9% and seed-2 score was 36.5%. The combined interval overlaps its 37–43% target and the change in this release is confined to Beginner.
+
+Reproduce with `node tools/gym.mjs versus --a 'level=club;thrower=human;hand=2;throw=standard' --b 'level=beginner' --surfaces Grass --n 300 --seed 1 --maxturns 40 --probe 0`. For the control, use `--b 'level=beginner;autothrow.tune.apart.swingScale.beginner=2.45'`. For Club, use hand 1 and `--b 'level=club'` with 300 pairs each at seeds 1 and 2.
+
 ## Computer players in teams (0.17.0)
 
 Since 0.17.0 the computer is a player, not only a side: a team may hold people and

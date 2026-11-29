@@ -68,7 +68,7 @@ end
 -- these pieces, and the core's numbers stay the Playdate's. A level not named keeps the
 -- core's: measured on the set, it stays where it was.
 tune.hand = {
-	swingScale = { beginner = 2.45, club = 1.52 },  -- core 2.55, 1.6
+	swingScale = { club = 1.52 },  -- core 1.6; Beginner uses its core swing scale (2.55)
 	kingScale = { club = 1.12 },   -- core 1.15
 	nerves = { pro = 0.85 },       -- core 1 (pro's nervesDeg and nervesLen times this)
 }
