@@ -662,15 +662,17 @@ function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg,
 		wobbleRate, scatter)
 	local dt = tw.drill.tune
 	wobbleRate = wobbleRate or 0
-	local jerk = wobbleRate / dt.wobbleRate
-	if jerk < 0 then jerk = -jerk end
-	if jerk > 1 then jerk = 1 end
-	local k = 1 + dt.scatterJerk * jerk
-	k = k * (scatter or 1)   -- the hand's steadiness (plan.levels' drillScatter; nil: 1)
-	local n1, n2, n3, n4 = drillScatter(w, x, lineY, swivel, loftDeg, speed, spinRate, wobbleRate)
+	local dp, dy, ds, dn = 0, 0, 0, 0
+	if scatter ~= 0 then
+		local jerk = min(1, abs(wobbleRate / dt.wobbleRate))
+		local k = (1 + dt.scatterJerk * jerk) * (scatter or 1)
+		local n1, n2, n3, n4 = drillScatter(w, x, lineY, swivel, loftDeg, speed, spinRate, wobbleRate)
+		dp, dy = n1 * rad(dt.pitchSdDps) * k, n2 * rad(dt.yawSdDps) * k
+		ds, dn = n3 * dt.spinSd * k, n4 * dt.noseSdDeg * k
+	end
 	local b = world.launch(w, "kubb", id, world.drillLaunchState(x, lineY, swivel, loftDeg, speed,
 		noseDownDeg, rollDeg, spinRate, wobbleRate,
-		n1 * rad(dt.pitchSdDps) * k, n2 * rad(dt.yawSdDps) * k, n3 * dt.spinSd * k, n4 * dt.noseSdDeg * k))
+		dp, dy, ds, dn))
 	b.aeroK = world.tune.aeroK
 	return b
 end

@@ -44,7 +44,7 @@ test("another seed is another pitch; Techno's floor is flat and even", function(
 end)
 
 test("the shapes stay modest: a scene's heights and slopes", function()
-	for _, id in ipairs { "tournament", "day", "night", "beach", "minnesota" } do
+	for _, id in ipairs { "tournament", "day", "night", "beach", "snow" } do
 		local e = scenes.byId[id]
 		local G = ground.get(5, id, e.surface)
 		local most = 0

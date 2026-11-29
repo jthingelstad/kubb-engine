@@ -28,6 +28,11 @@ the tagged commit's.
   new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
   (in progress)").
 
+A person's release now uses the measured swing for both projectiles, including in Kid
+mode. Drilled kubbs keep the nose angle and angular velocity that the hand gave them.
+The computer still uses its own level's hand. Minnesota is now Snow (`snow`), with the
+same Minnesota set. A retired scene id is refused when starting or restoring a game.
+
 **The pitch is a place, and the ground decides how a kubb lands** (on for the web and the
 iPhone through tune/faithful.lua; the core's defaults, the Playdate's, are unchanged).
 - **One pitch a match** (core/ground; docs/notes/physics.md "The pitch", docs/SESSION.md "The
