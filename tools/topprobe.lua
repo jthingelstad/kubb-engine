@@ -37,19 +37,10 @@ import "core/throwplan"
 import "core/autothrow"
 import "core/flight"
 import "core/collide"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 
 local world, plan, autothrow, flight = tw.world, tw.plan, tw.autothrow, tw.flight
 local fmt, sqrt, abs = string.format, math.sqrt, math.abs
@@ -138,8 +129,8 @@ end
 
 local function pct(a, b) return b > 0 and fmt("%3.0f%%", 100 * a / b) or "  - " end
 
-print(fmt("topprobe: a lone standing kubb, %d throws a cell (%s); aimHeightShare %.2f, baton on a piece: friction %.2f, bounce %.2f",
-	n, SURFACE, plan.tune.aimHeightShare, world.tune.batonMu or world.tune.pairMu, world.tune.batonE or world.tune.pairE))
+print(fmt("topprobe: a lone standing kubb, %d throws a cell (%s, pieces %s); aimHeightShare %.2f, baton on a piece: friction %.2f, bounce %.2f",
+	n, SURFACE, piecesMode, plan.tune.aimHeightShare, world.tune.batonMu or world.tune.pairMu, world.tune.batonE or world.tune.pairE))
 print(" level     range |  hit | top side | skip | fell | top fell | stood: kept | rose 5cm+ (mean)")
 local tot = {}
 for _, lname in ipairs(levels) do

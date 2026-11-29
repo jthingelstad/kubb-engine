@@ -40,8 +40,8 @@
 -- gives the plan's own tumble apart; --aim-clean throws them all at it)
 -- (2026-11-28; --aim-upright launches it upright
 -- from the feet, as before, when every square plan arrived a quarter turn off).
--- --faithful applies tune/faithful.lua and tune/faithfulplan.lua (the real pieces and the
--- plan's values for them), --pieces the pieces alone.
+-- The pieces: tools/pieces.lua (since 1.7.0 the web's and the iPhone's by default, --core
+-- the core's, the Playdate's; --pieces the pieces alone).
 --
 -- --grid sweeps a control exhaustively instead (doGrid below): every spin
 -- tap (drill) or tilt (baton at a lone kubb), at a few releases and
@@ -66,19 +66,10 @@ import "core/throwplan"
 import "core/outcome"
 import "core/quat"
 import "core/raising"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local world, autothrow, plan, outcome, quat, body = tw.world, tw.autothrow, tw.plan, tw.outcome, tw.quat, tw.body
 local raising = tw.raising
 local physcheck = assert(loadfile(here .. "/physcheck.lua"))()

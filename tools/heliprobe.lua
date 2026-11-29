@@ -15,13 +15,14 @@
 --             touched it, or crossed its line within 0.25 m on the ground, skipping past),
 --             stood (touched it before the ground, it stood)
 -- --set path=value (repeatable) sets a number in tw's tune tables by its path
--- (autothrow.tune.tiltApart=0 is 1.5's hand; on since 1.7.0); --faithful applies
--- tune/faithful.lua and tune/faithfulplan.lua; --json prints the cells as JSON.
+-- (autothrow.tune.tiltApart=0 is 1.5's hand; on since 1.7.0); --json prints the cells
+-- as JSON. The pieces and the computer's hand on them: tools/pieces.lua (the web's and the
+-- iPhone's by default, --core the Playdate's).
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--seed 1]
 --     [--levels kid,beginner,club,pro] [--targets king,base,field2,field4,field5,field6]
---     [--set autothrow.tune.tiltApart=0] [--faithful] [--json]
+--     [--set autothrow.tune.tiltApart=0] [--core | --pieces] [--json]
 --   --n counts helicopters and tilt from choose alone (no physics); --throws of those are
 --   thrown in the world for the hit and the misses.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -48,7 +49,8 @@ end
 local n, throws, seed = 1000, 300, 1
 local levels = { "kid", "beginner", "club", "pro" }
 local targets = { "king", "base", "field2", "field4", "field6" }
-local sets, faithful, asJson = {}, false, false
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
+local sets, faithful, asJson = {}, piecesMode ~= "core", false
 local i = 1
 while i <= #arg do
 	local a, v = arg[i], arg[i + 1]
@@ -58,16 +60,9 @@ while i <= #arg do
 	elseif a == "--levels" then levels = list(v); i = i + 1
 	elseif a == "--targets" then targets = list(v); i = i + 1
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
-	elseif a == "--faithful" then faithful = true
 	elseif a == "--json" then asJson = true
 	else error("unknown argument " .. a) end
 	i = i + 1
-end
-if faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-	import "tune/faithfulplan"
-	tw.tune.faithfulplan.apply()
 end
 for _, s in ipairs(sets) do
 	local path, val = s:match("^([%w_%.]+)=(.+)$")

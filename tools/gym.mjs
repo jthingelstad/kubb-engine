@@ -15,7 +15,9 @@
 //       [--surfaces Grass] [--jobs N] [--json file] [--maxturns 40] [--probe 2] [--rules kid]
 //       spec: level=pro;thrower=cpu;raise=apart;<tune path>=<number>... (';' or ',')
 //       --rules kid: every match by the Kid rules (0.15.0), a person on the Kid meter
-//       --faithful: the faithful pieces and the plan's values for them (2026-11-28)
+//       --core: the core's pieces and hand, the Playdate's (since 1.7.0 every run plays the web's
+//       and the iPhone's by default: tune/faithful.lua and tune/faithfulplan.lua, as
+//       tune/pointer.lua applies them, tools/pieces.lua; --faithful, the flag before, is that)
 //
 // Quick (the default) plays 40 matches a configuration, full 300. --real is a
 // pk-kubb-score checkout's games folder (default: $PK_KUBB_SCORE/games, else the sibling
@@ -64,7 +66,8 @@ function parse(argv) {
     else if (a === '--b') o.b = take();
     else if (a === '--probe') o.probe = Number(take());
     else if (a === '--rules') o.rules = take();
-    else if (a === '--faithful') o.faithful = true;
+    else if (a === '--faithful') o.core = false;
+    else if (a === '--core') o.core = true;
     else if (a === '--write') o.write = true;
     else if (a === '--keep') o.keep = true;
     else if (a === '--gate') o.gate = true;
@@ -120,7 +123,7 @@ function workerArgs(o, c, from, to, out) {
   for (const s of o.sets) a.push('--set', s);
   if (o.engine) a.push('--engine', o.engine);
   if (o.rules) a.push('--rules', o.rules); // (until 0.16.0 --rules was read and never passed on)
-  if (o.faithful) a.push('--faithful');
+  if (o.core) a.push('--core');
   return a;
 }
 
@@ -134,7 +137,7 @@ export function reproOf(o, c, t) {
   for (const s of o.sets) parts.push(`--set ${s}`);
   if (o.engine) parts.push(`--engine ${rel(o.engine)}`);
   if (o.rules) parts.push(`--rules ${o.rules}`);
-  if (o.faithful) parts.push('--faithful');
+  if (o.core) parts.push('--core');
   parts.push(`--repro ${t.m}:${t.t}`);
   return parts.join(' ');
 }
@@ -162,7 +165,7 @@ export async function scorecard(o) {
   const t1 = Date.now();
   const card = {
     tool: 'kubb-gym', format: 1, created: new Date().toISOString(), engine: { ...engineInfo(o.engine || root), ...(o.engine ? { dir: basename(o.engine) } : {}) }, mode: o.mode, n: o.n, seed: o.seed,
-    sets: o.sets, faithful: !!o.faithful, maxturns: o.maxturns, wallS: wall, jobs: o.jobs,
+    sets: o.sets, pieces: o.core ? 'core' : 'web', maxturns: o.maxturns, wallS: wall, jobs: o.jobs,
     humanModel: hasModel ? modelInfo(o.model) : null, configs: [], results: {}, clusters: {},
   };
   if (!hasModel && o.throwers.includes('human')) card.notes = [`no human model at ${o.model}: the human thrower is left out (node tools/gym.mjs fit <records> --write)`];
@@ -201,7 +204,8 @@ function header(card) {
   const l = [`Kubb Gym: engine ${e.version}${e.dir ? ` from folder ${e.dir}` : ''}${e.commit ? ` (${e.commit.slice(0, 10)}${e.dirty ? ', with local changes' : ''})` : ''}, `
     + `${card.mode} (${card.n} matches a configuration, seed ${card.seed}, ${card.wallS.toFixed(0)} s on ${card.jobs} processes)`];
   if (card.sets && card.sets.length) l.push(`  set: ${card.sets.join(', ')}`);
-  if (card.faithful) l.push('  pieces: the faithful (tune/faithful.lua, tune/faithfulplan.lua)');
+  if (card.pieces === 'core') l.push('  pieces: the core\'s (--core: the Playdate\'s pieces and hand)');
+  else if (card.pieces === 'web' || card.faithful) l.push('  pieces: the web\'s and the iPhone\'s (tune/faithful.lua, tune/faithfulplan.lua; an engine before 1.7.0 plays the core\'s)');
   if (card.humanModel) l.push(`  human thrower: model ${card.humanModel.version}`);
   for (const n of card.notes || []) l.push(`  note: ${n}`);
   l.push('  every figure: value ± the 95% interval\'s half width; shares in %, anomalies per 1000 throws');

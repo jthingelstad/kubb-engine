@@ -3,7 +3,7 @@
 // files are read from this checkout; the host's clock (__kubbClock) is performance.now, as
 // a client gives it. A measuring tool: it changes nothing in the engine.
 //
-//   node tools/slicebench.mjs [--faithful] [--reps 3] [--budgets 2,4,8] [--parts physics,session] [--only ...]
+//   node tools/slicebench.mjs [--reps 3] [--budgets 2,4,8] [--parts physics,session] [--only ...]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

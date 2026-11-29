@@ -10,8 +10,8 @@
 --
 --   lua5.4 tools/grazeprobe.lua [--n 200] [--seed 12345] [--phases 8] [--set world.atTouch=1] ...
 --     (--phases n: n phases, started k/n of a step later; 7 does not line up with 8 substeps)
---     [--faithful] (tune/faithful.lua and tune/faithfulplan.lua applied first; --set then
---     overrides them)
+--     [--core | --pieces] (the pieces: tools/pieces.lua, the web's and the iPhone's by
+--     default; --set then overrides them)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -25,6 +25,7 @@ import "core/world"
 local world, quat = tw.world, tw.quat
 local fmt = string.format
 
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local n, seed, phases = 200, 12345, 8
 local sets = {}
 local i = 1
@@ -33,12 +34,6 @@ while i <= #arg do
 	if a == "--n" then n = tonumber(v)
 	elseif a == "--seed" then seed = tonumber(v)
 	elseif a == "--phases" then phases = tonumber(v)
-	elseif a == "--faithful" then
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		import "tune/faithfulplan"
-		tw.tune.faithfulplan.apply()
-		i = i - 1
 	elseif a == "--set" then sets[#sets + 1] = v
 	else error("unknown argument " .. a) end
 	i = i + 2

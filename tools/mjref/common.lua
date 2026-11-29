@@ -16,6 +16,11 @@ import "core/flight"
 import "core/drill"
 import "core/throwplan"
 
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's (tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them), --core the core's (the Playdate's);
+-- export.lua gives MuJoCo the shapes and masses of whichever
+local piecesMode = dofile(here .. "/../pieces.lua")(arg, sourceDir)
+
 -- --set mod.key=value (anywhere in arg, as often as wanted): a tune for this run, put in
 -- before anything is made (world., body., collide., plan., ...): with body.batonEnd or
 -- body.bevel on, export.lua gives MuJoCo the matching shapes (a cylinder, a bevelled box)
@@ -29,6 +34,7 @@ for i = 1, #arg do
 end
 
 local M = {}
+M.pieces = piecesMode
 M.json = dofile(here .. "/json.lua")
 M.cases = dofile(here .. "/cases.lua")
 

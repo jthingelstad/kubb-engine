@@ -1496,7 +1496,7 @@ give (a hidden tab's timer, the computer's turn played unattended), call without
 
 ### The cost (wasmoon 1.16.0 under Node, an Apple M4 Pro; `make slicebench`)
 
-`tools/slicebench.mjs` (`--faithful` for the faithful set) steps each of
+`tools/slicebench.mjs` (the pointer tune, so since 1.7.0 the faithful set) steps each of
 tools/impactbench.lua's throws a slice a frame and plays the picture from the release at
 60 frames a second, slowed around the hit as the clients play it; and plays three computer
 matches through `kubbCall` sliced and unsliced. The phone is estimated by giving each slice

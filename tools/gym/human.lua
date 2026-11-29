@@ -67,7 +67,9 @@ function human.swing(sol, p, r, out)
 	local u1, u2, u3, u4, u5, u6, u7 = r.next(), r.next(), r.next(), r.next(), r.next(), r.next(), r.next()
 	local back = sol.back + draw(p.back, u1)
 	if back > st.backswingMaxDeg then back = st.backswingMaxDeg end
-	if back < 0 then back = 0 end
+	-- a swing records no backswing short of startBackDeg (the wind-up starts there, core/swing),
+	-- so no person's throw has one: the live check refuses it (1.7.0; was 0)
+	if back < st.startBackDeg then back = st.startBackDeg end
 	out.back = back
 	local rel = sol.release + draw(p.release, u2)
 	if rel < 1 then rel = 1 end
@@ -93,7 +95,7 @@ function human.scale(sw, sol, k)
 	local st = swing.tune
 	sw.back = sol.back + k * (sw.back - sol.back)
 	if sw.back > st.backswingMaxDeg then sw.back = st.backswingMaxDeg end
-	if sw.back < 0 then sw.back = 0 end
+	if sw.back < st.startBackDeg then sw.back = st.startBackDeg end
 	sw.releaseAngle = sol.release + k * (sw.releaseAngle - sol.release)
 	if sw.releaseAngle < 1 then sw.releaseAngle = 1 end
 	sw.how = sw.releaseAngle >= st.skyDeg and "sky" or "stopped"
