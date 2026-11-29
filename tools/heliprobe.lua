@@ -15,13 +15,13 @@
 --             touched it, or crossed its line within 0.25 m on the ground, skipping past),
 --             stood (touched it before the ground, it stood)
 -- --set path=value (repeatable) sets a number in tw's tune tables by its path
--- (autothrow.tune.tiltApart=1 switches the hand's tilt apart on); --faithful applies
+-- (autothrow.tune.tiltApart=0 is 1.5's hand; on since 1.7.0); --faithful applies
 -- tune/faithful.lua and tune/faithfulplan.lua; --json prints the cells as JSON.
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--seed 1]
 --     [--levels kid,beginner,club,pro] [--targets king,base,field2,field4,field5,field6]
---     [--set autothrow.tune.tiltApart=1] [--faithful] [--json]
+--     [--set autothrow.tune.tiltApart=0] [--faithful] [--json]
 --   --n counts helicopters and tilt from choose alone (no physics); --throws of those are
 --   thrown in the world for the hit and the misses.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
