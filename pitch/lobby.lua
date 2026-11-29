@@ -161,7 +161,7 @@ end
 -- name an engine (me.engine) whose major.minor is this engine's. A player without one
 -- (an older web client) passes only when `lenient`. `players` is the lineup's, `members`
 -- the pitch's [{ id, me }]. Returns { ok, engine, differ = [ids], unknown = [ids] }.
-function lobby.startCheck(players, members, host, lenient)
+function lobby.startCheck(players, members, host, lenient, doc)
 	local byId = {}
 	if js.isTable(members) then
 		for _, m in ipairs(members) do
@@ -195,6 +195,8 @@ function lobby.startCheck(players, members, host, lenient)
 	-- `text`, which a client can show; fields there only on such a refusal
 	local why, text = lobby.lineupProblem(players)
 	if why then out.ok, out.why, out.text = false, why, text end
+	local unavailable = scenes.unavailable(get(get(doc, "settings"), "scene"))
+	if unavailable then out.ok, out.why, out.text = false, "scene", unavailable end
 	return out
 end
 
@@ -445,7 +447,7 @@ function lobby.setOptions(doc, options)
 		if st[k] ~= had[k] then changed = true end
 	end
 	-- a scene decides: the surface and the set held to the scene's (0.14)
-	if st.scene ~= nil then
+	if st.scene ~= nil and not scenes.unavailable(st.scene) then
 		local _, surface, set = scenes.resolve(st.scene, next.surface, next.set)
 		next.surface, next.set = surface, set
 		if scenes.get(st.scene).still then next.wind = "off" end
@@ -471,7 +473,9 @@ function lobby.optionsOf(doc)
 		if st[k] ~= nil then out[k] = st[k] else out[k] = lobby.OPTION_DEFAULTS[k] end
 	end
 	-- a scene named decides (an id this engine does not list is Park's); none, as written
-	if st.scene ~= nil then out.scene, out.surface, out.set = scenes.resolve(st.scene, out.surface, out.set) end
+	if st.scene ~= nil and not scenes.unavailable(st.scene) then
+		out.scene, out.surface, out.set = scenes.resolve(st.scene, out.surface, out.set)
+	end
 	if scenes.get(st.scene).still then out.wind = "off" end
 	return out
 end
@@ -496,6 +500,11 @@ function lobby.optionRows(scene)
 			end
 			rows[#rows + 1] = { key, row[2], choices }
 		end
+	end
+	local unavailable = scenes.unavailable(scene)
+	if unavailable then
+		-- Keep the card usable so the host can pick a replacement.
+		return object { scene = scene, rows = { rows[1] }, unavailable = unavailable }
 	end
 	return object { scene = e.id, rows = rows, defaults = object { surface = e.surface, set = e.set } }
 end
@@ -677,6 +686,8 @@ end
 -- its local time): this module has no clock and no randomness.
 function lobby.matchOptions(doc, lu, seed, start)
 	local l = lobby.lobbyOf(doc)
+	local unavailable = scenes.unavailable(get(l.settings, "scene"))
+	if unavailable then error(unavailable, 0) end
 	local players, cpu = get(lu, "players"), get(lu, "cpu")
 	local function team(s)
 		if same(s, cpu) then
@@ -721,7 +732,8 @@ end
 function lobby.startMatch(doc, a)
 	local l = lobby.lobbyOf(doc)
 	if l.started then return nil end
-	if not lobby.startCheck(a.players, a.members, a.host, a.lenient).ok then return nil end
+	if scenes.unavailable(get(a.setup, "scene")) then return nil end
+	if not lobby.startCheck(a.players, a.members, a.host, a.lenient, l).ok then return nil end
 	local n = l.n + 1
 	l.started = true
 	l.n = n

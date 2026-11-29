@@ -110,6 +110,9 @@ test("retired Minnesota setups, saves and practice checkpoints leave the active 
 		{ "new", { mode = "match", scene = "minnesota" } },
 		{ "restore", { snap = saved } },
 		{ "replayLoad", { setup = session.setupOf(d), log = {} } },
+		{ "replayLoad", { start = saved, log = {} } },
+		{ "rebuild", { setup = session.setupOf(d), log = {}, use = true } },
+		{ "rebuild", { start = saved, log = {}, use = true, slice = { steps = 1 } } },
 		{ "restorePractice", { checkpoint = json.encode { scene = "minnesota" } } },
 	} do
 		local err = json.decode(kubbCall(entry[1], json.encode(entry[2]))).error
