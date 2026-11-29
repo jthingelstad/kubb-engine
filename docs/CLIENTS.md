@@ -109,7 +109,6 @@ matches on their recorded engine. On this engine, opening a retired Minnesota ma
 returns an error and preserves the current session. Pass a human inkast's
 `launch.scatter = 0` through with the other release values.
 
-
 What a client must do to take `v1.8.0` when it is released (CHANGELOG.md "1.8.0"). Not
 released yet: this section grows with the pull requests that make it.
 
@@ -124,14 +123,17 @@ released yet: this section grows with the pull requests that make it.
   replay's load) and draw the ground from its grid at those heights, or pieces float and
   sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
   is worth doing, since the patches change how pieces land and a player learns the pitch by
-  seeing it. Techno's floor is `flat`: draw it as before.
+  seeing it. Techno and Court have flat floors. Draw Court boards and Mars rocks from
+  `ground().pitch.obstacles`, including for flat pitches. Those positions are in the
+  fixed pitch frame. Use the ordered scene groups for the selection grid. Mars uses
+  the NASA set, vacuum flight and gravity of 3.71 m/s².
 - **Web and iPhone: the pitch changes nothing else.** No snapshot or view field changed for
   it; a snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
   snapshot restores on any 1.8 client. (The arm's release, below, adds one action field.)
 - **The Playdate** vendors the core alone and its defaults keep the plane and the catch
   (`world.tune.ground = 0`, `deadLanding = 1`) and the square arrival (no meter has `arm`):
-  with 1.8's core it computes exactly what it did. Taking the tag needs nothing of it;
-  `core/ground.lua` is a new file in `core/` that it never runs.
+  human inkasts now use the measured release on every meter. Carry the core release
+  intact and pass its zero scatter through when launching a human inkast.
 - **The arm's release** (docs/notes/throw.md "The arm's release"). On the web and the iPhone (the pointer and touch tunes, through
   `tune/faithfulplan.lua`) a person's baton on the Easy, Standard and Hard meters leaves the
   hand as a baton leaves a hinged hand, the arm and the wrist: its lean is the arm's angle at

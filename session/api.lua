@@ -306,7 +306,7 @@ function wideOut(method, r)
 end
 
 -- ---------- scenes (core/scenes, since 0.14) ----------
--- scenes: the catalogue, no session needed: { default, scenes = [{ id, name, surfaces,
+-- scenes: the catalogue, no session needed: { default, scenes = [{ id, name, group, surfaces,
 -- surface, sets, set, dark, ring, mono, choices }], surfaces = [{ id, name }], sets =
 -- [{ id, name }] } (every surface the engine plays and every set it takes, in order).
 function M.scenes()
@@ -315,8 +315,8 @@ function M.scenes()
 		local sf, st = {}, {}
 		for j, k in ipairs(e.surfaces) do sf[j] = k end
 		for j, k in ipairs(e.sets) do st[j] = k end
-		out[i] = { id = e.id, name = e.name, surfaces = sf, surface = e.surface, sets = st, set = e.set,
-			dark = e.dark, ring = e.ring, mono = e.mono, choices = tw.scenes.choices(e.id) }
+		out[i] = { id = e.id, name = e.name, group = e.group, surfaces = sf, surface = e.surface, sets = st, set = e.set,
+			dark = e.dark, ring = e.ring, mono = e.mono, still = e.still, choices = tw.scenes.choices(e.id) }
 	end
 	local surfaces, sets = {}, {}
 	for i, k in ipairs(tw.scenes.SURFACES) do surfaces[i] = { id = k, name = tw.scenes.surfaceName[k] } end

@@ -240,6 +240,14 @@ function golden.matches()
 		},
 		blind = true,
 	}
+	for i, scene in ipairs { "court", "mars" } do
+		out[29 + i] = {
+			name = "m" .. (29 + i) .. "-" .. scene,
+			opts = { mode = "match", cpu = "both", seed = 1037 + i, scene = scene,
+				surface = scene == "court" and "acrylic" or "regolith", set = scene == "court" and "classic" or "nasa",
+				wind = "off", first = "A", start = START, maxTurns = 3 },
+		}
+	end
 	return out
 end
 

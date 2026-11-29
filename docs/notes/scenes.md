@@ -40,12 +40,14 @@ kubb is played).
 | `day` | Park | grass | classic | |
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
-| `neon` | Techno | grid | classic | dark, ring |
-| `snow` | Snow | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
 | `court` | Court | acrylic | classic | still |
-| `mars` | Mars | regolith | nasa | still |
+| `snow` | Snow | snow | minnesota | |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
+| `neon` | Techno | grid | classic | dark, ring |
+| `mars` | Mars | regolith | nasa | still |
+
+The catalogue returns these in display order. Each entry carries its row in `group`: `everyday`, `demanding` or `unreal`.
 
 The engine owner's choices inside Jamie's: Black & White allows the three outdoor
 surfaces (it is the Playdate's plain view of any pitch) and not the grid, which is

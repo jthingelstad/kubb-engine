@@ -46,8 +46,11 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	local c = call("scenes")
 	expect.eq(c.default, "day")
 	local ids = {}
-	for i, e in ipairs(c.scenes) do ids[i] = e.id end
-	expect.eq(table.concat(ids, ","), "day,beach,night,neon,snow,tournament,court,bw")
+	for i, e in ipairs(c.scenes) do
+		ids[i] = e.id
+		expect.eq(e.group, ({ "everyday", "demanding", "unreal" })[math.ceil(i / 3)])
+	end
+	expect.eq(table.concat(ids, ","), "day,beach,night,tournament,court,snow,bw,neon,mars")
 	local byId = {}
 	for _, e in ipairs(c.scenes) do byId[e.id] = e end
 	expect.eq(byId.day.name, "Park")
@@ -67,8 +70,8 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	end
 	local sf = {}
 	for i, s in ipairs(c.surfaces) do sf[i] = s.id end
-	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,acrylic")
-	expect.eq(#c.sets, 5, "every set the engine takes, sweden and wisconsin too")
+	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,acrylic,regolith")
+	expect.eq(#c.sets, 6, "every set the engine takes, sweden and wisconsin too")
 end)
 
 test("new: the scene decides the surface and the set", function()

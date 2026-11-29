@@ -352,8 +352,7 @@ end
 local function footClear(fp, ctx, sx, sy, ns)
 	if not raising.inBounds(fp, ctx.half) then return false end
 	local r = raising.kubbRect(fp)
-	local fixed = fixedObstruction(r, ctx.obstacles)
-	if fixed then return fixed end
+	if fixedObstruction(r, ctx.obstacles) then return false end
 	if ctx.king and rect.overlap(r, raising.kingRect(ctx.king)) then return false end
 	for i = 1, ns do
 		if rect.overlap(r, rect.new(sx[i], sy[i], 0, HALF_SIDE, HALF_SIDE)) then return false end

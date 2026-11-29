@@ -186,6 +186,19 @@ test("drill: the launch is from the baseline, the thrower behind the marker with
 	expect.truthy(x < -2.5 and y < 4, "short of the middle line too")
 end)
 
+test("drill: a measured release has the same body state on every pitch", function()
+	local launch = { 0.24, 0, 0.18, 52, 6.5, 33, 7, 21, -1.3 }
+	local expected = { world.drillLaunchState(table.unpack(launch)) }
+	for _, seed in ipairs { 1, 51, 98765 } do
+		local w = world.new { surface = "grass", groundSeed = seed }
+		local b = world.launchDrill(w, "human", launch[1], launch[2], launch[3], launch[4],
+			launch[5], launch[6], launch[7], launch[8], launch[9], 0)
+		for i, key in ipairs { "x", "y", "z", "qw", "qx", "qy", "qz", "vx", "vy", "vz", "wx", "wy", "wz" } do
+			expect.near(b[key], expected[i], 1e-12, key)
+		end
+	end
+end)
+
 test("drill: a drilled kubb is a plain body, like a baton or a lob, spun or not", function()
 	-- Jamie, 2026-11-16: "we didn't treat Kubb throws with the same physics as
 	-- baton throws". No ground flags of its own; the air's turn in flight only.
