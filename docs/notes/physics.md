@@ -2118,8 +2118,11 @@ tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune
 - **Shape: a height field the bodies contact.** core/ground builds, from a seed, a height
   h(x, y) over the pitch and a margin round it (-3.5 .. 3.5 by -3.5 .. 11.5 m): a fall in one
   direction across the whole pitch (a plane), plus smooth bumps (value noise with the
-  quintic fade, two octaves: `scale` and `fineScale`, `relief` high). Heights and their
-  analytic slopes are kept on a 0.1 m grid and read bilinearly. core/collide's `groundField`
+  quintic fade, two octaves: `scale` and `fineScale`, `relief` high). Heights are kept on a
+  0.1 m grid. The solver differentiates the bilinear height it actually contacts. At a
+  grid line the adjacent patches can have different slopes. The cell selected in the
+  fixed pitch frame supplies the tangent for either thrower. Past an edge the height
+  stays constant in the direction across that edge. core/collide's `groundField`
   meets every point of a body (a box's 8 corners, a bevelled box's 16 vertices, a baton's end
   spheres or its rims) with the ground under that point: its separation is its distance from
   the ground's tangent plane there, along the ground's own normal n = (-h_x, -h_y, 1)/|..|.
