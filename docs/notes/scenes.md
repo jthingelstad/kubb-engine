@@ -98,6 +98,26 @@ the signed mean error down the pitch changed from +0.68 m with the grass allowan
 mean rebound across contact attitudes. Individual runs on the hard court can finish far
 from that mean even with an exactly repeated release.
 
+### Aiming on Beach, Snow and Techno
+
+The pointer and touch plans also use measured rest curves for sand, snow and grid.
+Regenerate one with `lua5.4 tools/courtaim.lua beach`, replacing `beach` with
+`snow` or `neon` for the other scenes. Each fit uses 4,032 fixed launches.
+Beach and Snow use twelve pitch seeds (1000–1011). Techno has a uniform floor.
+
+`lua5.4 tools/courtaim.lua check beach` (likewise for `snow` and `neon`) compares
+the previous plan with the measured plan on the same 160 held-out markers.
+Beach and Snow use terrain seeds 1100–1119. Errors are in metres from the marker.
+
+| Scene | Median, previous → measured | 90th percentile, previous → measured | Mean forward error, previous → measured |
+| --- | ---: | ---: | ---: |
+| Beach | 0.20 → 0.20 | 0.59 → 0.48 | +0.04 → −0.03 |
+| Snow | 0.29 → 0.26 | 0.67 → 0.61 | +0.12 → 0.00 |
+| Techno | 0.41 → 0.27 | 0.81 → 0.80 | +0.17 → −0.02 |
+
+These curves describe the materials and terrain in this version. Remeasure a
+surface when its mechanics change.
+
 ## How the rule is applied
 
 A scene decides where a client sets options, and nowhere else:

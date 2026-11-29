@@ -1,8 +1,8 @@
--- Inkast aim on Court or Mars. Measure the simulated rest, in the
+-- Inkast aim on each measured surface. Measure the simulated rest, in the
 -- frame of the launch, with the same pieces and air as the pointer session.
 -- Run twice: `lua5.4 tools/courtaim.lua` prints the data for tune/drillaim;
 -- `lua5.4 tools/courtaim.lua check` checks markers between the table nodes.
--- Append mars to either command to measure the regolith instead.
+-- Append a scene id (court, mars, beach, snow or neon) to either command.
 -- All launches are fixed. The extra angles and carries in a cell sample the
 -- range of rebounds a small change of contact pose can produce on a hard floor.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -19,15 +19,15 @@ local t, axes = drill.tune, tw.tune.drillaim
 local check, scene = false, "court"
 for _, a in ipairs(arg) do
 	if a == "check" then check = true
-	elseif a == "mars" then scene = a
-	else error("expected check or mars") end
+	elseif a == "court" or a == "mars" or a == "beach" or a == "snow" or a == "neon" then scene = a
+	else error("expected check or a measured scene id") end
 end
 local entry = tw.scenes.get(scene)
 local surface, law = entry.surface, entry.law
 local pitches = {}
-if scene == "mars" then
+if scene ~= "neon" and scene ~= "court" then
 	-- Keep the twelve training terrains or twenty separate verification terrains
-	-- resident. The calibration is for clear ground between the rocks.
+	-- resident. Calibrate throws on unobstructed ground.
 	for i = 0, (check and 19 or 11) do
 		pitches[i] = tw.ground.get((check and 1100 or 1000) + i, scene, surface)
 	end
@@ -65,10 +65,10 @@ if check then
 	-- A held-out grid of marker ranges, handedness and pointing directions.
 	-- Compare where the two aims put exactly the same clean hand on this surface.
 	for _, calibrated in ipairs { false, true } do
-		local aimSurface = calibrated and surface or "grass"
+		local aimSurface = (scene == "court" and not calibrated) and "grass" or surface
 		local label = aimSurface
-		if scene == "mars" and not calibrated then
-			aimSurface, label = surface, "first contact"
+		if scene ~= "court" and not calibrated then
+			label = scene == "mars" and "first contact" or "previous"
 			t.measuredAim = nil
 		else
 			t.measuredAim = axes
