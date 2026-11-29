@@ -438,3 +438,23 @@ again, at least 3 (energy on sand 6, from 10), and finite stays at zero. With cl
 set to 0 the counts are 1.4.1's to the throw (17, 19, 13), so the whole fall is the square
 arrival (field.king and Choose's own stream do not reach these single throws). The physics
 is unchanged: what changed is how the batons arrive.
+
+### 1.6.0: the computer's tilt apart from its shake (2026-11-28)
+
+1.6.0 switches on the computer's hand with its sideways tilt drawn apart from its swing's
+shake (docs/notes/computer-player.md "Rare helicopters"), so the fuzzer's club and beginner
+batons tilt less (a few degrees, now and then a helicopter) and the shake no longer tilts
+them. The same 300 throws a surface, seed 1, with the switch off (`--set
+autothrow.tune.tiltApart=0`, 1.5's hand) and on:
+
+| check | grass off / on / ceiling | sand | snow |
+|---|---|---|---|
+| energy | 0 / 2 / 3 | 4 / 6 / 9 | 0 / 1 / 3 |
+| penetration | 0 / 0 / 3 | 2 / 1 / 3 | 2 / 1 / 3 |
+| rest | 0 / 1 / 3 | 0 / 0 / 3 | 0 / 0 / 3 |
+| finite | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Different throws, the same physics: a count moves by a throw or two either way, as the batons
+now meet the pitch more nearly level. Sand's energy reached its ceiling (6 of 6), so it goes
+to 9 by the rule above (the count plus about half again); every other ceiling stands, and
+finite stays at zero.
