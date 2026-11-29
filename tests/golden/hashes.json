@@ -1410,6 +1410,23 @@
         {"hash":"50e22666","type":"throw"},
         {"hash":"dba09feb","type":"throw"}
       ]
+    },
+    {
+      "name":"m32-night","start":"7a12667b","turns":4,"winner":{"hits":1,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
+      "actions": [
+        {"hash":"cbf2d151","type":"throw"},
+        {"hash":"9b5eddf4","type":"throw"},
+        {"hash":"949ce99e","type":"throw"},
+        {"hash":"2a353968","type":"throw"},
+        {"hash":"ab17e1bf","type":"throw"},
+        {"hash":"5f9d7553","type":"throw"},
+        {"hash":"58a9355e","type":"throw"},
+        {"hash":"1198dace","type":"throw"},
+        {"hash":"4a31c13a","type":"throw"},
+        {"hash":"da1ad41f","type":"throw"},
+        {"hash":"bc9b072e","type":"throw"},
+        {"hash":"c942f3dc","type":"throw"}
+      ]
     }
   ]
 }
