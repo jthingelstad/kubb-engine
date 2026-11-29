@@ -1803,11 +1803,153 @@ switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no
   each with the prism's tests), nothing where a baton flies alone (the lone step) or a
   piece slides alone. On the web (wasmoon, several times slower than native Lua) that is
   the cost to watch: a throw of 2 s simulated whole at a touch could take a second there.
-  The lever, built and off: `world.tune.islandSpeed`, an island whose every piece is
+  The levers (2026-11-28, "The cost where it runs" below): `world.tune.islandSub`, in the
+  set at 0.5, gives the island as many substeps as its fastest piece needs, its speed (with
+  its turn at its radius and a step's fall) over 0.5 m/s rounded up, at most `islands`: 8 for
+  a blow, one for a pile settling. Measured and left out: `world.tune.islandSpeed`, an island whose every piece is
   slower than this (its speed and its turn at its radius) is stepped once, warm started.
   At 0.5 m/s it halves the dearest rows and leaves the kubb-on-kubb table as it is (the
   touching column 0.46, the 2 mm column 0.23, the block 0.61, the pile of seven 0.48);
   the fuzz, the grazes and the Gym are not measured with it, so it is not in the set.
+
+### The cost where it runs (2026-11-28)
+
+**How the clients run a throw.** Neither the web nor the iPhone steps the physics frame by
+frame. At release the session computes the whole throw to rest in one call
+(session/throw.lua: `playback.finish`, no clock, no budget), on the page's main thread under
+wasmoon and on the iPhone's main actor, then plays the recording back at 60 frames a second
+(the web's frame clamps dt at 1/20 s, the iPhone's at 0.05 s, so playback never jumps). So
+an overrun neither drops steps nor plays in slow motion as the Playdate does: **the page or
+the app stalls at release for the whole throw's compute**, then plays it at full speed. The
+same holds where a throw is applied from elsewhere (a shared match's `applyFrom`, its live
+check of the computer's throws) and multiplies where a match is rebuilt from its log (every
+throw at once). The budgeted path exists and is unused for the throw: `playback.advance(pb,
+budget, clock, ahead)` with `playback.pace` slowing the picture (the neighbours' pitches use
+it, 2 ms a frame). The figure that matters is therefore the whole throw's time, and the
+dearest four steps (a 60 Hz frame of the 240 Hz step) only if a client moves to the
+budgeted path.
+
+**Measured** (`node tools/impactbench.mjs --reps 4 --jitter 4`, wasmoon 1.16.0 under Node on
+an Apple M4 Pro, the web's Lua; and `lua5.4 tools/impactbench.lua`, the same file natively;
+16 throws a row where the target is jittered; off is every switch off, "8 always" the set as
+#80 built it, "the set" as tune/faithful.lua has it now, with `islandSub` 0.5; ms a step over
+the throw, the dearest four steps, the whole throw mean / worst):
+
+| throw | off, wasm | 8 always, wasm | the set, wasm | off, native | the set, native |
+| --- | --- | --- | --- | --- | --- |
+| lone flight (8 m, empty grass) | 0.007, 0.13, 2.7 / 3.2 | 0.013, 0.59, 4.9 / 7.0 | 0.013, 0.60, 5.0 / 6.7 | 1.4 / 1.6 | 2.4 / 3.2 |
+| 8 m at a base kubb | 0.013, 0.21, 5.8 / 6.2 | 0.028, 5.3, 15.6 / 17.2 | 0.028, 5.0, 15.1 / 16.5 | 2.8 / 3.0 | 7.1 / 7.7 |
+| cluster from 5 m | 0.040, 0.54, 14 / 16 | 0.18, 8.0, 77 / 142 | 0.14, 7.7, 59 / 86 | 6.6 / 7.5 | 28 / 41 |
+| cluster from 1 m | 0.059, 0.63, 15 / 17 | 0.71, 8.1, 234 / 283 | 0.22, 8.0, 81 / 107 | 7.1 / 8.1 | 38 / 48 |
+| drive from 1.5 m | 0.064, 0.76, 19 / 23 | 0.62, 6.9, 211 / 295 | 0.32, 7.3, 102 / 178 | 8.5 / 10.7 | 50 / 82 |
+| a settled pile (core/bench) | 0.089, 1.3, 48 / 49 | 0.53, 6.1, 241 / 247 | 0.16, 3.3, 67 / 68 | 22 / 22 | 34 / 34 |
+| a column of six struck at 9 m/s | 0.29, 5.1, 60 / 61 | 1.79, 28.6, 615 / 630 | 0.48, 26.2, 165 / 171 | 25 / 26 | 74 / 74 |
+| a pile of seven struck at 9 m/s | 0.19, 5.0, 81 / 86 | 2.80, 37.6, 791 / 822 | 1.07, 38.2, 302 / 321 | 35 / 35 | 129 / 129 |
+| the match's field hit | 0.016, 0.27, 5.0 / 5.1 | 0.073, 12.5, 27 / 27 | 0.069, 12.3, 26 / 26 | 2.4 / 2.4 | 12 / 12 |
+
+wasmoon runs these 2.0 to 2.3 times native Lua's time. Over real matches (the Gym's, six of
+cpu pro and six of a person's club, every world a match makes, natively): off median 3.1 ms,
+p90 9.5, p99 19, worst 27 (the person: 2.9, 5.9, 10, 12); 8 always 16, 104, 236, 323 (10, 59,
+127, 204); the set 8.2, 48, 112, 152 (6.7, 27, 54, 92).
+
+**A phone.** Neither client has a measured device figure (the iPhone's RENDER.md: "A
+physical phone's numbers are still to measure"; its simulator figures run natively on a Mac,
+release 12 ms; the web's DESIGN.md: about 5 ms a throw under Node). The estimate here is
+three times this desktop for the same Lua: a phone's performance core at a half to two thirds
+of an M4 Pro's single-thread speed (A14 to A17 class), mobile Safari's JavaScriptCore running
+WebAssembly no faster than V8, and a phone's thermal and low-power throttling. Under it the
+set's throw on a phone's browser takes about 55 ms at the median, 330 ms one throw in ten,
+780 ms one in a hundred and up to 1.1 s (a struck pile: 0.9 s); on the iPhone app (native
+Lua) about 25, 145, 340 and 460 ms. Off, the same on a phone's browser: 21, 65, 130, 185 ms.
+
+**The levers, measured against each other** (the set with each; cost under wasmoon as above,
+earlier runs on a busier desktop: ratios hold; kubb on kubb as `tools/columnprobe.lua
+--faithful`, flat ground; fuzz `physfuzz --faithful --seed 1`, realistic "any"; grazes
+`grazeprobe --faithful`, 8 and 7 phases):
+
+| configuration | cluster 1 m / drive / col6 / pile7 (wasm ms a throw) | col6 touching, 2 mm, 5 mm, 2 cm, pushed | block, pile7, fence, wedge | fuzz any: grass, sand, snow | phase-dependent grazes |
+| --- | --- | --- | --- | --- | --- |
+| 8 always (#80) | 387 / 343 / 1056 / 1338 | 0.46 0.28 0.31 0.27 0.11 | 0.60 0.46 0.46 0.98 | 1.01 2.04 0.57 | 1.5% / 2.0% |
+| `islandSpeed` 0.5 | 207 / 225 / 564 / 721 | 0.46 0.27 0.31 0.27 0.11 | 0.60 0.46 0.46 0.98 | 1.32 1.98 0.69 | 1.5% / 2.0% |
+| `islands` 4 | 244 / 181 / 544 / 786 | 0.36 0.23 0.16 0.13 0.07 | 0.69 0.46 0.44 0.98 | 1.13 2.66 1.18 | 2.0% / 2.5% |
+| `islandSub` 2 | 72 / 81 / 201 / 395 | 0.36 0.21 0.30 0.21 0.15 | 0.61 0.45 0.46 0.97 | 1.49 2.47 0.87 | 2.5% / 2.0% |
+| `islandSub` 1 | 89 / 111 / 233 / 429 | 0.45 0.27 0.31 0.22 0.09 | 0.61 0.48 0.46 0.97 | 1.42 2.53 0.63 | 2.0% / 2.0% |
+| **`islandSub` 0.5 (the set)** | 130 / 165 / 275 / 494 | 0.45 0.28 0.32 0.24 0.11 | 0.61 0.48 0.46 0.98 | 1.27 2.10 0.94 | 1.5% / 2.0% |
+| MuJoCo, the same pieces | | 0.50-0.62 0.44-0.66 0.38-0.47 0.30-0.44 0.09-0.13 | 0.53-0.62 0.52-0.62 0.50 0.98-1.00 | | |
+| off (1.5.0) | 15 / 19 / 60 / 81 | 0.24 0.28 0.17 0.11 0.09 | 0.60 0.48 0.54 0.98 | 2.80 3.83 2.66 | 4.0% |
+
+Fewer substeps always (4) gives up what the islands bought (the columns 5 mm and 2 cm apart
+back toward off). Substeps by speed keep it while they reach 8 for a blow: `islandSub` 0.5
+(8 substeps from 3.5 m/s, one below 0.5) matches 8 always on every kubb-on-kubb row within a
+point or three and on the grazes; 1 loses three points on the 2 cm column and, once, left a
+leaning kubb rattling for 3 s (core/bench: a slow island stepped once kept it turning in
+place, 0.2 mJ, under every check's threshold); 2 loses ten on the touching column. Per
+surface, the set's fuzz (realistic rate, failed throws in brackets): grass energy 0.41% (8),
+penetration 0.03 (1), rest 0, finite 0.01 (1), dt 0.30 (8), mirror 0.53 (10); sand energy
+1.55 (14), dt 0.18 (2), mirror 0.37 (3); snow energy 0.12 (1), finite 0.01 (1), dt 0.25 (2),
+mirror 0.55 (5); 8 always had grass energy 6 and snow 0, the rest within a throw or two.
+The added failures are throws whose path the change moved onto a single-stepped landing (a
+kubb alone on the ground, which the islands never take), the family the set before the
+islands had.
+
+**The Gym** (`node tools/gym.mjs run --n 300 --levels club,pro --throwers cpu,human --seed 1
+--set faithful=1`, with `--set world.tune.islandSub=0` for 8 always; then both with `--set
+autothrow.tune.tiltApart=1`, the computer's tilt apart, which the 1.6.0 switch-on turns on):
+
+| row | configuration | cpu club | cpu pro | person, club | person, pro | real club | real pro |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| field batons: three or more (%) | off | 3.6 ± 0.2 | 12.2 ± 0.7 | 2.3 ± 0.2 | 3.3 ± 0.3 | 3 to 7 | 12 to 18 |
+| | 8 always | 4.7 ± 0.3 | 14.2 ± 0.8 | 2.8 ± 0.2 | 4.3 ± 0.3 | | |
+| | the set | 4.8 ± 0.3 | 14.5 ± 0.8 | 2.8 ± 0.2 | 3.9 ± 0.3 | | |
+| | the set, tilt apart | 3.5 ± 0.3 | 14.5 ± 0.8 | 2.9 ± 0.2 | 4.0 ± 0.3 | | |
+| | 8 always, tilt apart | 3.5 ± 0.3 | 14.4 ± 0.8 | 3.0 ± 0.2 | 3.9 ± 0.3 | | |
+| field batons: took two (%) | off | 18.2 ± 0.5 | 27.4 ± 1.0 | 12.9 ± 0.4 | 16.6 ± 0.5 | | |
+| | 8 always | 19.4 ± 0.5 | 28.6 ± 1.0 | 13.0 ± 0.5 | 16.3 ± 0.5 | | |
+| | the set | 19.9 ± 0.5 | 27.5 ± 1.0 | 12.9 ± 0.5 | 15.6 ± 0.5 | | |
+| | the set, tilt apart | 16.4 ± 0.5 | 28.4 ± 1.0 | 13.2 ± 0.5 | 15.9 ± 0.5 | | |
+| | 8 always, tilt apart | 16.3 ± 0.5 | 28.9 ± 1.0 | 12.8 ± 0.5 | 16.4 ± 0.5 | | |
+| base kubbs from 8 m (%) | off | 26.8 ± 1.1 | 40.1 ± 1.3 | 24.7 ± 1.1 | 24.8 ± 1.1 | 19 to 27 | 39 to 48 |
+| | 8 always | 23.7 ± 1.0 | 38.6 ± 1.2 | 25.6 ± 1.1 | 24.9 ± 1.1 | | |
+| | the set | 23.2 ± 1.0 | 38.3 ± 1.2 | 25.6 ± 1.1 | 25.2 ± 1.1 | | |
+| | the set, tilt apart | 20.5 ± 0.9 | 36.7 ± 1.2 | 25.0 ± 1.1 | 24.2 ± 1.1 | | |
+| | 8 always, tilt apart | 21.0 ± 0.9 | 36.2 ± 1.2 | 24.8 ± 1.1 | 24.0 ± 1.1 | | |
+| turns with field kubbs cleared (%) | off | 66.3 ± 1.3 | 90.9 ± 1.2 | 62.0 ± 1.4 | 65.4 ± 1.4 | 68 to 80 | 87 to 94 |
+| | 8 always | 71.3 ± 1.2 | 94.1 ± 1.0 | 64.3 ± 1.4 | 67.5 ± 1.4 | | |
+| | the set | 72.1 ± 1.2 | 94.7 ± 0.9 | 62.4 ± 1.4 | 65.2 ± 1.4 | | |
+| | the set, tilt apart | 73.4 ± 1.3 | 94.4 ± 0.9 | 63.0 ± 1.4 | 68.7 ± 1.4 | | |
+| | 8 always, tilt apart | 73.9 ± 1.3 | 94.1 ± 1.0 | 62.9 ± 1.4 | 66.3 ± 1.4 | | |
+| turns a game | off | 19.3 ± 1.2 | 9.04 ± 0.51 | 17.7 ± 1.0 | 16.4 ± 1.0 | | |
+| | 8 always | 18.7 ± 1.0 | 8.75 ± 0.39 | 16.3 ± 1.0 | 16.0 ± 0.9 | | |
+| | the set | 18.9 ± 1.0 | 8.97 ± 0.43 | 17.0 ± 1.0 | 16.4 ± 0.9 | | |
+| | the set, tilt apart | 16.0 ± 0.9 | 9.01 ± 0.37 | 16.5 ± 1.0 | 15.3 ± 0.9 | | |
+| | 8 always, tilt apart | 16.0 ± 0.9 | 9.06 ± 0.38 | 17.3 ± 1.0 | 16.1 ± 1.0 | | |
+| a touched kubb stood (%) | off | 22.2 ± 0.8 | 17.2 ± 1.1 | 6.1 ± 0.4 | 6.3 ± 0.4 | | |
+| | 8 always | 19.2 ± 0.7 | 15.3 ± 1.0 | 5.5 ± 0.4 | 5.4 ± 0.4 | | |
+| | the set | 18.8 ± 0.7 | 14.6 ± 1.0 | 5.6 ± 0.4 | 5.6 ± 0.4 | | |
+| | the set, tilt apart | 14.0 ± 0.6 | 12.8 ± 0.9 | 5.4 ± 0.4 | 5.3 ± 0.4 | | |
+| | 8 always, tilt apart | 14.1 ± 0.6 | 13.6 ± 0.9 | 5.6 ± 0.4 | 5.4 ± 0.4 | | |
+
+The set and 8 always agree on every row within its interval, with the tilt apart or not: the
+speed lever costs nothing the Gym sees. Two rows sit outside the real ranges with either:
+pro's base kubbs from 8 m (38.3, 36.7 with the tilt apart, against 39 to 48: the islands
+take 2 points, the tilt apart 1.5 more) and pro's cleared turns a few tenths over the top
+(94.7). Both are the levels' calibration (the plan's nerves), for the switch-on.
+
+**What it gives up, and what is still too dear.** Against 8 always the set gives up nothing
+measured (the 2 cm column 3 points, inside its noise; 2 more realistic fuzz failures in a
+thousand on grass and snow). It costs a quarter to a half of 8 always where pieces touch and
+the same where they do not. It is still 3 to 6 times off's cost where pieces touch: on a
+phone's browser, by the estimate above, a release stall of a third of a second one throw in
+ten and up to a second for a hit into a pile, against off's tenth of a second. That is not a
+cost to switch on behind a synchronous release. What would close it, in the order to try:
+(1) the session computes the throw in budgeted slices (`playback.advance` with a frame's
+budget and `playback.pace`, as the neighbours do; session/, the clients' frame loop), so no
+frame stalls and the dear frames at a touch play slower, as on the Playdate; (2) the narrow
+phase once a step for the island, the substeps updating each contact's gap from the bodies'
+motion (Box2D v3's soft step: today every substep runs the whole narrow phase, half of the
+island's time); (3) the prism's separating-axis test in one piece's frame (the other half of
+the pairs' time is its 35 axes). The prism test's working values were moved into locals here
+(`prismAxis`, bit for bit the same: every pose of 87 pile and column cases at every step).
 
 ### The tipped hit (traced 2026-11-28)
 
@@ -1855,17 +1997,25 @@ whole column took the blow as one block.
 
 ### What to switch on, and in what order
 
-1. The weights, the flat end (eight points, `rimExact`), the seated base, the bevels with
-   the prism sweep and the islands, together, as 1.6.0 (`tune/faithful.lua` as it stands).
-   Each is measured above: the piles are back inside MuJoCo's band but for the pile of
-   seven (4 points under), the touching column 4 points under it, the fuzz's failures a
-   third to a quarter of before on every surface, the Gym's computer rows in the real
-   ranges but pro's base kubbs from 8 m (0.3 under). On the web and the iPhone only
-   (`tune/pointer.lua`'s apply, with tune/faithfulplan.lua's after it).
-2. Before it, on the web: the cost of the islands measured under wasmoon at a touch (the
-   table above); if it is too dear there, `islandSpeed` measured as the set's own
-   (the fuzz, the grazes, the Gym) and added.
-3. Open, none of them blocking: the column of six 2 mm apart (the faces' friction, 0.18's
-   second cause), the plan's 8 m aim with the islands on, the lower end leading at 45
-   degrees into a touching column (2.7 to 5.0 felled before the islands, 1.0 to 1.3 with them;
-   no MuJoCo case yet), the graze family (rigid against compliant).
+1. First, the session's release: the throw computed in budgeted slices
+   (`playback.advance` and `playback.pace`) instead of whole (`playback.finish`), or the
+   physics another two to three times cheaper where pieces touch ("The cost where it runs":
+   the narrow phase once a step for the island). Until one of them lands, the set costs a
+   phone's browser a release stall of about a third of a second one throw in ten and up to
+   a second for a hit into a pile.
+2. Then the weights, the flat end (eight points, `rimExact`), the seated base, the bevels
+   with the prism sweep and the islands with their substeps by speed (`islandSub` 0.5),
+   together, as `tune/faithful.lua` has them, on the web and the iPhone only
+   (`tune/pointer.lua`'s apply, with tune/faithfulplan.lua's after it), with a minor
+   version and `make golden`. Measured above: the piles inside MuJoCo's band but for the
+   pile of seven (4 points under), the touching column 5 points under it, the fuzz's
+   failures a half to a quarter of off's on every surface, the grazes' dependence on the
+   step's phase 1.5 to 2.0% against off's 4.0, the Gym's computer rows in the real ranges
+   but pro's base kubbs from 8 m (38.3 against 39; 36.7 with the tilt apart) and pro's
+   cleared turns (94.7 against 94): the levels' calibration, measured in that pull request.
+3. Open, none of them blocking the switch itself: the column of six 2 mm apart (the faces'
+   friction, 0.18's second cause), the seated base against MuJoCo's turf-less pieces (a
+   baton tipped 15 degrees into a touching column: ours 37 of 60, MuJoCo 60), the graze
+   family (rigid against compliant). The tipped hit at 45 degrees is settled ("The tipped
+   hit"), and the plan's clean throw fells a lone kubb from 1 to 8 m every time with the set
+   (docs/notes/throw.md "The aim with the real pieces").
