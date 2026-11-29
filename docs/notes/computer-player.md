@@ -499,6 +499,139 @@ throw the same way. `cpu.tune.stream.on = 0` is 1.4's: the coin from the throw's
 0.11 fixture's engine). The raise does not take a stream yet; a beginner's random end can
 now use one.
 
+## Rare helicopters (the tilt apart, built switched off 2026-11-28)
+
+**Where it stands (2026-11-28).** Built switched off at every level
+(`autothrow.tune.tiltApart = 0`); every golden hash and `tests/fixtures/cpu/choose.txt`
+as on main. Proven in the Gym below; switched on, if at all, in the 1.6.0 pull request,
+which sets `tiltApart = 1` and moves `tune.apart`'s numbers into the level tables.
+
+**The defect.** A level was made weaker by scaling its swing's mistakes (`swingScale`, and
+`kingScale` on the king shot), and the swing's shake both pulls the line and tilts the baton
+(`plan.launch`: `shakeTiltDeg` x the shake as it counts). So a weaker hand tilted more, and
+past `legalTiltDeg` (30 degrees) threw helicopters, an illegal throw (II.B.1): everything is
+put back and the baton is spent. Measured with `lua5.4 tools/heliprobe.lua --n 4000 --throws
+400` (a lone target, `autothrow.choose` as a match calls it): beginner's king shots 53.5%
+helicopters, club's 40.1%, beginner's other batons 34.8%. In the Gym (300 matches a level)
+illegal throws were 34.2% of beginner's batons and 53.8% of its king shots, 40.2% of club's
+king shots. The owner (`owner-2026-11-28#s19`): "Helicopters throwing at the king are very
+rare. Helicopters in general are very rare." The 150 scored games record no illegal throw
+(`Z`) in 5,610 batons (none in 129 at the king). The recorded people on the meter
+(`tools/gym/human-model.json`, 133 batons) give no rate: the fit keeps the shake's
+quantiles, not a count of illegal throws. Its largest recovered shake, 0.36, tilts a baton
+about 9 degrees on the Standard meter before any over-swing; the Gym's human thrower, drawn
+from the fit, throws 1.0% of its batons illegal (hand x1), by over-swinging.
+
+**The hand with its tilt apart** (`tiltApart = 1`). A weaker hand misses by line (the
+swivel pull, the nerves in degrees), by length and power (the backswing, the flick, the
+nerves in length) and by how well it holds the turn (`tumbleSd`): the swing's shake still
+does all of those, as before. Its sideways tilt is its own small quantity
+(`autothrow.handTilt`, three draws after the swing's, passed to `plan.launch` as
+`handTilt`): a normal of sd `apart.tiltSd` (kid 7, beginner 7, club 5, pro 3.5 degrees), and
+with chance `apart.heli` (kid 2%, beginner 1.5%, club 0.3%, pro 0.1%) a botched release
+tilted 32 to 55 degrees, a helicopter. The king shot's pressure (`apart.kingScale`) widens
+the line and the length, not the tilt, so the king shot helicopters no more than any other
+baton. The rates: club and pro well under 1% (the owner's "very rare", and zero in the
+scored games, which are tournament play); beginner and kid a little over 1% (newer players
+botch a release now and then; a Kid match counts a helicopter as thrown anyway). A player's
+own tilt (B and left/right, `tiltMaxDeg`), a person's swing, `check.throw`'s bounds and every
+meter are untouched: `plan.launch` takes `handTilt` only from `autothrow.choose`, and
+`tools/meterprobe.lua --parts perfect,honest,hand` (Standard and Kid meters) prints the same
+output to the digit with `--set autothrow.tune.tiltApart=1` as without.
+
+What the old tilt did besides helicopters: a legal baton tilted 0 to 30 degrees sweeps a
+wider strip across the line than one turning upright, so the shake's tilt was also hitting
+for the computer. With the tilt apart and nothing else changed, club's king shots fell 61
+-> 41% and beginner's 54 -> 35% (200 matches). So the retune lowers the king's pressure
+and raises the field's: the batons no longer thrown away become misses long, short and wide.
+
+The retuned numbers (all in `tune.apart`; the shipped numbers beside them):
+
+| level | swingScale | kingScale | nerves | tiltSd | heli |
+| --- | --- | --- | --- | --- | --- |
+| kid | 1.5 (1.5) | 1 (1) | x1 | 7 | 2% |
+| beginner | 2.55 (2.2) | 1 (1.4) | x0.6 | 7 | 1.5% |
+| club | 1.6 (1.5) | 1.15 (1.6) | x1 | 5 | 0.3% |
+| pro | 1 (1) | 1.3 (1.3) | x1 | 3.5 | 0.1% |
+
+Beginner's nerves go to 0.6 of its level's: the nerves grow with a throw's effort, so they
+weigh most on the 8 m base kubb, which the higher swing scale had taken to 6% (row 7 to 13).
+
+A lone target (`tools/heliprobe.lua --n 4000 --throws 400`, grass, core pieces; heli and hit
+of batons, misses of batons thrown; long: crossed the target's line in the air, over it;
+turf: on the ground first, then by or into it; wide: crossed it more than 0.25 m across):
+
+| level, target | heli off / on | mean tilt | hit | misses on: short / long / wide / turf |
+| --- | --- | --- | --- | --- |
+| beginner, king | 53.5 / 2.0 | 32.6 / 6.3 | 24 / 42 | 2 / 28 / 0 / 23 |
+| beginner, base 8 m | 34.8 / 2.0 | 23.1 / 6.3 | 5 / 10 | 14 / 27 / 24 / 24 |
+| beginner, field 2 / 4 / 6 m | 34.8 / 2.0 | 23.1 / 6.3 | 50 / 35 / 18 -> 66 / 29 / 18 | 4 m: 2 / 35 / 0 / 30 |
+| club, king | 40.1 / 0.2 | 25.2 / 4.1 | 34 / 56 | 3 / 16 / 0 / 20 |
+| club, base 8 m | 2.5 / 0.2 | 15.7 / 4.1 | 23 / 20 | 14 / 24 / 6 / 36 |
+| club, field 2 / 4 / 6 m | 2.5 / 0.2 | 15.7 / 4.1 | 93 / 81 / 50 -> 95 / 72 / 40 | 6 m: 4 / 22 / 0 / 32 |
+| pro, king | 1.7 / 0.1 | 13.6 / 2.8 | 85 / 85 | 0 / 4 / 0 / 8 |
+| pro, base 8 m | 1.4 / 0.1 | 10.5 / 2.8 | 41 / 38 | 8 / 20 / 0 / 33 |
+| pro, field 2 / 4 / 6 m | 1.4 / 0.1 | 10.5 / 2.8 | 98 / 96 / 74 -> 100 / 96 / 72 | 6 m: 2 / 12 / 0 / 12 |
+| kid, king | 2.5 / 2.4 | 15.7 / 6.5 | 78 / 78 | 0 / 11 / 0 / 6 |
+| kid, base 8 m | 2.5 / 2.4 | 15.7 / 6.5 | 8 / 8 | 9 / 23 / 37 / 20 |
+| kid, field 2 / 4 / 6 m | 2.5 / 2.4 | 15.7 / 6.5 | 85 / 66 / 30 -> 89 / 58 / 31 | 6 m: 2 / 36 / 2 / 26 |
+
+The Gym's rows (`node tools/gym.mjs --throwers cpu --levels kid,beginner,club,pro --n 300`,
+the computer against itself, grass, core pieces; off, then `--set
+autothrow.tune.tiltApart=1`; each row's range from `docs/reference/play-levels.json`):
+
+| row | beginner | club | pro | kid |
+| --- | --- | --- | --- | --- |
+| illegal throws, of batons | 34.2 -> 1.4 [0-3] | 3.1 -> 0.3 [0-1] | 1.2 -> 0.1 [0-0.5] | 2.3 -> 2.0 |
+| illegal at the king, of king shots | 53.8 -> 1.4 [0-3] | 40.2 -> 0.2 [0-1] | 1.8 -> 0.0 [0-0.5] | 1.2 -> 3.2 |
+| turns a game | 27.0 -> 19.3 [14-24] | 19.3 -> 16.2 [8-14] | 9.0 -> 9.6 [6-10] | 22.6 -> 23.3 |
+| field batons missed | 35.9 -> 56.6 [45-60] | 16.2 -> 23.5 [30-40] | 7.8 -> 8.6 [12-19] | 31.7 -> 33.2 |
+| field batons, two | 7.6 -> 4.5 [1-5] | 18.2 -> 15.2 [8-13] | 27.4 -> 26.9 [17-23] | 9.0 -> 8.7 |
+| field batons, three or more | 0.8 -> 0.4 [0-1] | 3.6 -> 2.9 [3-7] | 12.2 -> 12.2 [12-18] | 0.9 -> 0.9 |
+| turns with field kubbs cleared | 50.7 -> 56.7 [35-55] | 66.3 -> 72.3 [68-80] | 90.9 -> 88.3 [87-94] | 74.5 -> 74.1 |
+| batons to clear | 3.3 -> 3.1 | 3.9 -> 3.6 | 3.3 -> 3.4 | 3.3 -> 3.3 |
+| turns from an advantage line | 39.2 -> 34.2 [30-50] | 30.1 -> 24.2 [15-22] | 7.7 -> 9.9 [8-15] | 21.0 -> 21.1 |
+| base kubb from 8 m | 9.0 -> 9.2 [7-13] | 26.8 -> 21.9 [19-27] | 40.1 -> 39.9 [39-48] | 7.9 -> 7.2 |
+| king shots that toppled it | 53.5 -> 50.8 [40-60] | 58.7 -> 64.4 [62-75] | 89.8 -> 87.0 [84-96] | 81.3 -> 81.7 |
+| lost by an early king, of games | 0 -> 0 | 0 -> 0 | 0 -> 0 | 0 -> 0 |
+
+Club comes into its rows for turns cleared and the king, and nearer them for turns a game
+and turns from an advantage line; beginner into its turns a game and stays in every other
+row but turns cleared (56.7 against 35 to 55). Still out, and out before: club's field misses
+(23.5 against 30 to 40) and two-kubb batons, every level's base kubbs from an advantage
+line, pro's field misses and two-kubb batons. Club's field misses cannot reach 30 while the
+person-against-club row holds (below): at swing scale 1.8 (nerves x0.8, kingScale 1) club misses 29.5% of its field
+batons and the recorded people win 62 in 100 (200 matches, 200 seeds).
+
+The person against the computer (`gym versus`, grass, seed 1, 300 seeds both ways round;
+the person's score):
+
+| row | off (as shipped, today) | on |
+| --- | --- | --- |
+| the recorded people (hand x1), Standard meter, against club | 25.1% (21.7 to 28.5) | 41.5% (37.5 to 45.5) |
+| a newcomer (hand x2), against beginner | 64.6% (61.0 to 68.2) | 62.0% (58.4 to 65.6) |
+
+Neither row is where its note last left it (40.3 and about 52 to 58): 1.4 and 1.5 (the
+square arrival, field.king) made club stronger and the newcomer's game different. Club on
+is set to the owner's approved target ("a typical player wins about 4 in 10 against club",
+2026-11-26); beginner on holds today's newcomer score. Beginner at swing scale 2.35,
+kingScale 1.1 and its own nerves gives the newcomer 50.0% (45.4 to 54.6, 200 seeds) but
+clears 59% of its fields (row 35 to 55) and takes 6.2% of base kubbs from 8 m (7 to 13): the
+switch-on picks, a product call.
+
+The strength gate's pairs with the switch on (both teams on; 300 seeds, grass, seed 1, turn
+limit 40): club over beginner 100.0%, pro over club 99.5% (98.9 to 100.0), the child (hand
+x3, Kid rules) over the Kid computer 86.0% (83.3 to 88.7; off 85.8%). The floors 90, 85 and
+65 stand with the switch on.
+
+`tests/lua/test_helicopters.lua` pins the rates with the switch on: each level's
+helicopters over seeds 1 to 2,000 at the king, a base kubb and field kubbs 2, 4 and 6 m out
+under 3.5% (kid), 3% (beginner), 0.8% (club) and 0.5% (pro), measured over 20,000 seeds a
+cell at 2.2, 1.7, 0.3 and 0.1%; the king's tilt the field's; and off, beginner's and club's
+king shots helicopter as shipped. The Gym's new row `g.kingIllegal` (illegal throws at the
+king, of batons thrown at it) and the targets `g.illegal` and `g.kingIllegal` in
+play-levels.json show it on every scorecard.
+
 ## Computer players in teams (0.17.0)
 
 Since 0.17.0 the computer is a player, not only a side: a team may hold people and

@@ -10,7 +10,8 @@
 --     [--surface Grass] [--seed 1] [--from 1] [--to 10] [--maxturns 40]
 --     [--model tools/gym/human-model.json] [--scatter 1] [--set path=value ...]
 --     [--rules kid] (the Kid rules, 0.15.0: every match by them, the human thrower on the
---     Kid meter)
+--     Kid meter) [--faithful] (the faithful pieces and the plan's values for them,
+--     tune/faithful.lua and tune/faithfulplan.lua, 2026-11-28)
 --   lua5.4 tools/gym/match.lua ... --repro <match>:<throw> [--dump file] [--every 1]
 --   lua5.4 tools/gym/match.lua --selftest [--to 3]
 --   (any of them) --engine DIR   the engine's Lua from DIR instead of this checkout
@@ -91,8 +92,18 @@ while i <= #arg do
 	elseif a == "--swap" then opt.swap = tonumber(v); i = i + 1
 	elseif a == "--probe" then opt.probe = true
 	elseif a == "--rules" then opt.rules = v; i = i + 1
+	elseif a == "--faithful" then opt.faithful = true
 	else error("unknown argument " .. a) end
 	i = i + 1
+end
+
+-- --faithful (2026-11-28): the faithful pieces (tune/faithful.lua) and the plan's values for
+-- them (tune/faithfulplan.lua), as the web and the iPhone will have them, before any world
+if opt.faithful then
+	import "tune/faithful"
+	tw.tune.faithful.apply()
+	import "tune/faithfulplan"
+	tw.tune.faithfulplan.apply()
 end
 
 -- --set: a number in tw's tune tables, by path

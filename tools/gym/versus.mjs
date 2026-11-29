@@ -151,6 +151,7 @@ function workerArgs(o, A, B, surface, swap, from, to, extra) {
   if (A.thrower === 'human' || B.thrower === 'human') a.push('--model', o.model);
   for (const s of o.sets || []) a.push('--set', s);
   if (o.rules) a.push('--rules', o.rules);
+  if (o.faithful) a.push('--faithful');
   if (o.engine) a.push('--engine', o.engine);
   return a.concat(extra);
 }
@@ -163,6 +164,7 @@ export function versusRepro(o, A, B, surface, swap, t) {
   if (A.thrower === 'human' || B.thrower === 'human') parts.push(`--model ${rel(o.model)}`);
   for (const s of o.sets || []) parts.push(`--set ${s}`);
   if (o.rules) parts.push(`--rules ${o.rules}`);
+  if (o.faithful) parts.push('--faithful');
   if (o.engine) parts.push(`--engine ${rel(o.engine)}`);
   parts.push(`--repro ${t.m}:${t.t}`);
   return parts.join(' ');

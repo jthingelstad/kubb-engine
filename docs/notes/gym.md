@@ -1077,3 +1077,31 @@ for ordinary tuning, not for a level that no longer beats the one below. About 1
     node tools/gym.mjs versus --a "level=club" --b "level=beginner" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=pro" --b "level=club" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=club;thrower=human;hand=3" --b "level=kid" --rules kid --n 300 --seed 1 --probe 0
+
+## Rare helicopters (2026-11-28)
+
+Where it stands: the computer's hand with its tilt apart from its shake is built switched
+off (`autothrow.tune.tiltApart`; docs/notes/computer-player.md "Rare helicopters", with the
+before and after tables). For the Gym it added:
+
+- **A row**, `g.kingIllegal`: illegal throws at the king, of the batons thrown at it (a
+  baton thrown with the field and the base cleared), beside `g.illegal`. Off, 53.8% of
+  beginner's king shots and 40.2% of club's were helicopters (300 matches a level); on,
+  1.4% and 0.2%. play-levels.json gives both rows a target at every level (beginner 0 to 3,
+  club 0 to 1, pro 0 to 0.5: the owner's "very rare", `owner-2026-11-28#s19`, over the
+  scored games' count of none in 5,610 batons).
+- **`--faithful`** on a run, `versus` and `tools/gym/match.lua` (passed to every worker
+  and to each repro command): the faithful pieces and the plan's values for them
+  (tune/faithful.lua, tune/faithfulplan.lua), applied once before any world, as
+  `tools/aimprobe.lua --faithful` does. The scorecard's header says so. A run with it is
+  several times slower where pieces touch (the islands' substeps).
+- **`tools/heliprobe.lua`**: the computer's batons at a lone king, base kubb or field kubb,
+  thrown through `autothrow.choose` as a match throws them: helicopters, the mean tilt,
+  the hit, and the misses by kind (short, long, wide, turf, stood). `--set path=value` and
+  `--faithful` as the Gym's.
+
+The recorded people: `tools/gym/human-model.json` keeps the shake's quantiles, not a count
+of illegal throws. Its largest recovered baton shake (0.36, of 133 batons) tilts a baton
+about 9 degrees on the Standard meter before any over-swing (the overpower multiplier), so
+the fit gives no measured rate for people; the human thrower drawn from it throws 1.0% of
+its batons illegal (hand x1), by over-swinging.

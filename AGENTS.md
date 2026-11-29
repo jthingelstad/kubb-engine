@@ -147,6 +147,10 @@ Kubb: Pitchside (`pitchside`, record mode).
   (docs/notes/throw.md "The aim with the real pieces"). `--faithful` (here and in topprobe, meterprobe,
   driveprobe, arrivalprobe, aimsweep, physfuzz) applies tune/faithful.lua and tune/faithfulplan.lua;
   `--pieces` the pieces alone.
+- `lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--levels ...] [--targets king,base,field2,...]
+  [--set autothrow.tune.tiltApart=1] [--faithful]` (2026-11-28): the computer's batons at a lone king, base
+  or field kubb through `autothrow.choose`: helicopters, mean tilt, hits, and the misses by kind
+  (docs/notes/computer-player.md "Rare helicopters").
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").
