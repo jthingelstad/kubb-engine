@@ -42,26 +42,32 @@ scenes.setName = { classic = "Classic", usa = "USA", sweden = "Sweden", minnesot
 scenes.list = {
 	-- what there has always been: a grassy park in daylight
 	{ id = "day", name = "Park", surfaces = { "grass" }, surface = "grass", sets = { "classic" }, set = "classic",
-		dark = false, ring = false, mono = false },
+		dark = false, ring = false, mono = false,
+		ground = { slope = 0.01, relief = 0.012, scale = 1.2, fine = 0.3, fineScale = 0.35, patch = 1, patchScale = 1.5 } },
 	-- the sand pitch's own scene
 	{ id = "beach", name = "Beach", surfaces = { "sand" }, surface = "sand", sets = { "classic" }, set = "classic",
-		dark = false, ring = false, mono = false },
+		dark = false, ring = false, mono = false,
+		ground = { slope = 0.015, relief = 0.015, scale = 0.9, fine = 0.4, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
 	-- the night scene: a campsite after dark
 	{ id = "night", name = "Camping", surfaces = { "grass" }, surface = "grass", sets = { "classic" },
-		set = "classic", dark = true, ring = false, mono = false },
+		set = "classic", dark = true, ring = false, mono = false,
+		ground = { slope = 0.02, relief = 0.025, scale = 1.0, fine = 0.35, fineScale = 0.35, patch = 1.3, patchScale = 1.2 } },
 	-- a dark neon grid on an electronic floor, "intentionally flat and electronic, maybe
 	-- even magnetic" (the grid surface, core/world), where "when something hits the floor
 	-- it should give a visual ring on impact"
 	{ id = "neon", name = "Techno", surfaces = { "grid" }, surface = "grid", sets = { "classic" }, set = "classic",
-		dark = true, ring = true, mono = false },
+		dark = true, ring = true, mono = false,
+		ground = { slope = 0, relief = 0, patch = 0 } },
 	-- "so there is a place for Snow", with the Minnesota set
 	{ id = "minnesota", name = "Minnesota", surfaces = { "snow" }, surface = "snow", sets = { "minnesota" },
-		set = "minnesota", dark = false, ring = false, mono = false },
+		set = "minnesota", dark = false, ring = false, mono = false,
+		ground = { slope = 0.01, relief = 0.012, scale = 1.0, fine = 0.35, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
 	-- a kubb tournament: a grid of pitches all live (the neighbouring pitches are the
 	-- session's neighbours.* calls, 0.15.1: docs/notes/tournament.md), the one scene with
 	-- the USA set's colouring. No championship's name or logo anywhere
 	{ id = "tournament", name = "Tournament", surfaces = { "grass" }, surface = "grass", sets = { "usa" },
-		set = "usa", dark = false, ring = false, mono = false },
+		set = "usa", dark = false, ring = false, mono = false,
+		ground = { slope = 0.005, relief = 0.005, scale = 1.5, fine = 0.25, fineScale = 0.4, patch = 0.5, patchScale = 2 } },
 	-- "This IS the Playdate": the plain black and white view of any pitch, for every game
 	{ id = "bw", name = "Black & White", surfaces = { "grass", "sand", "snow" }, surface = "grass",
 		sets = { "classic" }, set = "classic", dark = false, ring = false, mono = true },
@@ -93,6 +99,19 @@ function scenes.choices(id)
 	if #e.surfaces > 1 then out[#out + 1] = "surface" end
 	if #e.sets > 1 then out[#out + 1] = "set" end
 	return out
+end
+
+-- The pitch's shape for a scene and the surface it plays (1.8.0, core/ground): the scene's
+-- own, or when the scene allows more than one surface (Black & White) or names none, the
+-- shape of the first scene whose default surface it is.
+function scenes.groundOf(id, surface)
+	local e = scenes.get(id)
+	if e.ground and #e.surfaces == 1 and e.surface == (surface or e.surface) then return e.ground end
+	surface = surface or e.surface
+	for _, s in ipairs(scenes.list) do
+		if s.ground and #s.surfaces == 1 and s.surface == surface then return s.ground end
+	end
+	return {}
 end
 
 tw.scenes = scenes

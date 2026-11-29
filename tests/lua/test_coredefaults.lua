@@ -14,6 +14,9 @@ test("the core's pieces: every faithful switch off", function()
 	expect.eq(body.tune.rimPoints, 4)
 	for _, k in ipairs { "seatHold", "islands", "islandSub", "atTouch" } do expect.eq(world.tune[k], 0, "world.tune." .. k) end
 	expect.eq(collide.tune.prismSweep, 0)
+	-- (1.8.0) the pitch is the plane and the catch stays (the Playdate's stand-ins)
+	expect.eq(world.tune.ground, 0, "world.tune.ground")
+	expect.eq(world.tune.deadLanding, 1, "world.tune.deadLanding")
 	expect.eq(flight.tune.dragK.baton, 0.0118)
 	expect.eq(flight.tune.dragK.kubb, 0.0194)
 end)
@@ -26,4 +29,16 @@ test("the core's hand: the Playdate's numbers", function()
 	expect.eq(ap.swingScale.beginner, 2.55)
 	expect.eq(ap.swingScale.pro, 1)
 	expect.eq(ap.swingScale.kid, 1.5)
+end)
+
+test("the core's ground (1.8.0): a pitch given to a world is not stood on with the ground off", function()
+	import "core/ground"
+	local G = tw.ground.get(12345, "night", "grass")
+	local w = world.new { surface = "grass", ground = G, side = "B",
+		pieces = { { id = "k", kind = "kubb", x = 0.4, y = 3, yaw = 0.2 } } }
+	expect.eq(w.gv, false, "the plane")
+	expect.eq(w.gTop, 0)
+	local plain = world.new { surface = "grass", pieces = { { id = "k", kind = "kubb", x = 0.4, y = 3, yaw = 0.2 } } }
+	local a, b = w.byId.k, plain.byId.k
+	for _, f in ipairs { "x", "y", "z", "qw", "qx", "qy", "qz" } do expect.eq(a[f], b[f], f) end
 end)

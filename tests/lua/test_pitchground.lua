@@ -1,0 +1,130 @@
+-- The pitch as a place (1.8.0, world.tune.ground; core/ground, docs/notes/physics.md "The
+-- pitch"): one pitch a seed, the same every time it is built and in either side's frame,
+-- another for another seed; pieces stand on it and its contacts follow its normal; a client
+-- gets it as a grid (ground.describe). Runs in the core's own Lua state: each test puts the
+-- ground on and back.
+import "core/world"
+import "core/ground"
+import "core/scenes"
+local world, ground, scenes = tw.world, tw.ground, tw.scenes
+
+local function on(fn)
+	return function()
+		local was = world.tune.ground
+		world.tune.ground = 1
+		local ok, err = pcall(fn)
+		world.tune.ground = was
+		if not ok then error(err, 0) end
+	end
+end
+
+local function park(seed) return ground.build(seed, scenes.groundOf("day", "grass"), world.surfaces.grass.field) end
+
+test("the same seed builds the same pitch, bit for bit", function()
+	local a, b = park(77), park(77)
+	expect.eq(#a.H, #b.H)
+	for i = 1, #a.H, 37 do
+		expect.eq(a.H[i], b.H[i], "height " .. i)
+		expect.eq(a.GX[i], b.GX[i], "slope x " .. i)
+		expect.eq(a.GY[i], b.GY[i], "slope y " .. i)
+	end
+	for i = 1, #a.HARD, 11 do expect.eq(a.HARD[i], b.HARD[i]); expect.eq(a.THICK[i], b.THICK[i]) end
+	expect.eq(ground.get(77, "day", "grass"), ground.get(77, "day", "grass"), "cached: one pitch a match")
+end)
+
+test("another seed is another pitch; Techno's floor is flat and even", function()
+	local a, b = park(77), park(78)
+	local differ = 0
+	for i = 1, #a.H do if a.H[i] ~= b.H[i] then differ = differ + 1 end end
+	expect.truthy(differ > #a.H * 0.9, "heights differ almost everywhere: " .. differ .. " of " .. #a.H)
+	local t = ground.get(77, "neon", "grid")
+	expect.truthy(t.flat, "flat")
+	for i = 1, #t.H do expect.eq(t.H[i], 0) end
+	for i = 1, #t.HARD do expect.eq(t.HARD[i], 0) end
+end)
+
+test("the shapes stay modest: a scene's heights and slopes", function()
+	for _, id in ipairs { "tournament", "day", "night", "beach", "minnesota" } do
+		local e = scenes.byId[id]
+		local G = ground.get(5, id, e.surface)
+		local most = 0
+		for i = 1, #G.GX do
+			local g = math.sqrt(G.GX[i] ^ 2 + G.GY[i] ^ 2)
+			if g > most then most = g end
+		end
+		-- a fall of at most 1 in 50 and bumps of a few cm: never past 8 degrees anywhere
+		expect.truthy(most < 0.14, id .. ": steepest " .. most)
+		-- the fall over the grid's 15 m and the bumps either way
+		local e2 = scenes.groundOf(id, e.surface)
+		local span = e2.slope * 16.6 + 2 * e2.relief
+		expect.truthy(G.top - G.bottom <= span, id .. ": heights within " .. span .. ": " .. (G.top - G.bottom))
+	end
+end)
+
+test("side B's view is the half turn of side A's", function()
+	local G = park(91)
+	local A, B = ground.view(G, "A"), ground.view(G, "B")
+	for _, p in ipairs { { 0, 0 }, { 1.3, 2.7 }, { -2.2, 7.9 }, { 0.05, 4 } } do
+		local ha, gxa, gya = ground.at(A, p[1], p[2])
+		local hb, gxb, gyb = ground.at(B, -p[1], 8 - p[2])
+		expect.near(ha, hb, 1e-12, "height")
+		expect.near(gxa, -gxb, 1e-12, "slope x")
+		expect.near(gya, -gyb, 1e-12, "slope y")
+		local sa, ta = ground.stuff(A, p[1], p[2])
+		local sb, tb = ground.stuff(B, -p[1], 8 - p[2])
+		expect.near(sa, sb, 1e-12); expect.near(ta, tb, 1e-12)
+	end
+end)
+
+test("a kubb set on the pitch stands on the ground under it, along its normal, and rests there", on(function()
+	-- a steep test pitch (1 in 20, no bumps), so the lean is plain
+	local G = ground.build(3, { slope = 0.05, relief = 0, patch = 0 }, world.surfaces.grass.field)
+	local w = world.new { surface = "grass", stakes = false, ground = G, side = "A",
+		pieces = { { id = "k", kind = "kubb", x = 0.3, y = 5 } } }
+	local b = w.byId.k
+	local h, gx, gy = ground.at(w.gv, b.x, b.y)
+	local il = 1 / math.sqrt(1 + gx * gx + gy * gy)
+	expect.near(b.r13 * -gx * il + b.r23 * -gy * il + b.r33 * il, 1, 1e-9, "its long axis along the normal")
+	expect.near(b.z - b.hz, h, 0.004, "its base on the ground")
+	world.wake(b)
+	local x0, y0 = b.x, b.y
+	world.run(w, 3)
+	expect.truthy(not b.awake, "asleep on the slope")
+	expect.truthy((b.x - x0) ^ 2 + (b.y - y0) ^ 2 < 0.002 ^ 2, "it stays where it was set")
+	expect.eq(b.toppled, false)
+end))
+
+test("the ground's shape moves pieces: a kubb lying on a fall steeper than its friction slides down", on(function()
+	-- snow (mu 0.25) on a 1 in 2.5 fall: the ground's normal leans 22 degrees, past friction's 14
+	local G = ground.build(4, { slope = 0.4, relief = 0, patch = 0 }, world.surfaces.snow.field)
+	local w = world.new { surface = "snow", stakes = false, ground = G, side = "A",
+		pieces = { { id = "k", kind = "kubb", x = 0, y = 4, qw = math.sqrt(0.5), qx = math.sqrt(0.5), qy = 0, qz = 0 } } }
+	local b = w.byId.k
+	local z0 = b.z
+	world.wake(b)
+	for _ = 1, 240 do world.step(w) end
+	expect.truthy(b.z < z0 - 0.02, string.format("it went downhill: %.4f to %.4f", z0, b.z))
+end))
+
+test("on the plane the ground's call is not made: the core's ground contacts are as before", function()
+	local w = world.new { surface = "grass", stakes = false, pieces = { { id = "k", kind = "kubb", x = 0, y = 3 } } }
+	expect.eq(w.gv, false)
+end)
+
+test("what a client draws: integers on a grid, in pitch coordinates", function()
+	local G = ground.get(8, "day", "grass")
+	local d = ground.describe(G, 0.5)
+	expect.eq(d.step, 0.5)
+	expect.eq(#d.h, d.nx * d.ny)
+	expect.eq(#d.hard, d.nx * d.ny)
+	expect.eq(d.x0, -3.5)
+	expect.eq(d.y0, -3.5)
+	for i = 1, #d.h, 13 do
+		expect.eq(math.type(d.h[i]), "integer")
+		expect.eq(math.type(d.slopeX[i]), "integer")
+		expect.truthy(d.hard[i] >= -100 and d.hard[i] <= 100)
+	end
+	-- a sample is the field at its point
+	local h = ground.at(ground.view(G, "A"), d.x0 + 3 * d.step, d.y0 + 5 * d.step)
+	expect.eq(d.h[5 * d.nx + 4], math.floor(h * 1000 + 0.5))
+end)

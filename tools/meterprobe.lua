@@ -39,6 +39,8 @@
 --     as thrown, as the Kid rules do) [--hands 2,1,0.5] (the hand scales the hand part draws)
 --     [--set plan.meters.standard.powerHalf8=4] (one tune a --set; a surface's number as
 --     world.surfaces.grid.mu=0.5) [--surface grass|sand|snow|grid]
+--     [--scene day|night|tournament|beach|minnesota|neon] [--pitches 20] (1.8.0: the drill part's
+--     throws spread over this many of the scene's pitches, seeds 1000 on; with the ground on)
 --     [--king] (the perfect, honest and hand parts throw at a lone king, aimed as the
 --     king is, instead of a kubb) [--arc line|shared] (the baton's default arc: 0.16's line, or the line before,
 --     plan.sharedArcFor) [--model tools/gym/human-model-0.7.json] (the fitted model the hand and
@@ -73,6 +75,7 @@ local model = human.load(modelPath)
 local n, seed, hand = 400, 1, "club"
 local meterName, hands = nil, { 2, 1, 0.5 }
 local SURFACE = "grass"
+local SCENE, PITCHES = nil, 20   -- (1.8.0) the drill part's pitches: the scene's shape, this many seeds
 ARC = "line"
 local ranges = { 4, 6, 8 }
 local parts = { perfect = true, honest = true, hand = true, drill = true }
@@ -90,6 +93,8 @@ while i <= #arg do
 	elseif a == "--ranges" then ranges = list(v, true); i = i + 1
 	elseif a == "--hand" then hand = v; i = i + 1
 	elseif a == "--surface" then SURFACE = v; i = i + 1
+	elseif a == "--scene" then SCENE = v; i = i + 1
+	elseif a == "--pitches" then PITCHES = tonumber(v); i = i + 1
 	elseif a == "--meter" then meterName = v; i = i + 1
 	elseif a == "--hands" then hands = list(v, true); i = i + 1
 	elseif a == "--meters" then cornerMeters = list(v); i = i + 1
@@ -260,7 +265,13 @@ if parts.drill then
 	local mx, my = at.basketX, at.basketY
 	local taps = 1
 	local function drillThrow(L, sol, ws)
-		local w = world.new { surface = SURFACE, groundSeed = ws }
+		-- (1.8.0, world.tune.ground on) throw j on pitch j mod --pitches of the scene's shape
+		local G = nil
+		if world.tune.ground > 0 then
+			import "core/ground"
+			G = tw.ground.get(1000 + ws % PITCHES, SCENE, SURFACE)
+		end
+		local w = world.new { surface = SURFACE, groundSeed = ws, ground = G }
 		local b = world.launchDrill(w, "d", sol.px, 0, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
 			L.spin, L.wobble, L.scatter)
 		local dead = false
@@ -269,25 +280,35 @@ if parts.drill then
 			if b.deadAt then dead = true end
 			if world.isAtRest(w) then break end
 		end
-		return sqrt((b.x - mx) ^ 2 + (b.y - my) ^ 2), dead, world.outside(b.x, b.y)
+		-- (1.8.0) stopped: it came to rest within a kubb's length (0.15 m) of where it first
+		-- touched, whatever stopped it (the catch rule where it is on, the contact otherwise)
+		local fc = w.firstContact
+		local stop = fc and sqrt((b.x - fc.x) ^ 2 + (b.y - fc.y) ^ 2) <= 0.15
+		return sqrt((b.x - mx) ^ 2 + (b.y - my) ^ 2), dead, world.outside(b.x, b.y), stop, b.x, b.y
 	end
 	local function row(name, make)
-		local ds, near, kubb, dead, out, sc, rr = {}, 0, 0, 0, 0, 0, 0
+		local ds, near, kubb, dead, out, sc, rr, stops = {}, 0, 0, 0, 0, 0, 0, 0
+		local sx, sy, sxx, syy = 0, 0, 0, 0
 		local r, nr = plan.rng(seed * 4100 + 3), plan.rng(seed * 5200 + 9)
 		for j = 1, n do
 			local L, sol = make(r, nr)
-			local dist, dd, o = drillThrow(L, sol, seed * 100000 + j)
+			local dist, dd, o, st, bx, by = drillThrow(L, sol, seed * 100000 + j)
 			ds[#ds + 1] = dist
 			if dist <= 0.3 then near = near + 1 end
 			if dist <= 0.15 then kubb = kubb + 1 end
 			if dd then dead = dead + 1 end
+			if st then stops = stops + 1 end
 			if o then out = out + 1 end
 			sc = sc + (L.scatter or 1)
 			rr = rr + dist * dist
+			sx, sy, sxx, syy = sx + bx, sy + by, sxx + bx * bx, syy + by * by
 		end
 		table.sort(ds)
-		print(fmt("  %-26s | %5.0f cm | %5.0f cm | %4.0f%%  | %4.0f%%  | %4.0f%% | %4.0f%% | %.2f", name,
-			100 * ds[1 + #ds // 2], 100 * sqrt(rr / n), pct(kubb, n), pct(near, n), pct(dead, n), pct(out, n), sc / n))
+		-- the group's spread: the rms distance of the rests from their own mean (cm)
+		local spread = sqrt(math.max(0, (sxx + syy) / n - (sx / n) ^ 2 - (sy / n) ^ 2))
+		print(fmt("  %-26s | %5.0f cm | %5.0f cm | %4.0f%%  | %4.0f%%  | %4.0f%% | %4.0f%% | %4.0f%% | %5.0f cm | %.2f", name,
+			100 * ds[1 + #ds // 2], 100 * sqrt(rr / n), pct(kubb, n), pct(near, n), pct(dead, n), pct(stops, n),
+			pct(out, n), 100 * spread, sc / n))
 	end
 	local function personSol()
 		local st = plan.stance(mx, my, 0, 0, at.halfWidth, {})
@@ -296,7 +317,7 @@ if parts.drill then
 	end
 	local p = human.part(model, hand, "drill")
 	print(fmt("\na drilled kubb onto the basket's spot (%.2f, %.2f m), one tap of spin", mx, my))
-	print("  thrower                    | median   | rms      | <0.15 m | <0.3 m | dead  | out   | scatter")
+	print("  thrower                    | median   | rms      | <0.15 m | <0.3 m | dead  | stop  | out   | spread   | scatter")
 	for _, k in ipairs(hands) do
 		row(fmt("person, recorded (%s) x%g", hand, k), function(r, nr)
 			local sol = personSol()

@@ -345,7 +345,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground" }
 function M.engineVersion()
 	return { version = tw.engine.version, name = tw.engine.name, match = session.matchEngine,
 		snapshotVersion = session.snapshotVersion, features = { table.unpack(M.FEATURES) } }
@@ -608,6 +608,18 @@ end
 
 function M.recording() return need().recording or json.object() end
 function M.sheet() return need():sheet() or json.object() end
+-- ground (1.8.0; feature "ground"; docs/SESSION.md "The pitch"): what a client draws the
+-- session's pitch from, once a match (it is fixed for the whole match). a.step: metres
+-- between samples (0.1 to 1; 0.25 unless given). Returns { on = false } where the tune keeps
+-- the plane (the core's defaults), else { on = true, pitch = core/ground's describe }.
+function M.ground(a)
+	local s = need()
+	local G = s:groundOf()
+	if not G then return { on = false } end
+	local step = a and tonumber(a.step) or 0.25
+	if step < 0.1 then step = 0.1 elseif step > 1 then step = 1 end
+	return { on = true, pitch = tw.ground.describe(G, step) }
+end
 
 local function call(method, arg)
 	-- (1.7.0) a job in flight: only the calls it allows (IN_FLIGHT_OK); an action is

@@ -340,7 +340,8 @@ end
 -- the throw meets a settled pitch. Returns false when it does not settle.
 local function settle(L)
 	if not L.lying then return true end
-	local w = physcheck.newWorld(surface, L.pieces, { texture = false, stakes = false })
+	-- (on the plane, untextured; with world.tune.ground on, the pitch the throw meets)
+	local w = physcheck.newWorld(surface, L.pieces, { texture = (world.tune.ground == 0) and false or nil, stakes = false })
 	for i = 1, w.n do world.wake(w.bodies[i]) end
 	world.run(w)
 	if not world.isAtRest(w) then return false end -- (world.run stops just short of maxTime)
