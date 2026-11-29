@@ -94,6 +94,12 @@ local function has(list, v)
 	return false
 end
 
+-- This id was intentionally retired without a migration. Other unknown scene
+-- ids retain the existing fallback for documents shared across engine versions.
+function scenes.unavailable(id)
+	if id == "minnesota" then return "The Minnesota scene is unavailable on this engine." end
+end
+
 function scenes.known(id)
 	return type(id) == "string" and scenes.byId[id] ~= nil
 end

@@ -356,7 +356,8 @@ end
 -- The Minnesota scene was retired in 1.8. Its set still exists. A saved match
 -- must either run on its recorded engine or report that its scene is unavailable.
 local function checkScene(id)
-	if id == "minnesota" then error("The Minnesota scene is unavailable on this engine.", 0) end
+	local why = scenes.unavailable(id)
+	if why then error(why, 0) end
 end
 
 -- A scene decides (core/scenes, 0.14): options a client sets with a scene named get the
