@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "extractedFrom": {
     "repository": "jthingelstad/playdate-kubb",
     "path": "source/core",
@@ -19,7 +19,7 @@
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"
   },
   "files": {
-    "core/autothrow.lua": "dd33b6c82da7e6aad75eba0fea9f71a1516d0037cfa89467fbc9d62552b58b84",
+    "core/autothrow.lua": "e62c04ece7f113981ef5f2a53a645a4c88a24274ac3a4230684846f6bb345f13",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "b2771f7baf5e2d0821bac7a38fbd9ef6b7caed7ba6fc71c98b808faff804b603",
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
@@ -91,9 +91,9 @@
     "tune/faithfulplan.lua": "8136db23742ebb7528806338c3774da1121bc474ddef195086f3ddef91fea169",
     "tune/pointer.lua": "7b30c67adf47fb8387e5b0dd7f73af3c92c99116d05781885e7fc0157fcc9397",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
-    "version.lua": "20e0b5a55859742f38fb9ac8325417d32bbdee6686737e1d16348b952671dddc"
+    "version.lua": "89cb12905d063d8b2163710317e9ce341d267664c32ce538e4708a0d640f265f"
   },
   "bundle": {
-    "sha256": "547b8ed268452c9867f5a0a5d9f079708fa68a42560cd9a682dd48c3d89b16e9"
+    "sha256": "bbe4beb8a89b96f358e0452265ddc7d540094a6ad63a72b707ba26f71dc87ce0"
   }
 }
