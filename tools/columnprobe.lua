@@ -6,8 +6,8 @@
 -- toppled it, front first. A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/columnprobe.lua [--only col6-0.002] [--kind baton|push|pile] [--game]
---     [--set world.tune.pairMu=0.2]  (any number in tw.*) [--faithful] (tune/faithful.lua
---     and tune/faithfulplan.lua applied first; --set then overrides them)
+--     [--set world.tune.pairMu=0.2]  (any number in tw.*) [--core | --pieces] (the pieces:
+--     tools/pieces.lua, the web's and the iPhone's by default; --set then overrides them)
 --     [--trace <case id>]  (one case step by step: every kubb's speed along the throw,
 --     its turn, and the normal impulse (N s) of every pair that pressed, per step)
 --     [--each] (every case's toppled kubbs, one line a case)
@@ -32,6 +32,7 @@ local fmt = string.format
 local cases = dofile(here .. "/mjref/cases.lua")
 local C = dofile(sourceDir .. "/tests/fixtures/contact/columns.lua")
 
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local only, kindOnly, game, trace, steps = nil, nil, false, nil, 80
 local showZ, useMax, each = false, false, false
 local sets = {}
@@ -47,11 +48,6 @@ while i <= #arg do
 	elseif a == "--max" then useMax = true
 	elseif a == "--each" then each = true
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
-	elseif a == "--faithful" then
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		import "tune/faithfulplan"
-		tw.tune.faithfulplan.apply()
 	else error("unknown option " .. a) end
 	i = i + 1
 end
@@ -185,7 +181,7 @@ for _, c in ipairs(list) do
 		end
 	end
 end
-print(fmt("columnprobe: kubb on kubb, %s ground", game and "the game's grass" or "flat (mech)"))
+print(fmt("columnprobe: kubb on kubb, %s ground, pieces %s", game and "the game's grass" or "flat (mech)", piecesMode))
 print(fmt("%-28s %3s  %9s  %s", "layout and strike", "n", "toppled", "each kubb, front first"))
 for _, name in ipairs(order) do
 	local g = groups[name]

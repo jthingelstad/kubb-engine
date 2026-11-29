@@ -58,19 +58,10 @@ import "core/autothrow"
 import "core/flight"
 import "core/collide"
 import "core/drill"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 
 local world, plan, autothrow, flight, drill = tw.world, tw.plan, tw.autothrow, tw.flight, tw.drill
 local fmt, sqrt, abs, min, max = string.format, math.sqrt, math.abs, math.min, math.max
@@ -164,7 +155,7 @@ end
 local function pct(a, b) return b > 0 and 100 * a / b or 0 end
 
 
-print(fmt("meterprobe: the person's meter (%s), %d throws a cell, seed %d", meterName or plan.tune.meter, n, seed))
+print(fmt("meterprobe: the person's meter (%s), %d throws a cell, seed %d, pieces %s", meterName or plan.tune.meter, n, seed, piecesMode))
 print("bars by range (half widths, degrees): power / release, and the release's pull past its bar (deg/deg)")
 for _, d in ipairs(ranges) do
 	local sol = solveAt(d)

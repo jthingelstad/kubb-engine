@@ -70,7 +70,6 @@ slices-all:
 # and 8 ms, the time to complete against the throw's own length, the bookkeeping.
 slicebench:
 	"$(NODE)" tools/slicebench.mjs
-	"$(NODE)" tools/slicebench.mjs --faithful
 
 golden-native:
 	@mkdir -p build
@@ -112,12 +111,14 @@ refcheck:
 # physics (tools/physmatch.lua) into build/physgames, and PHYS_N Kid matches with the Kid
 # computer into build/physgames-kid, gated the same way, and PHYS_N with computer players
 # in teams at mixed levels (0.17.0) into build/physgames-mixed. Same seed, same files.
+# physmatch plays the web's and the iPhone's pieces (tools/pieces.lua, 1.7.0); PHYS_N more
+# with --core, the Playdate's, into build/physgames-core.
 GAMES_N    := 500
 GAMES_SEED := 1
 PHYS_N     := 5
 
 games:
-	@rm -rf build/games build/physgames build/physgames-kid build/physgames-mixed build/togogames
+	@rm -rf build/games build/physgames build/physgames-kid build/physgames-mixed build/physgames-core build/togogames
 	"$(LUA)" tools/games.lua --n $(GAMES_N) --seed $(GAMES_SEED) --out build/games
 	"$(NODE)" tests/node/notation-gate.mjs build/games
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --out build/physgames
@@ -126,6 +127,8 @@ games:
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-kid
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --mixed --out build/physgames-mixed
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-mixed
+	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --core --out build/physgames-core
+	"$(NODE)" tests/node/notation-gate.mjs build/physgames-core
 	"$(LUA)" tools/togogames.lua --n 2 --seed $(GAMES_SEED) --out build/togogames
 	"$(NODE)" tests/node/notation-gate.mjs build/togogames
 
@@ -170,12 +173,17 @@ physfuzz:
 # impossible speed or spin) is held at zero. A pull request that moves a count on purpose
 # sets the ceiling again and says why (1.5.0: the square arrival took penetration from
 # 17/19/13 to 0/1/2; 1.7.0: the computer's tilt apart from its shake took sand's energy
-# from 4 to 6, ceiling 9; docs/notes/physics-fuzz.md "The CI check").
+# from 4 to 6, ceiling 9; docs/notes/physics-fuzz.md "The CI check"). Since 1.7.0 the fuzzer
+# throws the web's and the iPhone's pieces by default (tools/pieces.lua); the --core runs hold
+# the Playdate's to the same ceilings.
 FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
 fuzz-check:
 	$(FUZZ) --surface grass --max energy=3,penetration=3,rest=3,finite=0
 	$(FUZZ) --surface sand --max energy=9,penetration=3,rest=3,finite=0
 	$(FUZZ) --surface snow --max energy=3,penetration=3,rest=3,finite=0
+	$(FUZZ) --core --surface grass --max energy=3,penetration=3,rest=3,finite=0
+	$(FUZZ) --core --surface sand --max energy=9,penetration=3,rest=3,finite=0
+	$(FUZZ) --core --surface snow --max energy=3,penetration=3,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer
 # and the human thrower, every throw's forensics, the anomalies, the real-games
@@ -191,11 +199,13 @@ gym:
 # <dir>/bin/pip install mujoco numpy; make mjref MJPY=<dir>/bin/python).
 MJPY  ?= python3
 MJREF := build/mjref
+# MJARGS=--core: the core's pieces (the Playdate's); the default is the web's (tools/pieces.lua)
+MJARGS ?=
 
 mjref:
 	@mkdir -p $(MJREF)
-	"$(LUA)" tools/mjref/export.lua $(MJREF)
-	"$(LUA)" tools/mjref/ours.lua $(MJREF)
+	"$(LUA)" tools/mjref/export.lua $(MJREF) $(MJARGS)
+	"$(LUA)" tools/mjref/ours.lua $(MJREF) $(MJARGS)
 	"$(MJPY)" tools/mjref/mjsim.py $(MJREF)
 	"$(MJPY)" tools/mjref/compare.py $(MJREF)
 

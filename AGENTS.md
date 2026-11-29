@@ -142,19 +142,25 @@ Kubb: Pitchside (`pitchside`, record mode).
 - `lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--weights engine,real] [--set plan.square=0|1]`: how batons arrive at
   a kubb (attitude, turns), and what each attitude passes on when set (docs/notes/throw.md "How batons arrive").
 - `lua5.4 tools/aimprobe.lua [--n 100] [--ranges 1,2,...,8] [--who clean,kid,beginner,club,pro,centre,hand]
-  [--faithful | --pieces]` (2026-11-28): where each thrower's batons meet a lone kubb (the kubb or the turf
+  [--core | --pieces]` (2026-11-28): where each thrower's batons meet a lone kubb (the kubb or the turf
   first, how high or how short, the attitude) and what a miss looks like, thrown as the session throws
-  (docs/notes/throw.md "The aim with the real pieces"). `--faithful` (here and in topprobe, meterprobe,
-  driveprobe, arrivalprobe, aimsweep, physfuzz) applies tune/faithful.lua and tune/faithfulplan.lua;
-  `--pieces` the pieces alone.
+  (docs/notes/throw.md "The aim with the real pieces").
+- **The pieces a tool measures** (1.7.0, `tools/pieces.lua`): since the pointer and touch tunes put in
+  the faithful set, every tool that loads the core by itself (the probes above and below, physfuzz,
+  physmatch, clusters, columnprobe, grazeprobe, impactbench, tools/mjref and the Gym's workers) applies
+  tune/faithful.lua and tune/faithfulplan.lua first by default, so it measures what the web and the
+  iPhone play; `--core` measures the core's defaults (what the Playdate plays), `--pieces` the pieces
+  alone, and `--faithful` (the flag before 1.7.0) is the default. Tools that go through the session
+  (`useTune "pointer"`: trustcheck, slicebench, the golden and slices drivers) get the set from the
+  tune. `make fuzz-check` and `make games` run both the web's and the core's.
 - `lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--levels ...] [--targets king,base,field2,...]
-  [--set autothrow.tune.tiltApart=0] [--faithful]` (2026-11-28; the hand on since 1.7.0, 0 is 1.5's): the computer's batons at a lone king, base
+  [--set autothrow.tune.tiltApart=0] [--core]` (2026-11-28; the hand on since 1.7.0, 0 is 1.5's): the computer's batons at a lone king, base
   or field kubb through `autothrow.choose`: helicopters, mean tilt, hits, and the misses by kind
   (docs/notes/computer-player.md "Rare helicopters").
 - `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
   position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
   intervals and by tier (docs/notes/real-games.md "Baton value").
-- `node tools/impactbench.mjs [--reps 4] [--jitter 4] [--faithful] [--set world.islandSub=0.5]` (or
+- `node tools/impactbench.mjs [--reps 4] [--jitter 4] [--core] [--set world.islandSub=0.5]` (or
   `lua5.4 tools/impactbench.lua`, the same file natively): the physics step's cost under wasmoon, the
   web's Lua, per throw (ms a step, the dearest four steps, the whole throw, which the clients compute
   at release) for perfbench's throws, a lone flight, a struck column and a pile (docs/notes/physics.md
@@ -162,7 +168,7 @@ Kubb: Pitchside (`pitchside`, record mode).
 - Sliced throws (1.7.0, docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays five
   golden matches with every throw sliced (one step a slice, a zero budget, random budgets) against the
   unsliced run, hash by hash and recording by recording; `make slices-all` every golden match (about 5
-  minutes). `node tools/slicebench.mjs [--faithful]` (`make slicebench`): the longest slice at 2, 4 and
+  minutes). `node tools/slicebench.mjs` (`make slicebench`; the pointer tune's pieces): the longest slice at 2, 4 and
   8 ms under wasmoon, how far ahead of the picture the computation stays, and the bookkeeping's cost.
 - `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
   live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's

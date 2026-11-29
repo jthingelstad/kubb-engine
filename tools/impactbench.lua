@@ -18,9 +18,10 @@
 -- tools/impactbench.mjs runs this same file under wasmoon, the web's Lua.
 --
 --   lua5.4 tools/impactbench.lua [--reps 20] [--jitter 1] [--prof] (each phase of world.step) [--set body.batonEnd=1] [--set world.atTouch=1] ...
---     [--faithful] [--only "cluster 5m,col6 struck"]
---     (--set world|body|collide|plan.name=value, as many as wanted; --faithful applies
---     tune/faithful.lua and tune/faithfulplan.lua first, and --set then overrides it)
+--     [--core | --pieces] [--only "cluster 5m,col6 struck"]
+--     (--set world|body|collide|plan.name=value, as many as wanted. The pieces:
+--     tools/pieces.lua, since 1.7.0 the web's and the iPhone's by default, --core the
+--     core's (the Playdate's); --set then overrides them)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -42,6 +43,7 @@ import "core/quat"
 local world, plan, match, bench, quat = tw.world, tw.plan, tw.match, tw.bench, tw.quat
 local fmt, clock = string.format, os.clock
 
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local reps, jitter, prof = 20, 1, false
 local only, sets = nil, {}
 local i = 1
@@ -50,12 +52,6 @@ while i <= #arg do
 	if a == "--reps" then reps = tonumber(v)
 	elseif a == "--jitter" then jitter = tonumber(v)
 	elseif a == "--prof" then prof = true; i = i - 1
-	elseif a == "--faithful" then
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		import "tune/faithfulplan"
-		tw.tune.faithfulplan.apply()
-		i = i - 1
 	elseif a == "--only" then
 		only = {}
 		for name in v:gmatch("[^,]+") do only[name] = true end

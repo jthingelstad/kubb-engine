@@ -16,16 +16,18 @@
 -- call) and sliced (the release call and every advance): the longest call, and the
 -- bookkeeping (the sliced calls' time against the unsliced call's, the whole throw).
 --
---   node tools/slicebench.mjs [--faithful] [--reps 3] [--budgets 2,4,8] [--parts physics,session]
+-- The pieces are the pointer tune's (since 1.7.0 the faithful set, tune/pointer.lua); --faithful,
+-- which applied that set before 1.7.0, is accepted and changes nothing.
+--   node tools/slicebench.mjs [--reps 3] [--budgets 2,4,8] [--parts physics,session]
 --     [--only "cluster 5m,pile7 struck"] [--matches 2]
 local here = __here
 local fmt, max, min, huge = string.format, math.max, math.min, math.huge
 
-local faithful, reps, budgets, parts, only, nMatches = false, 3, { 2, 4, 8 }, { physics = true, session = true }, nil, 2
+local reps, budgets, parts, only, nMatches = 3, { 2, 4, 8 }, { physics = true, session = true }, nil, 2
 local i = 1
 while i <= #arg do
 	local a, v = arg[i], arg[i + 1]
-	if a == "--faithful" then faithful = true; i = i - 1
+	if a == "--faithful" then i = i - 1
 	elseif a == "--reps" then reps = tonumber(v)
 	elseif a == "--matches" then nMatches = tonumber(v)
 	elseif a == "--budgets" then budgets = {}; for x in v:gmatch("[^,]+") do budgets[#budgets + 1] = tonumber(x) end
@@ -51,18 +53,13 @@ local function call(m, a)
 	return r
 end
 call("useTune", { name = "pointer" })
-if faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-	import "tune/faithfulplan"
-	tw.tune.faithfulplan.apply()
-end
 local clock = __kubbClock
 local function secClock() return clock() * 0.001 end
 local playback, world = tw.playback, tw.world
 local frameDt = tw.web.tune.throw.frameDt
 
-print(fmt("slicebench: wasmoon, physics set %s, %d reps, frameDt 1/%d", faithful and "faithful" or "off", reps,
+print(fmt("slicebench: wasmoon, the pointer tune (physics set %s), %d reps, frameDt 1/%d",
+	tw.body.tune.realWeights == 1 and "faithful" or "off", reps,
 	math.floor(1 / frameDt + 0.5)))
 
 -- ---------- part 1: the physics ----------

@@ -10,8 +10,10 @@
 --     [--surface Grass] [--seed 1] [--from 1] [--to 10] [--maxturns 40]
 --     [--model tools/gym/human-model.json] [--scatter 1] [--set path=value ...]
 --     [--rules kid] (the Kid rules, 0.15.0: every match by them, the human thrower on the
---     Kid meter) [--faithful] (the faithful pieces and the plan's values for them,
---     tune/faithful.lua and tune/faithfulplan.lua, 2026-11-28)
+--     Kid meter) [--core | --pieces] (the pieces, tools/pieces.lua: since 1.7.0 the web's
+--     and the iPhone's by default, tune/faithful.lua and tune/faithfulplan.lua as
+--     tune/pointer.lua applies them; --core the core's, the Playdate's; --faithful, the
+--     flag from before 1.7.0, is the default)
 --   lua5.4 tools/gym/match.lua ... --repro <match>:<throw> [--dump file] [--every 1]
 --   lua5.4 tools/gym/match.lua --selftest [--to 3]
 --   (any of them) --engine DIR   the engine's Lua from DIR instead of this checkout
@@ -27,7 +29,8 @@
 -- autothrow.rng(s * 7919 + i) and its teams are physmatch's (Team A (i - 1) % 6 + 1
 -- players, Team B (i + 1) % 6 + 1), so the computer's matches are physmatch's to the bit.
 -- --set path=value sets a number in the engine's tune tables before the first throw
--- (--set faithful=1: the faithful set, tune/faithful.lua and tune/faithfulplan.lua, first),
+-- (--set faithful=1: the faithful set, tune/faithful.lua and tune/faithfulplan.lua, first;
+-- the default since 1.7.0, so it changes nothing but under --core),
 -- by its path from tw (plan.tune.aimHeightShare=0.4, world.tune.dt=0.002,
 -- autothrow.tune.swingScale.pro=1.2, plan.levels.pro.nervesDeg=0.4: a level's nerves
 -- and tumble go to the computer's level table too). --repro plays match <match> up to
@@ -66,6 +69,9 @@ local function team(side, size)
 	return { name = "Team " .. side, players = ps }
 end
 
+-- the pieces first, before anything reads the tune tables (tools/pieces.lua)
+local piecesMode = dofile(here .. "/../pieces.lua")(arg, sourceDir)
+
 local opt = { thrower = "cpu", level = "club", surface = "Grass", seed = 1, from = 1, to = 10, maxTurns = 40,
 	model = here .. "/human-model.json", sets = {}, every = 1 }
 local i = 1
@@ -93,18 +99,8 @@ while i <= #arg do
 	elseif a == "--swap" then opt.swap = tonumber(v); i = i + 1
 	elseif a == "--probe" then opt.probe = true
 	elseif a == "--rules" then opt.rules = v; i = i + 1
-	elseif a == "--faithful" then opt.faithful = true
 	else error("unknown argument " .. a) end
 	i = i + 1
-end
-
--- --faithful (2026-11-28): the faithful pieces (tune/faithful.lua) and the plan's values for
--- them (tune/faithfulplan.lua), as the web and the iPhone will have them, before any world
-if opt.faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-	import "tune/faithfulplan"
-	tw.tune.faithfulplan.apply()
 end
 
 -- --set: a number in tw's tune tables, by path

@@ -19,13 +19,13 @@
 --   miss      of the throws that left it standing: short (never touched it, rests short),
 --             over (never touched it, rests past it), bounced (touched the turf first, then
 --             passed over or by), stood (touched it, it stood)
--- --faithful applies tune/faithful.lua (the real pieces) and tune/faithfulplan.lua (the
--- plan's values for them: the drag read from the pieces' masses), as the web and iPhone
--- will have them; --pieces the pieces alone.
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/aimprobe.lua [--n 100] [--seed 11] [--ranges 1,2,3,4,5,5.27,6,7,8]
---     [--who clean,kid,beginner,club,pro,centre,hand] [--faithful | --pieces] [--release <deg>]
+--     [--who clean,kid,beginner,club,pro,centre,hand] [--core | --pieces] [--release <deg>]
 --     [--set plan.name=value] [--trace] (--trace: the clean throw's path, a line every 10 ms)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
@@ -56,7 +56,9 @@ end
 local n, seed = 100, 11
 local ranges = { 1, 2, 3, 4, 5, 5.27, 6, 7, 8 }
 local who = { "clean", "kid", "beginner", "club", "pro", "centre", "hand" }
-local faithful, release, trace, planTune = false, nil, false, false
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
+local faithful, planTune = piecesMode ~= "core", piecesMode == "web"
+local release, trace = nil, false
 local sets = {}
 local i = 1
 while i <= #arg do
@@ -66,20 +68,10 @@ while i <= #arg do
 	elseif a == "--ranges" then ranges = list(v, true); i = i + 1
 	elseif a == "--who" then who = list(v); i = i + 1
 	elseif a == "--release" then release = tonumber(v); i = i + 1
-	elseif a == "--faithful" then faithful, planTune = true, true
-	elseif a == "--pieces" then faithful = true
 	elseif a == "--trace" then trace = true
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
 	else error("unknown argument " .. a) end
 	i = i + 1
-end
-if faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-end
-if planTune then
-	import "tune/faithfulplan"
-	tw.tune.faithfulplan.apply()
 end
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")

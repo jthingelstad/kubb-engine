@@ -5,7 +5,7 @@
 // tool takes a clock call's own cost off each step). A measuring tool: it changes nothing
 // in the engine.
 //
-//   node tools/impactbench.mjs [--reps 4] [--jitter 4] [--faithful] [--set world.islands=4] ...
+//   node tools/impactbench.mjs [--reps 4] [--jitter 4] [--core | --pieces] [--set world.islands=4] ...
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
