@@ -164,8 +164,8 @@ autothrow.tune = {
 	                         -- pulls the swivel and tilts the baton by it, and it widens the nerves)
 	shakyChance = 0.015,     -- chance of a shaky swing ...
 	shaky = { 0.25, 0.6 },   -- ... with this much shake (over about 0.44 a baton is a helicopter at club)
-	-- The hand's tilt apart from its shake (built switched off 2026-11-28; on in 1.6.0 at the
-	-- earliest; docs/notes/computer-player.md "Rare helicopters"). Off (0), a baton's sideways
+	-- The hand's tilt apart from its shake (built switched off 2026-11-28; switched on at every
+	-- level in 1.6.0; docs/notes/computer-player.md "Rare helicopters"). Off (0), a baton's sideways
 	-- tilt is the shake's (tw.plan.launch: shakeTiltDeg x the shake as it counts), so a level
 	-- made weaker by its swingScale, and the king shot by its kingScale, tilts more, and past
 	-- legalTiltDeg throws helicopters: up to 55% of beginner's king shots (the owner,
@@ -175,8 +175,9 @@ autothrow.tune = {
 	-- a normal of sd apart.tiltSd degrees, and now and then (apart.heli, a share of batons,
 	-- the same at the king) a botched release tilted apart.heliDeg degrees, a helicopter.
 	-- The king shot's pressure (kingScale) widens the line and the length, never the tilt.
-	-- apart holds every number the switch changes, so off is exactly the hand before it.
-	tiltApart = 0,
+	-- apart holds every number the switch changes, so off is exactly 1.5's hand (kept for the
+	-- Gym's side-against-side measurements: --set autothrow.tune.tiltApart=0).
+	tiltApart = 1,
 	apart = {
 		swingScale = { kid = 1.5, beginner = 2.55, club = 1.6, pro = 1 },
 		kingScale = { kid = 1, beginner = 1, club = 1.15, pro = 1.3 },
