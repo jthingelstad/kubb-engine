@@ -25,8 +25,11 @@ test("the same seed builds the same pitch, bit for bit", function()
 	expect.eq(#a.H, #b.H)
 	for i = 1, #a.H, 37 do
 		expect.eq(a.H[i], b.H[i], "height " .. i)
-		expect.eq(a.GX[i], b.GX[i], "slope x " .. i)
-		expect.eq(a.GY[i], b.GY[i], "slope y " .. i)
+		local x = ground.BOUNDS.x0 + ((i - 1) % 71) * ground.H_STEP
+		local y = ground.BOUNDS.y0 + ((i - 1) // 71) * ground.H_STEP
+		local _, ax, ay = ground.at(a.views.A, x, y)
+		local _, bx, by = ground.at(b.views.A, x, y)
+		expect.eq(ax, bx); expect.eq(ay, by)
 	end
 	for i = 1, #a.HARD, 11 do expect.eq(a.HARD[i], b.HARD[i]); expect.eq(a.THICK[i], b.THICK[i]) end
 	expect.eq(ground.get(77, "day", "grass"), ground.get(77, "day", "grass"), "cached: one pitch a match")
@@ -48,9 +51,18 @@ test("the shapes stay modest: a scene's heights and slopes", function()
 		local e = scenes.byId[id]
 		local G = ground.get(5, id, e.surface)
 		local most = 0
-		for i = 1, #G.GX do
-			local g = math.sqrt(G.GX[i] ^ 2 + G.GY[i] ^ 2)
-			if g > most then most = g end
+		local step, bounds = ground.H_STEP, ground.BOUNDS
+		for y = bounds.y0, bounds.y1 - step / 2, step do
+			for x = bounds.x0, bounds.x1 - step / 2, step do
+				-- Each slope component is affine across the patch. Its largest
+				-- magnitude is attained at a corner (checked from inside the cell).
+				for _, dx in ipairs { 1e-7, step - 1e-7 } do
+					for _, dy in ipairs { 1e-7, step - 1e-7 } do
+						local _, gx, gy = ground.at(G.views.A, x + dx, y + dy)
+						most = math.max(most, math.sqrt(gx * gx + gy * gy))
+					end
+				end
+			end
 		end
 		-- a fall of at most 1 in 50 and bumps of a few cm: never past 8 degrees anywhere
 		expect.truthy(most < 0.14, id .. ": steepest " .. most)
@@ -58,6 +70,22 @@ test("the shapes stay modest: a scene's heights and slopes", function()
 		local e2 = scenes.groundOf(id, e.surface)
 		local span = e2.slope * 16.6 + 2 * e2.relief
 		expect.truthy(G.top - G.bottom <= span, id .. ": heights within " .. span .. ": " .. (G.top - G.bottom))
+	end
+end)
+
+test("pitch contact normals differentiate the rendered height, including beyond the boundary", function()
+	local G, d = park(77), 1e-5
+	for _, view in ipairs { G.views.A, G.views.B } do
+		local function check(x, y)
+			local _, gx, gy = ground.at(view, x, y)
+			local dx = (ground.at(view, x + d, y) - ground.at(view, x - d, y)) / (2 * d)
+			local dy = (ground.at(view, x, y + d) - ground.at(view, x, y - d)) / (2 * d)
+			expect.near(gx, dx, 1e-9); expect.near(gy, dy, 1e-9)
+		end
+		for i = 0, 49 do
+			for j = 0, 79 do check(-2.47 + i * 0.1, 0.017 + j * 0.1) end
+		end
+		check(-4, 3.13); check(4, 3.13); check(0.19, -4); check(0.19, 12); check(-4, 12)
 	end
 end)
 

@@ -32,7 +32,7 @@ local sqrt, floor = math.sqrt, math.floor
 
 local ground = {}
 
--- The grid the field is kept on (m): heights and slopes at H_STEP, the material at
+-- The grid the field is kept on (m): heights at H_STEP, the material at
 -- M_STEP, over the pitch and a margin round it (pieces end up beyond the lines; outside
 -- the grid the field holds its edge's values). Symmetric about the pitch's centre (0, 4),
 -- so side B's view is the same grid read backwards.
@@ -87,7 +87,7 @@ function ground.build(seed, shape, material)
 	local G = {
 		seed = seed, shape = shape, material = material, obstacles = shape.obstacles,
 		flat = isFlat(shape),
-		H = {}, GX = {}, GY = {}, HARD = {}, THICK = {},
+		H = {}, HARD = {}, THICK = {},
 		top = 0, bottom = 0,
 	}
 	local slope, relief = shape.slope or 0, shape.relief or 0
@@ -99,23 +99,21 @@ function ground.build(seed, shape, material)
 	local fx, fy = slope * ax / al, slope * ay / al
 	local s1, s2 = sub(seed, 2), sub(seed, 3)
 	local top, bottom = -1e9, 1e9
-	local H, GX, GY = G.H, G.GX, G.GY
+	local H = G.H
 	local i = 0
 	for jy = 0, HNY - 1 do
 		local y = Y0 + jy * H_STEP
 		for jx = 0, HNX - 1 do
 			local x = X0 + jx * H_STEP
-			local h, gx, gy = fx * x + fy * (y - 4), fx, fy
+			local h = fx * x + fy * (y - 4)
 			if relief > 0 then
-				local n1, d1x, d1y = noise(x / scale, y / scale, s1)
-				local n2, d2x, d2y = noise(x / fineScale, y / fineScale, s2)
+				local n1 = noise(x / scale, y / scale, s1)
+				local n2 = noise(x / fineScale, y / fineScale, s2)
 				local a1, a2 = relief * (1 - fine), relief * fine
 				h = h + a1 * n1 + a2 * n2
-				gx = gx + a1 * d1x / scale + a2 * d2x / fineScale
-				gy = gy + a1 * d1y / scale + a2 * d2y / fineScale
 			end
 			i = i + 1
-			H[i], GX[i], GY[i] = h, gx, gy
+			H[i] = h
 			if h > top then top = h end
 			if h < bottom then bottom = h end
 		end
@@ -173,13 +171,18 @@ function ground.at(V, x, y)
 	if flip then x, y = -x, 8 - y end
 	local G = V.G
 	local k, u, v = cell(x, y, H_STEP, HNX, HNY)
-	local H, GX, GY = G.H, G.GX, G.GY
+	local H = G.H
 	local k2, k3, k4 = k + 1, k + HNX, k + HNX + 1
 	local a, b, c = (1 - u) * (1 - v), u * (1 - v), (1 - u) * v
 	local d = u * v
-	local h = a * H[k] + b * H[k2] + c * H[k3] + d * H[k4]
-	local gx = a * GX[k] + b * GX[k2] + c * GX[k3] + d * GX[k4]
-	local gy = a * GY[k] + b * GY[k2] + c * GY[k3] + d * GY[k4]
+	local h00, h10, h01, h11 = H[k], H[k2], H[k3], H[k4]
+	local h = a * h00 + b * h10 + c * h01 + d * h11
+	-- Differentiate the same bilinear patch used for the contact height. The
+	-- continuation outside an edge holds the height constant in that direction.
+	local gx = ((1 - v) * (h10 - h00) + v * (h11 - h01)) / H_STEP
+	local gy = ((1 - u) * (h01 - h00) + u * (h11 - h10)) / H_STEP
+	if x < X0 or x > X1 then gx = 0 end
+	if y < Y0 or y > Y1 then gy = 0 end
 	if flip then gx, gy = -gx, -gy end
 	return h, gx, gy
 end
