@@ -168,7 +168,8 @@ end
 
 test("the computer's throw made again from the snapshot is the very action frame made", function()
 	local n = 0
-	for seed = 1, 3 do
+	-- seeds 1 to 4 (1 to 3 until 1.7.0, whose computer clears faster: 37 throws in three)
+	for seed = 1, 4 do
 		local m = match(seed)
 		local s = session.restore(m.start, replay.NOBODY)
 		for i, e in ipairs(m.log) do
