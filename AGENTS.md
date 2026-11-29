@@ -17,7 +17,8 @@ Kubb: Pitchside (`pitchside`, record mode).
 - Before opening a pull request run `npm ci` once, then `make test` (and `make games` for
   a change to the rules, notation or physics). CI (`.github/workflows/validate.yml`)
   runs `make test` (less `make slices`) and `make games` as parallel jobs: the session's
-  and the Node tests in shards dealt from the sorted file list (`tests/ci/shard.mjs`, which
+  and the Node tests in shards. The strength gate has its own runner for its native
+  worker pool. Other files are dealt from the sorted file list (`tests/ci/shard.mjs`, which
   also proves each file is in exactly one shard), the fuzz runs and the games folders under
   `make -j`. The required check is the last job, `validate`, which passes only when every
   job did. A pull request that changes only Markdown outside `docs/reference/` and the code

@@ -33,7 +33,17 @@ export function suiteFiles(suite) {
 }
 
 export function shardFiles(suite, i, n) {
-  return suiteFiles(suite).filter((_, k) => k % n === i - 1);
+  let files = suiteFiles(suite);
+  // The strength gate launches a full pool of native game workers. Give it a
+  // runner of its own so it does not compete with the Wasmoon tests for cores.
+  if (suite === 'node' && n > 1) {
+    const strength = 'tests/node/strength.test.mjs';
+    if (!files.includes(strength)) throw new Error('strength gate missing from the Node suite');
+    if (i === n) return [strength];
+    files = files.filter(file => file !== strength);
+    n -= 1;
+  }
+  return files.filter((_, k) => k % n === i - 1);
 }
 
 function makefileGlobs(target) {
