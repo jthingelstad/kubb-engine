@@ -41,6 +41,8 @@ Kubb: Pitchside (`pitchside`, record mode).
   and evaluate the prediction on separate throws. Report the command and seed.
 - Derive a contact normal from the same surface that supplies its height. Check its
   slope against finite differences in both pitch frames when changing the geometry.
+  After changing terrain contact, follow moving drops to rest in both pitch frames and check a
+  complete seeded match for throws that reach the time cap with bodies still awake before refreshing goldens.
 - Every module uses `import "core/<name>"` (no `.lua`), runs once, returns nothing, and
   stores itself on the global `tw` (`tw.vec`, `tw.rules`). `tests/lua/run.lua` provides
   `import` on the desktop.

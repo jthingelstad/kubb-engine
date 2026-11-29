@@ -1,0 +1,52 @@
+// node tools/terrainrest.mjs [Beach match seed (1038)] [first side (A)]
+// Count completed throw recordings which reach the time cap with an awake body.
+import fs from 'node:fs';
+import { createEngine } from '../tests/node/wasm.mjs';
+
+const seed = Number(process.argv[2] ?? 1038);
+const first = process.argv[3] ?? 'A';
+if (!Number.isSafeInteger(seed) || !['A', 'B'].includes(first)) {
+  throw new Error('Pass an integer match seed and first side A or B.');
+}
+const driver = fs.readFileSync(new URL('../tests/golden/drive.lua', import.meta.url), 'utf8');
+const engine = await createEngine({ extra: { 'tests/golden/drive': driver } });
+engine.lua.global.set('__seed', seed);
+engine.lua.global.set('__first', first);
+try {
+  const json = await engine.lua.doString(`
+    tw.web.session.useTune("pointer")
+    local spec
+    for _, m in ipairs(tw.golden.matches()) do if m.name == "m33-beach" then spec = m end end
+    spec.opts.seed, spec.opts.first, spec.opts.maxTurns = __seed, __first, 40
+    local count, caps = 0, {}
+    local advance = tw.playback.advance
+    tw.playback.advance = function(pb, ...)
+      local was = pb.done
+      local steps = advance(pb, ...)
+      if pb.done and not was then
+        count = count + 1
+        for _, b in ipairs(pb.w.bodies) do
+          if b.awake then
+            caps[#caps + 1] = { throw = count, id = b.id, time = pb.w.time,
+              speed = math.sqrt(b.vx^2 + b.vy^2 + b.vz^2), spin = math.sqrt(b.wx^2 + b.wy^2 + b.wz^2) }
+          end
+        end
+      end
+      return steps
+    end
+    local result = tw.golden.playMatch(spec, 1/60, {})
+    local throws = 0
+    for _, a in ipairs(result.actions) do if a.type == "throw" then throws = throws + 1 end end
+    assert(throws == count, "recordings and accepted throws disagree")
+    return tw.web.json.encode { throws = throws, stillAwake = caps, hash = result.actions[#result.actions].hash }
+  `);
+  const result = JSON.parse(json);
+  const capped = new Set(result.stillAwake.map(body => body.throw)).size;
+  console.log(`Beach seed ${seed}, first ${first}: ${capped}/${result.throws} capped throws, final ${result.hash}`);
+  if (capped) {
+    console.log(JSON.stringify(result.stillAwake));
+    process.exitCode = 1;
+  }
+} finally {
+  engine.lua.global.close();
+}

@@ -59,7 +59,7 @@
     "core/save.lua": "27cb87941e929a186884b3d38c4eae6ef86adca764b3af04ca5bb9ce3b5cfff2",
     "core/scenes.lua": "bb6f876c480da5bfe6ba831435cc6827b3208fe5f9af0978929709c5bddd0d13",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
-    "core/terrainsupport.lua": "82c2652e22d805b0bf1db8b343059231a8ad0a30cec104976ee5a115a067e8ef",
+    "core/terrainsupport.lua": "648d7578fc7be53ae42612fa613d8fb39f05bf11dbc463e94e70da88e0ac045a",
     "core/throwplan.lua": "24867ed59089b3d9af693c8083a8c51f1cedb52586eeafbd464869d858f3357b",
     "core/togo.lua": "a9ca4d4ca7e0063a86f342cc3d0d34d65c0112815bae794763e9466aa391c548",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
@@ -97,6 +97,6 @@
     "version.lua": "ffbe30ac6e7b73c3705b84d2e69b57e25261eddb4aeff2b508e2802cf555a710"
   },
   "bundle": {
-    "sha256": "3a812d58963c81fc66107f1f80926bca5155f7fd871ac762113d28995cd7b527"
+    "sha256": "b6e0e19bfa73e9b9be92c67803a5ba5f2997d978f47aa955e7330c4ad2f9e4b9"
   }
 }
