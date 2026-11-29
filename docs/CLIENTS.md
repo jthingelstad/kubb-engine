@@ -104,6 +104,8 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
 
 ## 1.8.0 (in progress)
 
+Pass the current lobby document as `doc` to `pitch.startCheck` and show its reason
+when an older shared lobby selects a retired scene.
 The Snow scene uses `snow`. Its equipment keeps the set id `minnesota`. Keep old
 matches on their recorded engine. On this engine, opening a retired Minnesota match
 returns an error and preserves the current session. Pass a human inkast's

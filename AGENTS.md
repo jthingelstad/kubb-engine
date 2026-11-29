@@ -33,6 +33,11 @@ Kubb: Pitchside (`pitchside`, record mode).
   (`test_harness` fails the build on `playdate`).
 - No `os.*`, `io.*` or `math.random` in `core/`: times and random seeds are passed in,
   so the same inputs give the same results on every client.
+- A person's measured swing supplies the entire release, including inkasts and Kid
+  mode. A seed may define the pitch or the computer's hand. Do not draw an error for
+  a person's throw, even from a replayable seed. Derive landing and contact from the
+  material and the motion. For aim calibration, measure where the body actually rests
+  and evaluate the prediction on separate throws. Report the command and seed.
 - Every module uses `import "core/<name>"` (no `.lua`), runs once, returns nothing, and
   stores itself on the global `tw` (`tw.vec`, `tw.rules`). `tests/lua/run.lua` provides
   `import` on the desktop.
