@@ -19,7 +19,7 @@ the tagged commit's.
 ## 1.8.0 (in progress)
 
 - **Throws**: changed: every golden hash but one match's moved (`make golden` at 1.8.0 for the
-  pitch and the landing by the contact: 28 of 29 matches, 1,035 of 1,074 actions).
+  pitch and the landing by the contact: 28 of 29 matches, 1,034 of 1,073 actions).
 - **Shares a match with**: 1.8.x only. Not 1.7.
 - **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
   iPhone must draw the pitch (`ground()`, feature `"ground"`); the Playdate and Pitchside
