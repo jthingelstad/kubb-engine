@@ -35,6 +35,20 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
   octagonal-prism mesh for a bevelled kubb or king, with `multiccd` on so a cylinder or a
   mesh meets a box at several points. `tools/mjref/headline.py <dir>` prints a run's
   headline rows; `tools/mjref/one.lua <case id>` steps one case in ours.
+  - The faithful set's switches that MuJoCo has no counterpart for need none:
+    `collide.prismSweep` and `world.islands` change only how ours solves (the axis of a
+    speculative contact, the step of an island), so export.lua's MuJoCo side is the same
+    with them on or off and one MuJoCo run serves both (`--set collide.prismSweep=1 --set
+    world.islands=8` to `ours.lua` alone, into a copy of the folder with `mj.jsonl`
+    linked). `world.seatHold` has no counterpart either: MuJoCo has no turf, so the seated
+    base is in ours only and the columns' comparison carries it (with it off the touching
+    column reads 0.40 against 0.46 with it).
+  - Kubb on kubb with the faithful set, 2026-11-28 (MuJoCo 4.0.1, `--cases column`, the five
+    variants: 1,761 cases in 49 minutes on a loaded 14-core Mac; ours 65 s, with the
+    islands 460 s): the table in docs/notes/physics.md "The real pieces", "Kubb on kubb
+    against MuJoCo". Inside MuJoCo's band: the line of three, the 2 x 3 block, the wedge,
+    the pushed columns. Under it: the touching column by 4 points, the columns 5 mm and
+    2 cm apart by 5 and 3, the pile of seven by 4, the fence by 4, the 2 mm column by 20.
 - Runtime: 5 to 12 minutes on a 10-core Mac, depending on what else is running. Our engine takes 7 s for all 1063 cases in
   both modes. MuJoCo takes the rest: four solver variants at 9600 to 19200 Hz, spread over
   the cores, after about 50 s of restitution calibration.

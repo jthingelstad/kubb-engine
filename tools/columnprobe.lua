@@ -9,6 +9,7 @@
 --     [--set world.tune.pairMu=0.2]  (any number in tw.*)
 --     [--trace <case id>]  (one case step by step: every kubb's speed along the throw,
 --     its turn, and the normal impulse (N s) of every pair that pressed, per step)
+--     [--each] (every case's toppled kubbs, one line a case)
 --     [--steps 80] [--z] (with each body's height and vertical speed) [--max] (each pair's
 --     largest accumulated impulse in the step's passes instead of the net it left)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -31,7 +32,7 @@ local cases = dofile(here .. "/mjref/cases.lua")
 local C = dofile(sourceDir .. "/tests/fixtures/contact/columns.lua")
 
 local only, kindOnly, game, trace, steps = nil, nil, false, nil, 80
-local showZ, useMax = false, false
+local showZ, useMax, each = false, false, false
 local sets = {}
 local i = 1
 while i <= #arg do
@@ -43,6 +44,7 @@ while i <= #arg do
 	elseif a == "--steps" then steps = tonumber(v); i = i + 1
 	elseif a == "--z" then showZ = true
 	elseif a == "--max" then useMax = true
+	elseif a == "--each" then each = true
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
 	else error("unknown option " .. a) end
 	i = i + 1
@@ -145,6 +147,11 @@ for _, c in ipairs(list) do
 	if (not only or c.extra.layout == only or c.id:sub(1, #only) == only)
 		and (not kindOnly or c.extra.kind == kindOnly) then
 		local down = run(c)
+		if each then
+			local ids = {}
+			for _, id in ipairs(c.extra.field) do if down[id] then ids[#ids + 1] = id end end
+			print(fmt("each %s %d %s", c.id, #ids, table.concat(ids, ",")))
+		end
 		local g = groups[c.group]
 		if not g then
 			g = { n = 0, down = 0, by = {}, size = #c.extra.field }

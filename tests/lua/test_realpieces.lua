@@ -477,20 +477,24 @@ test("faithful set: off by default; its apply turns on what it lists and nothing
 	expect.eq(body.tune.realWeights + body.tune.batonEnd + body.tune.bevel + body.tune.rimExact + world.tune.seatHold, 0, "the core's defaults: off")
 	expect.eq(body.tune.rimPoints, 4, "four rim points by default")
 	expect.eq(world.tune.atTouch, 0, "atTouch off")
+	expect.eq(world.tune.islands + collide.tune.prismSweep, 0, "islands and the prism sweep off")
 	import "tune/faithful"
 	local F = tw.tune.faithful
 	local saved = {}
 	for k in pairs(F.body) do saved["body." .. k] = body.tune[k] end
 	for k in pairs(F.world) do saved["world." .. k] = world.tune[k] end
+	for k in pairs(F.collide) do saved["collide." .. k] = collide.tune[k] end
 	F.apply()
 	local ok, err = pcall(function()
 		for k, v in pairs(F.body) do expect.eq(body.tune[k], v, "body." .. k) end
 		for k, v in pairs(F.world) do expect.eq(world.tune[k], v, "world." .. k) end
+		for k, v in pairs(F.collide) do expect.eq(collide.tune[k], v, "collide." .. k) end
 		expect.eq(world.tune.atTouch, 0, "atTouch is not in the set")
 	end)
 	for key, v in pairs(saved) do
 		local mod, k = key:match("^(%a+)%.(.+)$")
-		if mod == "body" then body.tune[k] = v else world.tune[k] = v end
+		local tabs = { body = body.tune, world = world.tune, collide = collide.tune }
+		tabs[mod][k] = v
 	end
 	if not ok then error(err, 0) end
 end)

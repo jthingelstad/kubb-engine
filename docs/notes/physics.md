@@ -1351,8 +1351,9 @@ world, body, collide }`).
 ### The faithful set, and which hosts turn it on
 
 `tune/faithful.lua` lists the set and applies it (`tw.tune.faithful.apply()`): the
-weights, the flat end with eight rim points and the exact deepest point, the bevels and
-the seated base. `world.tune.atTouch` is not in it (below). No host applies it yet. The
+weights, the flat end with eight rim points and the exact deepest point, the bevels with
+the prism sweep, the seated base and the islands. `world.tune.atTouch` is not in it
+(below). No host applies it yet. The
 pull request that switches it on adds one line, `tw.tune.faithful.apply()`, to
 `tune/pointer.lua`'s `apply` (before the session makes any world); `tune/touch.lua`
 already takes pointer's `apply`, so the web (pointer) and the iPhone (touch) stay
@@ -1366,7 +1367,9 @@ identical, hash for hash. The Playdate changes nothing and keeps every switch of
 | `body.tune.rimExact` | 0 | 1 | the rim's deepest point against a box, found by search |
 | `body.tune.bevel` | 0 | 1 | a kubb's and the king's long edges chamfered (`bevelSize` 7 mm) |
 | `world.tune.seatHold` | 0 | 1 | a standing kubb's base held by the turf (`seatMu` per surface) |
-| `world.tune.atTouch` | 0 | 0 | the moment of touch: left out |
+| `collide.tune.prismSweep` | 0 | 1 | two prisms apart now met on the axis that parts them at the step's end |
+| `world.tune.islands` | 0 | 8 | pieces in reach of another stepped in 8 substeps, pair contacts warm started |
+| `world.tune.atTouch` | 0 | 0 | the moment of touch: left out (the islands deliver what it was for) |
 
 ### What is built
 
@@ -1484,27 +1487,103 @@ identical, hash for hash. The Playdate changes nothing and keeps every switch of
   - Open: every world seats its standing kubbs afresh, so a kubb a throw slid but left
     standing is held again at the next throw (the engine keeps no seat state between
     throws; the open item "A seated kubb that rocks" above is the same question).
+- **The prism sweep**, `collide.tune.prismSweep` (the piles' defect, found 2026-11-28).
+  With the bevels on, a 2 x 3 block fell 76% and a pile of seven 79% where MuJoCo with the
+  same octagonal prisms fells 53 to 62% (the boxes 60 and 48). The cause was not the
+  bevelled manifold between touching kubbs, nor friction on the chamfers, nor the seated
+  base (each measured: the bevel alone moves the piles, the weights and the seat do not;
+  a vanishing bevel gives the boxes' figures once the cause is gone). It was a
+  speculative contact on the wrong axis. Two kubbs side by side 2 mm apart across the
+  throw: as the front one is driven along the throw past its neighbour, their near
+  corners' chamfers come to face each other, 6.9 mm apart along the diagonal while the
+  faces are still 2 mm apart across. The separating-axis test rightly reports the
+  diagonal (the gap is the largest along it), and the contact is made speculatively
+  within the margin (2 mm plus what both can close in a step, 19 mm for a struck kubb).
+  The solver then holds that gap closed no faster than 6.9 mm a step along the diagonal,
+  as if the chamfers kept facing each other; in truth they slide past and the gap across
+  stays 2 mm, so nothing touches. A struck kubb was stopped dead against a neighbour it
+  passed (`columnprobe --trace col-block2x3-x0-9-0`: k2 at 2.0 m/s, a push of 0.18 and
+  0.25 N s from k4 and k6 behind its corners, down to 0.95 m/s in a step, and k4 and k6
+  set tipping). Square boxes never had it: their vertical edges cross in no axis, so a
+  diagonal is never a candidate. The fix is at the narrow phase: for two prisms apart now
+  (every contact speculative), `prismPrism` moves both on by the step as they move now
+  (their speed and turn, the turn exact by Rodrigues' rotation) and runs the same test at
+  the step's end; the axis that parts them there is the contact's axis, the contacts made
+  on it as the pieces stand now (here the faces across, whose stretches do not overlap
+  yet: no contact). Apart by the margin at the end: no contact. Meeting at the end (no
+  axis parts them), or parted by the same axis: as before, so a face coming at a face,
+  and a column at rest 2 mm apart waiting for a blow inside the step, keep their
+  contacts. Cost: a second separating-axis test for a speculative prism pair. Piles with
+  the faithful set: the block 76 -> 60%, the pile of seven 79 -> 48%, the fence 48 -> 46%
+  (the table below). Tests: `tests/lua/test_islands.lua`.
+- **Islands**, `world.tune.islands` (8 in the faithful set; the column's defect, and the
+  design the moment of touch below asked for). Every step, the island is every awake piece
+  within reach of another piece (sleeping, awake or a stake: the pair loop's own test, the
+  bounding spheres closer than the margin and what both can close in the step). The
+  island is stepped in `islands` substeps of dt / n, the rest (pieces alone on the ground
+  or in the air) in one run of dt, so a lone flight costs what it does now (it takes the
+  lone step, `world.loneFlight`, as before) and a piece alone is stepped bit for bit as
+  without (pinned). Each run is the whole of the step's stages for its bodies (core/world
+  `run`): forces, pairs, ground, prepare, solve, move, relax, bounce, store and tail, with
+  its own dt, so the dig, bite, drag, sleep and rolling resistance are per second as
+  before; `world.step` with the switch off is that same `run` once over every awake body
+  (bit-identical to 1.5.0). A woken body joins the run that woke it; a body of another
+  run is neither partner nor sleeper there. The dead landing's rule runs once a step, at
+  the top of the first run that takes the caught kubb, as without substeps (run every
+  substep it gave its designed energy eight times, which the fuzz's energy check rightly
+  counted).
+  - **Warm starts.** Every pair contact has a feature (core/collide `C.feat`): a box's
+    corner (100 + k), a clipped crossing (200 + side), an edge pair (300 + axes), a prism's
+    clipped point by the faces that meet and the point's origin (an incident vertex, an
+    incident edge across a reference side, or a reference corner) and its edge pair, a
+    baton's closest point and stretch ends (1 to 3) and rim points (10 + k, 30 + k). After
+    each run a pair contact's impulses, normal and friction (as a world vector), are kept
+    on its dynamic body by partner and feature; the next run of that body starts the same
+    contact from them, `warm` (0.9) times, scaled by the runs' lengths, the friction
+    projected on the new tangents, as the ground's slots always were (and the ground's
+    now look up the body's own last run, so a body moving between the island and the rest
+    keeps its warm start). What is kept is what the push and relax passes left, not the
+    bounce: the next substep starts from the contact's push, not from this one's impact
+    (kept with the bounce in it, the 2 mm column and the block fell 5 points less and
+    the wedge 10). A rim's manifold (slots 11, 12) starts at zero as before.
+    `world.tune.islandWarm` 0 turns the warm starts off (for measuring: col6 touching 46%
+    either way, the 2 mm column 28 against 24, the block 65 against 60).
+  - **What it fixes.** Inside one step of 1/240 s a blow did not travel kubb to kubb: a
+    contact whose approach began inside the step had none when it began, and its margin
+    came from the speeds before the solve, so a touching column moved as a block (0.18's
+    finding). In substeps of 1/1920 s each face meets its approach within a substep and
+    the blow passes kubb by kubb: the touching column of six 26 -> 46% (MuJoCo 50 to 62),
+    5 mm apart 19 -> 33 (38 to 47), 2 cm 16 -> 27 (30 to 44), the pushed column 19 -> 11
+    (9 to 13). A touch falls within dt / 8 of where it truly falls: grazes whose outcome
+    depends on the step's phase 4.0% off, 2.5 to 3.0% with the set before, 2.0% with the
+    islands (`tools/grazeprobe.lua`, 200 grazes, 8 phases and 7, which do not line up
+    with the substeps). And the spun drill that gained energy on sand (a kubb spinning at
+    47 rad/s about its long axis, landing on a lying kubb: its friction linearised over a
+    step in which a corner turns 11 degrees, +0.48 J) does not.
+  - **What it does not.** The column of six 2 mm apart stays where it was (12% with the
+    set before, 24% now; MuJoCo 44 to 66), and 16 substeps give 23%: it is not the step.
+    The trace (`columnprobe --trace col-col6-0.002-b0.045-9-0` beside `chainlog.py`) now
+    passes the blow kubb by kubb as MuJoCo's `hard` does (the front kubb 1.0 m/s, the
+    column at 0.65 m/s within three steps), but in ours the column then slides as a block
+    with no turn and stops, where in MuJoCo each kubb tips forward at 2 to 3 rad/s while it
+    slides. Face to face, kubbs turning together must shear at their faces; the faces'
+    friction, pressed by the column's own braking, locks that shear in ours. That is 0.18's
+    second cause ("Friction between kubbs in a struck column": ours holds about twice as
+    hard as MuJoCo at the same coefficient, why not found), not the time step.
 - **The moment of touch**, `world.tune.atTouch`, as built in 1.5.0 (`atTouch` and `atEnd`,
   the branch `at-touch`'s commit): unchanged here and left out of the faithful set. It was
   measured not to make grazes independent of the step's phase (`tools/grazeprobe.lua`: the
   outcome depends on the phase in 4.0% of grazes off, 5.0% with atTouch, 5.5% with all of
-  1.5.0's switches), and with the square arrival on it adds nothing to the fuzz. A design
-  that would deliver it, not built: **substeps around a fast contact**. In a step where a
-  pair's closing speed exceeds about 2 m/s, the step's solve and move are run in k
-  substeps (4 to 8) for the island of that pair (the bodies the bounce reaches), the
-  narrow phase re-run each substep and the contacts warm-started substep to substep, the
-  rest of the world stepped once. The touch then falls within dt/k of where it truly
-  falls, so a graze's normal (edge or face) and the impulses after it are within a
-  substep of the phase-free answer; grazes whose outcome turns on the touch's phase would
-  fall from 4% toward 1% at k = 4. Cost: k narrow phases and solves for the island, a few
-  steps a throw.
+  1.5.0's switches), and with the square arrival on it adds nothing to the fuzz. What it
+  was for, the islands deliver (above).
 - **Also**: the dead landing's socket no longer divides by zero when the caught kubb's long
   axis is exactly plumb (1.5.0). Bit-neutral.
 
-### What the faithful set does (main 9ef88f0 plus this branch, desktop Lua 5.4)
+### What the faithful set does (main 812771f plus the islands branch, desktop Lua 5.4)
 
 The square arrival is on (club, pro and a person's meter, 1.5.0's default). "Off" is every
-switch off (1.5.0 as shipped); "on" is the faithful set.
+switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no islands);
+"on" is the faithful set as it is now.
 
 - **The attitude sweep** (`tools/arrivalprobe.lua --parts sweep --weights engine`, on adds
   the set; 6 phases a cell; attitude 90 is level and end on, 0 and 180 upright, 120 and
@@ -1517,21 +1596,29 @@ switch off (1.5.0 as shipped); "on" is the faithful set.
   | lone kubb, travel (cm), 10 m/s | off | 87 | 214 | 134 | 86 | 51 | 87 |
   | | on | 72 | 177 | 147 | 94 | 66 | 69 |
   | touching column of five, felled, 6 m/s | off | 1.0 | 0.0 | 1.0 | 0.2 | 0.0 | 1.0 |
-  | | on | 1.0 | 0.2 | 1.0 | 1.8 | 5.0 | 1.2 |
+  | | before | 1.0 | 0.3 | 1.0 | 1.8 | 3.5 | 1.0 |
+  | | on | 3.3 | 1.0 | 3.8 | 0.5 | 1.3 | 2.3 |
   | the same, 8 m/s | off | 1.3 | 1.3 | 5.0 | 1.7 | 1.3 | 1.5 |
-  | | on | 3.0 | 3.0 | 5.0 | 5.0 | 5.0 | 4.0 |
+  | | before | 3.0 | 3.0 | 5.0 | 5.0 | 2.7 | 2.7 |
+  | | on | 5.0 | 2.7 | 4.2 | 3.0 | 1.0 | 4.3 |
   | the same, 10 m/s | off | 5.0 | 2.0 | 5.0 | 3.8 | 1.0 | 5.0 |
-  | | on | 5.0 | 1.8 | 5.0 | 5.0 | 5.0 | 5.0 |
+  | | before | 5.0 | 2.2 | 5.0 | 5.0 | 5.0 | 5.0 |
+  | | on | 4.2 | 4.0 | 4.7 | 5.0 | 1.2 | 4.2 |
   | loose group of five, felled, 8 m/s | off | 2.3 | 3.0 | 2.0 | 1.3 | 2.0 | 2.3 |
-  | | on | 2.3 | 3.0 | 2.0 | 2.0 | 1.0 | 2.0 |
+  | | before | 2.2 | 3.0 | 2.2 | 2.2 | 1.5 | 2.0 |
+  | | on | 2.5 | 2.7 | 3.0 | 3.3 | 1.2 | 2.7 |
 
   The owner's account (owner-2026-11-28#s8, #s9): a square end-on hit passes nearly all
   its energy and can fell four or five in a tight group. Level and end on, the touching
-  column falls whole at 8 and 10 m/s either way; what the faithful set adds is the lower
-  end leading, tipped 30 to 45 degrees, which now catches the face on its rim and fells
-  the column whole at 8 and 10 m/s (off 1.0 to 3.8). A lone kubb falls at every attitude
-  either way. A square hit sends a lone kubb further (level, 10 m/s: 134 -> 147 cm; the
-  game's throws below).
+  column falls nearly whole at 8 and 10 m/s either way (on: 4.2 and 4.7 of 5), and with
+  the islands at 6 m/s too (1.0 -> 3.8): the blow now goes down the column kubb by kubb
+  instead of the column taking it as a block. The set before the islands felled the
+  column whole with the lower end leading, tipped 30 to 45 degrees (5.0 at 8 and 10 m/s);
+  with the islands that arrival fells 1.0 to 5.0 (at 45 degrees 1.0 to 1.3 at every speed;
+  why, not yet traced: it is an open item below, and MuJoCo has no case for it). Upright and nearly upright arrivals fell more (0 degrees,
+  8 m/s: 3.0 -> 5.0). A lone kubb falls at every attitude either way; the front kubb of
+  a column now keeps a quarter of the energy it did (the rest goes on down the column).
+  The loose group falls a little more (8 m/s, end on: 2.2 -> 3.0).
 - **As the game throws** (`tools/arrivalprobe.lua --parts arrival`, 200 throws a cell; at
   rest, the struck kubb's travel, median, cm; kubbs felled at the two tight groups):
 
@@ -1584,38 +1671,36 @@ switch off (1.5.0 as shipped); "on" is the faithful set.
   the set as without it.
 - **Kubb on kubb against MuJoCo** (the columns of `tests/fixtures/contact/columns.lua`,
   `export.lua --cases column`, `mjsim.py --variants ref,dt2,stiff,soft,hard`,
-  `tools/mjref/q16.py`; MuJoCo given the same pieces: masses, a cylinder for the flat
-  end, an octagonal-prism mesh for the bevels, `multiccd` on):
+  `tools/mjref/q16.py` and `column.py`, MuJoCo 4.0.1 given the same pieces: masses, a
+  cylinder for the flat end, an octagonal-prism mesh for the bevels, `multiccd` on; ours on
+  the flat ground, "mech"; 2026-11-28, both runs on main 812771f, the share toppled unless
+  said):
 
-  | row | off: ours | MuJoCo | on: ours | MuJoCo |
-  | --- | --- | --- | --- | --- |
-  | line of three touching, struck clean: felled behind the front | 1.89 | 1.83 to 2.00 | 1.89 | 1.94 to 2.00 |
-  | column of six touching, baton: share toppled | 0.22 | 0.47 to 0.56 | 0.31 | 0.50 to 0.62 |
-  | column of six 2 mm apart, baton | 0.28 | 0.32 to 0.61 | 0.34 | 0.44 to 0.66 |
-  | fence of four across the throw, 2 mm apart: share toppled | 0.54 | 0.33 | 0.48 | 0.50 |
-  | 2 x 3 block | 0.60 | 0.56 to 0.58 | 0.78 | 0.53 to 0.62 |
-  | pile of seven | 0.48 | 0.45 to 0.56 | 0.77 | 0.52 to 0.62 |
+  | row | off: ours | MuJoCo | before: ours | on: ours | MuJoCo (the set) |
+  | --- | --- | --- | --- | --- | --- |
+  | line of three touching, struck clean: felled behind the front | 1.89 | 1.83 to 2.00 | 1.94 | 1.94 | 1.94 to 2.00 |
+  | column of six touching, baton | 0.24 | 0.47 to 0.56 | 0.26 | 0.46 | 0.50 to 0.62 |
+  | column of six 2 mm apart, baton | 0.28 | 0.32 to 0.61 | 0.12 | 0.24 | 0.44 to 0.66 |
+  | column of six 5 mm apart, baton | 0.17 | 0.31 to 0.37 | 0.19 | 0.33 | 0.38 to 0.47 |
+  | column of six 2 cm apart, baton | 0.11 | 0.27 to 0.40 | 0.16 | 0.27 | 0.30 to 0.44 |
+  | column of six touching, pushed | 0.09 | 0.13 to 0.26 | 0.19 | 0.11 | 0.09 to 0.13 |
+  | fence of four across the throw, 2 mm apart | 0.54 | 0.33 | 0.48 | 0.46 | 0.50 |
+  | 2 x 3 block | 0.60 | 0.56 to 0.58 | 0.76 | 0.60 | 0.53 to 0.62 |
+  | pile of seven | 0.48 | 0.45 to 0.56 | 0.79 | 0.48 | 0.52 to 0.62 |
+  | wedge of five | 0.98 | 0.97 to 1.00 | 0.95 | 0.98 | 0.98 to 1.00 |
 
-  The fence across the throw now agrees (MuJoCo's own figure moved most, 0.33 -> 0.50:
-  the bevels let a struck kubb tip over its neighbour's chamfer). The column of six
-  closes from 0.25 to 0.34 below the band to 0.19 to 0.31 below it. The two piles go
-  over: ours fells 78 and 77% where MuJoCo with the same bevels fells 53 to 62%; the
-  prism test with a vanishing bevel already gives 57% on the pile of seven (the old
-  box test 48%), and the 7 mm chamfer the rest. That is the bevel's open risk: until it
-  is found, the piles are where the faithful set is less faithful than the boxes.
-  What remains in the column of six is the cause 0.18 found ("A blow down a column"):
-  the blow inside one step moves the column as a block, because a contact whose approach
-  began inside the step has no approach (`v0`) when the step begins, so the bounce
-  passes hold it at rest. The two causes named before are parts of it: pair contacts are
-  not warm-started (`core/world`, the pair records start at zero each step, so a column's
-  resting pushes are found afresh in four passes) and the contact margins come from the
-  pre-solve speeds (a contact the blow opens inside the step is not made). The fix is the
-  substeps of the moment of touch, above, for the island the blow reaches, with the pair
-  contacts warm-started substep to substep: each kubb's face then meets its approach
-  within a substep, and the reference's kubb-by-kubb passing (the front kubb stopped, the
-  back ones turning) follows. Expected: the touching column of six from about 0.3 to
-  0.4 to 0.45 (MuJoCo's stiffest variant, `hard`, 0.53, is the rigid limit our impulses
-  model), the pushed columns unmoved (they already agree).
+  (Ours off measured again here, `columnprobe`, which reads as compare.py does; MuJoCo's
+  off figures are the study of 0.18 and #75's. #75 gave the 2 mm column with the set 0.34:
+  this run gives 0.12, the seated base's doing, 0.34 with it off.) The piles are back with the boxes and inside MuJoCo's band but for the pile of
+  seven, 4 points under it (and 3 over the boxes' off figure). The touching column and the
+  columns 5 mm and 2 cm apart come from 25 to 30 points under the band to 4 to 5 under it;
+  the pushed column comes into it. The 2 mm column stays 20 points under (above, "What it
+  does not"). The seated base is in ours and not in MuJoCo (it has no turf): with it off,
+  ours gives the touching column 0.40, the 2 mm column 0.26, the block 0.57, the pile of
+  seven 0.50. Not in the table and unchanged by this work: a struck kubb with a kubb
+  lying behind it (the brace cases, `--cases column`'s `brace-*`) falls 94 to 99% in ours
+  with the islands (97 to 100 before) against 29 to 62% in MuJoCo with the set: the graze
+  family above, where a rigid edge contact fells what MuJoCo's compliant one skims.
 - **MuJoCo's headline rows** (`make mjref` with the set on, `tools/mjref/headline.py`):
   a baton landing at 0 to 60 degrees keeps 0.488 of its ground speed (MuJoCo 0.427 to
   0.471, was 0.486 against 0.405 to 0.411), runs on 1.14 m (1.32 to 1.93, was 1.13
