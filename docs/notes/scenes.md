@@ -159,6 +159,20 @@ A scene decides where a client sets options, and nowhere else:
   well formed id). The document still keeps a well formed id another engine wrote, read as
   Park, so a newer engine's scene survives this one's writes.
 
+## Camping
+
+One or two buried roots lift the forest floor inward from the wooded sidelines.
+The seed sets their position, length and bend. A root raises a smooth ridge in
+the same height grid used to place pieces, collide with them and draw the pitch.
+The design dimensions are a 10–18 mm crest and a soil shoulder about 0.2–0.28 m
+on either side. The ridge tapers back into the surrounding ground at both ends.
+The ground uses the grass contact material here.
+
+`lua5.4 tests/lua/run.lua tests/lua/test_pitchground.lua` compares the same
+seeded floor with and without its roots. On seed 77 the default client grid
+shows a 13 mm rise at (1.25 m, 7.00 m). From the same release a kubb first
+touches the ridge at 0.11250 s and the underlying floor at 0.11667 s.
+
 ## Mars
 
 The scene uses 3.71 m/s² throughout the rigid-body step, including the load used
