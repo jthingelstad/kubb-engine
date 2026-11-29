@@ -28,7 +28,7 @@
 import "core/tw"
 import "core/scenes"
 
-local sqrt, floor = math.sqrt, math.floor
+local sqrt, floor, ceil, min = math.sqrt, math.floor, math.ceil, math.min
 
 local ground = {}
 
@@ -202,6 +202,100 @@ local function cell(x, y, step, nx, ny)
 	return iy * nx + ix + 1, gx - ix, gy - iy
 end
 
+-- Build the print into a nested grid. Fine nodes align with the background
+-- grid every five samples, so their sum is bilinear in each physical cell.
+local PRINT_RADIUS, PRINT_STEP = 0.16, H_STEP / 5
+local function soleBowl(u, v, width, length, depth)
+	local a, b = u / width, v / length
+	local lip = 1 - a * a - b * b
+	return lip > 0 and -depth * lip * lip or 0
+end
+
+local function buildPrint(p)
+	local ix = floor((p.x - PRINT_RADIUS - X0) / PRINT_STEP)
+	local iy = floor((p.y - PRINT_RADIUS - Y0) / PRINT_STEP)
+	p.x0, p.y0 = X0 + ix * PRINT_STEP, Y0 + iy * PRINT_STEP
+	p.nx = ceil((p.x + PRINT_RADIUS - X0) / PRINT_STEP) - ix + 1
+	p.ny = ceil((p.y + PRINT_RADIUS - Y0) / PRINT_STEP) - iy + 1
+	p.delta = {}
+	for j = 0, p.ny - 1 do
+		local dy = p.y0 + j * PRINT_STEP - p.y
+		for i = 0, p.nx - 1 do
+			local dx = p.x0 + i * PRINT_STEP - p.x
+			local u, v = dx * p.fy - dy * p.fx, dx * p.fx + dy * p.fy
+			p.delta[#p.delta + 1] = soleBowl(u, v + 0.060, 0.045, 0.064, p.heel)
+				+ soleBowl(u - p.ballOffset, v - 0.045, 0.057, 0.084, p.ball)
+		end
+	end
+end
+
+local function gridIndex(t)
+	local nearest = floor(t + 0.5)
+	-- The half-turn can move a coordinate a few ulps. At a knot, take
+	-- the derivative of the cell in the increasing pitch direction.
+	return math.abs(t - nearest) < 1e-12 and nearest or t
+end
+
+-- Interpolate only the depression. Its outer rows are zero, so the height
+-- follows the original background continuously at all four sides.
+local function printAt(p, x, y)
+	local u, v = gridIndex((x - p.x0) / PRINT_STEP), gridIndex((y - p.y0) / PRINT_STEP)
+	if u < 0 or v < 0 or u >= p.nx - 1 or v >= p.ny - 1 then return 0, 0, 0 end
+	local i, j = floor(u), floor(v)
+	u, v = u - i, v - j
+	local k = 1 + j * p.nx + i
+	local h = p.delta
+	local a, b, c, d = h[k], h[k + 1], h[k + p.nx], h[k + p.nx + 1]
+	return (1 - v) * ((1 - u) * a + u * b) + v * ((1 - u) * c + u * d),
+		((1 - v) * (b - a) + v * (d - c)) / PRINT_STEP,
+		((1 - u) * (c - a) + u * (d - b)) / PRINT_STEP
+end
+
+-- A short walk on the pristine Beach pitch. Dimensions, pace and depths are
+-- design estimates in metres. Each step alternates across the trail and toes
+-- out slightly. The overlapping heel and forefoot bowls leave a shallow waist.
+local function beachFootprints(G)
+	local s = sub(G.seed, 10)
+	local x, y = 1.05 * lattice(0, 1, s), 4 + 1.20 * lattice(0, 2, s)
+	local ax = 0.45 + 0.20 * lattice(0, 3, s)
+	if lattice(0, 4, s) < 0 then ax = -ax end
+	local ay = lattice(0, 5, s) < 0 and -1 or 1
+	local length = sqrt(ax * ax + ay * ay)
+	ax, ay = ax / length, ay / length
+	local pace = 0.56 + 0.045 * lattice(0, 6, s)
+	local foot = lattice(0, 7, s) < 0 and -1 or 1
+	local prints, cells = {}, {}
+	for i = 1, 6 do
+		local stride = (i - 3.5) * pace + 0.016 * lattice(i, 1, s)
+		local across = foot * (0.085 + 0.012 * lattice(i, 2, s))
+		local toe = foot * (0.14 + 0.05 * lattice(i, 3, s))
+		local norm = sqrt(1 + toe * toe)
+		local p = {
+			x = x + stride * ax + across * ay, y = y + stride * ay - across * ax,
+			fx = (ax + toe * ay) / norm, fy = (ay - toe * ax) / norm,
+			ballOffset = -foot * 0.009,
+			heel = 0.010 + 0.002 * lattice(i, 4, s), ball = 0.005 + 0.001 * lattice(i, 5, s),
+		}
+		buildPrint(p)
+		prints[i], foot = p, -foot
+		-- Index the small affected area on the existing height cells. The
+		-- background nodes are left intact, including those under a print.
+		local ix0, iy0 = floor((p.x - PRINT_RADIUS - X0) / H_STEP), floor((p.y - PRINT_RADIUS - Y0) / H_STEP)
+		local ix1, iy1 = floor((p.x + PRINT_RADIUS - X0) / H_STEP), floor((p.y + PRINT_RADIUS - Y0) / H_STEP)
+		for iy = iy0, iy1 do
+			for ix = ix0, ix1 do
+				local k = iy * HNX + ix + 1
+				local list = cells[k]
+				if not list then list = {}; cells[k] = list end
+				list[#list + 1] = p
+				local H = G.H
+				G.bottom = min(G.bottom, min(H[k], H[k + 1], H[k + HNX], H[k + HNX + 1]) - p.heel - p.ball)
+			end
+		end
+	end
+	G.footprints, G.footprintCells = prints, cells
+end
+
 -- The height and slope at (x, y) of view V's frame.
 function ground.at(V, x, y)
 	local flip = V.flip
@@ -214,12 +308,30 @@ function ground.at(V, x, y)
 	local d = u * v
 	local h00, h10, h01, h11 = H[k], H[k2], H[k3], H[k4]
 	local h = a * h00 + b * h10 + c * h01 + d * h11
+	local prints = G.footprintCells and G.footprintCells[k]
+	if prints then
+		-- A fine knot can also be a background knot. Use the same side
+		-- of both patches for the contact normal in either player frame.
+		u, v = gridIndex(u), gridIndex(v)
+		if u == 1 or v == 1 then
+			if u == 1 then k, u = k + 1, 0 end
+			if v == 1 then k, v = k + HNX, 0 end
+			h00, h10, h01, h11 = H[k], H[k + 1], H[k + HNX], H[k + HNX + 1]
+			prints = G.footprintCells[k]
+		end
+	end
 	-- Differentiate the same bilinear patch used for the contact height. The
 	-- continuation outside an edge holds the height constant in that direction.
 	local gx = ((1 - v) * (h10 - h00) + v * (h11 - h01)) / H_STEP
 	local gy = ((1 - u) * (h01 - h00) + u * (h11 - h10)) / H_STEP
 	if x < X0 or x > X1 then gx = 0 end
 	if y < Y0 or y > Y1 then gy = 0 end
+	if prints then
+		for i = 1, #prints do
+			local dh, dx, dy = printAt(prints[i], x, y)
+			h, gx, gy = h + dh, gx + dx, gy + dy
+		end
+	end
 	if flip then gx, gy = -gx, -gy end
 	return h, gx, gy
 end
@@ -267,10 +379,33 @@ function ground.get(seed, sceneId, surface)
 	local surf = tw.world.surfaces[surface]
 	G = ground.build(seed, shape, surf and surf.field or {})
 	G.scene, G.surface = sceneId, surface
-	if sceneId == "mars" then G.obstacles = marsRocks(G) end
+	if sceneId == "mars" then G.obstacles = marsRocks(G)
+	elseif sceneId == "beach" and surface == "sand" then beachFootprints(G) end
 	if cacheN >= 8 then cache, cacheN = {}, 0 end
 	cache[key], cacheN = G, cacheN + 1
 	return G
+end
+
+local function round(v) return floor(v + 0.5) end
+
+-- The coarse grid can skip a whole heel. Supply a small fine grid around each
+-- print, sampled from the same height and derivatives as the collision field.
+local function describeFootprints(G, V)
+	local step, details = PRINT_STEP, {}
+	for i, p in ipairs(G.footprints) do
+		local x0, y0, nx, ny = p.x0, p.y0, p.nx, p.ny
+		local h, sx, sy = {}, {}, {}
+		local k = 0
+		for jy = 0, ny - 1 do
+			for jx = 0, nx - 1 do
+				local hh, gx, gy = ground.at(V, x0 + jx * step, y0 + jy * step)
+				k = k + 1
+				h[k], sx[k], sy[k] = round(hh * 1000), round(gx * 1000), round(gy * 1000)
+			end
+		end
+		details[i] = { x0 = x0, y0 = y0, step = step, nx = nx, ny = ny, h = h, slopeX = sx, slopeY = sy }
+	end
+	return details
 end
 
 -- What a client draws (docs/CLIENTS.md "The pitch"): the field sampled every `step` m
@@ -285,7 +420,6 @@ function ground.describe(G, step)
 	local ny = floor((Y1 - Y0) / step + 0.5) + 1
 	local h, sx, sy, hard, thick = {}, {}, {}, {}, {}
 	local i = 0
-	local function round(v) return floor(v + 0.5) end
 	for jy = 0, ny - 1 do
 		local y = Y0 + jy * step
 		for jx = 0, nx - 1 do
@@ -299,8 +433,12 @@ function ground.describe(G, step)
 	end
 	return {
 		seed = G.seed, scene = G.scene, surface = G.surface, flat = G.flat, obstacles = G.obstacles,
+		detail = G.footprints and describeFootprints(G, V),
 		x0 = X0, y0 = Y0, step = step, nx = nx, ny = ny,
-		top = round(G.top * 1000), bottom = round(G.bottom * 1000),
+		-- The local detail can lie between coarse vertices. Round its bounds
+		-- outwards so that they enclose every point of the continuous field.
+		top = G.footprints and ceil(G.top * 1000) or round(G.top * 1000),
+		bottom = G.footprints and floor(G.bottom * 1000) or round(G.bottom * 1000),
 		h = h, slopeX = sx, slopeY = sy, hard = hard, thick = thick,
 	}
 end

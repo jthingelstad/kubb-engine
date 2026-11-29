@@ -127,8 +127,9 @@ released yet: this section grows with the pull requests that make it.
   is worth doing, since the patches change how pieces land and a player learns the pitch by
   seeing it. Techno and Court have flat floors. Draw Court boards and Mars rocks from
   `ground().pitch.obstacles`, including for flat pitches. Those positions are in the
-  fixed pitch frame. Use the ordered scene groups for the selection grid. Mars uses
-  the NASA set, vacuum flight and gravity of 3.71 m/s².
+  fixed pitch frame. On Beach, use `ground().pitch.detail` to refine the mesh around
+  the trail of footprints (docs/SESSION.md "The pitch"). Use the ordered scene groups
+  for the selection grid. Mars uses the NASA set, vacuum flight and gravity of 3.71 m/s².
 - **Web and iPhone: the pitch changes nothing else.** No snapshot or view field changed for
   it; a snapshot does not carry the pitch (it is made again from the match's seed), so a 1.8
   snapshot restores on any 1.8 client. (The arm's release, below, adds one action field.)

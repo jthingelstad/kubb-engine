@@ -1832,9 +1832,9 @@ defaults keep the plane, so the Playdate plays as before.
   (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
   replay and a `rebuild` stand on the same pitch: nothing of it is in the snapshot, it is
   made again from the seed. Practice plays seed 0's pitch of its scene. Black & White takes
-  the shape of the scene that plays its surface (Park's for grass), so it stays a look only;
-  every other scene's pitch is its own. The Tournament's neighbouring pitches play on the
-  plane (they are scenery).
+  the background shape of the scene that plays its surface (Park's for grass).
+  The seeded trail on sand belongs to Beach. The Tournament's neighbouring pitches
+  play on the plane (they are scenery).
 - **What it does.** The pieces stand on the ground's height and meet it along its own
   normal, so a fall and a bump turn a bounce, a roll and a slide, and a kubb set down stands
   along the ground under it. The material's patches (harder and softer ground, thicker and
@@ -1849,11 +1849,22 @@ defaults keep the plane, so the Playdate plays as before.
   A's world frame: x across, y from A's baseline to B's), row by row along y, each row along
   x (sample (i, j), counted from 0, is index j nx + i + 1). `h` is the height in mm,
   `slopeX` and `slopeY` the height's change in mm a metre, `hard` and `thick` the material in
-  hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` the highest and
-  lowest heights. All integers. Fetch it once a match: it does not change. A client in Team
+  hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` describe
+  the vertical extent in mm. All integers. Fetch it once a match: it does not change. A client in Team
   B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
   the items and the recording) are on this ground: draw the ground at these heights, or the
   pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
+- **Beach footprints.** Beach includes `pitch.detail`, six local grids in the same
+  pitch frame and row order. Each has `x0, y0, step, nx, ny, h, slopeX, slopeY` in
+  the same units, sampled every 0.02 m. Use these heights and slopes in place of
+  the coarse mesh inside each rectangle. Bilinear interpolation of the local
+  heights gives the physical surface within the half-millimetre rounding error.
+  Coarse interpolation can differ from the fine perimeter by several millimetres.
+  Use the fine boundary vertices as shared vertices when splitting adjacent coarse cells.
+  Beach rounds its vertical bounds outward to enclose the continuous terrain.
+  The samples contain the full terrain height, including the background, and
+  the material still comes from the coarse grid. Turn these grids with the rest
+  of the pitch for Team B.
 - **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
   has `id`, `kind`, centre `x, y, z` and half-extents `hx, hy, hz`, all dimensions in
   metres. The boxes align with the pitch axes. A client draws these once with the pitch,

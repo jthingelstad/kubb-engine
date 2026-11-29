@@ -23,7 +23,8 @@ the tagged commit's.
   the arm's release: 9 of 29 matches, 103 of 1,073 actions). The measured human release
   changed 10 of the 29 existing matches. Two new matches cover Court and Mars. Contact normals now follow the slope of the
   interpolated pitch height, including the flat extension at each boundary. The
-  Mars inkast aim was measured again with these contact normals.
+  Mars inkast aim was measured again with these contact normals. The corpus also
+  covers a Beach match at seed 86.
 - **Shares a match with**: 1.8.x only. Not 1.7.
 - **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
   iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action
@@ -32,6 +33,9 @@ the tagged commit's.
   (in progress)").
 
 Camping gains low, seeded ridges over buried roots in the forest floor.
+Beach gains a short seeded trail of shallow footprints with deeper heel impressions.
+They are part of the terrain that pieces contact. The ground call includes finer
+samples around each print for drawing.
 Court adds a flat acrylic floor, six fixed pins and low perimeter boards. Mars adds
 scene-specific gravity (3.71 m/s²), vacuum flight, loose dust over crust and five
 seeded rocks that obstruct both moving and raised pieces. Both scenes have still air.
