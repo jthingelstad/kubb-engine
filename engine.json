@@ -65,7 +65,7 @@
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/vec.lua": "16ed8c29ccd68dcc7cff60892b5b2e767aaf01635e7fad30e593f09247326393",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
-    "core/world.lua": "19df7263b930ef3f4e444a86df2ddae8ee454529a3c367c1b77944b95fd15217",
+    "core/world.lua": "cc85c78bfcd3d39914b0d20eed087538b5bb40adc1e9cbb31cf97b93855980ad",
     "pitch/api.lua": "b6d29c6be4bd11f983ccf4bfc5a1777543fa65a8a552710ef50643e0d70b9fed",
     "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -80,11 +80,11 @@
     "session/neighbours.lua": "fa2904f488ca5d0ecdbdb5843aafe162952da937d785a7b2fbaecc4e14183392",
     "session/record.lua": "e79351c336c74ed33f9c0a656a9732062b11566af39bc2007e8f1b329699cb20",
     "session/replay.lua": "b36850b53bc95d14515a71bb77f2ac1973c4b214f9fead1ba9af4bcd28bc101e",
-    "session/session.lua": "c304436a98bd8178e9b62905af864eb4f15afa3ca7bbb6f49819a00959ea31e2",
+    "session/session.lua": "e2b3f0ed0f37cbfb4384edfbffa1278ea78a20773a2c5a1756f1c13da50f1a5e",
     "session/sha256.lua": "ae2c23ba7dd0897b138799f9c81a2798a94487723ec71be7c0c79e751568c2cf",
     "session/shape.lua": "f319527d63fcf77ef4d954631ea10cd320dd856e994b3f273b8ab959c7f77099",
     "session/slice.lua": "66058143322c7cc9004a65ffc9eb2e83bab0cebea02289f92db111b97812259a",
-    "session/throw.lua": "a143d4e84f95cb4762e307d51d572582d9fce9bb3c352c13a4e6cc24f218baf6",
+    "session/throw.lua": "eb5841c30d854aae7037692b4d825534740857373faec29f48697b5c444ee4e1",
     "session/touch.lua": "1785c2057390574d94f42fde5945558e42ae20186a74d5bd8bc6d523231d4371",
     "session/trust.lua": "2d6ba53ea170d1a848e185b569fe84d1f440ac22c74a308dd4349aae3691c01c",
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
@@ -95,6 +95,6 @@
     "version.lua": "ffbe30ac6e7b73c3705b84d2e69b57e25261eddb4aeff2b508e2802cf555a710"
   },
   "bundle": {
-    "sha256": "005eb804e5cb79f310971dd51d9100cc8d1680a681c2ac5733237010a4765c37"
+    "sha256": "4757a17187d8bbc5e58af6933cf13575e50de57e4de961a7f749c42b2688f131"
   }
 }

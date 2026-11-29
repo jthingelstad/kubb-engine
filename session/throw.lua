@@ -156,6 +156,28 @@ function throw.defaultLayout()
 	return l
 end
 
+-- (1.8.0) The pieces set on the ground the throw now has (a practice's surface changed, so
+-- its pitch did): a kubb or the king standing stands again at its spot and turn, seated on
+-- the new ground; anything else keeps its pose and is set at the new ground's height.
+function throw.resettle(s)
+	local gv = throw.groundView(s)
+	for i, it in ipairs(s.items) do
+		local qw, qx, qy, qz = it.qw, it.qx, it.qy, it.qz
+		if not it.toppled and (it.kind == "kubb" or it.kind == "king") then
+			-- its turn about the vertical, from the pose it stood in
+			local yaw = math.atan(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+			local p = { id = it.id, kind = it.kind, x = it.x, y = it.y, yaw = yaw }
+			local n = newItem(p, s.surface, gv)
+			for _, k in ipairs { "base", "role", "half", "debris" } do n[k] = it[k] end
+			s.items[i] = n
+		else
+			local b = body.new(it.kind, it.id)
+			body.setPose(b, it.x or 0, it.y or 0, 0, qw, qx, qy, qz)
+			it.z = gv and phys.restZ(b, gv) or -body.lowestZ(b)
+		end
+	end
+end
+
 function throw.standUp(s)
 	local items = {}
 	for i, p in ipairs(s.layout) do items[i] = newItem(p, s.surface, throw.groundView(s)) end

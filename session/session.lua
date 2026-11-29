@@ -1270,7 +1270,8 @@ function Session:setSurface(name)
 	end
 	self.opts.surface = key
 	self.ts.surface = self.opts.surface
-	self.ts.ground = self:groundOf()   -- (1.8.0) the surface's own pitch
+	self.ts.ground = self:groundOf()   -- (1.8.0) the surface's own pitch, the pieces set on it
+	throw.resettle(self.ts)
 	self.ts.planDirty = true -- a drill runs on by the ground
 	return self:view()
 end

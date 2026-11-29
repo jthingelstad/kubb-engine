@@ -2148,8 +2148,14 @@ tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune
   position. The session's items (what a client draws between throws) are placed the same
   way, so nothing jumps when a throw's world is built; `match.settleStanding` measures a
   standing kubb's tilt and gap from the ground under it.
-- **Sleep.** A box held by the ground sleeps only on a face lying along the ground under it
-  (`boxFlatOn`, the plane's `boxFlat` against the local normal).
+- **Sleep.** On the plane a box held by the ground sleeps only on a face (`boxFlat`). On the
+  pitch no face lies level, nor along the ground under its centre alone (a bump's curve turns
+  the ground by more than flatTol across a lying kubb), so the test is what holds a box up:
+  three or more of its points within flatTol of the ground under them, its centre of mass over
+  a triangle of them (`supported`).
+- **The stakes** stand their height above the ground where each is driven (`world.addStakes`).
+- **Practice** that changes its surface changes its pitch, and its pieces are set on the new
+  ground (`throw.resettle`).
 - **One pitch a match** (docs/SESSION.md "The pitch"): `mix(seed, 21, 0)`, the scene's shape,
   the surface's material; the same for both sides (side B's world reads it turned the half
   turn, core/frame), every throw, restore, replay and rebuild; cached by seed. The neighbouring

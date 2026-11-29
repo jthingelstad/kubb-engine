@@ -364,7 +364,12 @@ function world.addStakes(w)
 		b.r = r
 		b.hl = h / 2 - r
 		b.radius = h / 2
-		body.setPose(b, s.x, s.y, h / 2, 1, 0, 0, 0)
+		-- (tune.ground) on the pitch a stake stands its height above the ground where it is
+		-- driven (the same physical stake in either side's view: the stakes map onto
+		-- themselves under the half turn)
+		local z = h / 2
+		if w.gv then z = z + tw.ground.at(w.gv, s.x, s.y) end
+		body.setPose(b, s.x, s.y, z, 1, 0, 0, 0)
 		b.awake = false
 	end
 end

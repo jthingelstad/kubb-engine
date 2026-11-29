@@ -128,3 +128,15 @@ test("what a client draws: integers on a grid, in pitch coordinates", function()
 	local h = ground.at(ground.view(G, "A"), d.x0 + 3 * d.step, d.y0 + 5 * d.step)
 	expect.eq(d.h[5 * d.nx + 4], math.floor(h * 1000 + 0.5))
 end)
+
+test("a stake stands its height above the ground where it is driven, in either side's view", on(function()
+	local G = ground.get(21, "night", "grass")
+	for _, side in ipairs { "A", "B" } do
+		local w = world.new { surface = "grass", ground = G, side = side }
+		for i, s in ipairs(tw.pitch.stakes) do
+			local b = w.byId["stake" .. i]
+			local h = ground.at(w.gv, s.x, s.y)
+			expect.near(b.z - h, world.tune.stakeHeight / 2, 1e-12, side .. " stake " .. i)
+		end
+	end
+end))

@@ -104,3 +104,15 @@ test("a client draws it: the feature and the ground call", function()
 	local t = call("ground")
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
 end)
+
+test("practice: a new surface's pitch, and the pieces set on it", function()
+	local s = session.new { mode = "practice", surface = "grass" }
+	s:setSurface("sand")
+	local gv = throw.groundView(s.ts)
+	expect.truthy(gv and gv.G.surface == "sand", "sand's own pitch")
+	for _, it in ipairs(s.ts.items) do
+		local b = tw.body.new(it.kind, it.id)
+		tw.body.setPose(b, it.x, it.y, 0, it.qw, it.qx, it.qy, it.qz)
+		expect.near(it.z, tw.world.restZ(b, gv), 1e-9, it.id .. " on the new ground")
+	end
+end)
