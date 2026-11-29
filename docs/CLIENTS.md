@@ -40,13 +40,21 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.7.0)
+## Taking the newest release (v1.8.0)
 
-1.8.0 is in progress ("1.8.0 (in progress)" below says what it will ask). 1.7.0 is the newest release (there is no 1.6: the owner released everything then in
-progress together as 1.7.0). What it asks is in "1.7.0" below and the two 1.7.0 sections
-after it: carry 1.7 beside 1.5, and on the web and the iPhone compute every throw in slices
-(the faithful pieces, which 1.7.0 gives those two clients, cost too much to compute whole at
-the release). What follows here is 1.5.0's guide, for a client still coming from 1.4.
+Web and iPhone should sync 1.8.0, keep supporting matches on 1.7, and draw the
+surface the wood actually hits. Fetch the pitch when a match opens, keep that
+surface throughout flight playback, and refresh it for the next aim when the
+committed view changes its ground revision. Keep slicing throws as in 1.7.
+Read the scene choices from the negotiated engine, including its reason when a
+saved lobby choice has been retired. The Playdate uses the tagged core with
+its own tune. Pitchside's record API is unchanged. See [1.8.0](#180) for the
+client checklist.
+
+### Upgrading from an earlier release
+
+For a client coming from before 1.7, also read the three 1.7.0 sections below.
+The previous instructions for taking 1.5.0 from 1.4 follow.
 
 1.5.0 changes how a seeded match plays (its golden hashes moved), so it shares no match
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
@@ -102,7 +110,7 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
 
-## 1.8.0 (in progress)
+## 1.8.0
 
 Pass the current lobby document as `doc` to `pitch.startCheck` and show its reason
 when an older shared lobby selects a retired scene.
@@ -111,8 +119,7 @@ matches on their recorded engine. On this engine, opening a retired Minnesota ma
 returns an error and preserves the current session. Pass a human inkast's
 `launch.scatter = 0` through with the other release values.
 
-What a client must do to take `v1.8.0` when it is released (CHANGELOG.md "1.8.0"). Not
-released yet: this section grows with the pull requests that make it.
+The release notes describe the changes to throws and match compatibility. [1.8.0 changelog](../CHANGELOG.md)
 
 - **Throws: changed.** On the web and the iPhone every match is played on a pitch of its
   own (core/ground; docs/SESSION.md "The pitch"), and a drilled kubb lands by its contact
