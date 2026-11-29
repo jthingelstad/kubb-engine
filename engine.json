@@ -21,7 +21,7 @@
   "files": {
     "core/autothrow.lua": "f5e07b779058556c93c09a39a8ce2247fe6e1ad61e8973171e4ee74b1386dc97",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
-    "core/body.lua": "54f6acfbfb2139720387a487b8c832b5fda5562f99036f0ff7ce98338ea47a39",
+    "core/body.lua": "b2771f7baf5e2d0821bac7a38fbd9ef6b7caed7ba6fc71c98b808faff804b603",
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
     "core/cards.lua": "ce65806a21fb8154de39396f50eff48aac9566a10f26afb0daaebd906811e922",
@@ -64,7 +64,7 @@
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/vec.lua": "16ed8c29ccd68dcc7cff60892b5b2e767aaf01635e7fad30e593f09247326393",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
-    "core/world.lua": "c48c596c91f686fd5b2393da3a8e15cc8f2cb5c20c042748e3dd6ac3d594b5a6",
+    "core/world.lua": "e9b52fe65755109909544c2030ed910075a3065f779bbcf8f0c890bfed95c91b",
     "pitch/api.lua": "b6d29c6be4bd11f983ccf4bfc5a1777543fa65a8a552710ef50643e0d70b9fed",
     "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -93,6 +93,6 @@
     "version.lua": "20e0b5a55859742f38fb9ac8325417d32bbdee6686737e1d16348b952671dddc"
   },
   "bundle": {
-    "sha256": "f233da81eb7bec9657a15556a0dd8f6eeea7c68c8684dca07fbfab398ebb8ac9"
+    "sha256": "1b71c2be14f1ee216dbbc242b75be6c8d1d81eae6cdf6d2efd3405349ba13fbc"
   }
 }
