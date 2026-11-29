@@ -174,7 +174,9 @@ test("a miss records the thrown baton's first ground impulse on each surface", f
 		expect.truthy(land.strength > 0 and land.strength <= 1)
 	end
 	local drill = session.new { mode = "practice", drill = true }
-	expect.eq(cleanThrow(drill).recording.timeline.batonLanding, nil)
+	local drilled = cleanThrow(drill).recording
+	expect.eq(drilled.timeline.batonLanding, nil)
+	expect.eq(drill:showAt(0).projectileIds[1], drilled.projectile.id)
 end)
 
 test("practice keeps the six working batons and picks one up for the next throw", function()
@@ -191,6 +193,7 @@ test("practice keeps the six working batons and picks one up for the next throw"
 		end
 		expect.eq(count, math.min(i, 6))
 		expect.truthy(found[rec.projectile.id])
+		expect.eq(s:showAt(0).projectileIds[1], rec.projectile.id)
 	end
 	s:reset()
 	for _, it in ipairs(s:view().items) do expect.truthy(it.kind ~= "baton") end

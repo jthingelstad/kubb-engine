@@ -1676,7 +1676,7 @@ local function shownAt(L, sl, t, dur)
 	end
 	return {
 		t = t, done = t >= dur, speed = playback.speed(t, L.hitAt),
-		camera = view, items = items, burst = burst,
+		camera = view, items = items, projectileIds = { L.b.id }, burst = burst,
 	}
 end
 
@@ -1819,9 +1819,13 @@ end
 -- The throws to go at shown time t, as throw.showAt's (camera: the caller's, fixed):
 -- every piece's pose in `side`'s frame.
 function throw.togoShowAt(lasts, side, kingFrom, t)
-	local dur = 0
+	local dur, projectileIds = 0, {}
 	for _, S in ipairs { "A", "B" } do
-		if lasts[S] then dur = max(dur, lasts[S].pb.frames * lasts[S].pb.frameDt) end
+		local L = lasts[S]
+		if L then
+			dur = max(dur, L.pb.frames * L.pb.frameDt)
+			projectileIds[#projectileIds + 1] = L.b.id
+		end
 	end
 	if t < 0 then t = 0 elseif t > dur then t = dur end
 	local items, seen = {}, {}
@@ -1844,7 +1848,7 @@ function throw.togoShowAt(lasts, side, kingFrom, t)
 		end
 	end
 	stakeItems(items)
-	return { t = t, done = t >= dur, speed = 1, items = items }
+	return { t = t, done = t >= dur, speed = 1, items = items, projectileIds = projectileIds }
 end
 
 tw.web.throw = throw

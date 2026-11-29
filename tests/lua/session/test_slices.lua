@@ -70,6 +70,8 @@ test("in flight: showAt holds the newest frame, the rest is refused, finish comp
 	expect.truthy(f.inFlight)
 	local sh = ok("showAt", { t = 30 })
 	expect.truthy(sh.provisional and sh.held, "held past what is computed")
+	expect.eq(#sh.projectileIds, 1)
+	expect.eq(sh.projectileIds[1], u.recording.projectile.id)
 	expect.truthy(sh.t <= sh.computed + 1e-12, "at the newest computed frame")
 	expect.eq(sh.done, false)
 	-- the pieces at a time computed are the final throw's, exactly
