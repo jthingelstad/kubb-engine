@@ -42,6 +42,11 @@ is new and optional.
 
 ## Taking the newest release (v1.5.0)
 
+**1.7.0 is in progress on `main` and not tagged** (there is no 1.6: the owner releases
+everything now in progress together as 1.7.0). Do not sync `main`. When v1.7.0 is tagged
+this section will name it; until then take v1.5.0 as below. What is in 1.7 so far, and
+what it will ask, is in "1.7.0 (in progress)" below: so far, only to carry 1.7 beside 1.5.
+
 1.5.0 changes how a seeded match plays (its golden hashes moved), so it shares no match
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
 ([docs/SECURITY.md](SECURITY.md)). The detail of each step is in "1.5.0" below.
@@ -95,6 +100,29 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    game-file header value goes through `notation.cleanName`, so a quote, a backslash, a
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
+
+## 1.7.0 (in progress)
+
+What a client must do to take `v1.7.0` once it is tagged (CHANGELOG.md "1.7.0"). Not tagged
+yet: more of 1.7 follows (the session's throw computed in slices, and the faithful pieces),
+and this section grows with it. The number 1.6 is not used.
+
+- **Throws: changed.** The computer's hand tilts its baton apart from its swing's shake at
+  every level (docs/notes/computer-player.md "Rare helicopters"), so the computer's throws
+  differ, its golden hashes moved and 1.7 does not share a match with 1.5. For the web's
+  ENGINES.md row, 1.7 is a new minor with `throws: "changed"`.
+- **Carry 1.7 beside 1.5** while builds on 1.5 are out (docs/VERSIONING.md "Carrying several
+  engines"), as with every new minor: a new match plays on 1.7; a kept 1.5 match replays on
+  1.5.
+- **Nothing else to change for the hand.** No call, field or action shape changed. The
+  computer's throw on a pitch is re-made by `applyFrom`'s check (`check.cpuAction`), which
+  re-makes it with the receiving engine's hand: a 1.5 client would refuse a 1.7 computer
+  throw, which is why both clients must be on 1.7 for a 1.7 match, as always. A person's
+  throw, every meter and `check.throw`'s bounds are unchanged.
+- **The Playdate** shares no match; it takes 1.7's core when its own work is scheduled.
+  Its computer throws through `autothrow.choose`, so it gets the rare helicopters with the
+  core and needs no change of its own for this part.
+- **Pitchside**: no record call changes.
 
 ## 1.7.0: sliced throws
 

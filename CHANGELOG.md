@@ -16,6 +16,54 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.7.0 (in progress, not yet tagged)
+
+- **Throws**: changed: every golden hash moved (`make golden` at 1.7.0; 29 matches, 1,181
+  actions). More of 1.7 follows before the tag and may move them again.
+- **Shares a match with**: 1.7.x only. Not 1.5.
+- **For clients**: Sync `v1.7.0` once it is tagged and carry 1.5 beside it while builds on
+  1.5 are out. Nothing else to change for this part: the computer's throws are re-made by
+  `applyFrom`'s check, so both clients must be on 1.7 for a 1.7 match, as always
+  (docs/CLIENTS.md "1.7.0").
+
+**1.7.0** (minor, in progress). The owner releases everything now in progress together as
+1.7.0 ("Let's release everything on 1.7.0"), so the number 1.6 is not used: there is no
+1.6.0. This part switches on one thing, the computer's rare-helicopter hand; more of 1.7
+follows in later pull requests (the session's throw computed in slices, and the faithful
+pieces), and this entry grows with them until the tag.
+- **The computer's tilt apart from its shake, switched on at every level** (kid,
+  beginner, club, pro; `autothrow.tune.tiltApart = 1` with the retuned hand in
+  `tune.apart`; built switched off on 2026-11-28; docs/notes/computer-player.md "Rare
+  helicopters"). A weaker level was made by scaling its swing's shake, and the shake tilted
+  the baton sideways, so in 1.5 a third of beginner's batons and 40% of club's king shots
+  were helicopters, an illegal throw (the owner: "Helicopters in general are very rare";
+  the 150 scored games record none in 5,610 batons). Now the shake still pulls the line
+  and roughens the length and the turn, and the tilt is the hand's own small draw, with a
+  botched release now and then: on a lone target (`tools/heliprobe.lua --n 4000`) 2.0% of
+  beginner's batons helicopter, 0.2% of club's, 0.1% of pro's and 2.4% of the Kid
+  computer's, at the king as anywhere (1.5: 53.5% of beginner's king shots, 40.1% of
+  club's).
+  The retune (beginner swing scale 2.55, king scale 1, nerves x0.6; club swing 1.6, king
+  1.15; kid and pro unchanged) keeps each level near its rows: the recorded people on the
+  Standard meter win 41.1 in 100 against club (38.3 to 43.9, 600 seeds both ways round; the
+  owner's figure is about 4 in 10, and on 1.5 they win 25.1), a newcomer 62.0 against
+  beginner (58.4 to 65.6; 64.6 on 1.5; the owner's earlier figure was about 52, an open
+  product question: docs/notes/gym.md "Rare helicopters"), a child 86.0 against the Kid
+  computer (83.3 to 88.7; 85.8 on 1.5). A person's swing, every meter, `check.throw`'s bounds and a player's own tilt are
+  untouched.
+- **1.7.0 against 1.5.0**, each level against itself on 1.5's hand, 300 seeds both ways
+  round, grass: beginner 62.7% (59.3 to 66.2: its batons are no longer thrown away), club
+  35.8% (32.3 to 39.4: weaker, as the owner's 4 in 10 asks), pro 51.9% (47.9 to 55.9) and
+  kid 51.7% (47.9 to 55.5, Kid rules): the same.
+- **Not in this part: the faithful pieces** (tune/faithful.lua and tune/faithfulplan.lua,
+  docs/notes/physics.md "The real pieces") stay unapplied. Their cost would stall a phone's
+  browser at release until the session can compute a throw in slices, which is later 1.7
+  work.
+- Measuring: the fuzz gate re-counted (sand's energy ceiling 9; docs/notes/physics-fuzz.md
+  "1.7.0"); `tools/physfuzz.lua --set autothrow.tune.name=value`; the Gym's person makes its
+  clean choice with the computer's tilt apart off, so its draws do not depend on the
+  computer's hand.
+
 ## 1.5.0 (2026-11-28)
 
 - **Throws**: changed: every golden hash moved (`make golden` at 1.5.0); the corpus grew
