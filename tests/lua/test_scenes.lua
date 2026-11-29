@@ -42,7 +42,7 @@ test("scenes.resolve and choices: the scene decides; an unknown id is Park", fun
 	expect.eq(r("bw", "grid", nil), "bw grass classic")
 	expect.eq(r("neon", nil, nil), "neon grid classic")
 	expect.eq(r("tournament", "sand", "classic"), "tournament grass usa")
-	expect.eq(r("minnesota", nil, nil), "minnesota snow minnesota")
+	expect.eq(r("snow", nil, nil), "snow snow minnesota")
 	expect.eq(r("dusk", "snow", "usa"), "day grass classic")
 	expect.eq(r(nil, "sand", nil), "day grass classic")
 	expect.eq(table.concat(scenes.choices("bw"), ","), "surface")

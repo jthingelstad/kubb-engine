@@ -58,8 +58,8 @@ scenes.list = {
 	{ id = "neon", name = "Techno", surfaces = { "grid" }, surface = "grid", sets = { "classic" }, set = "classic",
 		dark = true, ring = true, mono = false,
 		ground = { slope = 0, relief = 0, patch = 0 } },
-	-- "so there is a place for Snow", with the Minnesota set
-	{ id = "minnesota", name = "Minnesota", surfaces = { "snow" }, surface = "snow", sets = { "minnesota" },
+	-- Snow keeps the Minnesota-painted set.
+	{ id = "snow", name = "Snow", surfaces = { "snow" }, surface = "snow", sets = { "minnesota" },
 		set = "minnesota", dark = false, ring = false, mono = false,
 		ground = { slope = 0.01, relief = 0.012, scale = 1.0, fine = 0.35, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
 	-- a kubb tournament: a grid of pitches all live (the neighbouring pitches are the

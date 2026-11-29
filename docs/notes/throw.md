@@ -1,5 +1,10 @@
 # The throw, aim, input, tunables and playback
 
+As of 1.8, a person's swing directly sets the release in every mode. A drilled kubb
+gets its spin and wobble from the hand. Only computer throws draw release scatter.
+Earlier measurements below use the model in effect at the time.
+
+
 Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
 `AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
 

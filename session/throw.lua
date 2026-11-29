@@ -1112,23 +1112,12 @@ end
 
 -- ---------- the launch ----------
 
--- The nerves (vendor/core/throwplan.lua plan.tune "Nerves", scenes/throw.lua
--- nervesFor): the player's throws go off the planned line and length by
--- seeded draws, as the computer's do. s.nerves (true or false) overrides
--- throw.nerves; a test that wants the plan's clean throw turns them off.
-throw.nerves = true
-local function nervesFor(s)
-	if s.nerves ~= nil then return s.nerves end
-	return throw.nerves
-end
-
 -- The player's launch for swing result r (scenes/throw.lua launch, before
 -- fire): plan.launch against the solved plan. Returns L and how.
 function throw.playerLaunch(s, r)
 	local kubb = s.projectile == "kubb"
 	-- (no level: the solution's, the person's meter at this distance)
 	local o = { projectile = kubb and "kubb" or "baton", tilt = s.tilt, spin = s.spin }
-	o.nerves = nervesFor(s) or nil
 	if stale(s) then replan(s) end
 	local L = plan.launch(s.sol, r, o, {})
 	return L, kubb and "drill" or "baton"

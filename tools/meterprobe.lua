@@ -39,7 +39,7 @@
 --     as thrown, as the Kid rules do) [--hands 2,1,0.5] (the hand scales the hand part draws)
 --     [--set plan.meters.standard.powerHalf8=4] (one tune a --set; a surface's number as
 --     world.surfaces.grid.mu=0.5) [--surface grass|sand|snow|grid]
---     [--scene day|night|tournament|beach|minnesota|neon] [--pitches 20] (1.8.0: the drill part's
+--     [--scene day|night|tournament|beach|snow|neon] [--pitches 20] (1.8.0: the drill part's
 --     throws spread over this many of the scene's pitches, seeds 1000 on; with the ground on)
 --     [--king] (the perfect, honest and hand parts throw at a lone king, aimed as the
 --     king is, instead of a kubb) [--arc line|shared] (the baton's default arc: 0.16's line, or the line before,
@@ -357,9 +357,7 @@ if parts.corners then
 	-- the bars' corners and edges (1.3.0): a steady (shake 0), full-flick swing at each of
 	-- the four corners of both bars and the four midpoints of their edges, 0.999 of each
 	-- half width, at a lone kubb turned 0, 15, .. 90 degrees, every half metre from 3 to
-	-- 10 m, on each meter named (--meters; the one --meter names by default). On a meter
-	-- with no nerves (easy, standard, hard) each throw is exact: every one must fell. The
-	-- Kid meter keeps its nerves, so its row is a draw (seeded)
+	-- 10 m, on each meter named (--meters; the one --meter names by default). Each meter uses the recorded swing directly, including Kid mode.
 	local F = 0.999
 	local SW = { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 	local NAME = { ["-1,-1"] = "short+early", ["-1,1"] = "short+late", ["1,-1"] = "long+early",

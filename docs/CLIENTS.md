@@ -104,6 +104,12 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
 
 ## 1.8.0 (in progress)
 
+The Snow scene uses `snow`. Its equipment keeps the set id `minnesota`. Keep old
+matches on their recorded engine. On this engine, opening a retired Minnesota match
+returns an error and preserves the current session. Pass a human inkast's
+`launch.scatter = 0` through with the other release values.
+
+
 What a client must do to take `v1.8.0` when it is released (CHANGELOG.md "1.8.0"). Not
 released yet: this section grows with the pull requests that make it.
 

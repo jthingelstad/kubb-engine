@@ -41,7 +41,7 @@ kubb is played).
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
 | `neon` | Techno | grid | classic | dark, ring |
-| `minnesota` | Minnesota | snow | minnesota | |
+| `snow` | Snow | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
 

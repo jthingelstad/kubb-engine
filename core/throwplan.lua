@@ -320,16 +320,12 @@ plan.LEVELS = { "kid", "beginner", "club", "pro" }
 -- times 1 + widen x (8 - d), never under narrowMin, d held to nearM..farM (a kubb's:
 -- kubbPower and kubbRelease times that). The meter is honest: a swing inside both bars counts inGain of its
 -- error, a steady swing's shake counts shakeIn of itself (under plan.tune.steadyBelow;
--- past it in full, plan.shrink's knee), and the nerves are small and the same for
--- every person. Outside a bar the error counts as before, so every miss has a readable
--- cause. A drilled kubb's release scatter is drillScatter (pro's: a clean swing lands
--- dead) times 1 + scatterGain x the shake as it counts + roughGain x how far past a
--- bar the swing was (plan.scatterFor), so a rough swing scatters.
+-- past it in full, plan.shrink's knee), and a measured shake changes the release. Outside a bar the error counts as before, so every miss has a readable
+-- cause.
 -- The honest meter (1.3.0; the owner, 2026-11-26: what the player does must show in the
 -- result, no hidden random draw on a person's throw, a perfect throw always lands, and a
 -- drilled kubb is not placed "literally wherever you want"). A person's throw has no
--- nerves (nervesDeg, nervesLen and tumbleSd 0: the draws are still made from the swing's
--- own stream and count nothing). Instead the release sets the line inside its bar too:
+-- nerves (nervesDeg, nervesLen and tumbleSd 0: no draws are made). Instead the release sets the line inside its bar too:
 -- at the bar's edge the throw is edgeM off the line at the target, in between in
 -- proportion, and past the edge that plus pullPerDeg a degree (plan.releasePull). A thrown
 -- kubb takes the same pull (kubbPull past the bar; none on a meter without it) and an
@@ -340,7 +336,7 @@ plan.LEVELS = { "kid", "beginner", "club", "pro" }
 -- plan.tune.meter names the meter the session uses by default; `kid` (0.15.0,
 -- docs/notes/kid-mode.md) is the Kid match's: much wider bars at every range, the same
 -- honest rule (inside both bars and steady goes where aimed), a gentler pull past the
--- release bar and a gentler scatter past a bar for a kubb. Set with tools/meterprobe.lua
+-- release bar. Set with tools/meterprobe.lua
 -- so a small child's hand (the recorded hand, misses times three) fells a lone kubb 6 m
 -- away about half the time and a field kubb 3 m away about four times in five.
 plan.meters = {
@@ -367,7 +363,6 @@ plan.meters = {
 		-- pulled about as far as at 5 cm a degree past the edge, and farther beyond
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.3,
-		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
 		square = 1,  -- the square arrival (1.5.0; plan.levels "square")
 	},
 	-- the player levels (1.3.0): a person's `throw`, easy and hard beside standard. The
@@ -388,7 +383,6 @@ plan.meters = {
 		inGain = 0.04, pullPerDeg = 0.25, shakeIn = 0.1, shakeGain = 0.75, overGain = 0.75,
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.12,
-		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
 		square = 1,
 	},
 	-- hard: standard's power bar (2 at 8 m: the floor the meter keeps so a bar stays usable
@@ -400,20 +394,18 @@ plan.meters = {
 		inGain = 0.1, pullPerDeg = 0.25, shakeIn = 0.1, shakeGain = 0.75, overGain = 0.75,
 		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		edgeM = 0.035, kubbPull = 0.15, kubbInGain = 0.3,
-		drillScatter = 0.35, scatterGain = 3, roughGain = 6, roughMax = 2,
 		square = 1,  -- the square arrival (1.5.0; plan.levels "square")
 	},
 	-- the Kid meter (0.15.0): bars about five times the standard's at 6 m and three at 3 m,
 	-- an error inside them counting a fifth as much (a wider bar with the same inGain lets
 	-- more of an error through: inside these the throw goes where aimed), the release's
 	-- pull past its bar about half, the shake past STEADY two thirds, a soft flick's
-	-- shortfall a third (flickIn) and a kubb's scatter past a bar half (roughGain)
+	-- shortfall a third (flickIn)
 	kid = {
 		powerHalf8 = 11, releaseHalf8 = 30, widen = 0.3, nearM = 3, farM = 10, narrowMin = 0.5,
 		kubbPower = 1.35, kubbRelease = 1.35,
 		inGain = 0.02, pullPerDeg = 0.08, shakeIn = 0.1, shakeGain = 0.5, overGain = 0.75,
-		nervesDeg = 0.12, nervesLen = 0.008, tumbleTurns = 0.50, tumbleSd = 0.015,
-		drillScatter = 0.35, scatterGain = 3, roughGain = 3, roughMax = 2,
+		nervesDeg = 0, nervesLen = 0, tumbleTurns = 0.50, tumbleSd = 0,
 		flickIn = 0.3,
 		square = 0,  -- the Kid meter keeps the upright release (1.5.0; plan.levels "square")
 	},
@@ -436,8 +428,8 @@ end
 -- The level-shaped table a person's throw at distance d (m) with projectile ("baton"
 -- or "kubb") is planned and launched on, from meter m (plan.meters). Fills and
 -- returns out (a new table when nil): powerHalf, releaseHalf, inGain (a kubb's:
--- kubbInGain when the meter has one), shakeIn, pullPerDeg (a kubb's: kubbPull), edgeM, flickIn (the Kid meter's: a soft flick's shortfall counts this share), shakeGain, overGain, nervesDeg, nervesLen, tumbleTurns, tumbleSd, drillScatter,
--- scatterGain, roughGain, roughMax, square, and meter = m.
+-- kubbInGain when the meter has one), shakeIn, pullPerDeg (a kubb's: kubbPull), edgeM, flickIn (the Kid meter's: a soft flick's shortfall counts this share), shakeGain, overGain, nervesDeg, nervesLen, tumbleTurns, tumbleSd,
+-- square, and meter = m.
 function plan.meterLevel(m, d, projectile, out, speed)
 	out = out or {}
 	d = d or 8
@@ -477,7 +469,6 @@ function plan.meterLevel(m, d, projectile, out, speed)
 	end
 	out.flickIn = m.flickIn
 	out.nervesDeg, out.nervesLen, out.tumbleTurns, out.tumbleSd = m.nervesDeg, m.nervesLen, m.tumbleTurns, m.tumbleSd
-	out.drillScatter, out.scatterGain, out.roughGain, out.roughMax = m.drillScatter, m.scatterGain, m.roughGain, m.roughMax
 	out.square = m.square
 	out.meter = m
 	return out
@@ -495,21 +486,6 @@ function plan.unshake(c, lv)
 	local h, g = plan.tune.steadyBelow, lv.shakeIn
 	if c <= h * g then return g > 0 and c / g or 0 end
 	return c - h * g + h
-end
-
--- A drilled kubb's release scatter at level lv for a shake as it counts (shakeCounts)
--- and the swing's backswing and release errors (degrees off the targets' centres,
--- eb and er): a level's drillScatter, or on a person's meter drillScatter times
--- 1 + scatterGain x the shake as it counts + roughGain x how far past a bar's edge
--- the swing was, as a share of that bar's half width (the larger of the two, at most
--- roughMax; 0 inside both bars, so a steady swing inside them keeps the clean hand).
-function plan.scatterFor(lv, sc, eb, er)
-	if not lv.scatterGain then return lv.drillScatter or 1 end
-	local rough = 0
-	if eb and lv.powerHalf > 0 then rough = abs(eb) / lv.powerHalf - 1 end
-	if er and lv.releaseHalf > 0 and abs(er) / lv.releaseHalf - 1 > rough then rough = abs(er) / lv.releaseHalf - 1 end
-	if rough < 0 then rough = 0 elseif rough > lv.roughMax then rough = lv.roughMax end
-	return (lv.drillScatter or 1) * (1 + lv.scatterGain * sc + lv.roughGain * rough)
 end
 
 -- The level table for a name or a level table (nil: tune.defaultLevel).
@@ -1488,7 +1464,7 @@ function plan.launch(sol, r, opts, out)
 	-- and the nerves (two seeded draws, either way: opts.nerves)
 	local zs, zl, zt = 0, 0, 0
 	local nv = opts.nerves
-	if nv then
+	if nv and not lv.meter then
 		local rng = type(nv) == "table" and nv or plan.rng(swingSeed(sol, r))
 		zs, zl = rng.normal(1), rng.normal(1)
 		if not kubb then zt = rng.normal(1) end
@@ -1525,7 +1501,7 @@ function plan.launch(sol, r, opts, out)
 		out.legal = true
 		out.tumble = 0
 		drill.body(1 - se, pull, (opts.spin or 0) * t.spinPerStep, out, out.loft)
-		out.scatter = plan.scatterFor(lv, sc, back - sol.back, rel - sol.release)
+		out.scatter = lv.meter and 0 or (lv.drillScatter or 1)
 	else
 		-- the hand's own sideways tilt (opts.handTilt, signed degrees: the computer's with its
 		-- tilt apart from the shake, autothrow.tune.tiltApart) in place of the shake's

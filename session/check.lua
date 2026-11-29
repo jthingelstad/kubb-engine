@@ -235,15 +235,8 @@ local function tryTilt(ctx, sol, ptilt, taps)
 			or abs(body.wobble - L.wobble) > TOL then
 			return false, 5, "the kubb's nose, spin, roll or wobble is not what the drill gives"
 		end
-		-- the hand's steadiness: the meter's for this shake and swing (0.13,
-		-- plan.scatterFor); absent means 1, anything else must be a finite number (a
-		-- `false` would pass `or` and then break applyThrow)
-		local scat = L.scatter
-		if scat == nil then scat = 1 end
-		local want = plan.scatterFor(lv, sc, back - sol.back, ctx.relA - sol.release)
-		if type(scat) ~= "number" or scat ~= scat or abs(scat) == math.huge
-			or abs(scat - want) > TOL * max(1, want) then
-			return false, 5, "the kubb's scatter is not the one the swing gives"
+		if L.scatter ~= 0 then
+			return false, 5, "a person's release must have zero scatter"
 		end
 	end
 	-- the flick: what the power verdict allows, the length's draw and the tumble's. On the

@@ -538,7 +538,7 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   a thrown kubb included, within rounding; and never under the floors
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
-  `minFlickFrac` and 1 and matching the power verdict; a kubb's `scatter` the one the swing gives (from 0.13 `plan.scatterFor` of the shake and how far past a bar the swing went; 0.11 and 0.12: the level's `drillScatter`); a kubb's nose, spin and wobble
+  `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`, including in Kid mode; a kubb's nose, spin and wobble
   exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
@@ -1796,7 +1796,7 @@ have an allowed set of surfaces and pitch types"). `scenes()` returns the catalo
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
 | `neon` | Techno | grid | classic | dark, ring |
-| `minnesota` | Minnesota | snow | minnesota | |
+| `snow` | Snow | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
 

@@ -105,7 +105,7 @@ test('neighbours.open under wasmoon: the field, generated teams, any scene', asy
     }
   }
   assert.deepEqual(e.call('neighbours.open', { seed: 3 }), o);
-  assert.equal(e.call('neighbours.open', { scene: 'minnesota' }).set, 'minnesota');
+  assert.equal(e.call('neighbours.open', { scene: 'snow' }).set, 'minnesota');
   assert.throws(() => e.call('neighbours.open', { level: 'kid' }), /level/);
 });
 

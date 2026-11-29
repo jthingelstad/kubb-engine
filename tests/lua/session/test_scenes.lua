@@ -47,7 +47,7 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	expect.eq(c.default, "day")
 	local ids = {}
 	for i, e in ipairs(c.scenes) do ids[i] = e.id end
-	expect.eq(table.concat(ids, ","), "day,beach,night,neon,minnesota,tournament,bw")
+	expect.eq(table.concat(ids, ","), "day,beach,night,neon,snow,tournament,bw")
 	local byId = {}
 	for _, e in ipairs(c.scenes) do byId[e.id] = e end
 	expect.eq(byId.day.name, "Park")
@@ -59,8 +59,8 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	expect.eq(byId.neon.dark, true)
 	expect.eq(byId.bw.mono, true)
 	expect.eq(byId.tournament.set, "usa")
-	expect.eq(byId.minnesota.surface, "snow")
-	expect.eq(byId.minnesota.set, "minnesota")
+	expect.eq(byId.snow.surface, "snow")
+	expect.eq(byId.snow.set, "minnesota")
 	expect.eq(table.concat(byId.bw.choices, ","), "surface", "Black & White leaves the surface to the player")
 	for _, e in ipairs(c.scenes) do
 		if e.id ~= "bw" then expect.eq(#e.choices, 0, e.id .. " leaves nothing") end
@@ -82,7 +82,7 @@ test("new: the scene decides the surface and the set", function()
 	expect.eq(o.surface, "grass"); expect.eq(o.set, "usa")
 	o = newMatch { scene = "neon", surface = "sand", set = "sweden" }
 	expect.eq(o.surface, "grid"); expect.eq(o.set, "classic")
-	o = newMatch { scene = "minnesota" }
+	o = newMatch { scene = "snow" }
 	expect.eq(o.surface, "snow"); expect.eq(o.set, "minnesota")
 	-- Park is the default and is not written; an id the catalogue does not have is Park
 	o = newMatch { scene = "day", surface = "snow", set = "usa" }
@@ -94,6 +94,25 @@ test("new: the scene decides the surface and the set", function()
 	expect.eq(json.decode(kubbCall("snapshot", "")).save.game.surface, "Grid")
 	expect.eq(call("view").surface, "grid")
 	expect.eq(call("view").scene, "neon")
+end)
+
+test("retired Minnesota setups, saves and practice checkpoints leave the active game intact", function()
+	newMatch { scene = "snow" }
+	local original = kubbCall("snapshot", "")
+	local d = json.decode(original)
+	d.opts.scene = "minnesota"
+	local saved = json.encode(d)
+	expect.eq((session.startCheck(saved)), false)
+	for _, entry in ipairs {
+		{ "new", { mode = "match", scene = "minnesota" } },
+		{ "restore", { snap = saved } },
+		{ "replayLoad", { setup = session.setupOf(d), log = {} } },
+		{ "restorePractice", { checkpoint = json.encode { scene = "minnesota" } } },
+	} do
+		local err = json.decode(kubbCall(entry[1], json.encode(entry[2]))).error
+		expect.truthy(err and err:find("Minnesota", 1, true), entry[1] .. ": " .. tostring(err))
+		expect.eq(kubbCall("snapshot", ""), original, entry[1])
+	end
 end)
 
 test("new with no scene is as before 0.14: any surface and set, the start unchanged", function()
@@ -200,7 +219,7 @@ test("pitch.optionRows: the card a scene leaves; the Scene row first, no Kubbs r
 	local vs = {}
 	for i, c in ipairs(bw.rows[2][3]) do vs[i] = c[1] end
 	expect.eq(table.concat(vs, ","), "grass,sand,snow", "only its surfaces")
-	for _, id in ipairs { "beach", "night", "neon", "minnesota", "tournament" } do
+	for _, id in ipairs { "beach", "night", "neon", "snow", "tournament" } do
 		expect.eq(keys(pitch("optionRows", { scene = id })), "scene,opening,raising,wind,togo,computer", id)
 	end
 	local t = pitch("optionRows", { scene = "tournament" })

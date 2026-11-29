@@ -353,6 +353,12 @@ local function surfaceKey(name)
 	return name
 end
 
+-- The Minnesota scene was retired in 1.8. Its set still exists. A saved match
+-- must either run on its recorded engine or report that its scene is unavailable.
+local function checkScene(id)
+	if id == "minnesota" then error("The Minnesota scene is unavailable on this engine.", 0) end
+end
+
 -- A scene decides (core/scenes, 0.14): options a client sets with a scene named get the
 -- scene's surface and set, the surface given if the scene allows it, else its default,
 -- and the set likewise; an id the catalogue does not have is Park ("day"). A copy of o;
@@ -362,6 +368,7 @@ end
 -- checkStart and renameStart make the match from its options as they were recorded.
 function session.sceneOptions(o)
 	if type(o) ~= "table" or o.scene == nil then return o end
+	checkScene(o.scene)
 	local c = {}
 	for k, v in pairs(o) do c[k] = v end
 	local surface = type(o.surface) == "string" and string.lower(o.surface) or nil
@@ -600,6 +607,7 @@ end
 function session.new(o)
 	needTune()
 	o = o or {}
+	checkScene(o.scene)
 	local s = setmetatable({}, Session)
 	s.kind = (o.mode == "match") and "match" or "practice"
 	s.control = { A = true, B = true, cpu = true }
@@ -1390,12 +1398,13 @@ function Session:applyThrow(a)
 	local st, tg = a.stance or {}, a.target or {}
 	ts.playerX, ts.playerY, ts.stanceSet = F(st.x), F(st.y), st.set and true or false
 	ts.markerX, ts.markerY, ts.markerSet, ts.markerOnId = F(tg.x), F(tg.y), tg.set and true or false, tg.on
+	local cpuSide = self.kind == "match" and cpuThrow(self, self.setup)
 	local l = a.launch
 	local L = {
 		speed = F(l.speed), loft = F(l.loft), swivel = F(l.swivel), tilt = F(l.tilt or 0), tumble = F(l.tumble or 0),
 		legal = l.legal ~= false, tip = F(l.tip),
 		noseDown = F(l.noseDown), rollLand = F(l.rollLand), spin = F(l.spin), wobble = F(l.wobble),
-		scatter = F(l.scatter),
+		scatter = cpuSide and (F(l.scatter) or 1) or 0,
 	}
 	local how = a.how
 	local verdicts = nil
@@ -1407,7 +1416,6 @@ function Session:applyThrow(a)
 	local back, stop = sw and F(sw.back), sw and F(sw.stop)
 	ts.scripted = a.scripted and true or false
 	-- the playback camera starts from the aim camera as every browser has it
-	local cpuSide = self.kind == "match" and cpuThrow(self, self.setup)
 	-- the computer's reasons for this throw (Session:reasons, 1.5.0): what it needs to make
 	-- the choice again when asked, never in the snapshot or hash; a person's throw clears it
 	self.lastCpu = cpuSide and { setup = self.setup, throws = self.throws, side = self.setup.side } or nil
@@ -2390,6 +2398,7 @@ function session.restore(text, control, opts)
 	local d = type(text) == "string" and json.decode(text) or text
 	local bad = tw.web.shape.snapshot(d, opts and opts.strict == true)
 	if bad then error("restore: " .. bad, 0) end
+	checkScene(d.opts.scene)
 	if opts and opts.names ~= nil then
 		tw.web.namecheck.strict(opts.names, "restore", function() return tw.web.namecheck.snapshot(d) end)
 	end
