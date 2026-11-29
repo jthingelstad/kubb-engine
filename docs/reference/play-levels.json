@@ -1,6 +1,6 @@
 {
  "about": "Kubb play by level: what a game looks like at beginner, club and pro, for the Kubb Gym to score the engine against. Read docs/reference/PLAY.md first. Targets are ranges, not points, and each names its basis.",
- "updated": "2026-11-21",
+ "updated": "2026-11-28",
  "basis": {
   "measured": "counted from the 150 scored tournament games (tools/realtiers.mjs; the 'real' block below)",
   "owner": "Jamie's statements from play, quoted in PLAY.md",
@@ -88,6 +88,18 @@
      "hi": 5,
      "basis": "owner",
      "note": "'there is really no group to get'"
+    },
+    "g.illegal": {
+     "lo": 0,
+     "hi": 3,
+     "basis": "owner",
+     "note": "owner-2026-11-28#s19: 'Helicopters in general are very rare'; the 150 scored games record no illegal throw (Z) in 5,610 batons, none in 129 at the king"
+    },
+    "g.kingIllegal": {
+     "lo": 0,
+     "hi": 3,
+     "basis": "owner",
+     "note": "the same; 'Helicopters throwing at the king are very rare'"
     }
    }
   },
@@ -180,6 +192,18 @@
      "hi": 30,
      "basis": "estimate",
      "note": "owner: 'the kubbs are less controlled'"
+    },
+    "g.illegal": {
+     "lo": 0,
+     "hi": 1,
+     "basis": "owner",
+     "note": "owner-2026-11-28#s19: 'Helicopters in general are very rare'; the 150 scored games record no illegal throw (Z) in 5,610 batons, none in 129 at the king"
+    },
+    "g.kingIllegal": {
+     "lo": 0,
+     "hi": 1,
+     "basis": "owner",
+     "note": "the same; 'Helicopters throwing at the king are very rare'"
     }
    }
   },
@@ -276,6 +300,18 @@
      "hi": 90,
      "basis": "owner",
      "note": "'a good driller can get 6-7 kubbs all touching each other in the basket'"
+    },
+    "g.illegal": {
+     "lo": 0,
+     "hi": 0.5,
+     "basis": "owner",
+     "note": "owner-2026-11-28#s19: 'Helicopters in general are very rare'; the 150 scored games record no illegal throw (Z) in 5,610 batons, none in 129 at the king"
+    },
+    "g.kingIllegal": {
+     "lo": 0,
+     "hi": 0.5,
+     "basis": "owner",
+     "note": "the same; 'Helicopters throwing at the king are very rare'"
     }
    }
   }

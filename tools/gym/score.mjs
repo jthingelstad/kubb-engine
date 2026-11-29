@@ -47,6 +47,7 @@ const GAME_KEYS = [
   ['g.king', 'ended on the king', 'p'],
   ['g.resigned', 'resigned at the turn limit', 'p'],
   ['g.illegal', 'illegal throws, of batons', 'p'],
+  ['g.kingIllegal', 'illegal throws at the king, of batons thrown at it', 'p'],
   ['g.fieldMiss', 'field batons: missed', 'p'],
   ['g.field1', 'field batons: took one', 'p'],
   ['g.field2', 'field batons: took two', 'p'],
@@ -100,6 +101,8 @@ export function addGameText(o, analyze, text, side) {
     for (const b of r.batons) {
       if (b.void || b.kind === 'unthrown' || b.kind === 'resign' || b.kind === 'win') continue;
       hit(o['g.illegal'], b.kind === 'illegal');
+      // a baton with the field and the base cleared is thrown at the king (2026-11-28)
+      if (field <= 0 && base <= 0) hit(o['g.kingIllegal'], b.kind === 'illegal');
       if (b.kind === 'illegal') continue;
       if (b.kind === 'king' || b.kind === 'kingmiss') { hit(o['g.kingHit'], b.kind === 'king'); continue; }
       const f = b.f || 0, k = b.b || 0, took = f + k;
