@@ -94,7 +94,7 @@ function match.new(opts)
 		rules = opts.rules,   -- "kid": the Kid rules (core/rules rules.kid); nil: the standard rules
 	}
 	local m = {
-		game = g,
+		game = g, scene = opts.scene,
 		start = opts.start,       -- {year, month, day, hour, min}
 		mode = opts.mode or "Pass and Play",
 		turn = g.turn,            -- the turn the counters below belong to
@@ -463,7 +463,7 @@ function match.setup(m)
 	if m.debris.kind ~= n.kind then m.debris.settle = true end
 	m.debris.kind = n.kind
 	local s = { kind = n.kind, side = side, pieces = outcome.pieces(g, side), lineY = 0, forwardY = 0,
-		surface = match.surfaceName(g) }
+		surface = match.surfaceName(g), law = tw.scenes.get(m.scene).law }
 	debris.applyExact(m.debris, s.pieces, side)
 	s.debris = debris.pieces(m.debris, side)
 	-- settling can move the advantage line (and so the throw request's line)
@@ -559,7 +559,7 @@ function match.settleStanding(m, s)
 	if not wake then return 0 end
 	-- m.ground (1.8.0), when a host sets it: the match's pitch (core/ground), seen from the
 	-- side's frame (never saved: the host makes it again from the match's seed)
-	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = m.ground,
+	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = m.ground, scene = m.scene,
 		side = s.side }
 	for _, id in ipairs(wake) do world.wake(w.byId[id]) end
 	-- m.run, when a host sets it, runs the world to rest in its place: the same steps in
@@ -875,7 +875,7 @@ end
 function match.togoSetup(m, side)
 	local g = m.game
 	local s = { kind = "togo", side = side, pieces = outcome.pieces(g, side), lineY = 0, forwardY = 0,
-		surface = match.surfaceName(g), debris = {}, projectile = "baton", targets = {},
+		surface = match.surfaceName(g), law = tw.scenes.get(m.scene).law, debris = {}, projectile = "baton", targets = {},
 		n = 1, of = 1, batonId = "togo" .. side, togo = true, markerNear = 2 }
 	s.label = fmt("%s  throw to go", match.teamName(side, g))
 	s.thrower = match.togoThrower(m, side)
@@ -900,6 +900,7 @@ function match.setFirst(m, side, how)
 	for _, sd in ipairs { "A", "B" } do
 		for i, p in ipairs(g.teams[sd].players) do ng.teams[sd].players[i].id = p.id end
 	end
+	ng:setObstacles(m.ground and m.ground.obstacles)
 	ng.firstBy = how
 	m.game, m.turn = ng, ng.turn
 	return ng

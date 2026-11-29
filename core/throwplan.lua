@@ -556,8 +556,10 @@ end
 -- The speed that carries a baton R (m) from hand height h to the ground at
 -- loft e (radians) through still air, with its drag: flight.predict's arc
 -- (flight.speedForCarry), and that flight's time (s).
-local function carrySpeed(R, e, h)
-	return flight.speedForCarry(R, e, h, flight.tune.dragK.baton)
+-- The arm's backswing-to-speed calibration uses Earth as its reference. Only
+-- a trajectory or a target solve takes the scene law.
+local function carrySpeed(R, e, h, law)
+	return flight.speedForCarry(R, e, h, flight.tune.dragK.baton, law)
 end
 -- (h is the hand's height over the point the carry ends at: the ground, or
 -- in plan.solve the aim height, plan.aimZFor)
@@ -643,8 +645,8 @@ end
 -- inside the wrist's range about the arm's rate. The rate only; the clean
 -- flight's time is plan.flightTime, or T when the caller has it already
 -- (plan.solve: the speed's own solve gives it).
-function plan.flightTime(speed, loftDeg, z)
-	local _, _, T = flight.predict(0, 0, 0, loftDeg or plan.tune.refLoftDeg, speed, z)
+function plan.flightTime(speed, loftDeg, z, law)
+	local _, _, T = flight.predict(0, 0, 0, loftDeg or plan.tune.refLoftDeg, speed, z, nil, nil, law)
 	return T
 end
 function plan.tumbleFor(speed, loftDeg, T, level)
@@ -895,10 +897,10 @@ end
 -- game plans; there the carry speed was measured at 1.004 times the drag-free speed or
 -- more wherever the drag-free one is near vmax). Returns the drag-free speed's excess
 -- over vmax when it is over (a positive lower bound of the carry speed's), else nil.
-local function dragFreeOver(R, e, hz, den, vmax)
+local function dragFreeOver(R, e, hz, den, vmax, law)
 	if hz <= 0 then return nil end
 	local c = cos(e)
-	local v = sqrt(flight.tune.g * R * R / (2 * c * c * den))
+	local v = sqrt((law and law.g or flight.tune.g) * R * R / (2 * c * c * den))
 	if v > vmax then return v - vmax end
 	return nil
 end
@@ -914,32 +916,33 @@ end
 -- carry's, the same sign). Kept for the last (R, flat, hz, vmax), so a plan whose release
 -- alone changed, and plan.arcFloor after it, reuse it. No tables and no closures.
 local floorR, floorFlat, floorHz, floorV, floorRel = nil, nil, nil, nil, nil
+local floorLaw
 local huge = math.huge
 -- the floor's gap at release r: the carry speed less vmax (huge for a line no speed
 -- reaches), or the drag-free excess when that alone is over
-local function floorGap(r, R, flat, hz, vmax)
+local function floorGap(r, R, flat, hz, vmax, law)
 	local e = rad(plan.loftFor(r) * flat)
 	-- at or under the line straight at the aim no speed reaches it
 	local den = R * tan(e) + hz
 	if den <= 0 then return huge end
-	local over = dragFreeOver(R, e, hz, den, vmax)
+	local over = dragFreeOver(R, e, hz, den, vmax, law)
 	if over then return over end
-	local sp = carrySpeed(R, e, hz)
+	local sp = carrySpeed(R, e, hz, law)
 	if sp ~= sp or sp <= 0 then return huge end
 	return sp - vmax
 end
-local function driveFloor(R, flat, hz)
+local function driveFloor(R, flat, hz, law)
 	local pt = plan.tune
 	local vmax = topSpeed()
-	if R == floorR and flat == floorFlat and hz == floorHz and vmax == floorV then return floorRel end
+	if R == floorR and flat == floorFlat and hz == floorHz and vmax == floorV and law == floorLaw then return floorRel end
 	local knee = pt.driveKneeDeg
 	local res
-	local gb = floorGap(knee, R, flat, hz, vmax)
+	local gb = floorGap(knee, R, flat, hz, vmax, law)
 	if gb > 0 then
 		res = knee
 	else
 		local a = pt.releaseMinDeg
-		local ga = floorGap(a, R, flat, hz, vmax)
+		local ga = floorGap(a, R, flat, hz, vmax, law)
 		if ga <= 0 then
 			res = a
 		else
@@ -949,7 +952,7 @@ local function driveFloor(R, flat, hz)
 				local r0 = plan.releaseFor(eMin)
 				if r0 > a and r0 < knee then
 					local r1 = r0 + 1e-6 * (knee - r0)
-					local g1 = floorGap(r1, R, flat, hz, vmax)
+					local g1 = floorGap(r1, R, flat, hz, vmax, law)
 					if g1 > 0 then a, ga = r1, g1 end
 				end
 			end
@@ -963,7 +966,7 @@ local function driveFloor(R, flat, hz)
 					m = b - gb * (b - a) / (gb - ga)
 					if not (m > a and m < b) then m = 0.5 * (a + b) end
 				end
-				local gm = floorGap(m, R, flat, hz, vmax)
+				local gm = floorGap(m, R, flat, hz, vmax, law)
 				if gm <= 0 then
 					b, gb = m, gm
 					if side == 1 and ga ~= huge then ga = 0.5 * ga end
@@ -977,7 +980,7 @@ local function driveFloor(R, flat, hz)
 			res = b
 		end
 	end
-	floorR, floorFlat, floorHz, floorV, floorRel = R, flat, hz, vmax, res
+	floorR, floorFlat, floorHz, floorV, floorRel, floorLaw = R, flat, hz, vmax, res, law
 	return res
 end
 
@@ -985,7 +988,7 @@ end
 -- planned release rel and its loft (flattened by flat), the hand at h and the aim at z,
 -- the release and loft it is thrown at (a drive under the knee may be raised to the
 -- floor, driveFloor) and the clean speed and flight time that carry it there. No tables.
-local function batonLine(R, rel, loft, flat, h, z)
+local function batonLine(R, rel, loft, flat, h, z, law)
 	local pt = plan.tune
 	local fitSpeed, fitT = nil, nil
 	if rel < pt.driveKneeDeg then
@@ -998,19 +1001,19 @@ local function batonLine(R, rel, loft, flat, h, z)
 		local den = R * tan(e) + hz
 		if den > 0 then
 			local vmax = topSpeed()
-			if not dragFreeOver(R, e, hz, den, vmax) then
-				local sp, spT = carrySpeed(R, e, hz)
+			if not dragFreeOver(R, e, hz, den, vmax, law) then
+				local sp, spT = carrySpeed(R, e, hz, law)
 				-- a line that fits keeps its carry speed: the same call as below, the same bits
 				if sp == sp and sp > 0 and sp <= vmax then fitSpeed, fitT = sp, spT end
 			end
 		end
 		if not fitSpeed then
-			rel = driveFloor(R, flat, h - z)
+			rel = driveFloor(R, flat, h - z, law)
 			loft = plan.loftFor(rel) * flat
 		end
 	end
 	local speed, T = fitSpeed, fitT
-	if not speed then speed, T = carrySpeed(R, rad(loft), h - z) end
+	if not speed then speed, T = carrySpeed(R, rad(loft), h - z, law) end
 	return rel, loft, speed, T
 end
 
@@ -1064,12 +1067,14 @@ end
 --              wristAngle, wristRate the wrist's setting (plan.wristFor); else nil
 -- For a kubb also drill.solveAt's x, band and T.
 function plan.solve(q, out)
+	local law = q.law
+	out.law = law
 	local lv = q.meter or levelOf(q.level)
 	local rel = plan.clampRelease(q.release or plan.arcFor(q.projectile == "kubb" and "drill" or "baton"), q.projectile)
 	local loft = plan.loftFor(rel, q.projectile == "kubb")
 	local px, py, tx, ty = q.px, q.py, q.tx, q.ty
 	if q.projectile == "kubb" then
-		drill.solveAt(tx, ty, py, loft, out, px, q.surface, (q.spin or 0) * plan.tune.spinPerStep)
+		drill.solveAt(tx, ty, py, loft, out, px, q.surface, (q.spin or 0) * plan.tune.spinPerStep, law)
 		out.tumble, out.flightT, out.aimZ, out.handZ, out.handFwd, out.loftShare, out.handTip = nil, nil, 0, nil, nil, nil, nil
 		out.nearShare = nil
 	else
@@ -1080,7 +1085,7 @@ function plan.solve(q, out)
 		-- a short throw (flight.tune "The hand at a short throw"): the hand lower
 		-- and ahead of the feet, the loft flatter, and the centre aimed through a
 		-- piece's face rather than over its top
-		local h, fwd, flat, near, tip = flight.handAt(d)
+		local h, fwd, flat, near, tip = flight.handAt(d, law)
 		out.handZ, out.handFwd, out.loftShare, out.handTip, out.nearShare = h, fwd, flat, tip, near
 		if near > 0 and z > 0 then z = z + (ft.nearAimZ - z) * near end
 		if flat ~= 1 then loft = loft * flat end
@@ -1089,7 +1094,7 @@ function plan.solve(q, out)
 		local pt = plan.tune
 		local rel0, loft0 = rel, loft
 		local speed, T
-		rel, loft, speed, T = batonLine(R, rel, loft, flat, h, z)
+		rel, loft, speed, T = batonLine(R, rel, loft, flat, h, z, law)
 		if near > 0 and z > 0 and speed < ft.nearSpeed and h - z > 0.005 then
 			-- the hand is as low as it goes (flight.handAt) and the bowl would still
 			-- be soft: aim higher through the face until it is firm again (the
@@ -1099,14 +1104,14 @@ function plan.solve(q, out)
 			-- the midpoint is one of them and nothing more can move: a 32-bit float
 			-- gets there, a double does not.)
 			local a, b = z, h - 0.005
-			local sb, Tb = carrySpeed(R, rad(loft), h - b)
+			local sb, Tb = carrySpeed(R, rad(loft), h - b, law)
 			if sb <= ft.nearSpeed then
 				z = b
 			else
 				for _ = 1, 20 do
 					local m = 0.5 * (a + b)
 					if m == a or m == b then break end
-					local sm, Tm = carrySpeed(R, rad(loft), h - m)
+					local sm, Tm = carrySpeed(R, rad(loft), h - m, law)
 					if sm < ft.nearSpeed then a = m else b, sb, Tb = m, sm, Tm end
 				end
 				z = b
@@ -1141,7 +1146,7 @@ function plan.solve(q, out)
 					local R2 = R - lead * sn
 					if R2 < 0.1 then R2 = 0.1 end
 					z = mid + (z - mid) * c
-					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z)
+					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)
 					wa, wr = plan.wristFor(tip, r, Tc, d)
@@ -1179,7 +1184,7 @@ function plan.solve(q, out)
 					local R2 = R - lead * sn
 					if R2 < 0.1 then R2 = 0.1 end
 					z = mid + (z - mid) * c
-					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z)
+					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					-- (a drive raised to its floor leans another way: the same arrival)
 					local tip2 = plan.releaseTip(rel)
 					th, r = squareTurn(speed, T, tip2, d, least, th + tip - tip2)
@@ -1226,7 +1231,7 @@ function plan.solve(q, out)
 			local z2 = z - hl * (1 - c)
 			if th < pi and z2 < z then
 				z = z2
-				rel, loft, speed, T = batonLine(R, rel0, loft0, flat, h, z)
+				rel, loft, speed, T = batonLine(R, rel0, loft0, flat, h, z, law)
 				out.loft, out.aimZ, out.speed = loft, z, speed
 				out.tumble, out.flightT = driveTurn(plan.tumbleFor(speed, loft, T, lv), rel), T
 			end
@@ -1522,7 +1527,7 @@ function plan.launch(sol, r, opts, out)
 		local rate, T = sol.tumble, sol.flightT
 		if not rate then
 			local v, l = sol.speed or out.speed, sol.loft or out.loft
-			T = plan.flightTime(v, l, sol.aimZ)
+			T = plan.flightTime(v, l, sol.aimZ, sol.law)
 			rate = plan.tumbleFor(v, l, T, lv)
 		end
 		local rangeFactor = math.min(1.5, math.max(0.5, (sol.dist or 8) / 8))

@@ -39,7 +39,7 @@
 --     as thrown, as the Kid rules do) [--hands 2,1,0.5] (the hand scales the hand part draws)
 --     [--set plan.meters.standard.powerHalf8=4] (one tune a --set; a surface's number as
 --     world.surfaces.grid.mu=0.5) [--surface grass|sand|snow|grid]
---     [--scene day|night|tournament|beach|snow|neon] [--pitches 20] (1.8.0: the drill part's
+--     [--scene ID] [--pitches 20] (1.8.0: the drill part's
 --     throws spread over this many of the scene's pitches, seeds 1000 on; with the ground on)
 --     [--king] (the perfect, honest and hand parts throw at a lone king, aimed as the
 --     king is, instead of a kubb) [--arc line|shared] (the baton's default arc: 0.16's line, or the line before,
@@ -125,15 +125,16 @@ while i <= #arg do
 	i = i + 1
 end
 
+local law = tw.scenes.get(SCENE).law
 local PY = 1
 local METER = plan.meter(meterName)
 local KID = meterName == "kid"   -- the Kid rules: a helicopter counts as thrown
 local STEADY = plan.tune.steadyBelow
 
 local function throwAt(d, yaw, L)
-	local w = world.new { surface = SURFACE, stakes = false,
+	local w = world.new { scene = SCENE, surface = SURFACE, stakes = false,
 		pieces = { { id = "k", kind = KING and "king" or "kubb", x = 0, y = PY + d, yaw = yaw } } }
-	local h, fwd, _, _, tip = flight.handAt(d)
+	local h, fwd, _, _, tip = flight.handAt(d, law)
 	-- leaning as the plan's square arrival lets go of it (L.tip), as the session throws
 	-- (2026-11-28: until then upright, so from 1.5.0 every square plan arrived a quarter
 	-- turn off and this tool's person's figures were too low)
@@ -153,7 +154,7 @@ local function solveAt(d, meter)
 	-- drive close in); --arc shared for the line before
 	local kind = KING and "king" or (d >= 6 and "base" or "field")
 	local release = ARC == "shared" and plan.sharedArcFor(d) or plan.arcFor("baton", d)
-	return plan.solve({ projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + d,
+	return plan.solve({ law = law, projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + d,
 		release = release, meter = meter or METER, aimZ = plan.aimZFor(kind) }, {})
 end
 
@@ -271,7 +272,7 @@ if parts.drill then
 			import "core/ground"
 			G = tw.ground.get(1000 + ws % PITCHES, SCENE, SURFACE)
 		end
-		local w = world.new { surface = SURFACE, groundSeed = ws, ground = G }
+		local w = world.new { scene = SCENE, surface = SURFACE, groundSeed = ws, ground = G }
 		local b = world.launchDrill(w, "d", sol.px, 0, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
 			L.spin, L.wobble, L.scatter)
 		local dead = false
@@ -312,7 +313,7 @@ if parts.drill then
 	end
 	local function personSol()
 		local st = plan.stance(mx, my, 0, 0, at.halfWidth, {})
-		return plan.solve({ projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my, release = plan.arcFor("drill"),
+		return plan.solve({ law = law, projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my, release = plan.arcFor("drill"),
 			meter = METER, surface = SURFACE, spin = taps }, {})
 	end
 	local p = human.part(model, hand, "drill")
@@ -345,7 +346,7 @@ if parts.drill then
 		row("computer " .. lname, function(r, nr)
 			local lv = autothrow.cpuLevel(lname)
 			local st = plan.stance(mx, my, 0, 0, at.halfWidth, {})
-			local sol = plan.solve({ projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my,
+			local sol = plan.solve({ law = law, projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my,
 				release = plan.arcFor("drill"), level = lv, surface = SURFACE, spin = taps }, {})
 			local sw = autothrow.swing(sol, r, at.inkast[lname].hand, {})
 			return plan.launch(sol, sw, { projectile = "kubb", tilt = 0, spin = taps, level = lv, nerves = nr }, {}), sol

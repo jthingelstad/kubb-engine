@@ -232,6 +232,8 @@ local function aimTable(surface)
 end
 
 function drill.slideFor(loftDeg, surface, spin, R)
+	-- On regolith the marker predicts first contact.
+	if surface == "regolith" then return 0 end
 	local t = aimTable(surface)
 	local tabs = t.slide[surface or "grass"] or t.slide.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
@@ -246,6 +248,7 @@ end
 -- tune.roll, read as slideFor reads tune.slide, with the spin's sign. A kubb that
 -- lands dead (world.tune deadLanding) rolls a face or two the way it was spun.
 function drill.rollFor(loftDeg, surface, spin, R)
+	if surface == "regolith" then return 0 end
 	local t = aimTable(surface)
 	local tabs = t.roll[surface or "grass"] or t.roll.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
@@ -316,7 +319,7 @@ end
 -- grass) and spin the planned spin (rad/s, nil: none), for how far it runs
 -- on (drill.slideFor). Fills and returns `out` with the fields of
 -- drill.solve. No table is made when `out` is given.
-function drill.solveAt(mx, my, lineY, loftDeg, out, px, surface, spin)
+function drill.solveAt(mx, my, lineY, loftDeg, out, px, surface, spin, law)
 	local t = drill.tune
 	out = out or {}
 	local x = px or max(-t.throwerXMax, min(t.throwerXMax, mx))
@@ -339,8 +342,8 @@ function drill.solveAt(mx, my, lineY, loftDeg, out, px, surface, spin)
 	local e = rad(loftDeg)
 	-- the speed that lands it R out through still air, with a kubb's drag
 	local k = ft.dragK.kubb
-	local v = flight.speedForCarry(R, e, h0, k)
-	local _, T = flight.carry(v, e, h0, k)
+	local v = flight.speedForCarry(R, e, h0, k, law)
+	local _, T = flight.carry(v, e, h0, k, law)
 	out.x, out.swivel, out.loft, out.dist, out.speed = x, atan(dx, dy), loftDeg, d, v
 	out.band = lerp(t.bandNear, t.bandFar, f)
 	out.T, out.land = T, R

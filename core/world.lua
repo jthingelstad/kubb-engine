@@ -286,6 +286,17 @@ world.surfaces = {
 		dig = 0, digSpeed = 0, digRamp = 1, digLever = 0, digTime = 1,
 		rigid = true,
 	},
+	-- A thin loose layer over duricrust. Specific work through the layer = depth x
+	-- resisting acceleration (docs/notes/scenes.md). The crust returns a share
+	-- of the normal energy left after the loose material has yielded.
+	regolith = {
+		name = "regolith", mu = 0.6, e = 0.4, dustWork = 0.015 * 20,
+		dig = 0, digSpeed = 0.3, digRamp = 1, digLever = 0, digTime = 0.1,
+		roll = 0.006, seat = 0, seatMu = 0,
+		texture = { cell = 0.25, muVar = 0, eVar = 0, digVar = 0, bump = 0, bumpSpeed = 1e9,
+			drag = 0, grip = 0, gripSpeed = 0 },
+		field = { muVar = 0.15, eVar = 0.10, digVar = 0, dragVar = 0 },
+	},
 	-- ICE (stage 7, not built): very low friction for the Minnesota slide,
 	-- something like mu = 0.05, e = 0.1, dig = 0, roll = 0.0005. Add it
 	-- here as another parameter set; nothing else should need to change.
@@ -293,6 +304,14 @@ world.surfaces = {
 -- The surfaces a game can be played on, in the order they are offered (core/scenes
 -- decides which a scene allows).
 world.SURFACES = tw.scenes.SURFACES
+
+-- Normal kinetic energy per unit contact mass is v²/2. Crossing the loose
+-- layer costs dustWork J/kg. Only the remaining energy reaches the crust.
+local function dustRestitution(e, v, dustWork)
+	local v2 = v * v
+	if v >= 0 or v2 <= 2 * dustWork then return 0 end
+	return e * sqrt(1 - 2 * dustWork / v2)
+end
 
 -- Optional profiling (the device autobench): set world.prof to a table
 -- from world.newProf(clock) and world.step adds the seconds of each phase
@@ -329,7 +348,11 @@ function world.new(opts)
 		flat.texture = nil
 		surf = flat
 	end
+	local scene = tw.scenes.get(opts.scene or (opts.ground and opts.ground.scene))
+	local windX = scene.still and 0 or opts.windX or 0
+	local windY = scene.still and 0 or opts.windY or 0
 	local w = {
+		law = scene.law,
 		bodies = {}, n = 0, byId = {},
 		surface = surf,
 		time = 0, steps = 0,
@@ -343,8 +366,8 @@ function world.new(opts)
 		groundSeedFixed = opts.groundSeed ~= nil,   -- from the throw unless one is given here)
 		-- the wind (m/s, horizontal): it pushes the thrown piece until its
 		-- first contact (airDrag); none, and it meets still air
-		windX = opts.windX or 0, windY = opts.windY or 0,
-		windOn = (opts.windX or 0) ~= 0 or (opts.windY or 0) ~= 0,
+		windX = windX, windY = windY,
+		windOn = windX ~= 0 or windY ~= 0,
 		gv = false, gTop = 0,
 	}
 	-- (tune.ground) the pitch: opts.ground (core/ground's, the match's), seen from opts.side's
@@ -352,7 +375,7 @@ function world.new(opts)
 	-- is the plane. opts.ground = false or opts.texture = false: the plane
 	local G = opts.ground
 	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
-		G = G or tw.ground.get(0, nil, surf.name)
+		G = G or tw.ground.get(0, opts.scene, surf.name)
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
@@ -551,6 +574,7 @@ function world.launch(w, kind, id, x, y, z, qw, qx, qy, qz, vx, vy, vz, wx, wy, 
 	b.touched = true
 	w.projectile = b
 	b.dragK = tw.flight.tune.dragK[kind] or 0
+	if w.law then b.dragK = b.dragK * w.law.drag end
 	return b
 end
 
@@ -695,6 +719,7 @@ function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg,
 		noseDownDeg, rollDeg, spinRate, wobbleRate,
 		dp, dy, ds, dn))
 	b.aeroK = world.tune.aeroK
+	if w.law then b.aeroK = b.aeroK * w.law.drag end
 	return b
 end
 
@@ -1672,7 +1697,7 @@ end
 
 -- One step of the lone body b, or false if it might touch something.
 local function loneStep(w, b, t, P)
-	local dt, g = t.dt, t.g
+	local dt, g = t.dt, w.law and w.law.g or t.g
 	local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
 	local r = b.radius
 	-- after the forces: |v| grows by at most g dt; the gyroscopic step turns
@@ -1772,7 +1797,7 @@ local function run(w, t, dt, stamp, P)
 	local bodies, nb = w.bodies, w.n
 	local pc, pt
 	if P then pc = P.clock; pt = pc() end
-	local g = t.g
+	local g = w.law and w.law.g or t.g
 
 	-- 1. forces
 	local awakeCount = 0
@@ -1818,7 +1843,7 @@ local function run(w, t, dt, stamp, P)
 			pj.dead = nil
 		end
 	end
-	if inAir and t.deadLanding > 0 and not surf.rigid then
+	if inAir and t.deadLanding > 0 and not surf.rigid and not surf.dustWork then
 		-- the drilled kubb's spin about its long axis as it flies, for the catch (tune.deadLanding)
 		local pj = w.projectile
 		if pj and pj.aeroK then
@@ -2227,6 +2252,7 @@ local function run(w, t, dt, stamp, P)
 				local ef = 1 - dig
 				if ef < 0 then ef = 0 end
 				r[K_E] = surf.e * ef * a.gEf[k]
+				if surf.dustWork then r[K_E] = dustRestitution(r[K_E], v0, surf.dustWork) end
 				r[K_LN], r[K_LT1], r[K_LT2] = ln, l1, l2
 				if ln > 0 or l1 ~= 0 or l2 ~= 0 then warm = true end
 			elseif i > nPair then
@@ -2348,6 +2374,7 @@ local function run(w, t, dt, stamp, P)
 				local ef = 1 - dig
 				if ef < 0 then ef = 0 end
 				r[K_E] = e * ef * a.gEf[k]
+				if surf.dustWork then r[K_E] = dustRestitution(r[K_E], v0, surf.dustWork) end
 				r[K_LN], r[K_LT1], r[K_LT2] = ln, l1, l2
 				-- (the warm start, last step's impulses, is applied once every
 				-- contact is built, below)
@@ -2964,7 +2991,7 @@ local function run(w, t, dt, stamp, P)
 				-- stop a turn or a slide the plug lets go
 				local load = gi
 				if b.impact == stamp then
-					local wt = b.m * t.g * dt
+					local wt = b.m * g * dt
 					if load > wt then load = wt end
 				end
 				if b.shape == 2 then
@@ -3043,7 +3070,7 @@ local function run(w, t, dt, stamp, P)
 					if hd and b.shape == 1 and r33 > COS_END then
 						-- the grid's hold on a standing kubb's rocking (a rate on its
 						-- turn about the level axes, by how hard it presses)
-						local share = load / (b.m * t.g * dt)
+						local share = load / (b.m * g * dt)
 						if share > 1 then share = 1 end
 						local f = 1 - hd * share * dt
 						if f < 0 then f = 0 end
@@ -3107,7 +3134,7 @@ local function run(w, t, dt, stamp, P)
 								b.plough = d
 								f = f + pl * d
 							end
-							local share = load / (b.m * t.g * dt)
+							local share = load / (b.m * g * dt)
 							if share > 1 then share = 1 end
 							f = 1 - f * share * dt
 							if f < 0 then f = 0 end
@@ -3120,7 +3147,7 @@ local function run(w, t, dt, stamp, P)
 			-- a baton resting on other pieces: their rolling resistance (pairRoll), from
 			-- a resting push, never more than its weight's this step (a blow is not a brake)
 			if b.rrStamp == stamp then
-				local imp, wt = b.rrImp, b.m * t.g * dt
+				local imp, wt = b.rrImp, b.m * g * dt
 				if imp > wt then imp = wt end
 				rollResist(b, t.pairRoll, imp)
 			end
@@ -3210,7 +3237,7 @@ end
 -- solve), so a touching column moved as a block; in substeps each face meets its approach
 -- within a substep. And a touch then falls within dt / n of where it truly falls.
 local function islandStep(w, t, P)
-	local dt, g = t.dt, t.g
+	local dt, g = t.dt, w.law and w.law.g or t.g
 	local bodies, nb = w.bodies, w.n
 	if not w.runs then w.runs = w.steps end
 	ISLE = ISLE + 1
@@ -3386,7 +3413,7 @@ function world.energy(w)
 	local e = 0
 	for i = 1, w.n do
 		local b = w.bodies[i]
-		if not b.static then e = e + body.energy(b, world.tune.g) end
+		if not b.static then e = e + body.energy(b, w.law and w.law.g or world.tune.g) end
 	end
 	return e
 end

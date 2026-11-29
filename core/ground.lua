@@ -196,6 +196,24 @@ function ground.stuff(V, x, y)
 	return a * A[k] + b * A[k2] + c * A[k3] + d * A[k4], a * T[k] + b * T[k2] + c * T[k3] + d * T[k4]
 end
 
+local function marsRocks(G)
+	-- Five separate strips inside the baselines, clear of the king and stakes.
+	-- Their centres, dimensions and exposed heights come from the pitch seed.
+	local rocks, s = {}, sub(G.seed, 8)
+	local bands = { 1.2, 2.5, 3.35, 5.25, 6.75 }
+	for i, y0 in ipairs(bands) do
+		local x = 1.95 * lattice(i, 1, s)
+		local y = y0 + 0.22 * lattice(i, 2, s)
+		local size = (i == 2 or i == 4) and 0.13 or 0.047
+		local hx = size * (1 + 0.3 * lattice(i, 3, s))
+		local hy = size * (1 + 0.3 * lattice(i, 4, s))
+		local hz = size * (0.7 + 0.2 * lattice(i, 5, s))
+		rocks[i] = { id = "rock" .. i, kind = "rock", x = x, y = y,
+			z = ground.at(G.views.A, x, y) + hz, hx = hx, hy = hy, hz = hz }
+	end
+	return rocks
+end
+
 -- The pitch a match plays on: from its seed, its scene's shape and its surface's
 -- material (core/scenes.groundOf), cached (a session builds a world a throw; the pitch is
 -- built once).
@@ -209,6 +227,7 @@ function ground.get(seed, sceneId, surface)
 	local surf = tw.world.surfaces[surface]
 	G = ground.build(seed, shape, surf and surf.field or {})
 	G.scene, G.surface = sceneId, surface
+	if sceneId == "mars" then G.obstacles = marsRocks(G) end
 	if cacheN >= 8 then cache, cacheN = {}, 0 end
 	cache[key], cacheN = G, cacheN + 1
 	return G
