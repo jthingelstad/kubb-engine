@@ -161,8 +161,8 @@ intercept the throw.
 fixtures on the faithful set, over regolith pitch seeds 1000–1011. All reached
 rest within the 12 s limit. `lua5.4 tools/courtaim.lua check mars` checks 160
 other markers on terrain seeds 1100–1119. On desktop Lua, aiming first contact
-at the marker finished a median 2.11 m away, with a mean overshoot of 2.08 m.
-The measured aim finished a median 0.71 m away (90th percentile 1.47 m), with a
+at the marker finished a median 2.13 m away, with a mean overshoot of 2.10 m.
+The measured aim finished a median 0.75 m away (90th percentile 1.49 m), with a
 mean forward error within 1 cm of zero. The uncalibrated core retains the
 first-contact marker. Neither aim changes the physics after release.
 

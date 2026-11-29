@@ -38,6 +38,8 @@ Kubb: Pitchside (`pitchside`, record mode).
   a person's throw, even from a replayable seed. Derive landing and contact from the
   material and the motion. For aim calibration, measure where the body actually rests
   and evaluate the prediction on separate throws. Report the command and seed.
+- Derive a contact normal from the same surface that supplies its height. Check its
+  slope against finite differences in both pitch frames when changing the geometry.
 - Every module uses `import "core/<name>"` (no `.lua`), runs once, returns nothing, and
   stores itself on the global `tw` (`tw.vec`, `tw.rules`). `tests/lua/run.lua` provides
   `import` on the desktop.

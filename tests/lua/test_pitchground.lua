@@ -23,10 +23,11 @@ local function park(seed) return ground.build(seed, scenes.groundOf("day", "gras
 test("the same seed builds the same pitch, bit for bit", function()
 	local a, b = park(77), park(77)
 	expect.eq(#a.H, #b.H)
+	local nx = math.floor((ground.BOUNDS.x1 - ground.BOUNDS.x0) / ground.H_STEP + 0.5) + 1
 	for i = 1, #a.H, 37 do
 		expect.eq(a.H[i], b.H[i], "height " .. i)
-		local x = ground.BOUNDS.x0 + ((i - 1) % 71) * ground.H_STEP
-		local y = ground.BOUNDS.y0 + ((i - 1) // 71) * ground.H_STEP
+		local x = ground.BOUNDS.x0 + ((i - 1) % nx) * ground.H_STEP
+		local y = ground.BOUNDS.y0 + ((i - 1) // nx) * ground.H_STEP
 		local _, ax, ay = ground.at(a.views.A, x, y)
 		local _, bx, by = ground.at(b.views.A, x, y)
 		expect.eq(ax, bx); expect.eq(ay, by)
