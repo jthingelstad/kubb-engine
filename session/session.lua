@@ -385,7 +385,7 @@ local function matchOptions(o)
 	out.raising = (o.raising == "auto") and "auto" or "hand"
 	local w = o.wind or "off"
 	if not wind.levels[w] then w = "off" end
-	out.wind = w
+	out.wind = scenes.get(o.scene).still and "off" or w
 	out.set = o.set or "classic"
 	out.seed = I(o.seed or 1)
 	out.first = (o.first == "B") and "B" or "A"
@@ -434,9 +434,8 @@ local function matchOptions(o)
 	-- computer player in a team is a computer too: with the Kid computer chosen it makes
 	-- the match a Kid match, and in a Kid match every computer player is the Kid computer
 	if o.rules == "kid" or (out.computer == "kid" and (#cpu > 0 or seats)) then out.rules = "kid" end
-	-- the scene, a look only (pitch/lobby.isScene): kept only when given, valid and not
-	-- "day", the default, so the start is otherwise the one a match always had. The
-	-- physics and the rules never read it
+	-- Keep a named scene except Park, the default. The match seed and scene
+	-- reproduce its ground, fixtures and flight law on restore.
 	if tw.shared.lobby.isScene(o.scene) and o.scene ~= tw.shared.lobby.OPTION_DEFAULTS.scene then out.scene = o.scene end
 	-- the teams: { A = { name, players = { { name, level } } }, B = ... }, 1 to 6 players each
 	local teams = {}
@@ -619,7 +618,7 @@ function session.new(o)
 		local tl = (plan.isThrowLevel(o.throw) and o.throw ~= plan.THROW_DEFAULT) and o.throw or nil
 		s.opts = { surface = surfaceKey(o.surface), level = o.level, set = o.set or "classic",
 			scene = tw.shared.lobby.isScene(o.scene) and o.scene ~= "day" and o.scene or nil, throw = tl }
-		s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), level = o.level, set = s.opts.set, throwLevel = tl }
+		s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), level = o.level, set = s.opts.set, throwLevel = tl }
 		-- practice set up under a scene (session.sceneOptions) keeps its surface to the scene's
 		s.sceneRule = o.sceneRule and true or nil
 		s.phase = "throw"
@@ -629,7 +628,7 @@ function session.new(o)
 	end
 	s.opts = matchOptions(o)
 	s.seed = s.opts.seed
-	s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
+	s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	local mode = s.opts.mode or session.modeOf(s.opts)
 	local teams = {}
 	for _, side in ipairs { "A", "B" } do
@@ -640,9 +639,10 @@ function session.new(o)
 		end
 		teams[side] = { name = t.name, players = ps }
 	end
-	s.m = cmatch.new { start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
+	s.m = cmatch.new { scene = s.opts.scene, start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
 		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules }
 	s.m.ground = s:groundOf()   -- (1.8.0) the pitch a settle runs on (core/match; never saved)
+	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
 	s.side, s.lastThrower = nil, nil
 	if s.opts.togo then
@@ -761,7 +761,7 @@ function Session:advance()
 	-- the wind: a direction and speed for each turn, a gust of it for each throw
 	ts.windX, ts.windY, ts.windText = 0, 0, nil
 	self.windInfo = nil
-	if (wind.levels[opts.wind] or 0) > 0 then
+	if not scenes.get(opts.scene).still and (wind.levels[opts.wind] or 0) > 0 then
 		local turn = m.game.turn
 		local dir, speed = wind.turn(rngFor(self, 2, turn), opts.wind)
 		local d, sp = wind.gust(rngFor(self, 3, self.throws), dir, speed)
@@ -1177,7 +1177,7 @@ function Session:view()
 		camera = ts.aimCam,
 		dial = throw.dial(ts, true),
 		surface = ts.surface, set = ts.set,
-		-- the scene to draw (a look only; "day" when the match names none)
+		-- the scene to draw ("day" when the match names none)
 		scene = self.opts.scene or tw.shared.lobby.OPTION_DEFAULTS.scene,
 	}
 end
@@ -1506,7 +1506,7 @@ end
 -- The phase starts (or a round starts again): the aim memory a fresh throw state has, and
 -- this client's baton set up.
 function Session:togoBegin()
-	self.ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
+	self.ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 	self.pre = { side = nil, lastThrower = nil, mem = memOf(self.ts) }
 	self.phase = "togo"
 	self.card, self.windInfo, self.settle = nil, nil, nil
@@ -1582,7 +1582,7 @@ end
 function Session:togoFire(a)
 	local side = a.side
 	local setup = cmatch.togoSetup(self.m, side)
-	local ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
+	local ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 	ts.throwLevel = setup.thrower.throw
 	throw.prepare(ts, setup)
 	ts.level = setup.thrower.level
@@ -1657,7 +1657,7 @@ function Session:togoResolve()
 	else
 		cmatch.setFirst(self.m, v.first, result.text)
 		self.togo, self.togoAt = nil, nil
-		self.ts = throw.new { surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
+		self.ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set, meter = session.meterOf(self.opts) }
 		self.side, self.lastThrower = nil, nil
 		self:advance()
 	end
@@ -2416,9 +2416,11 @@ function session.restore(text, control, opts)
 	-- the sides the computer plays (match.raisePolicy): not in the save, so from the options
 	m.cpu = s.opts.cpu
 	s.m = m
+	s.m.scene = s.opts.scene
 	s.m.ground = s:groundOf()   -- (1.8.0) the pitch, from the seed: never saved
+	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
-	s.ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
+	s.ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	setMem(s.ts, d.mem or {})
 	s.side, s.lastThrower = d.side, d.lastThrower
 	if d.settle then

@@ -282,7 +282,7 @@ local function newMatch(P)
 		levels[side] = level
 	end
 	local first = (lr.next() < 0.5) and "A" or "B"
-	local m = match.new { surface = scenes.surfaceName[F.surface], first = first, teams = teams, cpu = { "A", "B" } }
+	local m = match.new { scene = F.scene, surface = scenes.surfaceName[F.surface], first = first, teams = teams, cpu = { "A", "B" } }
 	m.run = slicedRun
 	m.ground = false   -- (1.8.0) its settles on the plane too, as its throws (setUp)
 	m.raising = {}
@@ -311,7 +311,7 @@ local function setUp(P)
 	if not s then return nil end
 	-- (1.8.0) the neighbouring pitches are scenery a client draws flat: they play on the
 	-- plane (ground = false), not on a pitch of their own (docs/notes/tournament.md)
-	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = false }
+	local w = world.new { scene = P.m.scene, surface = s.surface or "grass", pieces = match.worldPieces(s), ground = false }
 	return { s = s, w = w, items = itemsOf(w, s.side) }
 end
 

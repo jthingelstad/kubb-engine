@@ -44,6 +44,7 @@ kubb is played).
 | `snow` | Snow | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
 | `court` | Court | acrylic | classic | still |
+| `mars` | Mars | regolith | nasa | still |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
 
 The engine owner's choices inside Jamie's: Black & White allows the three outdoor
@@ -135,3 +136,40 @@ A scene decides where a client sets options, and nowhere else:
 - **`setOptions` now refuses a scene id the engine does not list** (0.9 to 0.13 took any
   well formed id). The document still keeps a well formed id another engine wrote, read as
   Park, so a newer engine's scene survives this one's writes.
+
+## Mars
+
+The scene uses 3.71 m/s² throughout the rigid-body step, including the load used
+for rolling resistance. Flights treat the thin atmosphere as vacuum. Wind, linear
+drag and the aerodynamic torque on a spinning kubb are zero. The hand imparts the
+same speed for a given backswing on either planet. The aim solves the local flight
+for a target and asks for the backswing that produces that speed. The dial, arc,
+drive floor, wrist timing, computer throws and opening throw use that solve. The
+scene law belongs to each throw and world, including a restored match.
+
+For a 6 m/s launch at 35° from 0.6 m, the vacuum flight time is given by
+`(vz + sqrt(vz² + 2gh)) / g`. Carry is the horizontal speed times that time.
+A steady swing aimed at an empty inkast marker targets first contact. The engine
+has no measured Martian post-contact slide or sideways-roll allowance. Ground
+relief can move the first contact a few centimetres vertically, and a rock or
+piece can intercept the throw. The arc does not predict those collisions.
+
+InSight found 1–2 cm of loose sand and dust over duricrust at its landing site.
+The scene assumes a 1.5 cm layer that costs 0.30 J/kg of normal contact energy to
+cross (a constant resisting acceleration of 20 m/s²). The crust's restitution
+coefficient of 0.4 applies to the remaining energy. The resisting acceleration,
+wood–crust restitution, friction of 0.6 and rolling resistance lever of 6 mm are
+design estimates. There are no measurements of a wooden kubb striking this soil.
+The model uses one contact surface and a loss of energy through the top layer.
+It has no penetration geometry, displaced dust or lasting tracks. The 0.8% fall
+and 14 mm relief describe a cleared patch chosen for play.
+[DLR's InSight soil cross-section](https://www.dlr.de/en/latest/news/2024/explanation-found-for-encrusting-of-the-martian-soil/structure-of-the-martian-soil-directly-below-the-insight-landing-site)
+
+Five embedded rock boxes occupy different strips between the king and baselines.
+Their size, position and exposed height come from the pitch seed. Three are about
+a kubb's width, and two are roughly 25 cm across. Ground geometry supplies the
+height beneath each. A client's `ground` call exposes the same boxes in side A's
+coordinates. Bodies collide with them. The raising and punishment searches also
+respect their footprints. The player can aim around a rock; the computer's target
+selection has no rock-avoidance strategy. The rover, NASA set art and suspended
+dust are for clients to draw.

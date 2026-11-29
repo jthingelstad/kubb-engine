@@ -263,9 +263,9 @@ local function launchCarry(sol)
 	if not (sol.speed and sol.loft and sol.handZ) then return nil end
 	local k = carryKey
 	local z = sol.aimZ or 0
-	if k[1] ~= sol.speed or k[2] ~= sol.loft or k[3] ~= sol.handZ or k[4] ~= z then
-		k[1], k[2], k[3], k[4] = sol.speed, sol.loft, sol.handZ, z
-		carryR = flight.carry(sol.speed, rad(sol.loft), sol.handZ - z, flight.tune.dragK.baton)
+	if k[1] ~= sol.speed or k[2] ~= sol.loft or k[3] ~= sol.handZ or k[4] ~= z or k[5] ~= sol.law then
+		k[1], k[2], k[3], k[4], k[5] = sol.speed, sol.loft, sol.handZ, z, sol.law
+		carryR = flight.carry(sol.speed, rad(sol.loft), sol.handZ - z, flight.tune.dragK.baton, sol.law)
 	end
 	return carryR
 end
@@ -295,14 +295,14 @@ local function arcLaunch(s)
 		if face and face > 0 and face < R then Tdraw = T * face / R end
 	elseif not (s.drill and T and R) then
 		local lx, ly
-		lx, ly, T = flight.predict(s.playerX, s.playerY, sw, loft, speed)
+		lx, ly, T = flight.predict(s.playerX, s.playerY, sw, loft, speed, nil, nil, nil, s.law)
 		lx, ly = lx - s.playerX, ly - s.playerY
 		R, z1 = sqrt(lx * lx + ly * ly), 0
 	end
 	if T <= 0 then return 0, 0, 0, 0 end
 	-- a baton's hand (plan.solve's handZ, handFwd): on a short throw lower and
 	-- ahead of the feet, so the arc starts there and carries the rest
-	local h, g = flight.tune.handHeight, flight.tune.g
+	local h, g = flight.tune.handHeight, s.law and s.law.g or flight.tune.g
 	if s.projectile ~= "kubb" and sol.handZ then
 		h = sol.handZ
 		if sol.flightT and sol.dist then
@@ -332,7 +332,7 @@ local function arcPoints(s)
 	local t = throw.tune
 	local vx, vy, vz, T = arcLaunch(s)
 	local x0, y0, h = arcOrigin(s)
-	local g = flight.tune.g
+	local g = s.law and s.law.g or flight.tune.g
 	local out = {}
 	for i = t.arcSkip, t.arcPoints do
 		local tt = T * i / t.arcPoints
@@ -348,7 +348,7 @@ local function shoulderFit(s, c)
 	if arcShown(s) and not s.watching then
 		local vx, vy, vz, T = arcLaunch(s)
 		local x0, y0, h = arcOrigin(s)
-		local g = flight.tune.g
+		local g = s.law and s.law.g or flight.tune.g
 		across = t.arcFitFrom - t.arcSkip
 		for i = t.arcSkip, t.arcPoints do
 			local tt = T * i / t.arcPoints
@@ -443,7 +443,7 @@ local function replan(s)
 		px = s.playerX, py = s.playerY, tx = s.markerX, ty = s.markerY,
 		release = s.release, meter = throw.meterFor(s),
 		-- a drill runs on by the ground and less with spin (drill.slideFor)
-		surface = s.surface, spin = kubb and s.spin or 0,
+		surface = s.surface, law = s.law, spin = kubb and s.spin or 0,
 	}
 	-- a baton's circle on a piece (a standing target within snapRadius of its
 	-- centre) aims the baton's centre through it at the piece's aim height
@@ -566,6 +566,7 @@ end
 
 function throw.new(opts)
 	opts = opts or {}
+	local scene = opts.scene or (opts.ground and opts.ground.scene)
 	local s = {
 		mode = "aim",            -- "aim" | "cputhink" | "cpuswing"
 		playerX = 0, playerY = throw.tune.lineY,
@@ -576,6 +577,7 @@ function throw.new(opts)
 		camMix = 0, shF = nil, shCx = nil, shCy = nil, planHeld = false,
 		throws = 0,
 		surface = opts.surface or throw.tune.surface,
+		scene = scene, law = tw.scenes.get(scene).law,
 		ground = opts.ground,   -- (1.8.0) the match's pitch (core/ground), or nil
 		side = nil,             -- the side throwing: the frame the world is built in
 		set = opts.set or throw.tune.set,
@@ -1276,7 +1278,7 @@ function throw.fire(s, L, how, info)
 	s.camMix, s.planHeld, s.shF = 0, false, nil
 	aimCamera(s)
 	aimCamNow = copyCam(s.aimCam)
-	local fl = flight.new()
+	local fl = flight.new(s.law)
 	local kubb = how ~= "baton"
 	local drilling = how == "drill"
 	if drilling and not s.projectileId then
@@ -1292,7 +1294,7 @@ function throw.fire(s, L, how, info)
 	local handZ, handFwd, handTip = nil, nil, nil
 	if not kubb then
 		local _
-		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2))
+		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law)
 		-- the square arrival (plan.squareFor): the launch says how the baton leaned as the
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
 		if L.tip ~= nil then handTip = L.tip end
@@ -1313,7 +1315,7 @@ function throw.fire(s, L, how, info)
 			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled }
 	end
 	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY,
-		ground = s.ground, side = s.side }
+		ground = s.ground, scene = s.scene, side = s.side }
 	local b
 	if kubb then
 		if drilling then

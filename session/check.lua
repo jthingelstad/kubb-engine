@@ -315,7 +315,7 @@ local function tryPlan(ctx, rel, tilts, taps)
 	local kubb = ctx.kubb
 	local q = {
 		projectile = kubb and "kubb" or "baton", px = ctx.px, py = ctx.py, tx = ctx.tx, ty = ctx.ty,
-		release = rel, meter = ctx.meter, surface = ctx.surface, spin = kubb and taps or 0, aimZ = ctx.aimZ,
+		release = rel, meter = ctx.meter, surface = ctx.surface, law = ctx.law, spin = kubb and taps or 0, aimZ = ctx.aimZ,
 	}
 	local sol = plan.solve(q, {})
 	local lv = sol.level
@@ -379,14 +379,14 @@ local function releases(ctx)
 	-- the release the action's plan names (since 0.9): the honest one, tried first
 	local pl = ctx.a.plan
 	if type(pl) == "table" and num(pl.release) then add(pl.release) end
-	local _, _, _, near = flight.handAt(sqrt((ctx.tx - ctx.px) ^ 2 + (ctx.ty - ctx.py) ^ 2))
+	local _, _, _, near = flight.handAt(sqrt((ctx.tx - ctx.px) ^ 2 + (ctx.ty - ctx.py) ^ 2), ctx.law)
 	if not ctx.kubb and near > 0 then
 		-- a baton planned under nearM: its loft (launchLoft) depends on the planned release
 		-- through the release's loft and through the power target the heave counts from,
 		-- and outside the window only through the latter. Find every release whose loft
 		-- is the throw's: a scan on arcStepDeg, then bisection inside each crossing
 		local q = { projectile = "baton", px = ctx.px, py = ctx.py, tx = ctx.tx, ty = ctx.ty,
-			meter = ctx.meter, surface = ctx.surface, spin = 0, aimZ = ctx.aimZ }
+			meter = ctx.meter, surface = ctx.surface, law = ctx.law, spin = 0, aimZ = ctx.aimZ }
 		local relA = ctx.stop
 		if ctx.sky then relA = max(relA, 180) + t.skyExtraDeg end
 		if relA < 0 then relA = 0 end
@@ -513,7 +513,7 @@ local function personThrow(s, a)
 	end
 	local ctx = {
 		a = a, L = L, v = v, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
-		surface = ts.surface, aimZ = aimZ, back = sw.back, stop = sw.stop, sky = sw.stop >= st.skyDeg,
+		surface = ts.surface, law = ts.law, aimZ = aimZ, back = sw.back, stop = sw.stop, sky = sw.stop >= st.skyDeg,
 		cant = sw.cant or 0,
 		meter = throw.meterFor(ts), -- the match's (0.15.0: the Kid meter in a Kid match)
 	}
@@ -622,7 +622,7 @@ function check.togo(s, a)
 	if s.togo.acts[side] then return fail("thrown") end
 	if s:togoCpu(side) then return fail("the computer's baton is the engine's") end
 	local setup = tw.match.togoSetup(s.m, side)
-	local ts = throw.new { surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
+	local ts = throw.new { scene = s.opts.scene, surface = s.opts.surface, ground = s:groundOf(), set = s.opts.set, meter = session.meterOf(s.opts) }
 	ts.throwLevel = setup.thrower.throw
 	throw.prepare(ts, setup)
 	ts.level = setup.thrower.level

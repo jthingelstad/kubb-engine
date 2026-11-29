@@ -103,17 +103,17 @@ local OWN_SET = {
 -- only what the scene leaves to the player. The Scene row (since 0.14) is core/scenes'
 -- list; the surface and set rows hold every value the engine takes (sweden and wisconsin
 -- are in no scene but still load), so a document written before 0.14 reads as it did.
-local sceneChoices, surfaceChoices = {}, {}
+local sceneChoices, surfaceChoices, setChoices = {}, {}, {}
 for i, e in ipairs(scenes.list) do sceneChoices[i] = { e.id, e.name } end
 for i, k in ipairs(scenes.SURFACES) do surfaceChoices[i] = { k, scenes.surfaceName[k] } end
+for i, k in ipairs(scenes.SETS) do setChoices[i] = { k, scenes.setName[k] } end
 lobby.MATCH_OPTIONS = {
 	{ "scene", "Scene", sceneChoices },
 	{ "surface", "Surface", surfaceChoices },
 	{ "opening", "Opening", { { "2-4-6", "2-4-6" }, { "six", "Six batons" } } },
 	{ "raising", "Raising", { { "hand", "By hand" }, { "auto", "Automatic" } } },
 	{ "wind", "Wind", { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } },
-	{ "set", "Kubbs", { { "classic", "Classic" }, { "usa", "USA" }, { "sweden", "Sweden" },
-		{ "minnesota", "Minnesota" }, { "wisconsin", "Wisconsin" } } },
+	{ "set", "Kubbs", setChoices },
 	-- (1.4.0) who throws first, thrown for before turn 1 (core/togo); off: Team A first.
 	-- Before Computer, which stays the last row
 	{ "togo", "Throw to go", { { "on", "On" }, { "off", "Off" } } },
@@ -448,6 +448,7 @@ function lobby.setOptions(doc, options)
 	if st.scene ~= nil then
 		local _, surface, set = scenes.resolve(st.scene, next.surface, next.set)
 		next.surface, next.set = surface, set
+		if scenes.get(st.scene).still then next.wind = "off" end
 	end
 	for _, k in ipairs(OPTION_KEYS) do
 		if next[k] ~= l.options[k] then changed = true end
@@ -471,6 +472,7 @@ function lobby.optionsOf(doc)
 	end
 	-- a scene named decides (an id this engine does not list is Park's); none, as written
 	if st.scene ~= nil then out.scene, out.surface, out.set = scenes.resolve(st.scene, out.surface, out.set) end
+	if scenes.get(st.scene).still then out.wind = "off" end
 	return out
 end
 
@@ -481,7 +483,7 @@ end
 -- defaults, for a card that changes scene.
 function lobby.optionRows(scene)
 	local e = scenes.get(scene)
-	local allowed = { surface = e.surfaces, set = e.sets }
+	local allowed = { surface = e.surfaces, set = e.sets, wind = e.still and { "off" } or nil }
 	local rows = {}
 	for _, row in ipairs(lobby.MATCH_OPTIONS) do
 		local key, keep = row[1], true
@@ -709,6 +711,7 @@ function lobby.matchOptions(doc, lu, seed, start)
 	for _, k in ipairs(OWN_KEYS) do o[k] = l.settings and l.settings[k] or nil end
 	-- a scene named decides (0.14): the match starts on the scene's surface and set
 	if o.scene ~= nil then o.scene, o.surface, o.set = scenes.resolve(o.scene, o.surface, o.set) end
+	if scenes.get(o.scene).still then o.wind = "off" end
 	return o
 end
 

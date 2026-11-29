@@ -33,11 +33,11 @@ local scenes = {}
 
 scenes.DEFAULT = "day"
 
-scenes.SURFACES = { "grass", "sand", "snow", "grid", "acrylic" }
-scenes.surfaceName = { grass = "Grass", sand = "Sand", snow = "Snow", grid = "Grid", acrylic = "Acrylic" }
-scenes.SETS = { "classic", "usa", "sweden", "minnesota", "wisconsin" }
+scenes.SURFACES = { "grass", "sand", "snow", "grid", "acrylic", "regolith" }
+scenes.surfaceName = { grass = "Grass", sand = "Sand", snow = "Snow", grid = "Grid", acrylic = "Acrylic", regolith = "Regolith" }
+scenes.SETS = { "classic", "usa", "sweden", "minnesota", "wisconsin", "nasa" }
 scenes.setName = { classic = "Classic", usa = "USA", sweden = "Sweden", minnesota = "Minnesota",
-	wisconsin = "Wisconsin" }
+	wisconsin = "Wisconsin", nasa = "NASA" }
 
 scenes.list = {
 	-- what there has always been: a grassy park in daylight
@@ -78,6 +78,9 @@ scenes.list = {
 			{ id = "board3", kind = "board", x = 0, y = -3.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
 			{ id = "board4", kind = "board", x = 0, y = 11.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
 		} } },
+	{ id = "mars", name = "Mars", surfaces = { "regolith" }, surface = "regolith", sets = { "nasa" }, set = "nasa",
+		dark = false, ring = false, mono = false, still = true, law = { g = 3.71, drag = 0 },
+		ground = { slope = 0.008, relief = 0.014, scale = 1.3, fine = 0.3, fineScale = 0.35, patch = 1, patchScale = 1.2 } },
 	-- "This IS the Playdate": the plain black and white view of any pitch, for every game
 	{ id = "bw", name = "Black & White", surfaces = { "grass", "sand", "snow" }, surface = "grass",
 		sets = { "classic" }, set = "classic", dark = false, ring = false, mono = true },
