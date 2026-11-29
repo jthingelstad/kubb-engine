@@ -82,8 +82,9 @@ test("settled: the computer's raises and an automatic match's, kubb by kubb, as 
 		{ seed = 34, cpu = { "A", "B" }, raising = "auto", computer = "beginner" },
 		{ seed = 35, cpu = { "A", "B" }, raising = "auto", computer = "beginner" },
 		-- (1.2.0: the inkast nearer the centre line plays these seeds otherwise; 37 had a
-		-- crowded raise. 1.3.0's row plays 37 otherwise too; 40 has one)
-		{ seed = 40, cpu = { "A", "B" }, raising = "auto" },
+		-- crowded raise. 1.3.0's row plays 37 otherwise too; 40 has one; 1.7.0's faithful
+		-- pieces play 40 otherwise, and 36 has one)
+		{ seed = 36, cpu = { "A", "B" }, raising = "auto" },
 	} do
 		local m = { mode = "match", start = START, maxTurns = 14,
 			teams = { A = { name = "Ada", players = { { name = "Ada", level = "club", key = "m1" } } },

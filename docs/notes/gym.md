@@ -1070,7 +1070,11 @@ club that throws square), pro 98.7% (97.8 to 99.6), the child 85.8% (83.0 to 88.
 gate's 40 seeds 100.0%, 100.0% and 81.3%. Measured again on 1.7.0 (the computer's tilt
 apart from its shake at every level, "Rare helicopters" below; the same 300 seeds): club
 100.0% (600 of 600), pro 99.5% (98.9 to 100.0), the child 86.0% (83.3 to 88.7); on the
-gate's 40 seeds 100.0%, 100.0% and 85.0%. The floors stand at 90%, 85% and 65%: each is
+gate's 40 seeds 100.0%, 100.0% and 85.0%. Since 1.7.0 the gate plays every pair twice, on the
+faithful pieces with the computer's hand on them (the Gym's default, what the web and the
+iPhone play) and on the core's (`--core`, the Playdate's); on the faithful pieces (300 seeds)
+club 100.0% (600 of 600), pro 99.3% (98.7 to 100.0), the child 88.3% (85.7 to 91.0)
+(docs/notes/computer-player.md "The hand on the real pieces (1.7.0)"). The floors stand at 90%, 85% and 65%: each is
 still well under its measurement, and a level that no longer beats the one below scores
 far under it. The seeds are fixed, so on one platform the gate gives the same result every run and
 never fails by chance; the floors leave room for desktop Lua's libm on another platform and
@@ -1099,11 +1103,15 @@ added:
   and to each repro command): the faithful pieces and the plan's values for them
   (tune/faithful.lua, tune/faithfulplan.lua), applied once before any world, as
   `tools/aimprobe.lua --faithful` does. The scorecard's header says so. A run with it is
-  several times slower where pieces touch (the islands' substeps).
+  several times slower where pieces touch (the islands' substeps). **Since 1.7.0 this is
+  the default** (the web and the iPhone play these pieces; `tools/pieces.lua`), and `--core`
+  plays the core's pieces and hand, the Playdate's; `--faithful` is still accepted. An
+  engine whose `tune/pointer.lua` does not apply the set (`--engine`, `gym compare` of a
+  ref before 1.7.0) plays the core's pieces, as its web did.
 - **`tools/heliprobe.lua`**: the computer's batons at a lone king, base kubb or field kubb,
   thrown through `autothrow.choose` as a match throws them: helicopters, the mean tilt,
   the hit, and the misses by kind (short, long, wide, turf, stood). `--set path=value` and
-  `--faithful` as the Gym's.
+  the pieces (`--core`) as the Gym's.
 
 The recorded people: `tools/gym/human-model.json` keeps the shake's quantiles, not a count
 of illegal throws. Its largest recovered baton shake (0.36, of 133 batons) tilts a baton

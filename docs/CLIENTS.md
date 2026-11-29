@@ -45,7 +45,9 @@ is new and optional.
 **1.7.0 is in progress on `main` and not tagged** (there is no 1.6: the owner releases
 everything now in progress together as 1.7.0). Do not sync `main`. When v1.7.0 is tagged
 this section will name it; until then take v1.5.0 as below. What is in 1.7 so far, and
-what it will ask, is in "1.7.0 (in progress)" below: so far, only to carry 1.7 beside 1.5.
+what it will ask, is in "1.7.0 (in progress)" below and the two 1.7.0 sections after it: carry
+1.7 beside 1.5, and on the web and the iPhone compute every throw in slices (the faithful
+pieces, which 1.7.0 gives those two clients, cost too much to compute whole at the release).
 
 1.5.0 changes how a seeded match plays (its golden hashes moved), so it shares no match
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
@@ -104,8 +106,10 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
 ## 1.7.0 (in progress)
 
 What a client must do to take `v1.7.0` once it is tagged (CHANGELOG.md "1.7.0"). Not tagged
-yet: more of 1.7 follows (the session's throw computed in slices, and the faithful pieces),
-and this section grows with it. The number 1.6 is not used.
+yet. 1.7.0 is three parts: the computer's rare-helicopter hand (below), the session's throw
+computed in slices ("1.7.0: sliced throws") and the faithful pieces for the web and the
+iPhone ("1.7.0: the faithful pieces"), which make the sliced throws a must for those two
+clients. The number 1.6 is not used.
 
 - **Throws: changed.** The computer's hand tilts its baton apart from its swing's shake at
   every level (docs/notes/computer-player.md "Rare helicopters"), so the computer's throws
@@ -123,6 +127,40 @@ and this section grows with it. The number 1.6 is not used.
   Its computer throws through `autothrow.choose`, so it gets the rare helicopters with the
   core and needs no change of its own for this part.
 - **Pitchside**: no record call changes.
+
+## 1.7.0: the faithful pieces
+
+1.7.0 gives the web and the iPhone the pieces as a weighed tournament set has them
+(docs/notes/physics.md "The real pieces"): kubbs of 460 g, batons of 320 g with a flat end
+and a rounded rim, a king of 1.52 kg, the kubbs' and the king's long edges bevelled, a
+standing kubb's base held by the turf, and the pieces that touch stepped together in
+substeps as fast as the island needs. With them come the air's drag read from those masses
+and the computer's hand retuned on them (tune/faithfulplan.lua; docs/notes/computer-player.md
+"The hand on the real pieces").
+
+- **How a client gets them: nothing to call.** `tune/pointer.lua`'s apply puts in
+  tune/faithful.lua's set and then tune/faithfulplan.lua's values, and `tune/touch.lua` takes
+  pointer's apply, so `useTune("pointer")` (the web) and `useTune("touch")` (the iPhone) give
+  the same pieces, hash for hash. It happens once, at `useTune`, before the session makes any
+  world: call `useTune` first, as now (`new` and `restore` refuse to run before it).
+- **Web and iPhone: use sliced throws ("1.7.0: sliced throws" below). Required, not
+  optional, with 1.7.0.** A throw with the faithful pieces costs two to five times the old
+  pieces' where pieces touch: computed whole at the release, the page or the app stalls for
+  the whole throw (on a phone's browser, estimated, about a third of a second one throw in
+  ten and up to a second for a hit into a pile; docs/notes/physics.md "The cost where it
+  runs"). Sliced at 4 ms a frame the computation stays ahead of the picture (CHANGELOG.md
+  "1.7.0", the cost figures). Every place a throw is computed takes `slice`: the person's
+  and the computer's release, `applyFrom`, `rebuild`, `replayFinish`, `cpuPlay`.
+- **The neighbours' pitches** (`neighbours.*`) run in the same tune and already advance by
+  budget; nothing to change.
+- **Playdate** (`playdate-kubb`): unchanged, and kept so. It vendors `core/` and
+  `version.lua` only, applies no tune, and so keeps the core's defaults: the 1.4 pieces, the
+  core's drag and the core's hand, which its step budget can carry. The core's defaults did
+  not move in 1.7.0 for this part (no file under `core/` changed; `tests/lua/test_coredefaults.lua`
+  pins every switch off and the core's hand, and the core's matches play as before, bit for
+  bit: docs/notes/physics.md "1.7.0: switched on"). A Playdate match is never shared, so the
+  two models never meet in one match.
+- **Pitchside**: unaffected (record mode computes no throw).
 
 ## 1.7.0: sliced throws
 

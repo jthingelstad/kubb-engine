@@ -1,12 +1,13 @@
--- The faithful pieces (built switched off; on in 1.6.0 at the earliest; docs/notes/physics.md "The real pieces"):
--- the physics switches that make the pieces as a weighed tournament set has them, and
--- the turf's hold on a raised kubb's base, at the cost the web and the iPhone can carry (the
--- islands' substeps follow the island's speed, islandSub). Pure Lua. Not a host's tune
--- of its own: no host applies it yet. The pull request that switches the set on adds
--- `tw.tune.faithful.apply()` to tune/pointer.lua's apply (tune/touch.lua takes pointer's
--- apply, so the web and the iPhone stay alike, hash for hash), with a minor version and
--- `make golden`. The Playdate vendors core/ alone and sets none of these, so it keeps the
--- core's defaults: the 1.4 pieces, which its step budget can carry.
+-- The faithful pieces (built switched off; on for the web and the iPhone in 1.7.0;
+-- docs/notes/physics.md "The real pieces"): the physics switches that make the pieces as a
+-- weighed tournament set has them, and the turf's hold on a raised kubb's base, at the cost
+-- the web and the iPhone can carry (the islands' substeps follow the island's speed,
+-- islandSub; the clients compute a throw in sliced calls, docs/SESSION.md "Sliced throws").
+-- Pure Lua. Not a host's tune of its own: tune/pointer.lua's apply runs
+-- `tw.tune.faithful.apply()` and then tune/faithfulplan.lua's (tune/touch.lua takes
+-- pointer's apply, so the web and the iPhone stay alike, hash for hash). The Playdate
+-- vendors core/ alone and sets none of these, so it keeps the core's defaults: the 1.4
+-- pieces, which its step budget can carry.
 --
 -- What each switch is, its numbers and its cost: docs/notes/physics.md "The real pieces".
 -- world.tune.atTouch stays out of the set (measured not to make grazes independent of the
