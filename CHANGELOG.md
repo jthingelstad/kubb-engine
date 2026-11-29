@@ -28,6 +28,12 @@ the tagged commit's.
   new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
   (in progress)").
 
+Court adds a flat acrylic floor, six fixed pins and low perimeter boards. Mars adds
+scene-specific gravity (3.71 m/s²), vacuum flight, loose dust over crust and five
+seeded rocks that obstruct both moving and raised pieces. Both scenes have still air.
+The catalogue supplies the three rows of the scene picker and the pitch supplies the
+dimensions of its fixed obstacles.
+
 A person's release now uses the measured swing for both projectiles, including in Kid
 mode. Drilled kubbs keep the nose angle and angular velocity that the hand gave them.
 The computer still uses its own level's hand. Minnesota is now Snow (`snow`), with the

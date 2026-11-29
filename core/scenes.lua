@@ -41,36 +41,26 @@ scenes.setName = { classic = "Classic", usa = "USA", sweden = "Sweden", minnesot
 
 scenes.list = {
 	-- what there has always been: a grassy park in daylight
-	{ id = "day", name = "Park", surfaces = { "grass" }, surface = "grass", sets = { "classic" }, set = "classic",
+	{ id = "day", group = "everyday", name = "Park", surfaces = { "grass" }, surface = "grass", sets = { "classic" }, set = "classic",
 		dark = false, ring = false, mono = false,
 		ground = { slope = 0.01, relief = 0.012, scale = 1.2, fine = 0.3, fineScale = 0.35, patch = 1, patchScale = 1.5 } },
 	-- the sand pitch's own scene
-	{ id = "beach", name = "Beach", surfaces = { "sand" }, surface = "sand", sets = { "classic" }, set = "classic",
+	{ id = "beach", group = "everyday", name = "Beach", surfaces = { "sand" }, surface = "sand", sets = { "classic" }, set = "classic",
 		dark = false, ring = false, mono = false,
 		ground = { slope = 0.015, relief = 0.015, scale = 0.9, fine = 0.4, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
 	-- the night scene: a campsite after dark
-	{ id = "night", name = "Camping", surfaces = { "grass" }, surface = "grass", sets = { "classic" },
+	{ id = "night", group = "everyday", name = "Camping", surfaces = { "grass" }, surface = "grass", sets = { "classic" },
 		set = "classic", dark = true, ring = false, mono = false,
 		ground = { slope = 0.02, relief = 0.025, scale = 1.0, fine = 0.35, fineScale = 0.35, patch = 1.3, patchScale = 1.2 } },
-	-- a dark neon grid on an electronic floor, "intentionally flat and electronic, maybe
-	-- even magnetic" (the grid surface, core/world), where "when something hits the floor
-	-- it should give a visual ring on impact"
-	{ id = "neon", name = "Techno", surfaces = { "grid" }, surface = "grid", sets = { "classic" }, set = "classic",
-		dark = true, ring = true, mono = false,
-		ground = { slope = 0, relief = 0, patch = 0 } },
-	-- Snow keeps the Minnesota-painted set.
-	{ id = "snow", name = "Snow", surfaces = { "snow" }, surface = "snow", sets = { "minnesota" },
-		set = "minnesota", dark = false, ring = false, mono = false,
-		ground = { slope = 0.01, relief = 0.012, scale = 1.0, fine = 0.35, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
 	-- a kubb tournament: a grid of pitches all live (the neighbouring pitches are the
 	-- session's neighbours.* calls, 0.15.1: docs/notes/tournament.md), the one scene with
 	-- the USA set's colouring. No championship's name or logo anywhere
-	{ id = "tournament", name = "Tournament", surfaces = { "grass" }, surface = "grass", sets = { "usa" },
+	{ id = "tournament", group = "demanding", name = "Tournament", surfaces = { "grass" }, surface = "grass", sets = { "usa" },
 		set = "usa", dark = false, ring = false, mono = false,
 		ground = { slope = 0.005, relief = 0.005, scale = 1.5, fine = 0.25, fineScale = 0.4, patch = 0.5, patchScale = 2 } },
 	-- A purpose-built indoor court. The boards' inside faces leave 1 m beside
 	-- the sidelines and 3.5 m behind either baseline (including the throwing box).
-	{ id = "court", name = "Court", surfaces = { "acrylic" }, surface = "acrylic", sets = { "classic" },
+	{ id = "court", group = "demanding", name = "Court", surfaces = { "acrylic" }, surface = "acrylic", sets = { "classic" },
 		set = "classic", dark = false, ring = false, mono = false, still = true,
 		ground = { slope = 0, relief = 0, patch = 0, obstacles = {
 			{ id = "board1", kind = "board", x = -3.525, y = 4, z = 0.15, hx = 0.025, hy = 7.55, hz = 0.15 },
@@ -78,12 +68,22 @@ scenes.list = {
 			{ id = "board3", kind = "board", x = 0, y = -3.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
 			{ id = "board4", kind = "board", x = 0, y = 11.525, z = 0.15, hx = 3.5, hy = 0.025, hz = 0.15 },
 		} } },
-	{ id = "mars", name = "Mars", surfaces = { "regolith" }, surface = "regolith", sets = { "nasa" }, set = "nasa",
+	-- Snow keeps the Minnesota-painted set.
+	{ id = "snow", group = "demanding", name = "Snow", surfaces = { "snow" }, surface = "snow", sets = { "minnesota" },
+		set = "minnesota", dark = false, ring = false, mono = false,
+		ground = { slope = 0.01, relief = 0.012, scale = 1.0, fine = 0.35, fineScale = 0.3, patch = 1, patchScale = 1.2 } },
+	-- "This IS the Playdate": the plain black and white view of any pitch, for every game
+	{ id = "bw", group = "unreal", name = "Black & White", surfaces = { "grass", "sand", "snow" }, surface = "grass",
+		sets = { "classic" }, set = "classic", dark = false, ring = false, mono = true },
+	-- a dark neon grid on an electronic floor, "intentionally flat and electronic, maybe
+	-- even magnetic" (the grid surface, core/world), where "when something hits the floor
+	-- it should give a visual ring on impact"
+	{ id = "neon", group = "unreal", name = "Techno", surfaces = { "grid" }, surface = "grid", sets = { "classic" }, set = "classic",
+		dark = true, ring = true, mono = false,
+		ground = { slope = 0, relief = 0, patch = 0 } },
+	{ id = "mars", group = "unreal", name = "Mars", surfaces = { "regolith" }, surface = "regolith", sets = { "nasa" }, set = "nasa",
 		dark = false, ring = false, mono = false, still = true, law = { g = 3.71, drag = 0 },
 		ground = { slope = 0.008, relief = 0.014, scale = 1.3, fine = 0.3, fineScale = 0.35, patch = 1, patchScale = 1.2 } },
-	-- "This IS the Playdate": the plain black and white view of any pitch, for every game
-	{ id = "bw", name = "Black & White", surfaces = { "grass", "sand", "snow" }, surface = "grass",
-		sets = { "classic" }, set = "classic", dark = false, ring = false, mono = true },
 }
 
 scenes.byId = {}

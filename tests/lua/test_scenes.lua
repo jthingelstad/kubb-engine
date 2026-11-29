@@ -13,7 +13,7 @@ local function has(list, v)
 end
 
 test("scenes: every entry is whole, its defaults among what it allows", function()
-	expect.eq(#scenes.list, 8)
+	expect.eq(#scenes.list, 9)
 	for _, e in ipairs(scenes.list) do
 		expect.truthy(type(e.name) == "string" and #e.name > 0, e.id .. " has a name")
 		expect.truthy(has(e.surfaces, e.surface), e.id .. ": default surface allowed")

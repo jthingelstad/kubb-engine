@@ -285,6 +285,9 @@ world.surfaces = {
 		name = "acrylic", mu = 0.65, e = 0.45, roll = 0.001,
 		dig = 0, digSpeed = 0, digRamp = 1, digLever = 0, digTime = 1,
 		rigid = true,
+		texture = { cell = 1, muVar = 0, eVar = 0, digVar = 0, bump = 0, bumpSpeed = 1e9,
+			drag = 0, grip = 0, gripSpeed = 0 },
+		field = { muVar = 0, eVar = 0, digVar = 0, dragVar = 0 },
 	},
 	-- A thin loose layer over duricrust. Specific work through the layer = depth x
 	-- resisting acceleration (docs/notes/scenes.md). The crust returns a share
