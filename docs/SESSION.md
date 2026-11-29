@@ -223,7 +223,7 @@ aim { x0, y0, x1, y1 }, advY, lineY, kidY?, wind }`.
 | Call           | Returns                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `frame(input)` | `{ dial, camera, aim, event?, action?, recording?, need? }`. `input = { dt, arm, plan, move: {dx, dy}, walk: {dx, dy} }`. |
-| `showAt(t)`    | `{ t, done, speed, camera, items, burst, dial }`: the last throw at `t` seconds after the release.                        |
+| `showAt(t)`    | `{ t, done, speed, camera, items, projectileIds, burst, dial }`: the last throw at `t` seconds after the release.                        |
 
 **The wide view** (the web's docs/CLIENT.md "The wide view"): `setWide(box)` with a box `{ left,
 top, right, bottom }` in frame px fits one fixed camera to it and returns `{ camera, kind,
@@ -1713,7 +1713,10 @@ piece. It is the flight's, the same on every client, and in no action or hash of
 `bodies` holds every body that moved, from its first moving frame. `poses` is a flat
 array of integers, 7 a frame (`x y z qw qx qy qz` times `poseScale`, 1e5): pose j is
 frame `start + j`, at time `(start + j) * frameDt`. Before `start` a body is where
-`items` has it; after its last pose it stays there. `showAt` does this interpolation and
+`items` has it; after its last pose it stays there. From 1.8, each drawable
+`showAt` frame includes `projectileIds`, identifying the thrown piece among the
+posed items, including during a sliced flight. A combined throw to go lists the
+participating batons in A then B order. Changing the view preserves these IDs. `showAt` does this interpolation and
 the cameras for you; the raw track is for a renderer that wants it. `slow` is the
 playback speed curve: full speed until `from`, `rate` from `hit` to `full`, back to full
 speed by `to`. `bursts` are known in full at the release (see below), so `sure` is true
