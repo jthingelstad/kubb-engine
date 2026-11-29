@@ -42,7 +42,7 @@ import "core/drill"
 
 local quat, body, collide = tw.quat, tw.body, tw.collide
 local sqrt, abs, min, max, sin, cos, rad, exp = math.sqrt, math.abs, math.min, math.max, math.sin, math.cos, math.rad, math.exp
-local floor = math.floor
+local floor, ceil = math.floor, math.ceil
 
 local world = {}
 
@@ -130,6 +130,9 @@ world.tune = {
 	islandSpeed = 0,       -- (with islands) m/s: an island whose every piece is slower than this (its
 	                       -- speed and its turn at its radius) is stepped once, warm started, not in
 	                       -- substeps (a pile settling); 0: always in substeps (the faithful set's)
+	islandSub = 0,         -- (with islands) m/s: the island takes as many substeps as its fastest piece
+	                       -- needs to move no more than this much a step's worth in each (its speed over
+	                       -- this, rounded up), at most islands and at least one; 0: always islands
 	atTouch = 0,           -- 1 (1.5.0, built switched off): a fast baton's contacts with a box are met
 	                       -- again at the moment of touch (atTouch), and a footing a blow drives into
 	                       -- the ground inside the step bounces (docs/notes/physics.md "The real pieces")
@@ -2993,6 +2996,12 @@ local function islandStep(w, t, P)
 	if island then
 		local n = t.islands
 		if fast < t.islandSpeed then n = 1 end
+		local sub = t.islandSub
+		if sub > 0 then
+			local m = ceil(fast / sub)
+			if m < n then n = m end
+			if n < 1 then n = 1 end
+		end
 		local h = dt / n
 		SEL = 1
 		collide.dt = h

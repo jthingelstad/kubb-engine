@@ -6,7 +6,8 @@
 -- toppled it, front first. A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/columnprobe.lua [--only col6-0.002] [--kind baton|push|pile] [--game]
---     [--set world.tune.pairMu=0.2]  (any number in tw.*)
+--     [--set world.tune.pairMu=0.2]  (any number in tw.*) [--faithful] (tune/faithful.lua
+--     and tune/faithfulplan.lua applied first; --set then overrides them)
 --     [--trace <case id>]  (one case step by step: every kubb's speed along the throw,
 --     its turn, and the normal impulse (N s) of every pair that pressed, per step)
 --     [--each] (every case's toppled kubbs, one line a case)
@@ -46,6 +47,11 @@ while i <= #arg do
 	elseif a == "--max" then useMax = true
 	elseif a == "--each" then each = true
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
+	elseif a == "--faithful" then
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		import "tune/faithfulplan"
+		tw.tune.faithfulplan.apply()
 	else error("unknown option " .. a) end
 	i = i + 1
 end
@@ -143,6 +149,7 @@ end
 
 local groups, order = {}, {}
 local fam, famOrder = {}, {}
+local lay, layOrder = {}, {}
 for _, c in ipairs(list) do
 	if (not only or c.extra.layout == only or c.id:sub(1, #only) == only)
 		and (not kindOnly or c.extra.kind == kindOnly) then
@@ -164,9 +171,14 @@ for _, c in ipairs(list) do
 		local f = fam[fname]
 		if not f then f = { down = 0, of = 0 }; fam[fname] = f; famOrder[#famOrder + 1] = fname end
 		f.of = f.of + #c.extra.field
+		local lname = c.extra.layout .. " " .. c.extra.kind
+		local l = lay[lname]
+		if not l then l = { down = 0, of = 0 }; lay[lname] = l; layOrder[#layOrder + 1] = lname end
+		l.of = l.of + #c.extra.field
 		for k, id in ipairs(c.extra.field) do
 			if down[id] then
 				f.down = f.down + 1
+				l.down = l.down + 1
 				g.down = g.down + 1
 				g.by[k] = (g.by[k] or 0) + 1
 			end
@@ -187,4 +199,11 @@ table.sort(famOrder)
 for _, name in ipairs(famOrder) do
 	local f = fam[name]
 	print(fmt("%-28s %3.0f%%  (%d / %d)", name, 100 * f.down / f.of, f.down, f.of))
+end
+print()
+print("by layout and strike (toppled share)")
+table.sort(layOrder)
+for _, name in ipairs(layOrder) do
+	local l = lay[name]
+	print(fmt("%-28s %.2f  (%d / %d)", name, l.down / l.of, l.down, l.of))
 end

@@ -1370,7 +1370,9 @@ identical, hash for hash. The Playdate changes nothing and keeps every switch of
 | `body.tune.bevel` | 0 | 1 | a kubb's and the king's long edges chamfered (`bevelSize` 7 mm) |
 | `world.tune.seatHold` | 0 | 1 | a standing kubb's base held by the turf (`seatMu` per surface) |
 | `collide.tune.prismSweep` | 0 | 1 | two prisms apart now met on the axis that parts them at the step's end |
-| `world.tune.islands` | 0 | 8 | pieces in reach of another stepped in 8 substeps, pair contacts warm started |
+| `world.tune.islands` | 0 | 8 | pieces in reach of another stepped in up to 8 substeps, pair contacts warm started |
+| `world.tune.islandSub` | 0 | 0.5 | the island's substeps follow its fastest piece: its speed over 0.5 m/s, rounded up, at most `islands` |
+| `world.tune.islandSpeed` | 0 | 0 | an island slower than this stepped once (measured, not in the set: `islandSub` does it and more) |
 | `world.tune.atTouch` | 0 | 0 | the moment of touch: left out (the islands deliver what it was for) |
 
 ### What is built
@@ -1583,6 +1585,11 @@ identical, hash for hash. The Playdate changes nothing and keeps every switch of
 
 ### What the faithful set does (main 812771f plus the islands branch, desktop Lua 5.4)
 
+(Measured with the islands always in 8 substeps, as #80 built them. The set now takes them
+as the island's speed needs, `islandSub` 0.5: "The cost where it runs" below gives that
+configuration's kubb-on-kubb table, fuzz, grazes and Gym beside these; they agree within a
+point or two but where it says.)
+
 The square arrival is on (club, pro and a person's meter, 1.5.0's default). "Off" is every
 switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no islands);
 "on" is the faithful set as it is now.
@@ -1618,7 +1625,8 @@ switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no
   column whole or nearly with the lower end leading, tipped 30 to 45 degrees (120 and 135
   degrees: 5.0 and 2.7 at 8 m/s, 5.0 and 5.0 at 10);
   with the islands that arrival fells 1.0 to 5.0 (at 45 degrees 1.0 to 1.3 at every speed;
-  why, not yet traced: it is an open item below, and MuJoCo has no case for it). Upright and nearly upright arrivals fell more (0 degrees,
+  traced and set against MuJoCo below, "The tipped hit": the new figure is the right one,
+  the old was the column taking the blow as a block). Upright and nearly upright arrivals fell more (0 degrees,
   8 m/s: 3.0 -> 5.0). A lone kubb falls at every attitude either way; the front kubb of
   a column now keeps a quarter of the energy it did (the rest goes on down the column).
   The loose group falls a little more (8 m/s, end on: 2.2 -> 3.0).
@@ -1800,6 +1808,50 @@ switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no
   At 0.5 m/s it halves the dearest rows and leaves the kubb-on-kubb table as it is (the
   touching column 0.46, the 2 mm column 0.23, the block 0.61, the pile of seven 0.48);
   the fuzz, the grazes and the Gym are not measured with it, so it is not in the set.
+
+### The tipped hit (traced 2026-11-28)
+
+With the islands on, a baton arriving lower end first, tipped 45 degrees from end on (the
+attitude sweep's 135 degrees), into a touching column fells about one kubb where the set
+before the islands felled 2.7 to 5.0. Traced and set against MuJoCo: **the new figure is the
+right one.** In plain words: the baton's leading end meets the front kubb's face low, its rim
+catches and the baton is thrown up and over the column, so most of its blow goes into
+lifting and turning itself and into pressing the front kubb down into the turf, not along
+the column. The old figure came from the defect the islands fixed: in one step of 1/240 s the
+whole column took the blow as one block.
+
+- **The trace** (`tools/arrivalprobe.lua --faithful --parts sweep --layouts col5 --speeds 8
+  --trace 135:0`, with `--set world.islands=0` for before). The whole touch falls in one step
+  either way. The baton leaves at 1.13 m/s along the throw and 3.10 up before, 1.45 and 3.18
+  with the islands; the kubbs come out at 0.83 to 0.87 m/s every one before (the column as a
+  block: the impulses 2.88, 1.61, 1.21, 0.81, 0.41 N s down the chain in the same step), and
+  with the islands at 0.14 for the front kubb and 0.41 to 0.45 behind it, which the turf and
+  the faces' friction stop within 0.1 s. The difference is the baton's contact with the front
+  kubb (2.88 N s before, 1.81 with the islands) and what passes from kubb to kubb inside the
+  step; the turf takes about 1.2 N s along the throw in both MuJoCo and ours with the islands
+  (the baton's push down on the front kubb's face loads its footing).
+- **MuJoCo's case** (`tools/mjref` `--cases tipped`: the sweep's launch into the column of
+  five, attitudes 90 to 150, 6, 8 and 10 m/s, 12 phases each; MuJoCo 4.0.1 given the same
+  pieces, a cylinder for the flat end and octagonal-prism meshes; kubbs felled of 60):
+
+  | attitude, 8 m/s | ours, islands off | ours, the set | MuJoCo (ref, dt2, stiff, soft, hard) |
+  | --- | --- | --- | --- |
+  | 90 (end on) | 60 | 51 | 60 every variant |
+  | 105 | 57 | 37 | 60 every variant |
+  | 120 | 60 | 39 | 33 to 52 |
+  | 135 | 41 | 12 | 0 to 16 |
+  | 150 | 5 | 11 | 0 |
+
+  At 135 degrees MuJoCo's baton leaves at 1.25 to 1.29 m/s along and 3.39 to 3.54 up, turning
+  34.6 rad/s (ours with the islands 1.31, 3.15, 34.8; before 1.11, 3.12, 32.5), and its kubbs
+  at 0.32 to 0.55 m/s front to back (ours 0.14 to 0.46; before 0.66 to 0.78). At 10 m/s
+  MuJoCo fells 12 to 38 of 60 at 135 degrees, ours 16 (before 60). Nothing to fix in the
+  engine: `test_islands` pins the 135-degree row (0 to 24 of 60).
+- **What is still off** (no fix here): at 105 degrees (nearly end on) ours fells 37 of 60
+  against MuJoCo's 60. That is the seated base, which MuJoCo has no turf for: with
+  `world.tune.seatHold` 0 ours fells 60 of 60 there (and 23 at 135). At 150 degrees ours
+  fells one a throw where MuJoCo fells none. At 6 m/s, 105 degrees, ours 12 of 60 against
+  39 to 58 either way (islands or not): the grazes' family (rigid against compliant).
 
 ### What to switch on, and in what order
 

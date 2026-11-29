@@ -46,7 +46,8 @@ end
 
 -- The case list a run uses: cases.all(), or with `--cases drive` (anywhere in arg) the
 -- drive cases alone (cases.drive, 0.16.0), `--per n` throws a setting; `--cases column` the
--- columns and piles of kubb on kubb (cases.column, 0.18).
+-- columns and piles of kubb on kubb (cases.column, 0.18); `--cases tipped` a baton tipped
+-- lower end first into a touching column (cases.tipped).
 function M.list()
 	local which, per = "all", nil
 	for i = 1, #arg do
@@ -55,6 +56,7 @@ function M.list()
 	end
 	if which == "drive" then return M.cases.drive(per) end
 	if which == "column" then return M.cases.column() end
+	if which == "tipped" then return M.cases.tipped() end
 	return M.cases.all()
 end
 

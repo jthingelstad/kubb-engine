@@ -477,7 +477,8 @@ test("faithful set: off by default; its apply turns on what it lists and nothing
 	expect.eq(body.tune.realWeights + body.tune.batonEnd + body.tune.bevel + body.tune.rimExact + world.tune.seatHold, 0, "the core's defaults: off")
 	expect.eq(body.tune.rimPoints, 4, "four rim points by default")
 	expect.eq(world.tune.atTouch, 0, "atTouch off")
-	expect.eq(world.tune.islands + collide.tune.prismSweep, 0, "islands and the prism sweep off")
+	expect.eq(world.tune.islands + collide.tune.prismSweep + world.tune.islandSub + world.tune.islandSpeed, 0,
+		"islands, their speed levers and the prism sweep off")
 	import "tune/faithful"
 	local F = tw.tune.faithful
 	local saved = {}

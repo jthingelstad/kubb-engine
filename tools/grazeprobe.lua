@@ -10,6 +10,8 @@
 --
 --   lua5.4 tools/grazeprobe.lua [--n 200] [--seed 12345] [--phases 8] [--set world.atTouch=1] ...
 --     (--phases n: n phases, started k/n of a step later; 7 does not line up with 8 substeps)
+--     [--faithful] (tune/faithful.lua and tune/faithfulplan.lua applied first; --set then
+--     overrides them)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -24,19 +26,28 @@ local world, quat = tw.world, tw.quat
 local fmt = string.format
 
 local n, seed, phases = 200, 12345, 8
+local sets = {}
 local i = 1
 while i <= #arg do
 	local a, v = arg[i], arg[i + 1]
 	if a == "--n" then n = tonumber(v)
 	elseif a == "--seed" then seed = tonumber(v)
 	elseif a == "--phases" then phases = tonumber(v)
-	elseif a == "--set" then
-		local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
-		local t = mod == "world" and world.tune or (tw[mod] and tw[mod].tune)
-		assert(t and t[key] ~= nil, "--set world|body|collide.name=value: " .. v)
-		t[key] = tonumber(val)
+	elseif a == "--faithful" then
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		import "tune/faithfulplan"
+		tw.tune.faithfulplan.apply()
+		i = i - 1
+	elseif a == "--set" then sets[#sets + 1] = v
 	else error("unknown argument " .. a) end
 	i = i + 2
+end
+for _, v in ipairs(sets) do
+	local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
+	local t = mod == "world" and world.tune or (tw[mod] and tw[mod].tune)
+	assert(t and t[key] ~= nil, "--set world|body|collide.name=value: " .. v)
+	t[key] = tonumber(val)
 end
 world.tune.seatOn = 0   -- (plumb: the seat's lean would be a second variable)
 
