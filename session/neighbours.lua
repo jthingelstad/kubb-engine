@@ -284,6 +284,7 @@ local function newMatch(P)
 	local first = (lr.next() < 0.5) and "A" or "B"
 	local m = match.new { surface = scenes.surfaceName[F.surface], first = first, teams = teams, cpu = { "A", "B" } }
 	m.run = slicedRun
+	m.ground = false   -- (1.8.0) its settles on the plane too, as its throws (setUp)
 	m.raising = {}
 	for _, side in ipairs { "A", "B" } do
 		local level = levels[side]

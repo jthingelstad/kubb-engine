@@ -77,7 +77,7 @@
     "session/json.lua": "8d0668bd82f2b3537fff0d76e986d813fc94104560ebcf2ae66416bf2f79185c",
     "session/namecheck.lua": "8733d6dd5a9c936faed0a9bf7dbb9f0c67bdb72fcc26da137fac731a0c995c00",
     "session/names.lua": "24ad83176ac83dc39d97c75e7fb52cead05c93302fd3d4e55d64b94caa5cab01",
-    "session/neighbours.lua": "4b7604ed50104bc0c7695b69f817644a60303994281e6e16c2a4c5236fde271c",
+    "session/neighbours.lua": "fa2904f488ca5d0ecdbdb5843aafe162952da937d785a7b2fbaecc4e14183392",
     "session/record.lua": "e79351c336c74ed33f9c0a656a9732062b11566af39bc2007e8f1b329699cb20",
     "session/replay.lua": "b36850b53bc95d14515a71bb77f2ac1973c4b214f9fead1ba9af4bcd28bc101e",
     "session/session.lua": "c304436a98bd8178e9b62905af864eb4f15afa3ca7bbb6f49819a00959ea31e2",
@@ -95,6 +95,6 @@
     "version.lua": "ffbe30ac6e7b73c3705b84d2e69b57e25261eddb4aeff2b508e2802cf555a710"
   },
   "bundle": {
-    "sha256": "c1c0ea26faf4b634795ecf65354469059003b196a7b61b95895332a34926d08d"
+    "sha256": "2bb3afc874e03930ff2a55984305b56953ca67f9a18fddfcb97c50e8d5a77cda"
   }
 }
