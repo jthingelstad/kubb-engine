@@ -16,23 +16,21 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 1.7.0 (in progress, not yet tagged)
+## 1.7.0 (2026-11-28)
 
 - **Throws**: changed: every golden hash moved (`make golden` at 1.7.0 for the computer's
-  hand, and again for the faithful pieces; 29 matches, 1,162 actions). More of 1.7 may
-  follow before the tag and move them again.
+  hand, and again for the faithful pieces; 29 matches, 1,162 actions).
 - **Shares a match with**: 1.7.x only. Not 1.5.
-- **For clients**: Sync `v1.7.0` once it is tagged and carry 1.5 beside it while builds on
+- **For clients**: Sync `v1.7.0` and carry 1.5 beside it while builds on
   1.5 are out. The web and the iPhone must compute every throw in slices (the faithful
   pieces cost too much to compute whole at the release); the Playdate and Pitchside change
   nothing (docs/CLIENTS.md "1.7.0", "1.7.0: sliced throws", "1.7.0: the faithful pieces").
 
-**1.7.0** (minor, in progress). The owner releases everything now in progress together as
+**1.7.0** (minor). The owner releases everything now in progress together as
 1.7.0 ("Let's release everything on 1.7.0"), so the number 1.6 is not used: there is no
 1.6.0. Three parts, in the order they landed: the computer's rare-helicopter hand, the
 session's throw computed in slices (opt in, hash for hash the same: docs/SESSION.md "Sliced
-throws"), and the faithful pieces for the web and the iPhone, which need the slices. This
-entry grows with them until the tag.
+throws"), and the faithful pieces for the web and the iPhone, which need the slices.
 - **The computer's tilt apart from its shake, switched on at every level** (kid,
   beginner, club, pro; `autothrow.tune.tiltApart = 1` with the retuned hand in
   `tune.apart`; built switched off on 2026-11-28; docs/notes/computer-player.md "Rare

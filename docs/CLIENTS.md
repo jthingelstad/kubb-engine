@@ -40,14 +40,13 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.5.0)
+## Taking the newest release (v1.7.0)
 
-**1.7.0 is in progress on `main` and not tagged** (there is no 1.6: the owner releases
-everything now in progress together as 1.7.0). Do not sync `main`. When v1.7.0 is tagged
-this section will name it; until then take v1.5.0 as below. What is in 1.7 so far, and
-what it will ask, is in "1.7.0 (in progress)" below and the two 1.7.0 sections after it: carry
-1.7 beside 1.5, and on the web and the iPhone compute every throw in slices (the faithful
-pieces, which 1.7.0 gives those two clients, cost too much to compute whole at the release).
+1.7.0 is the newest release (there is no 1.6: the owner released everything then in
+progress together as 1.7.0). What it asks is in "1.7.0" below and the two 1.7.0 sections
+after it: carry 1.7 beside 1.5, and on the web and the iPhone compute every throw in slices
+(the faithful pieces, which 1.7.0 gives those two clients, cost too much to compute whole at
+the release). What follows here is 1.5.0's guide, for a client still coming from 1.4.
 
 1.5.0 changes how a seeded match plays (its golden hashes moved), so it shares no match
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
@@ -103,10 +102,9 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
 
-## 1.7.0 (in progress)
+## 1.7.0
 
-What a client must do to take `v1.7.0` once it is tagged (CHANGELOG.md "1.7.0"). Not tagged
-yet. 1.7.0 is three parts: the computer's rare-helicopter hand (below), the session's throw
+What a client must do to take `v1.7.0` (CHANGELOG.md "1.7.0"). 1.7.0 is three parts: the computer's rare-helicopter hand (below), the session's throw
 computed in slices ("1.7.0: sliced throws") and the faithful pieces for the web and the
 iPhone ("1.7.0: the faithful pieces"), which make the sliced throws a must for those two
 clients. The number 1.6 is not used.
