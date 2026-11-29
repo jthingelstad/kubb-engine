@@ -2230,7 +2230,7 @@ local function run(w, t, dt, stamp, P)
 				r[K_LN] = 0
 				-- (tune.islands) the same contact in A's last run, by its feature: warm started
 				-- as the ground's are (a rim's manifold, slots 11 and 12, starts at zero)
-				if ISL and WARMP and a.pw then
+				if ISL and WARMP and a.pw.n > 0 then
 					local pw = a.pw
 					local prev, f = a.runPrev, cFeat[i]
 					local other = (cA[i] == a) and cB[i] or cA[i]
@@ -2683,11 +2683,7 @@ local function run(w, t, dt, stamp, P)
 			local idx = r[K_IDX]
 			if (kind == 2 or kind == 3) and idx <= nPair then
 				local a = r[K_A]
-				local pw = a.pw
-				if not pw then
-					pw = { n = 0, S = {}, F = {}, B = {}, N = {}, X = {}, Y = {}, Z = {} }
-					a.pw = pw
-				end
+				local pw = a.pw   -- (made with the body: core/body)
 				local PS = pw.S
 				local q = 1
 				while q <= pw.n and PS[q] == stamp do q = q + 1 end

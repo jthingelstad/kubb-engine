@@ -157,6 +157,13 @@ function body.new(kind, id)
 		b.gStamp[i], b.gN[i], b.gT1[i], b.gT2[i], b.gDig[i], b.gBite[i] = -1, 0, 0, 0, 0, 0
 		b.gMf[i], b.gEf[i] = 1, 1   -- the ground texture's friction and bounce factors
 	end
+	-- (world.tune.islands) the pair contacts' warm starts, by partner and feature: made with
+	-- the body and filled in place, so a step makes no tables (24 slots, grown only past them)
+	local pw = { n = 0, S = {}, F = {}, B = {}, N = {}, X = {}, Y = {}, Z = {} }
+	for i = 1, 24 do
+		pw.S[i], pw.F[i], pw.B[i], pw.N[i], pw.X[i], pw.Y[i], pw.Z[i] = -1, 0, false, 0, 0, 0, 0
+	end
+	b.pw = pw
 	body.updateDerived(b)
 	return b
 end
