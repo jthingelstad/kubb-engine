@@ -244,6 +244,8 @@ function golden.matches()
 		{ scene = "court", surface = "acrylic", set = "classic", seed = 1038 },
 		{ scene = "mars", surface = "regolith", set = "nasa", seed = 1039 },
 		{ scene = "night", surface = "grass", set = "classic", seed = 77 },
+		-- Seed 86 crosses the trail on its first throw.
+		{ scene = "beach", surface = "sand", set = "classic", seed = 86 },
 	}
 	for i, pitch in ipairs(pitches) do
 		out[29 + i] = {

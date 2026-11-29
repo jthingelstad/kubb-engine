@@ -105,6 +105,41 @@ test("a client draws it: the feature and the ground call", function()
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
 end)
 
+test("Beach detail survives throws, a cold rebuild and restore", function()
+	local opts = { mode = "match", seed = 77, cpu = "both", start = START, raising = "auto", maxTurns = 3, scene = "beach" }
+	call("new", opts)
+	local d = call("ground").pitch
+	expect.eq(d.seed, session.mix(77, session.GROUND_PURPOSE, 0))
+	expect.eq(#d.detail, 6)
+	local s = watch(session.sceneOptions(opts))
+	local G = s:groundOf()
+	local original = json.encode(d)
+	local sides = {}
+	playOut(s, function(_, w)
+		expect.eq(w.gv.G, G)
+		sides[w.gv.flip and "B" or "A"] = true
+	end)
+	expect.truthy(sides.A and sides.B)
+	expect.truthy(json.encode(tw.ground.describe(s:groundOf())) == original, "throws leave the geometry intact")
+	-- Evict this pitch so restoring has to derive the geometry from its seed again.
+	for i = 1, 8 do tw.ground.get(i, "day", "grass") end
+	local restored = session.restore(s:snapshot())
+	expect.truthy(restored:groundOf() ~= G)
+	expect.truthy(json.encode(tw.ground.describe(restored:groundOf())) == original, "restore derives the same geometry")
+end)
+
+test("Beach practice reset retains the pristine seed and geometry", function()
+	call("new", { mode = "practice", scene = "beach" })
+	local pitch = call("ground", { step = 0.5 }).pitch
+	expect.eq(#pitch.detail, 6)
+	expect.eq(pitch.seed, session.mix(0, session.GROUND_PURPOSE, 0))
+	call("reset")
+	call("setSurface", { surface = "grass" })
+	expect.eq(json.encode(call("ground", { step = 0.5 }).pitch), json.encode(pitch))
+	call("new", { mode = "practice", scene = "bw", surface = "sand" })
+	expect.eq(call("ground").pitch.detail, nil)
+end)
+
 test("practice: a new surface's pitch, and the pieces set on it", function()
 	local s = session.new { mode = "practice", surface = "grass" }
 	s:setSurface("sand")

@@ -58,6 +58,41 @@ renderer cannot work out from the surface: a dark sky, impacts that ring, black 
 white only. Sand puffs and snow sprays are the client's to draw from the surface and the
 impacts; only Techno's ring was asked for.
 
+## Beach
+
+The pristine sand pitch starts with one trail of six alternating steps. The pitch
+seed sets the trail's direction and position, the step spacing and toe-out, and
+the depth of each impression. Each print is about 25 cm long and 11 cm wide. Step
+centres advance about 0.48–0.64 m along the trail. A smooth 8–12 mm heel bowl
+overlaps a broader 4–6 mm forefoot bowl, leaving a shallow waist. These dimensions
+are design estimates for walking impressions in loose sand.
+
+The depressions add to the existing uneven height field. The solver uses the
+combined height and its slope for placement and contact. Each depression is
+sampled once onto a local 2 cm grid aligned with the 10 cm background. Its
+zero-height outer rows and columns meet the original terrain exactly. Contact
+interpolates these heights bilinearly and differentiates the same cells. The sand keeps its
+existing contact coefficients and material patches. The client gets six small
+2 cm grids of the combined height and slope in `ground().pitch.detail`. Each
+grid reaches the background around its print. Both player frames use the same
+trail. See [The pitch](../SESSION.md#the-pitch-180) for the drawing contract.
+
+On desktop Lua 5.4, `lua5.4 tests/lua/run.lua tests/lua/test_pitchground.lua`
+checks pitch seeds 77 and 78. At seed 77 the fourth heel puts a controlled
+baton drop's first contact at 0.25833 s in either frame, versus 0.25417 s on the
+same sand without the trail. The session test in
+`tests/lua/session/test_pitchground.lua` uses match seed 77 and checks the geometry
+after throws, cache eviction and restore. Golden match `m33-beach` uses match
+seed 86. Replaying it under Wasmoon with the six depressions flattened leaves
+the starting hash intact and changes the first throw and all 11 subsequent
+action hashes.
+
+`lua5.4 tools/courtaim.lua check beach` checks 160 held-out inkast markers per
+aim on pitch seeds 1100–1119. With the measured sand aim, main and the trail
+both give a 0.20 m median error and 0.48 m 90th percentile, with mean forward
+and sideways errors of −0.03 m and −0.01 m at the probe's centimetre precision.
+The probe runs each launch to rest. The aim table is the one already on main.
+
 ## Court
 
 The indoor court has a level slab with an aggregate-textured acrylic finish. Every point
