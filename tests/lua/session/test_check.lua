@@ -4,6 +4,7 @@
 -- pitch document of a replay, and the 0.7.2 additions to what a replay and a recording say
 -- (rulings as codes, standing counts, the wide view's landing, the Location line), and
 -- 0.7.4's: the Location line in every file a session writes, and short resign words.
+import "tests/lua/session/helpers" -- matchTeams, cpuThrow, scriptedAction
 import "session/session"
 import "session/json"
 import "session/check"

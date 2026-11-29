@@ -16,7 +16,13 @@ Kubb: Pitchside (`pitchside`, record mode).
   are deleted on merge.
 - Before opening a pull request run `npm ci` once, then `make test` (and `make games` for
   a change to the rules, notation or physics). CI (`.github/workflows/validate.yml`)
-  runs `make test` and `make games`.
+  runs `make test` (less `make slices`) and `make games` as parallel jobs: the session's
+  and the Node tests in shards dealt from the sorted file list (`tests/ci/shard.mjs`, which
+  also proves each file is in exactly one shard), the fuzz runs and the games folders under
+  `make -j`. The required check is the last job, `validate`, which passes only when every
+  job did. A pull request that changes only Markdown outside `docs/reference/` and the code
+  folders skips the jobs and `validate` passes at once. Session test files must run on
+  their own (each is a process in CI): shared helpers go in `tests/lua/session/helpers.lua`.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
   before calling the work done.
 - Other sessions may share this checkout. Do side work in a `git worktree`.

@@ -6,7 +6,7 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-kid games-mixed games-core games-togo gym mjref sync-notation clean
 
 test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
@@ -117,18 +117,31 @@ GAMES_N    := 500
 GAMES_SEED := 1
 PHYS_N     := 5
 
-games:
-	@rm -rf build/games build/physgames build/physgames-kid build/physgames-mixed build/physgames-core build/togogames
+# One target a folder, in this order, each writing only its own, so `make -j` (CI) can
+# run the six side by side.
+games: games-rules games-phys games-kid games-mixed games-core games-togo
+games-rules:
+	@rm -rf build/games
 	"$(LUA)" tools/games.lua --n $(GAMES_N) --seed $(GAMES_SEED) --out build/games
 	"$(NODE)" tests/node/notation-gate.mjs build/games
+games-phys:
+	@rm -rf build/physgames
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --out build/physgames
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames
+games-kid:
+	@rm -rf build/physgames-kid
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --rules kid --level kid --out build/physgames-kid
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-kid
+games-mixed:
+	@rm -rf build/physgames-mixed
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --mixed --out build/physgames-mixed
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-mixed
+games-core:
+	@rm -rf build/physgames-core
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --core --out build/physgames-core
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-core
+games-togo:
+	@rm -rf build/togogames
 	"$(LUA)" tools/togogames.lua --n 2 --seed $(GAMES_SEED) --out build/togogames
 	"$(NODE)" tests/node/notation-gate.mjs build/togogames
 
@@ -177,12 +190,19 @@ physfuzz:
 # throws the web's and the iPhone's pieces by default (tools/pieces.lua); the --core runs hold
 # the Playdate's to the same ceilings.
 FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
-fuzz-check:
+# One target a run, in this order, so `make -j` (CI) can run the six side by side.
+fuzz-check: fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow
+fuzz-grass:
 	$(FUZZ) --surface grass --max energy=3,penetration=3,rest=3,finite=0
+fuzz-sand:
 	$(FUZZ) --surface sand --max energy=9,penetration=3,rest=3,finite=0
+fuzz-snow:
 	$(FUZZ) --surface snow --max energy=3,penetration=3,rest=3,finite=0
+fuzz-core-grass:
 	$(FUZZ) --core --surface grass --max energy=3,penetration=3,rest=3,finite=0
+fuzz-core-sand:
 	$(FUZZ) --core --surface sand --max energy=9,penetration=3,rest=3,finite=0
+fuzz-core-snow:
 	$(FUZZ) --core --surface snow --max energy=3,penetration=3,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer

@@ -796,8 +796,10 @@ core with forensics on. Quick (240 matches) takes about 50 s, full (1800 matches
 
 ## CI
 
-The `gym` job in `.github/workflows/validate.yml` runs the quick scorecard on every pull
-request with `--gate` and keeps the JSON as an artifact. It gates on the tool running and
+The `gym` check in `.github/workflows/validate.yml` runs the quick scorecard on every pull
+request with `--gate`, one job a level (`--levels`; a configuration's matches are seeded by
+their number, so the rows are the whole run's), and keeps each level's JSON as an artifact
+(`gym-quick-<level>`). It gates on the tool running and
 on `unsettled` and `broken`, never on a rate. It has no real games and no records.
 
 ## The first full scorecard (2026-11-20)
