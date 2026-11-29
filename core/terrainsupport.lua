@@ -102,9 +102,7 @@ local function boundsForBox(G, xl, xh, yl, yh)
 	reach = ceiling + margin * sqrt(1 + gx * gx + gy * gy) + roundoff
 end
 
--- An extremum along an edge can still be uphill into its adjoining face. Keep
--- the edge as an independent constraint only if its contact plane supports the
--- wood: the minimum of n dot v over the prism must occur at this point.
+-- Is this terrain normal also a supporting plane through the wood edge?
 local function supportsWood(x, y, z, gx, gy)
 	local b = box
 	if flip then x, y, gx, gy = -x, 8 - y, -gx, -gy end
@@ -156,10 +154,22 @@ end
 -- Feature identity combines the wood edge or face with the physical terrain feature.
 local function emit(x, y, z, gx, gy, wood, kind, dx, dy)
 	local h = ground.at(view, x, y)
-	if wood <= 24 and not supportsWood(x, y, z, gx, gy) then
-		if kind == 0 then return end
-		gx, gy = knotNormal(x, y, z, gx, gy, kind, dx, dy, h)
-		if not gx then return end
+	-- This sampled wood edge still cannot pass through the terrain when
+	-- another point is lower on the prism. Keep its unilateral constraint
+	-- across changes of supporting face; a positive gap supplies the usual
+	-- speculative velocity bound. Prefer the common normal when the terrain
+	-- crease admits one and otherwise keep the terrain's edge-extremum normal.
+	if wood <= 24 and kind ~= 0 and not supportsWood(x, y, z, gx, gy) then
+		local commonX, commonY = knotNormal(x, y, z, gx, gy, kind, dx, dy, h)
+		if commonX then
+			gx, gy = commonX, commonY
+		elseif kind == 3 then
+			-- At both grid axes the edge can leave the knot through either
+			-- adjoining cell. A diagonal gradient blend alone is not the
+			-- differential for both motions. Leave this row to a common
+			-- supporting plane or to the adjacent physical features.
+			return
+		end
 	end
 	local inv = 1 / sqrt(1 + gx * gx + gy * gy)
 	local sep = (z - h) * inv

@@ -2168,8 +2168,13 @@ tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune
 Beach also searches the downward faces of a kubb or king. The remaining possible
 supports of a convex face on bilinear terrain are local maxima along the wood's edges and
 terrain knots inside the projected face. The solver keeps distinct peaks and ridge ends.
-At a crease a supporting normal belongs to both the terrain and the wood. Previous
-impulses follow the same wood and terrain features. Placement uses the greatest vertical
+At a crease the solver prefers a normal shared by the terrain and wood. A secondary wood
+edge still has its ordinary nonpenetration constraint against the terrain when its tangent
+cannot support the entire piece. Keeping both ends of the contact span allows the solver to
+share the weight as the piece rocks. Positive gaps use the ordinary speculative bound.
+Where two grid lines meet a wood edge, adjoining cells can separate in different directions.
+The solver retains an edge row there only if it has a common supporting normal.
+Previous impulses follow the same wood and terrain features. Placement uses the greatest vertical
 overlap from this same manifold. Coarse tile bounds skip faces and edges that cannot
 have an extremum, and the solver reads the 2 cm cells only in the trail area.
 
@@ -2180,7 +2185,10 @@ The final argument compares seated pieces to an exhaustive polygon-clipping sear
 terrain seed 1038, pose seed 2127, in both frames. Of 25,000 placements, 4,328 needed a
 point between the vertices. The largest residual was below 3e-16 m on desktop Lua.
 `tests/lua/session/test_beachsupport.lua` checks the load carried at the crest,
-ridge endpoints, cache ownership and a moving box through its final rest.
+ridge endpoints, cache ownership and moving boxes through their final rest. For a complete
+Wasmoon match, run `node tools/terrainrest.mjs 1038 A`; it verifies one recording per accepted
+throw and reports any bodies still awake when a throw reaches the time cap. Seeds 91 and 1038
+exercise the footprint lip and the long match with either first side.
 
 ### The numbers and their basis
 
