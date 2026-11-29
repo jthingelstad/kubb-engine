@@ -1892,3 +1892,60 @@ real strokes past about 28 degrees, which needs recorded touch paths to say.
   flick (`flickDps`, `softChance`, `softDps`) and shake (`shakeMax`, `shakyChance`) drawn.
 - `core/world.lua` `deadLanding` and `core/drill.lua`: a thrown kubb caught where it lands
   (the other 1.8.0 change replaces it).
+
+## The king on the opening and the reply (2026-11-29)
+
+In the iPhone pitch tests on engine 1.7.0, a straight baton repeatedly felled the
+king. The test helper's comment mentions field kubbs near the king. A standard
+opening begins with five base kubbs on each baseline. The first field kubbs can
+appear on the other side's reply, after the opening side fells a base kubb.
+The iPhone helper now aims its non-king batons at the far corner to keep these
+tests playing. The override lives in the test target. The shipping iPhone
+renderer displays the engine's aim and passes the player's selected ground
+coordinates to `setTarget`. [iPhone pitch session, 127a2e9](https://github.com/jthingelstad/throwingwood-ios/blob/127a2e9/ThrowingWoodKit/Sources/KubbRenderer/PitchSession.swift#L781-L786) · [iPhone test helper and stroke, 53cb524](https://github.com/jthingelstad/throwingwood-ios/blob/53cb524/ThrowingWoodKit/Tests/KubbPitchTests/Honest.swift#L35-L77)
+
+`tools/openingking.mjs` reproduced the human helper through the public session on
+Wasmoon. On Park grass with wind off, A starts a standard 2-4-6 match. Raising
+is automatic. Each throw begins from the restored snapshot, with the acting
+side controlling the dial. At 60 Hz the arm winds back at 400°/s to the power
+band's midpoint, flicks at 2,400°/s to the release band's midpoint, and lifts.
+The meter determines the launch. Seeds 1 through 64 were used once per case
+on tagged 1.7.0 (`35972c9`) and 1.8.0 main (`de2343b`).
+
+| Throw and input, in the thrower's frame (metres) | 1.7.0 matches with king contact / early loss | 1.8.0 matches with king contact / early loss |
+|---|---:|---:|
+| A's first turn, untouched default | 0 / 0 | 0 / 0 |
+| A's first turn, centre stance (0,0), far baseline marker (0,8) | 0 / 0 | 0 / 0 |
+| A's first baton, centre stance, king marker (0,4) | 64 / 64 | 64 / 64 |
+| A's first turn, centre stance, marker half a metre beside the king (0.5,4) | 0 / 0 | 0 / 0 |
+| B's reply, untouched default after A's untouched opening | 64 / 64 | 5 / 5 |
+| B's reply, same field target, stance moved to (1.5,0) for batons | 0 / 0 | 0 / 0 |
+| Both sides following the iPhone helper's far-corner marker (2,8) | 0 / 0 | 0 / 0 |
+
+All counted contacts were direct baton–king pairs, and each toppled the king.
+Every fall ended the match with `kingEarly` and the other side winning. No inkast
+touched the king and there were zero legal king wins. The rules distinguish
+the physical fall from permission to attack the king. [US Championship Rules II.B.9(a), reference observation p6.1](../reference/observations/web-us-rules-v2.md)
+
+On the untouched opening, A's first baton aimed at the far centre base kubb,
+launched at 22°, and crossed the king's plane at a recorded centre height of
+1.282 m (the king is 0.30 m tall). On 1.7.0 A felled two bases. B threw those
+kubbs in. Its first baton then automatically aimed at the raised field kubb at
+(−0.026,4.945), from (−0.026,0). At a launch angle of 10.30° it crossed the
+king's plane at 0.375 m centre height and struck the king. This sequence and
+target repeated on all 64 seeds. On 1.8.0 B's first field target ranged from
+4.943 to 5.623 m down the pitch. Seeds 11, 34, 40, 45 and 48 lost on that first
+B baton. In the stance control, B kept the identical first field target for
+each seed on both engines. Moving its stance sideways changed the line past
+the king. Crossing heights use linear interpolation of 60 Hz centre positions.
+Contacts come from the recording's collision pairs.
+
+The original phrase “down the middle” gives neither side, marker distance,
+stance nor stroke. The test source establishes one repeatable gesture. These
+counts describe that gesture on these pitches. They do not estimate a player's
+chance of losing to an early king.
+
+Run from the engine checkout with `node tools/openingking.mjs . 64` and
+`node tools/openingking.mjs /path/to/v1.7.0-checkout 64`. For the throw-by-throw
+record on the iPhone fixture's seed 7, use
+`KING_CASE=default KING_TRIALS=1 node tools/openingking.mjs . 1 7`.
