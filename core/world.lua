@@ -127,6 +127,9 @@ world.tune = {
 	                       -- warm started substep to substep and step to step; the rest once (world.step,
 	                       -- docs/notes/physics.md "The real pieces"). 0: one step for all, as before
 	islandWarm = 1,        -- (with islands) 0: the pair contacts start each substep at zero, as without
+	islandSpeed = 0,       -- (with islands) m/s: an island whose every piece is slower than this (its
+	                       -- speed and its turn at its radius) is stepped once, warm started, not in
+	                       -- substeps (a pile settling); 0: always in substeps (the faithful set's)
 	atTouch = 0,           -- 1 (1.5.0, built switched off): a fast baton's contacts with a box are met
 	                       -- again at the moment of touch (atTouch), and a footing a blow drives into
 	                       -- the ground inside the step bounces (docs/notes/physics.md "The real pieces")
@@ -2966,6 +2969,7 @@ local function islandStep(w, t, P)
 		end
 	end
 	local island, rest = false, false
+	local fast = 0
 	for i = 1, nb do
 		local b = bodies[i]
 		if b.awake then
@@ -2979,7 +2983,12 @@ local function islandStep(w, t, P)
 					if dx * dx + dy * dy + dz * dz < reach * reach then near = true break end
 				end
 			end
-			if near then b.isle = ISLE; island = true else rest = true end
+			if near then
+				b.isle = ISLE; island = true
+				if s > fast then fast = s end
+			else
+				rest = true
+			end
 		end
 	end
 	local t0 = w.time
@@ -2987,6 +2996,7 @@ local function islandStep(w, t, P)
 	ISL, DEADOK = true, true
 	if island then
 		local n = t.islands
+		if fast < t.islandSpeed then n = 1 end
 		local h = dt / n
 		SEL = 1
 		collide.dt = h
