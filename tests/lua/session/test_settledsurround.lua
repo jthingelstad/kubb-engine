@@ -101,6 +101,18 @@ local function compare(o, wild, want)
 		if e.kind == "raise" then samePose(e.king, h.king, "the king")
 		else expect.near(e.king.x, h.king.x, 1e-12); expect.near(e.king.y, h.king.y, 1e-12) end
 	end
+	-- In the world view the standing endpoint and the next throw's item are
+	-- directly comparable, whichever side raised the kubb.
+	local world = wide.out(a:view(), { kind = "side" }, a.frameSide, a.frameSide)
+	local items = {}
+	for _, item in ipairs(world.items) do items[item.id] = item end
+	for _, entry in ipairs(world.need.setup.settled.list) do
+		local item = assert(items[entry.id])
+		expect.near(entry.restZ, item.z, 1e-12, entry.id .. " absolute centre height")
+		local q = assert(entry.seat)
+		local dot = q.qw * item.qw + q.qx * item.qx + q.qy * item.qy + q.qz * item.qz
+		expect.near(math.abs(dot), 1, 1e-12, entry.id .. " raised at its actual tilt")
+	end
 	return list, a, n, byHand
 end
 

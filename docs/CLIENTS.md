@@ -40,7 +40,15 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.8.0)
+## Taking the newest release (v1.8.1)
+
+1.8.1 shares matches, recordings and the 33-match golden corpus with 1.8.0.
+For an automatic raise or punishment placement, use the settled entry’s
+`seat` and optional `restZ` to draw its final body pose. `restZ` is the
+absolute height of the piece’s centre in metres. On older engines keep the
+previous height calculation. The Playdate core is byte-identical in both tags.
+
+### Taking 1.8 from an older minor
 
 Web and iPhone should sync 1.8.0, keep supporting matches on 1.7, and draw the
 surface the wood actually hits. Fetch the pitch when a match opens, keep that

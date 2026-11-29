@@ -16,6 +16,15 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.8.1 (2026-11-29)
+
+- **Throws**: unchanged. The 33-match, 1,334-action corpus remains 1.8.0’s.
+- **Shares a match with**: all 1.8.x releases.
+- **For clients**: Web and iPhone can end a watched raise at the next throw’s
+  actual pose. The settled entry carries its terrain-aware orientation and
+  absolute centre height (`restZ`). This also covers punishment placements.
+  The Playdate core and Pitchside’s record API are unchanged.
+
 ## 1.8.0 (2026-11-29)
 
 - **Throws**: changed. Of the 29 reference matches in 1.7, only the scorekeeping
