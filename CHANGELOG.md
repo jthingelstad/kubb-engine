@@ -16,24 +16,19 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 1.8.0 (in progress)
+## 1.8.0 (2026-11-29)
 
-- **Throws**: changed: every golden hash but one match's moved (`make golden` at 1.8.0 for the
-  pitch and the landing by the contact: 28 of 29 matches, 1,034 of 1,073 actions; and again for
-  the arm's release: 9 of 29 matches, 103 of 1,073 actions). The measured human release
-  changed 10 of the 29 existing matches. Two new matches cover Court and Mars. Contact normals now follow the slope of the
-  interpolated pitch height, including the flat extension at each boundary. The
-  Mars inkast aim was measured again with these contact normals. The corpus also
-  covers a Beach match at seed 86. On sand in the Beach scene, kubbs and the king
-  can rest or strike on a crest between their vertices, including the lip of a footprint.
-  On the faithful grass pitch, impacts leave depressions that later throws encounter.
-  The inkast aim for grass uses measured resting places on Park, Camping and Tournament.
+- **Throws**: changed. Of the 29 reference matches in 1.7, only the scorekeeping
+  match keeps its original action sequence and hashes. The corpus adds Camping,
+  Court, Mars and a Beach footprint case. Throws use the measured human release,
+  slopes of the interpolated pitch, refined support around Beach footprints and
+  persistent depressions on grass. Inkast aim uses measured resting positions.
 - **Shares a match with**: 1.8.x only. Not 1.7.
-- **For clients**: Sync `v1.8.0` when it is released and carry 1.7 beside it. The web and the
+- **For clients**: Sync `v1.8.0` and carry 1.7 beside it. The web and the
   iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action
   through as the engine makes it (the new `swing.cant`); the recording's `result.arrival` is
-  new and optional to show; the Playdate and Pitchside change nothing (docs/CLIENTS.md "1.8.0
-  (in progress)"). On a committed view’s `groundRevision` change,
+  new and optional to show. The Playdate uses the tagged core and Pitchside retains its
+  record API ([client checklist](docs/CLIENTS.md#180)). On a committed view’s `groundRevision` change,
   refresh the pitch for the next aim. Keep the release-time field throughout playback.
   Worn grass uses the same local detail grids as the Beach trail.
 
