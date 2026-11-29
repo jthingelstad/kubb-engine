@@ -232,9 +232,9 @@ local function aimTable(surface)
 end
 
 function drill.slideFor(loftDeg, surface, spin, R)
-	-- On regolith the marker predicts first contact.
-	if surface == "regolith" then return 0 end
+	-- An uncalibrated host aims at first contact on regolith.
 	local t = aimTable(surface)
+	if surface == "regolith" and t == drill.tune then return 0 end
 	local tabs = t.slide[surface or "grass"] or t.slide.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
 	local i, fi = between(t.slideLofts, loftDeg)
@@ -248,8 +248,8 @@ end
 -- tune.roll, read as slideFor reads tune.slide, with the spin's sign. A kubb that
 -- lands dead (world.tune deadLanding) rolls a face or two the way it was spun.
 function drill.rollFor(loftDeg, surface, spin, R)
-	if surface == "regolith" then return 0 end
 	local t = aimTable(surface)
+	if surface == "regolith" and t == drill.tune then return 0 end
 	local tabs = t.roll[surface or "grass"] or t.roll.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
 	local i, fi = between(t.slideLofts, loftDeg)
