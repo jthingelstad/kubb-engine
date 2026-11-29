@@ -205,6 +205,15 @@ end
 -- Build the print into a nested grid. Fine nodes align with the background
 -- grid every five samples, so their sum is bilinear in each physical cell.
 local PRINT_RADIUS, PRINT_STEP = 0.16, H_STEP / 5
+ground.PRINT_STEP = PRINT_STEP
+-- Only a field using whole-box support keeps these lazily filled tile arrays.
+function ground.prepareBoxSupport(G)
+	local range = (G.top - G.bottom) / PRINT_STEP
+	G.support = {
+		top = {}, xmin = {}, xmax = {}, ymin = {}, ymax = {},
+		h = {}, dx = {}, dy = {}, cross = {}, stretch = sqrt(1 + 2 * range * range),
+	}
+end
 local function soleBowl(u, v, width, length, depth)
 	local a, b = u / width, v / length
 	local lip = 1 - a * a - b * b
@@ -380,7 +389,10 @@ function ground.get(seed, sceneId, surface)
 	G = ground.build(seed, shape, surf and surf.field or {})
 	G.scene, G.surface = sceneId, surface
 	if sceneId == "mars" then G.obstacles = marsRocks(G)
-	elseif sceneId == "beach" and surface == "sand" then beachFootprints(G) end
+	elseif sceneId == "beach" and surface == "sand" then
+		beachFootprints(G)
+		ground.prepareBoxSupport(G)
+	end
 	if cacheN >= 8 then cache, cacheN = {}, 0 end
 	cache[key], cacheN = G, cacheN + 1
 	return G

@@ -40,6 +40,7 @@ import "core/flight"
 import "core/pitch"
 import "core/drill"
 import "core/ground"
+import "core/terrainsupport"
 
 local quat, body, collide = tw.quat, tw.body, tw.collide
 local sqrt, abs, min, max, sin, cos, rad, exp = math.sqrt, math.abs, math.min, math.max, math.sin, math.cos, math.rad, math.exp
@@ -528,6 +529,19 @@ end
 -- lowest point on the ground under it, found with the contacts the step makes (collide's
 -- groundField), three times, so a box over a bump settles on the corner that meets it first.
 function world.restZ(b, V)
+	if V.G.support and b.shape == 1 then
+		-- Translation along z changes every vertical gap by that same amount.
+		-- Start at a vertex-touching altitude, then clear every geometric support.
+		b.z = b.z + tw.ground.at(V, b.x, b.y) - body.lowestZ(b)
+		local C = collide.C
+		C.n = 0
+		collide.groundField(b, 1, V)
+		local lift = -math.huge
+		for i = 1, C.n do lift = max(lift, -C.sep[i] / C.nz[i]) end
+		C.n = 0
+		b.z = b.z + lift
+		return b.z
+	end
 	local C = collide.C
 	local h = tw.ground.at(V, b.x, b.y)
 	b.z = b.z + h - body.lowestZ(b)
@@ -2205,6 +2219,16 @@ local function run(w, t, dt, stamp, P)
 				r[K_V0] = v0
 				if v0 < -t.restitutionSpeed then a.impact = stamp end
 				local k = cSlot[i]
+				local seatFeature = false
+				if a.shape == 1 and k > 16 then
+					if a.seated then
+						local wood = (k-17)%64
+						seatFeature = (a.seatS > 0 and (wood <= 8 or wood == 25))
+							or (a.seatS < 0 and ((wood >= 9 and wood <= 16) or wood == 26))
+					end
+					k = tw.terrainSupport.slot(a, k, ISL and a.runPrev or stamp-1, stamp)
+					cSlot[i] = k
+				end
 				local dig, bite
 				local ln, l1, l2 = 0, 0, 0
 				if (not ISL and a.gStamp[k] == stamp - 1) or (ISL and a.gStamp[k] == a.runPrev) then
@@ -2251,7 +2275,7 @@ local function run(w, t, dt, stamp, P)
 				end
 				a.gDig[k], a.gBite[k] = dig, bite
 				r[K_MU] = surf.mu * (1 + dig) * a.gMf[k] + bite
-				if a.seated and k >= a.seatLo and k <= a.seatHi then r[K_MU] = r[K_MU] + surf.seatMu end
+				if seatFeature or (a.seated and k >= a.seatLo and k <= a.seatHi) then r[K_MU] = r[K_MU] + surf.seatMu end
 				local ef = 1 - dig
 				if ef < 0 then ef = 0 end
 				r[K_E] = surf.e * ef * a.gEf[k]

@@ -1735,6 +1735,11 @@ local groundAt
 function collide.groundField(b, margin, V)
 	if not groundAt then groundAt = tw.ground.at end
 	local top = V.top
+	-- A speculative distance is measured along the normal. On Beach a
+	-- vertex above top+margin can still be within margin of an inclined cell.
+	if V.G.support and b.shape == 1 and margin > 0 then
+		top = top + margin * (V.G.support.stretch - 1)
+	end
 	local i = C.n
 	if b.shape == 1 then
 		local r31, r32, r33 = b.r31, b.r32, b.r33
@@ -1792,6 +1797,7 @@ function collide.groundField(b, margin, V)
 			end
 		end
 		C.n = i
+		if V.G.support then tw.terrainSupport.contacts(b, margin, V, add) end
 		return
 	end
 	local ux, uy, uz = b.r13, b.r23, b.r33
