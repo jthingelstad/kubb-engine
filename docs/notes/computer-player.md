@@ -600,8 +600,9 @@ and turns from an advantage line; beginner into its turns a game and stays in ev
 row but turns cleared (56.7 against 35 to 55). Still out, and out before: club's field misses
 (23.5 against 30 to 40) and two-kubb batons, every level's base kubbs from an advantage
 line, pro's field misses and two-kubb batons. Club's field misses cannot reach 30 while the
-person-against-club row holds (below): at swing scale 1.8 (nerves x0.8, kingScale 1) club misses 29.5% of its field
-batons and the recorded people win 62 in 100 (200 matches, 200 seeds).
+person-against-club row holds (below): at swing scale 1.8 (nerves x0.8, kingScale 1) club
+misses 29.5% of its field batons and the recorded people win 62 in 100 (200 matches, 200
+seeds).
 
 The person against the computer (`gym versus`, grass, seed 1, 300 seeds both ways round;
 the person's score):
@@ -623,6 +624,21 @@ The strength gate's pairs with the switch on (both teams on; 300 seeds, grass, s
 limit 40): club over beginner 100.0%, pro over club 99.5% (98.9 to 100.0), the child (hand
 x3, Kid rules) over the Kid computer 86.0% (83.3 to 88.7; off 85.8%). The floors 90, 85 and
 65 stand with the switch on.
+
+**With the faithful pieces** (`--faithful` on every Gym command: tune/faithful.lua and
+tune/faithfulplan.lua as on main after the piles and columns, 150 matches or seeds each,
+grass, seed 1). The same switch, off then on: beginner's illegal throws 34.4 -> 1.5% and at
+the king 57.5 -> 1.7%, club's 3.5 -> 0.2% and 42.9 -> 0.4%, pro's 1.1 -> 0.1%. Beginner's rows
+on: turns 20.8, field misses 56.3, cleared 54.8, base kubbs from 8 m 8.4, the king 40.3 (the
+bottom of 40 to 60); the newcomer against it 66.0% (61.0 to 71.0; off 63.2%). Club's on:
+field misses 26.6, cleared 74.3, base 21.7, the king 61.6 (row 62 to 75); the recorded
+people against it 50.5% (44.9 to 56.1; off 33.0%). So the faithful pieces want a stronger
+club: at swing scale 1.45 and kingScale 1.05 the people score 35.2% (29.8 to 40.5) and
+club's king is 75.0, cleared 77.6, base 23.3, field misses 21.9. About 1.5 and 1.1 would put
+the people at 40 on the faithful pieces; 1.6 and 1.15 does on the core's. Beginner, pro and
+Kid want the same numbers on both. The strength pairs with both switched on: club over
+beginner 100.0%, pro over club 98.7% (97.4 to 100.0), the child over the Kid computer 89.0%
+(85.5 to 92.5): over the floors 90, 85 and 65.
 
 `tests/lua/test_helicopters.lua` pins the rates with the switch on: each level's
 helicopters over seeds 1 to 2,000 at the king, a base kubb and field kubbs 2, 4 and 6 m out
