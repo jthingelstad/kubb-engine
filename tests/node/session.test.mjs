@@ -171,6 +171,36 @@ test("the CPU's inkast hand controls cadence and joint errors before release", a
   }
 });
 
+test("baton repeatability changes pre-release joint commands and leaves the inkast hand alone", async () => {
+  const e = await Engine.create({ tune: 'jointarm' });
+  try {
+    await e.lua.doString(`
+      local A = tw.autothrow
+      local target = {id="k",role="field",kind="kubb",half="B",x=.2,y=4}
+      local baton = {kind="baton",side="A",lineY=0,forwardY=0,pieces={target},targets={"k"}}
+      local toss = {kind="toss",side="A",pieces={},lineY=0,forwardY=0,kubb="k"}
+      local function near(a,b) assert(math.abs(a-b)<1e-9) end
+      for _,level in ipairs({"kid","beginner","club","pro"}) do
+        for seed=13,18 do
+          local function choose(s) return A.choose(s,A.rng(seed),1,level) end
+          A.tune.jointBatonPace, A.tune.jointBatonSpread[level], A.tune.jointBatonHeading[level] = 0,1,1
+          local raw, inkast = choose(baton), choose(toss)
+          A.tune.jointBatonPace, A.tune.jointBatonSpread[level], A.tune.jointBatonHeading[level] = 1,.4,2
+          local controlled, again = choose(baton), choose(toss)
+          local first, second = raw.swing.joints, controlled.swing.joints
+          near((first.shoulder-1)*.4,second.shoulder-1)
+          near((first.elbow-1)*.4,second.elbow-1)
+          near(first.heading*.8,second.heading)
+          near(first.grip*.4,second.grip)
+          assert(controlled.launch.driveSpeed and controlled.swing.strokeTime)
+          near(inkast.launch.speed,again.launch.speed)
+          near(inkast.swing.joints.heading,again.swing.joints.heading)
+        end
+      end
+    `);
+  } finally { e.lua.global.close(); }
+});
+
 test("a practice throw gives a sane recording", async () => {
   const e = await Engine.create();
   const v = e.newPractice({ surface: "grass" });
