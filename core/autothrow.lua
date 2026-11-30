@@ -180,6 +180,8 @@ autothrow.tune = {
 	tiltApart = 1,
 	arm = { kid = 0, beginner = 0, club = 0, pro = 0 },
 	armWrist = 0,             -- experiment: apply the level’s rotation error at the wrist
+	jointDrillPace = 0,      -- trial: the inkast hand also controls the spread of its strong flick
+	jointDrillTorque = 0,    -- trial: the inkast hand also controls the joint execution errors
 	jointControl = 0,        -- trial: apply execution error at the joints before release
 	-- Provisional motor spreads. Gains are fractional torque deviations, grip
 	-- and heading are degrees. Calibrate to held-out throw outcomes by level.
@@ -237,7 +239,7 @@ end
 -- same number of values from r. Fills and returns out: core/swing's result
 -- fields (back, releaseAngle, flickDps, flickFrac, smoothness, shake, pull,
 -- how = "stopped").
-function autothrow.swing(sol, r, scale, out)
+function autothrow.swing(sol, r, scale, out, intendedPace)
 	local t, st = autothrow.tune, swing.tune
 	out = out or {}
 	local back = sol.back + r.normal(t.backSd) * scale
@@ -252,6 +254,9 @@ function autothrow.swing(sol, r, scale, out)
 	local dps
 	if soft then dps = t.softDps[1] + (t.softDps[2] - t.softDps[1]) * u
 	else dps = t.flickDps[1] + (t.flickDps[2] - t.flickDps[1]) * u end
+	-- A practiced inkast repeats its planned rhythm. A distinctly soft
+	-- flick keeps the ordinary soft range and can still lose the throw.
+	if intendedPace and not soft then dps = intendedPace + (dps-intendedPace)*scale end
 	if scale <= 0 then dps = st.fullFlickDps end
 	local f = (dps - st.swingStartDps) / (st.fullFlickDps - st.swingStartDps)
 	if f < 0 then f = 0 elseif f > 1 then f = 1 end
@@ -386,18 +391,21 @@ function autothrow.choose(s, r, scale, level)
 		scale = scale * ks
 		launchLevel = kingLevel(sol.level, ks)
 	end
-	local sw = autothrow.swing(sol, r, scale, {})
+	local drillPace = q.projectile == "kubb" and t.jointDrillPace == 1 and q.armPace
+	local sw = autothrow.swing(sol, r, scale, {}, drillPace)
 	-- the tilt apart from the shake (a baton; none on the clean throw), drawn before the nerves
 	local controlled = t.jointControl == 1 and plan.tune.jointDrive == 1
 		and (sol.arm or (q.projectile == "kubb" and plan.tune.jointInkast == 1 and plan.tune.armDrill == 1))
 	if controlled then
 		local sd = t.jointSd[lname]
 		local motor = r.fork and r.fork(1973) or r
+		local strength = scale0
+		if q.projectile == "kubb" and t.jointDrillTorque == 1 then strength = scale end
 		sw.joints = {
-			shoulder=1+motor.normal(sd.shoulder)*scale0,
-			elbow=1+motor.normal(sd.elbow)*scale0,
-			grip=math.rad(motor.normal(sd.grip)*scale0),
-			heading=motor.normal(sd.heading)*scale0,
+			shoulder=1+motor.normal(sd.shoulder)*strength,
+			elbow=1+motor.normal(sd.elbow)*strength,
+			grip=math.rad(motor.normal(sd.grip)*strength),
+			heading=motor.normal(sd.heading)*strength,
 		}
 	end
 	local handTilt = nil
