@@ -344,7 +344,7 @@ local function settle(L)
 	local w = physcheck.newWorld(surface, L.pieces, { texture = (world.tune.ground == 0) and false or nil, stakes = false })
 	for i = 1, w.n do world.wake(w.bodies[i]) end
 	world.run(w)
-	if not world.isAtRest(w) then return false end -- (world.run stops just short of maxTime)
+	if world.completion(w) ~= "rest" then return false end
 	for _, p in ipairs(L.pieces) do
 		local b = w.byId[p.id]
 		p.x, p.y, p.z, p.qw, p.qx, p.qy, p.qz = b.x, b.y, b.z, b.qw, b.qx, b.qy, b.qz
@@ -609,7 +609,8 @@ end
 -- ---------- reporting ----------
 
 local function reproCmd(i)
-	local s = fmt("lua5.4 tools/physfuzz.lua --repro %d:%d", seed, i)
+	local flag = piecesMode == "web" and "--faithful" or "--" .. piecesMode
+	local s = fmt("lua5.4 tools/physfuzz.lua %s --repro %d:%d", flag, seed, i)
 	if surface ~= "grass" then s = s .. " --surface " .. surface end
 	for _, set in ipairs(sets) do s = s .. " --set " .. set end -- (the throw and the checks both follow them)
 	return s
@@ -704,7 +705,7 @@ local function doRepro(spec)
 	end)
 	if fh then dumpWorld(fh, "fuzz rest", w); fh:close(); print("  trace written to " .. dumpPath) end
 	T.verdict = verdictOf(T, res)
-	print(fmt("  rest at %.2f s, %d steps; first contact %s; toppled: %s", res.time, res.steps,
+	print(fmt("  %s at %.2f s, %d steps; first contact %s; toppled: %s", res.completion, res.time, res.steps,
 		res.firstContact and fmt("%.3f s with %s", res.firstContact.t, tostring(res.firstContact.with)) or "none",
 		T.verdict))
 	if #findings == 0 then print("  checks: all pass") end

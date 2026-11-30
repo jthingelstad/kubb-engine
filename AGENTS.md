@@ -46,7 +46,8 @@ Kubb: Pitchside (`pitchside`, record mode).
   slope against finite differences in both pitch frames when changing the geometry.
   After changing terrain contact, follow moving drops to rest in both pitch frames and check a
   complete seeded match for throws that reach the time cap with bodies still awake before refreshing goldens. Keep the six isolated Beach and Mars launches in the required
-  natural-rest check (`node tools/terrainrest.mjs --fixtures`).
+  natural-rest check (`node tools/terrainrest.mjs --fixtures`). Diagnostics deciding whether bodies
+  settled should read the engine's completion reason because `world.isAtRest` also stops at a deadline.
 - Every module uses `import "core/<name>"` (no `.lua`), runs once, returns nothing, and
   stores itself on the global `tw` (`tw.vec`, `tw.rules`). `tests/lua/run.lua` provides
   `import` on the desktop.
