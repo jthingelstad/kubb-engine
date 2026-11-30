@@ -150,6 +150,22 @@ jobs:
         env:
           GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
+  slices-rest:
+    name: sliced playback and natural rest
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: node tools/terrainrest.mjs --fixtures
+      - run: make slices NODE=node
+
   # The fuzz gate's six runs and the headless games' six folders, side by side.
   fuzz-games:
     name: fuzz gate and headless games
@@ -171,7 +187,7 @@ jobs:
   # skipped for that reason. A failed, cancelled or otherwise skipped job fails it.
   validate:
     name: validate
-    needs: [changes, lua, session, wasm, golden, fuzz-games]
+    needs: [changes, lua, session, wasm, golden, slices-rest, fuzz-games]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

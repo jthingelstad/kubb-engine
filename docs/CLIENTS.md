@@ -50,7 +50,10 @@ Pitchside may retain its current tag for record mode.
 ## 1.9.0
 
 A kubb near a long edge can keep rocking a little longer before it settles.
-Use the recording's final pose and the duration the engine returns.
+Use the recording's final pose and the duration the engine returns. A finished core
+playback and its world result carry a completion reason. The value "rest" means
+every body slept. The value "deadline" means the simulation stopped with a body
+still awake. Diagnostics can record that distinction without changing playback.
 
 ## 1.8.1
 

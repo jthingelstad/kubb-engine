@@ -3,6 +3,18 @@
 import fs from 'node:fs';
 import { createEngine } from '../tests/node/wasm.mjs';
 
+if (process.argv[2] === '--fixtures') {
+  const engine = await createEngine();
+  try {
+    const cases = fs.readFileSync(new URL('../tests/fixtures/terrain-rest.lua', import.meta.url), 'utf8');
+    await engine.lua.doString(cases);
+    console.log('All six Beach and Mars fixtures settled naturally.');
+  } finally {
+    engine.lua.global.close();
+  }
+  process.exit(0);
+}
+
 const seed = Number(process.argv[2] ?? 1038);
 const first = process.argv[3] ?? 'A';
 if (!Number.isSafeInteger(seed) || !['A', 'B'].includes(first)) {
