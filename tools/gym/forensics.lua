@@ -12,7 +12,8 @@
 --   -- rec: the flat record below; res: world.result(w)
 --
 -- The record (every distance in m, speeds m/s, angles degrees, times s):
---   rest            time to rest
+--   rest            simulated time at completion
+--   timedOut        true if bodies were still awake at the deadline, otherwise nil
 --   ground1         the projectile's first contact was the ground (before any piece)
 --   landAlong       where the projectile first met the ground, along the throw, minus the
 --                   target's distance (negative: short of it); nil if it never landed
@@ -375,11 +376,14 @@ function forensics.run(w, ctx, pieces)
 	for k = 1, nTracked do tracked[k].maxD = sqrt(tracked[k].maxD) end
 	local res = world.result(w)
 	rec.rest = w.time
-	rec.timedOut = w.time >= world.tune.maxTime or nil
+	rec.timedOut = res.completion == "deadline" or nil
 	-- hard defects: a body whose state is not a number, or whose centre is under the ground
 	for k = 1, w.n do
 		local b = w.bodies[k]
 		if not b.static then
+			-- Older Gym comparison engines have no completion reason. After their
+			-- stopping step, an awake body distinguishes a deadline from sleep.
+			if not res.completion and b.awake then rec.timedOut = true end
 			local why
 			if b.x ~= b.x or b.y ~= b.y or b.z ~= b.z or b.qw ~= b.qw then why = "not a number"
 			elseif b.z - ((w.gv and tw.ground.at(w.gv, b.x, b.y)) or 0) < -0.01 then
