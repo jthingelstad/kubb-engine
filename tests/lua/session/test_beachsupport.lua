@@ -68,7 +68,9 @@ test("an incoming box lands on the Beach lip and comes to rest in both pitch fra
 	local G = match("A").gv.G
 	local paths = {}
 	for _, side in ipairs { "A", "B"} do
-		local w = world.new { ground = G, scene = "beach", surface = "sand", side = side, stakes = false, groundSeed = 77}
+		-- The second side starts with the same pristine terrain as the first.
+		local w = world.new { ground = ground.fork(G), scene = "beach", surface = "sand", side = side,
+			stakes = false, groundSeed = 77 }
 		local at, q = onLip(G, side, "side")
 		local direction = side == "A" and 1 or -1
 		local b = world.launch(w, "kubb", "drop", at.x, at.y, at.z + 0.065, q[1], q[2], q[3], q[4],

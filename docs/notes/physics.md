@@ -2405,3 +2405,44 @@ doubles where pieces touch; not reduced here.
 ## Turf instrument comparisons
 
 The rooted-turf field measurements, guided impact controls and reproduction commands are in [Measuring the give of rooted turf](turf-instruments.md).
+
+### Beach craters and rims
+
+The shared pointer and touch physics enable `sandCraters` on Beach. The
+normal impulse and incident speed estimate how much work an impact loses.
+Contacts below the bounce threshold support the wood without excavating
+the rim as it settles. The granular resistance uses
+Katsuragi and Durian's measured scaling and their dry beach sand's bulk
+density and angle of repose (1,510 kg/m³ and 36°, Table II and Eq. 8).
+The square kubb, the area attributed to each support point and the mean
+squared penetration speed are approximations. [Drag force scaling for
+penetration into granular media](https://doi.org/10.1103/PhysRevE.87.052208)
+
+The contact excavates a volume from the pitch's 10 cm grid. Four adjoining
+samples receive the same volume in a rim. Each sample can surrender up to
+22 mm of loose sand. The available layer and the rim shape
+are assumptions. Repeated excavation cannot draw more from an exhausted
+sample. A match snapshot stores only the excavated quantities. The renderer
+and the wood both read the resulting height. The impact solver handles the immediate
+bounce and tangential impulse.
+
+The sand support test runs after a box is slow and loaded. It checks that the
+terrain supports the centre of mass within the solver's 0.5 mm positional
+resolution. Two opposite sites can support a nearly motionless box balanced
+along a ridge. After the impact plug fades, the loaded sand applies a rolling
+resistance with a 2 mm lever, the vertical resolution of its permanent marks.
+The ordinary sleep limits, quiet interval and deadline still apply.
+
+While the loaded box settles, at least two short steps resolve the changing
+support. A stored sand
+impulse can shrink with a shorter step and cannot grow with a longer one.
+Only worlds with the excavated sand use these changes.
+
+The targeted regressions in `tests/node/session.test.mjs` follow five named
+inkasts to natural rest in both pitch frames at 240, 480 and 960 Hz.
+The 4,032-launch reference grid reaches natural rest at 240 and 480 Hz.
+Run `node tools/courtaim.mjs beach` and `node tools/courtaim.mjs beach --hz=480`.
+In 160 held-out marker throws on pitch seeds 1100–1119,
+`node tools/courtaim.mjs check beach` measures 0.19 m median and 0.46 m p90
+after the existing aim adjustment. Before persistent sand those figures
+were 0.20 m and 0.48 m under Wasmoon.

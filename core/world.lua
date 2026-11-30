@@ -151,6 +151,7 @@ world.tune = {
 	                       -- plumb, as before 1.0. The owner, 2026-11-22: "yes turn on the kubbs
 	                       -- too stable"
 	grassStiffness = 0,     -- pressure per metre of indentation (Pa/m), zero for rigid ground
+	sandCraters = 0,       -- Beach: displace dry sand into raised rims
 	ground = 0,            -- 1 (1.8.0, built switched off; tune/faithful.lua): the pitch is a place (core/ground):
 	                       -- a height field the pieces stand on and meet along its own normal, and
 	                       -- patches of harder and softer ground (and thicker and thinner turf) that
@@ -381,7 +382,11 @@ function world.new(opts)
 	local G = opts.ground
 	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
 		G = G or tw.ground.get(0, opts.scene, surf.name)
-		if surf.name == "grass" and world.tune.grassStiffness > 0 and not G.wear then G = tw.ground.owned(G) end
+		if not G.wear and (surf.name == "grass" and world.tune.grassStiffness > 0
+			or surf.name == "sand" and world.tune.sandCraters == 1) then
+			G = tw.ground.owned(G)
+		end
+		if G.sandLayer then w.sandRemainder = {} end
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
@@ -1491,7 +1496,7 @@ local function boxFlat(b, tol) return flatOn(b, tol, b.r31, b.r32, b.r33) end
 -- as those carrying a load: on a rough ridge the load can alternate between
 -- nearly coincident supports from one step to the next.
 local SUPX, SUPY = {}, {}
-local function supported(b, nPair, slop)
+local function supported(b, nPair, slop, stableLine)
 	local k = 0
 	for i = nPair + 1, C.n do
 		if cA[i] == b and (b.gN[cSlot[i]] > 0 or cSep[i] <= slop) then
@@ -1499,8 +1504,22 @@ local function supported(b, nPair, slop)
 			SUPX[k], SUPY[k] = cPx[i], cPy[i]
 		end
 	end
-	if k < 3 then return false end
+	if k < (stableLine and 2 or 3) then return false end
 	local x, y = b.x, b.y
+	if stableLine then
+		-- On a sand ridge two loaded sites can span the centre. Allow a
+		-- line within the solver's positional resolution once motion is
+		-- almost imperceptible. One site or two on the same side cannot.
+		for i = 1, k - 1 do
+			local ax, ay = SUPX[i] - x, SUPY[i] - y
+			for j = i + 1, k do
+				local bx, by = SUPX[j] - x, SUPY[j] - y
+				local dx, dy = bx - ax, by - ay
+				local area = ax * by - ay * bx
+				if ax * bx + ay * by < 0 and area * area <= (dx * dx + dy * dy) * slop * slop then return true end
+			end
+		end
+	end
 	for i = 1, k - 2 do
 		local ax, ay = SUPX[i] - x, SUPY[i] - y
 		for j = i + 1, k - 1 do
@@ -1833,6 +1852,32 @@ local function compactGrass(V, r, x, y, stiffness)
 	if depth2 <= (1 - f) * (mark / f)^2 then return end
 	local peak = sqrt(depth2 + mark * mark / f) / nz
 	if peak >= 0.0014 then tw.ground.press(V, x, y, peak) end
+end
+
+-- Katsuragi and Durian (2013), Eq. 8: pressure from normal entry speed
+-- squared and from depth. Approximate mean squared speed over penetration
+-- as half its incident value. The part of impact work dissipated by the
+-- contact displaces a corresponding volume; the rigid solver supplies J.
+local function craterSand(w, r, x, y, dt, g)
+	local speed = -r[K_V0] - g*dt
+	-- The resting load does not excavate. Contacts below the solver’s
+	-- impact threshold are support, including a box rocking on its rim.
+	if speed <= RS_IN or r[K_LN] <= 0 then return end
+	local b = r[K_A]
+	local area, volume
+	if b.shape == 1 then
+		area = (4*b.hx*b.hy-2*b.bevel^2)/(b.bevel > 0 and 8 or 4)
+		volume = (4*b.hx*b.hy-2*b.bevel^2)*2*b.hz
+	else
+		area = math.pi*b.r*b.r/max(1,b.rimN)
+		volume = math.pi*b.r*b.r*2*(b.hl+b.r)
+	end
+	local density, mu = 1510, 0.726542528
+	local work = r[K_LN]*speed*(1-r[K_E])/2
+	local dynamic = 1.35*mu*density*speed*speed*area
+	local slope = 8*mu*sqrt(density*b.m/volume)*g*area
+	local depth = 2*work/(dynamic+sqrt(dynamic*dynamic+2*slope*work))
+	tw.ground.displaceSand(w.gv,x,y,area*depth,w.sandRemainder)
 end
 
 local function run(w, t, dt, stamp, P)
@@ -2199,7 +2244,7 @@ local function run(w, t, dt, stamp, P)
 			local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
 			local avx, avy, avz, awx, awy, awz = a.vx, a.vy, a.vz, a.wx, a.wy, a.wz
 			local sep = cSep[i]
-			if i > nPair and GV and GV.G.wear and t.grassStiffness > 0 then
+			if i > nPair and GV and GV.G.wear and not GV.G.sandLayer and t.grassStiffness > 0 then
 				-- All contacts in this solve load the same starting surface.
 				r[K_MARK] = GV.G.wearLast > 0 and tw.ground.residual(GV, px, py) or 0
 			end
@@ -2268,7 +2313,14 @@ local function run(w, t, dt, stamp, P)
 					dig = a.gDig[k]
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					local wf = warmF
-					if ISL then wf = warmF * dt / a.dtPrev end
+					if ISL then
+						if w.sandRemainder then
+							-- A longer step after an impact must not amplify its impulse.
+							wf = warmF * min(1, dt / a.dtPrev)
+						else
+							wf = warmF * dt / a.dtPrev
+						end
+					end
 					ln = a.gN[k] * wf
 					-- its friction, kept as the ground's x and y (the store), put back on this
 					-- step's tangents (its part along z: perpendicular to this step's n)
@@ -2357,7 +2409,14 @@ local function run(w, t, dt, stamp, P)
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
-					if ISL then wf = warmF * dt / a.dtPrev end
+					if ISL then
+						if w.sandRemainder then
+							-- A longer step after an impact must not amplify its impulse.
+							wf = warmF * min(1, dt / a.dtPrev)
+						else
+							wf = warmF * dt / a.dtPrev
+						end
+					end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
@@ -2936,7 +2995,11 @@ local function run(w, t, dt, stamp, P)
 			end
 			a.gStamp[k], a.gN[k], a.gT1[k], a.gT2[k] = stamp, ln, l1, l2
 			a.groundImpulse = a.groundImpulse + ln
-			if GV and GV.G.wear and t.grassStiffness > 0 then compactGrass(GV, r, cPx[idx], cPy[idx], t.grassStiffness) end
+			if GV and GV.G.sandLayer then
+				craterSand(w, r, cPx[idx], cPy[idx], dt, g)
+			elseif GV and GV.G.wear and t.grassStiffness > 0 then
+				compactGrass(GV, r, cPx[idx], cPy[idx], t.grassStiffness)
+			end
 			if w.onContact and a == proj and r[K_LNMAX] > 0 then
 				w.onContact(w.time, a, nil, r[K_LNMAX], ln)
 			end
@@ -3121,7 +3184,12 @@ local function run(w, t, dt, stamp, P)
 						b.wx, b.wy, b.wz = b.wx + kx, b.wy + ky, b.wz + kz
 					end
 				else
-					rollResist(b, b.dig, gi)
+					local lever = b.dig
+					-- The loose sand resists rolling under a sustained load
+					-- after the impact plug has faded. Use a 2 mm lever,
+					-- the vertical resolution of the permanent sand layer.
+					if w.sandRemainder and b.impact ~= stamp and lever == 0 then lever = 0.002 end
+					rollResist(b, lever, gi)
 				end
 				local tex = surf.texture
 				if tex then
@@ -3251,7 +3319,19 @@ local function run(w, t, dt, stamp, P)
 				local ready = st >= sleepTime
 				-- Recheck support every step once slow long enough. A momentary
 				-- shift in load does not restart a resting box's quiet interval.
-				if ready and GV and groundBox then ready = supported(b, nPair, slop) end
+				if ready and GV and groundBox then
+					-- A line of support needs far less motion than ordinary
+					-- sleep: below 1 mm/s and about 0.032 rad/s.
+					local sand = GV.G.sandLayer
+					local stableLine = sand and vx * vx + vy * vy + vz * vz < 1e-6
+						and wx * wx + wy * wy + wz * wz < 1e-3
+					ready = supported(b, nPair, slop, stableLine)
+					if not ready and sand then
+						local support = tw.terrainSupport
+						ready = support.straddles(b, GV, slop) or support.encloses(b, GV, slop)
+							or support.encloses(b, GV, slop, true)
+					end
+				end
 				if ready and b.mateStep == stamp and b.mateMin > 0
 					and b.mateMin + dt < sleepTime then ready = false end
 				if ready then
@@ -3298,7 +3378,7 @@ local function islandStep(w, t, P)
 			SPD[i] = 0
 		end
 	end
-	local island, rest = false, false
+	local island, rest, loadedSand = false, false, false
 	local fast = 0
 	for i = 1, nb do
 		local b = bodies[i]
@@ -3313,6 +3393,11 @@ local function islandStep(w, t, P)
 					if dx * dx + dy * dy + dz * dz < reach * reach
 						and (not c.fixture or nearFixture(c, dx, dy, dz, r + tm + s * dt)) then near = true break end
 				end
+			end
+			-- Once a slow box is loading the excavated sand, resolve the
+			-- changing support at two half steps before certifying its rest.
+			if w.sandRemainder and b.shape == 1 and b.sleepTime > 0 then
+				near, loadedSand = true, true
 			end
 			if near then
 				b.isle = ISLE; island = true
@@ -3334,6 +3419,7 @@ local function islandStep(w, t, P)
 			if m < n then n = m end
 			if n < 1 then n = 1 end
 		end
+		if loadedSand then n = max(n, 2) end
 		local h = dt / n
 		SEL = 1
 		collide.dt = h

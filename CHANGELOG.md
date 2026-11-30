@@ -16,15 +16,17 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 1.9.0 (2026-11-29)
+## 1.9.0 (2026-11-30)
 
 - **Throws**: changed. A slow box on terrain goes to sleep with its centre of
   mass over the contacts that support it. A kubb can rock over the edge
   between its broad face and its chamfer while a nearby vertex is still clear
-  of the ground. The Wasmoon corpus covers 33 matches and 1,339 actions.
+  of the ground. Beach impacts leave permanent craters and raised rims.
+  The Wasmoon corpus covers 34 matches and 1,353 actions.
 - **Shares a match with**: 1.9.x.
 - **For clients**: Sync the tagged engine. Web and iPhone use the same
-  recording and pose APIs. See the [client checklist](docs/CLIENTS.md#190).
+  recording and pose APIs. Refresh Beach on a committed ground revision.
+  See the [client checklist](docs/CLIENTS.md#190).
 
 During a sliced computer turn, `need` and `view` keep showing the match as it
 stood before the first throw until the turn completes. A throw report for an
