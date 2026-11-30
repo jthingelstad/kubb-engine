@@ -1177,6 +1177,13 @@ function Session:pitchItems()
 	return throw.itemsOf(pieces, debris.pieces(m.debris, side), cmatch.surfaceName(m.game), self:groundOf(), side)
 end
 
+local function copyTable(v)
+	if type(v) ~= "table" then return v end
+	local out = {}
+	for k, x in pairs(v) do out[k] = copyTable(x) end
+	return out
+end
+
 -- Everything the screen needs when nothing is playing back.
 function Session:view()
 	local ts = self.ts
@@ -1193,6 +1200,12 @@ function Session:view()
 		-- the scene to draw ("day" when the match names none)
 		scene = self.opts.scene or tw.shared.lobby.OPTION_DEFAULTS.scene,
 	}
+end
+
+-- A long-running job may reuse tables the current view exposes (the aim camera, for
+-- example). Keep its pre-job values for reads until the job completes.
+function Session:copyView()
+	return copyTable(self:view())
 end
 
 -- ---------- aiming ----------
@@ -1478,7 +1491,7 @@ function Session:applyThrow(a)
 	end
 	rec.input = a.input
 	rec.seq = self.throws - 1
-	self.recording = rec
+	self.recording, self.recordSource = rec, ts.last
 	return rec
 end
 
@@ -1686,7 +1699,7 @@ function Session:togoResolve()
 		self:advance()
 	end
 	rec.seq = nil
-	self.recording = rec
+	self.recording, self.recordSource = rec, self.togoShow
 	return rec
 end
 
@@ -2275,13 +2288,6 @@ function Session:standing()
 		for _, k in ipairs(g:baseKubbs(side)) do if k.pose.standing then base = base + 1 end end
 		out[side] = { field = field, base = base }
 	end
-	return out
-end
-
-local function copyTable(v)
-	if type(v) ~= "table" then return v end
-	local out = {}
-	for k, x in pairs(v) do out[k] = copyTable(x) end
 	return out
 end
 
