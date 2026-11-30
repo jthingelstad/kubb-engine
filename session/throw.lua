@@ -1111,14 +1111,19 @@ function throw.cpuFrame(s, dt)
 	local back, rel = a.swing.back or 0, a.swing.releaseAngle or 0
 	s.cpuT = s.cpuT + dt
 	local tb = t.cpuSwingTime * t.cpuBackShare
+	local finish = a.swing.strokeTime and tb + a.swing.strokeTime or t.cpuSwingTime
+	local forwardTime = finish - tb
 	local u = s.cpuT
 	if u < tb then
 		local f = u / tb
 		s.cpuArm, s.cpuPhase = -back * f * (2 - f), "winding"
 		s.cpuBack = -s.cpuArm
-	elseif u < t.cpuSwingTime then
-		local f = (u - tb) / (t.cpuSwingTime - tb)
+	elseif u < finish then
+		local f = (u - tb) / forwardTime
 		s.cpuArm, s.cpuPhase, s.cpuBack = -back + (back + rel) * f * f, "swinging", back
+		if a.swing.strokeTime then
+			s.cpuArm = -back + (back + rel) * plan.strokeFraction(a.swing, rel, a.speed, f)
+		end
 	else
 		return "release"
 	end

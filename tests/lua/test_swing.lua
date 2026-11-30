@@ -358,3 +358,19 @@ test("recorded hardware traces replay through the new swing without errors", fun
 	-- rules, and old releases short of the bottom are letdowns now
 	expect.truthy(seen.letdown >= 1 and seen.none >= 1, "covers letdowns and mid-swing ends")
 end)
+
+test("the flick records elapsed time and the actual midpoint of its forward travel", function()
+	local s = swing.new()
+	-- Let down ten degrees too slowly to begin the forward flick. The first
+	-- two active frames cover 30 degrees in 50 ms, the last 50 in 50 ms.
+	local parts = { windup(60, 4), { d = 10, dt = 0.1 }, { d = 12, dt = 0.02 },
+		{ d = 18, dt = 0.03 }, { d = 50, dt = 0.05 }, { d = -1, dt = 0.02 }, { d = 0, n = 2 } }
+	local ev = feed(s, parts)
+	expect.eq(ev[1], "release")
+	local r = s.result
+	expect.near(r.back, 60)
+	expect.near(r.strokeBack, 50)
+	expect.near(r.releaseAngle, 30)
+	expect.near(r.strokeTime, 0.1)
+	expect.near(r.strokeMid, 30/80)
+end)

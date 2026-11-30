@@ -614,3 +614,41 @@ test("an eccentric baton returns its measured grip point and speed at release", 
 	t.batonLever, t.wristDynamics = old, dyn
 	assert(ok, message)
 end)
+
+test("a timed forward stroke matches its midpoint, release speed and loaded wrist", function()
+	local p, t = tw.plan, tw.plan.tune
+	local drive, lever, flex, ratio = t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio
+	local ok, err = pcall(function()
+		t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio = 1, 0, 0, 0
+		local back, stop, speed = 65, 42, 8
+		local travel = math.rad(back + stop)
+		local duration = 2 * travel * t.armR / speed
+		local r = {strokeTime = duration, strokeMid = 0.25, strokeBack = back}
+		local tip0, spin0 = p.heldBaton(back, stop, speed, 35)
+		-- With constant acceleration the timing reconstructs the original
+		-- quadratic. Its integrated wrist agrees with the closed solution.
+		local tip, spin = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		expect.near(tip, tip0, 0.002)
+		expect.near(spin, spin0, 0.025)
+		for _,mid in ipairs {0.12, 0.25, 0.5, 0.76, 0.94} do
+			r.strokeMid = mid
+			local last = 0
+			for i = 0, 100 do
+				local x = p.strokeFraction(r, stop, speed, i/100)
+				expect.truthy(x >= last-1e-9)
+				if i == 0 then expect.near(x, 0) elseif i == 50 then expect.near(x, mid) end
+				last = x
+			end
+			expect.near(last, 1)
+			expect.near((1-p.strokeFraction(r, stop, speed, 1-1e-6))/1e-6, 2, 0.0002)
+		end
+		r.strokeMid = 0.5
+		local tip1, spin1 = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		r.strokeTime = duration * 1.4
+		local tip2, spin2 = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		expect.truthy(math.abs(tip0-tip1) > 0.01 and math.abs(spin0-spin1) > 0.1)
+		expect.truthy(math.abs(tip1-tip2) > 1e-4 and math.abs(spin1-spin2) > 0.1)
+	end)
+	t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio = drive, lever, flex, ratio
+	if not ok then error(err) end
+end)

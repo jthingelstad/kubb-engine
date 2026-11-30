@@ -235,6 +235,7 @@ plan.tune = {
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
 	wristDynamics = 0,     -- trial: the angular response of the wood and hand
 	batonLever = 0,        -- m from the grip to the centre, signed along the baton
 	wristK = 1.41,         -- Nm/rad; right wrist, fast flexion at 40% MVC
@@ -773,14 +774,64 @@ function plan.armRate(speed)
 	return speed * turnPerSpeed
 end
 
--- The eccentric grip adds a moment from gravity and the moving wrist. The
--- player's shoulder and elbow turn through the same constant-acceleration
--- stroke used by the centred solution below. Measure tip from upright,
--- positive downfield; hence the moving-pivot moment is
--- m*l*((g + az)*sin(tip) - ay*cos(tip)). Integrate at each interval midpoint
--- with the angular spring and damper implicit, including the parallel-axis
--- inertia of the wood. This trial models motion in the sagittal plane.
-local function eccentricWrist(t, time, sweep, loft, direction, offset, neutral, g, mass, inertia)
+-- A segment of a forward stroke, scaled to unit time and displacement.
+-- The ordinary cubic has a quadratic velocity. Its middle Bernstein
+-- coefficient is 3 - a - b, so all three weights are nonnegative when
+-- the endpoint speeds sum to at most three. Above that, two positive
+-- power functions have the same endpoint speeds and total integral one.
+local function strokeSegment(u, a, b)
+	local v = 1 - u
+	local middle = 3 - a - b
+	if middle >= 0 then
+		local speed = a*v*v + 2*middle*u*v + b*u*u
+		local acceleration = 2*((middle-a)*v + (b-middle)*u)
+		return u*(a + u*(middle-a + u*(a-2*middle+b)/3)), speed, acceleration
+	end
+	local power = a + b - 1
+	local left, right = v^(power-1), u^(power-1)
+	return (a*(1-left*v*v) + b*right*u*u)/(power+1),
+		a*left*v + b*right*u, power*(b*right-a*left)
+end
+
+-- The two cubic half strokes meet at the speed giving equal acceleration
+-- on both sides of the midpoint. Limit it to a monotone segment when the
+-- recorded midpoint lies very close to an endpoint.
+-- The duration, midpoint and endpoints come from the controller; how a
+-- shoulder moves between those samples is a model.
+local function strokeMotion(u, mid, finish)
+	if mid <= 1e-5 or mid >= 1-1e-5 then return strokeSegment(u, 0, finish) end
+	local join = math.max(0, math.min(1.5 - finish/4, 6*mid, 6*(1-mid)))
+	local span, start, a, b
+	if u < 0.5 then
+		span, start, a, b, u = mid, 0, 0, join, 2*u
+	else
+		span, start, a, b, u = 1-mid, mid, join, finish, 2*u-1
+	end
+	local x, v, acc = strokeSegment(u, a/(2*span), b/(2*span))
+	return start+span*x, 2*span*v, 4*span*acc
+end
+
+-- The meter retains up to 512 frames (10.24 s at its 50 Hz design rate).
+-- A positive, resolved interval is needed for the two time derivatives.
+function plan.timedStroke(r, back)
+	return r and type(r.strokeTime) == "number" and r.strokeTime >= 0.001 and r.strokeTime <= 10.24
+		and type(r.strokeBack) == "number" and r.strokeBack >= 0 and r.strokeBack <= back + 1e-6
+		and type(r.strokeMid) == "number" and r.strokeMid >= 0 and r.strokeMid <= 1
+end
+
+-- The session draws the same shoulder stroke that drove the release.
+function plan.strokeFraction(stroke, stop, speed, u)
+	local _, _, _, length = elbowGeometry()
+	local travel = rad(stroke.strokeBack + math.max(0, stop))
+	if travel < 1e-6 then return u*u end
+	return strokeMotion(u, stroke.strokeMid, speed*stroke.strokeTime/(length*travel))
+end
+
+-- A held baton turns under the wrist's spring and damping. An eccentric
+-- grip also feels gravity and acceleration of the translating hand. Measure
+-- tip from upright, positive downfield. Integrate at the interval midpoint
+-- with the parallel-axis inertia of the wood; motion is in the sagittal plane.
+local function drivenWrist(t, time, sweep, loft, direction, offset, neutral, g, mass, inertia, mid, finish)
 	local lever, ratio = t.batonLever, 1 + t.elbowRateRatio
 	local upper, fore = t.upperArmM, t.armR - t.upperArmM
 	local alpha = 2 * sweep / (time * time)
@@ -788,13 +839,18 @@ local function eccentricWrist(t, time, sweep, loft, direction, offset, neutral, 
 	local foreEnd = rad(loft) + offset
 	inertia = inertia + mass * lever * lever
 	local steps = math.max(16, math.min(256, math.ceil(time * 240)))
+	if mid and steps % 2 ~= 0 then steps = steps + 1 end
 	local dt = time / steps
 	local tip, rate = neutral + sweep * ratio, 0
 	for i = 1, steps do
-		local mid = (i - 0.5) * dt
-		local left = sweep - 0.5 * alpha * mid * mid
+		local at = (i - 0.5) * dt
+		local left, ws = sweep - 0.5 * alpha * at * at, alpha * at
+		if mid then
+			local x, v, acc = strokeMotion(at/time, mid, finish)
+			left, ws, alpha = sweep*(1-x), sweep*v/time, sweep*acc/(time*time)
+		end
 		local sh, el = shoulderEnd - left, foreEnd - ratio * left
-		local ws, we = alpha * mid, ratio * alpha * mid
+		local we = ratio * ws
 		local ay = upper * (alpha*cos(sh) - ws*ws*sin(sh)) + fore * (ratio*alpha*cos(el) - we*we*sin(el))
 		local az = upper * (alpha*sin(sh) + ws*ws*cos(sh)) + fore * (ratio*alpha*sin(el) + we*we*cos(el))
 		local target, targetRate = neutral + ratio * left, -we
@@ -829,7 +885,7 @@ end
 -- K, B and hand inertia come from doi:10.3389/fnhum.2021.726841,
 -- tables 4 and 5 and the hand inertia calculation. Applying those small
 -- laboratory perturbations to a whole throw is an experiment.
-function plan.heldBaton(back, stop, speed, loft, hold, law)
+function plan.heldBaton(back, stop, speed, loft, hold, law, stroke)
 	local t = plan.tune
 	local offset, perSpeed, direction, length = elbowGeometry()
 	local neutral = rad(t.gripDeg - loft) - offset + (hold or 0)
@@ -841,8 +897,16 @@ function plan.heldBaton(back, stop, speed, loft, hold, law)
 	local k = body.kinds.baton
 	local mass = body.massOf("baton", k)
 	local inertia = t.handInertia + body.inertia(k, mass)
+	if t.strokeDrive == 1 and plan.timedStroke(stroke, back) then
+		local travel = rad(stroke.strokeBack + math.max(0, stop))
+		if travel > 1e-6 then
+			local duration = stroke.strokeTime
+			return drivenWrist(t, duration, travel, loft, direction, offset, neutral,
+				law and law.g or flight.tune.g, mass, inertia, stroke.strokeMid, speed*duration/(length*travel))
+		end
+	end
 	if t.batonLever ~= 0 then
-		return eccentricWrist(t, time, sweep, loft, direction, offset, neutral, law and law.g or flight.tune.g, mass, inertia)
+		return drivenWrist(t, time, sweep, loft, direction, offset, neutral, law and law.g or flight.tune.g, mass, inertia)
 	end
 	local decay, frequency2 = t.wristB / (2 * inertia), t.wristK / inertia
 	local gap, slip
@@ -1739,7 +1803,7 @@ function plan.launch(sol, r, opts, out)
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
 		if sol.arm and t.wristDynamics == 1 then
-			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip, sol.law)
+			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip, sol.law, r)
 			out.sdTurns = 0
 		elseif sol.arm then
 			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing

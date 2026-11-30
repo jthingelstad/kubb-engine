@@ -257,6 +257,13 @@ function autothrow.swing(sol, r, scale, out)
 	out.shake, out.smoothness = shake, 1 - shake
 	out.pull = (r.next() < 0.5) and -1 or 1
 	out.how = "stopped"
+	out.strokeBack, out.strokeTime, out.strokeMid = nil, nil, nil
+	if sol.arm and plan.tune.wristDynamics == 1 and plan.tune.strokeDrive == 1 and back > 0 then
+		-- The 32 complete archived forward strokes had median peak/mean
+		-- speed 1.766 and travelled 50.2% of their sweep at half time.
+		-- The generated player's existing flick supplies the peak speed.
+		out.strokeBack, out.strokeTime, out.strokeMid = back, 1.766*(back+rel)/dps, 0.502
+	end
 	return out
 end
 
