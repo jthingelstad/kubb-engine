@@ -674,3 +674,36 @@ test("the clean loaded arm puts the centre of the released baton through the int
 	for k,v in pairs(old) do t[k]=v end
 	assert(ok,message)
 end)
+
+test("the clean inkast plans its strength from centre velocity and the ground's run-on", function()
+	local t=plan.tune
+	local trial={armR=.62,upperArmM=.30,elbowFlexDeg=15,elbowRateRatio=-.3,
+		batonLever=.045,armDrill=1,jointDrive=1,jointInkast=1,jointBackDeg=65,
+		jointPace=1,jointFollowTime=.06,strokeDrive=1,wristDynamics=1}
+	local old,gripEnd,gripSide={},world.tune.drillGripEnd,world.tune.drillGripSide
+	for k,v in pairs(trial) do old[k],t[k]=t[k],v end
+	old.jointDrillAim=t.jointDrillAim
+	world.tune.drillGripEnd,world.tune.drillGripSide=1,.25
+	local ok,err=pcall(function()
+		local q={projectile="kubb",level="pro",px=1,py=0,tx=.8,ty=5.2,release=110,spin=0,surface="sand",armPace=1450}
+		local function miss(enabled)
+			t.jointDrillAim=enabled
+			local sol=plan.solve(q,{})
+			local stroke=plan.typicalStroke(sol.back,sol.release,q.armPace,{})
+			local L=plan.drillGrip(sol,sol.speed,sol.loft,1,1,0,{},sol.back,sol.release,stroke)
+			local x,y,z,_,_,_,_,vx,vy,vz=world.drillLaunchState(q.px,q.py,sol.swivel,L.loft,L.speed,
+				L.noseDown,L.rollLand,L.spin,L.wobble,0,0,0,0,L.handZ,L.handFwd)
+			local h=sqrt(vx*vx+vy*vy)
+			local angle=math.atan(vz,h)
+			local R=flight.carry(sqrt(h*h+vz*vz),angle,z-drill.tune.landZ,flight.tune.dragK.kubb)
+			local ahead=R+drill.slideFor(math.deg(angle),q.surface,0,R)
+			local right=drill.rollFor(math.deg(angle),q.surface,0,R)
+			return dist(x+(vx*ahead+vy*right)/h,y+(vy*ahead-vx*right)/h,q.tx,q.ty)
+		end
+		local before,after=miss(0),miss(1)
+		expect.truthy(after<before, string.format("before %.3f, after %.3f",before,after))
+	end)
+	for k,v in pairs(old) do t[k]=v end
+	world.tune.drillGripEnd,world.tune.drillGripSide=gripEnd,gripSide
+	if not ok then error(err) end
+end)

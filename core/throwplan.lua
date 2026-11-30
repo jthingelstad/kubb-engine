@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointDrillAim = 0,     -- trial: plan a kubb from its physically released centre and measured run-on
 	jointFollowTime = 0,   -- seconds: optional joint tracking response time
 	jointPace = 0,         -- trial: aim from the player’s usual forward-stroke duration
 	jointBackDeg = 0,      -- trial: shoulder extension at the controller’s full backswing
@@ -1106,6 +1107,63 @@ function plan.drillGrip(sol, speed, loft, smoothness, pull, spin, out, back, sto
 	return out
 end
 
+-- Forecast a clean inkast in the thrower's frame before the stroke begins.
+-- Use the same eccentric grip, wood velocity and spin as the launch, then use
+-- the surface's measured run-on to estimate where it will lie.
+local drillStrengths={.55,.75,.9,1,1.15,1.35,1.6,2,2.6,4}
+local function fitJointDrill(sol,q,stop)
+	local ft = flight.tune
+	local spin = (q.spin or 0)*plan.tune.spinPerStep
+	local base = sol.speed
+	local ceiling = plan.speedFor(180)
+	local bestError,bestSpeed,bestX,bestY,bestRange,bestTime
+	local function predict(speed)
+		local back=plan.backForSpeed(speed)
+		local stroke=q.armPace and plan.typicalStroke(back,stop,q.armPace,{}) or nil
+		local L=plan.drillGrip(sol,speed,sol.loft,1,1,spin,{},back,stop,stroke)
+		if not L.driveSpeed then return nil end
+		local x,y,z,_,_,_,_,vx,vy,vz = tw.world.drillLaunchState(
+			0,0,0,L.loft,L.speed,L.noseDown,L.rollLand,L.spin,L.wobble,0,0,0,0,L.handZ,L.handFwd)
+		local h=sqrt(vx*vx+vy*vy)
+		if h<=1e-6 or vy<=0 or z<=drill.tune.landZ then return nil end
+		local angle=atan(vz,h)
+		local range,time=flight.carry(sqrt(h*h+vz*vz),angle,z-drill.tune.landZ,ft.dragK.kubb,sol.law)
+		local ahead=range+drill.slideFor(deg(angle),q.surface,spin,range)
+		local right=drill.rollFor(deg(angle),q.surface,spin,range)
+		x,y=x+(vx*ahead+vy*right)/h,y+(vy*ahead-vx*right)/h
+		if y<=0 then return nil end
+		local err=sqrt(x*x+y*y)-sol.dist
+		if not bestError or abs(err)<bestError then
+			bestError,bestSpeed,bestX,bestY,bestRange,bestTime=abs(err),speed,x,y,range,time
+		end
+		return err
+	end
+	-- Torque saturation can make more effort produce a shorter throw. Search
+	-- the valid commands, then refine the first crossing using bounded steps.
+	local last,lastErr
+	for _,scale in ipairs(drillStrengths) do
+		local speed=math.min(ceiling,base*scale)
+		local err=predict(speed)
+		if err and lastErr and err*lastErr<=0 then
+			local lo,hi,loErr=last,speed,lastErr
+			for _=1,7 do
+				local mid=(lo+hi)/2
+				if mid==lo or mid==hi then break end
+				local val=predict(mid)
+				if not val or abs(val)<.005 then break end
+				if val*loErr<=0 then hi=mid else lo,loErr=mid,val end
+			end
+			break
+		end
+		if speed==ceiling then break end
+		last,lastErr=speed,err
+	end
+	if bestSpeed then
+		sol.speed,sol.T,sol.land=bestSpeed,bestTime,bestRange
+		sol.swivel=atan(q.tx-q.px,q.ty-q.py)-atan(bestX,bestY)
+	end
+end
+
 -- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
 -- and the rate (rad/s, relative to the arm) a thrower's wrist adds for a baton the arm
 -- lets go leaning tip (rad) and turning at r (rad/s) that reaches its touch Tc (s) later, d
@@ -1647,6 +1705,10 @@ function plan.solve(q, out)
 				out.tumble, out.flightT = driveTurn(plan.tumbleFor(speed, loft, T, lv), rel), T
 			end
 		end
+	end
+	if q.projectile=="kubb" and plan.tune.jointDrillAim==1 and plan.tune.armDrill==1
+		and plan.tune.jointDrive==1 and plan.tune.jointInkast==1 then
+		fitJointDrill(out,q,rel)
 	end
 	if q.projectile ~= "kubb" and out.arm and plan.tune.jointDrive == 1 and plan.tune.jointAim == 1 then
 		fitJointCarry(out,rel,q.armPace)
