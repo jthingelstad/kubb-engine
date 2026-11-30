@@ -1505,6 +1505,23 @@
         {"hash":"b3475f2d","type":"throw"},
         {"hash":"d08bfd37","type":"throw"}
       ]
+    },
+    {
+      "name":"m34-beach","start":"40d66b92","turns":4,"winner":{"hits":1,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
+      "actions": [
+        {"hash":"d29b8fb2","type":"throw"},
+        {"hash":"e3800b5a","type":"throw"},
+        {"hash":"c0aa677e","type":"throw"},
+        {"hash":"3f69cf3d","type":"throw"},
+        {"hash":"76702901","type":"throw"},
+        {"hash":"33335acb","type":"throw"},
+        {"hash":"c7e02594","type":"throw"},
+        {"hash":"cd4834f1","type":"throw"},
+        {"hash":"a3a26879","type":"throw"},
+        {"hash":"03996bd8","type":"throw"},
+        {"hash":"64363cee","type":"throw"},
+        {"hash":"8730461a","type":"throw"}
+      ]
     }
   ]
 }
