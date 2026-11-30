@@ -93,11 +93,12 @@
     "tune/drillaim.lua": "449a428f440022a9c2e69ab7947890da23df26846a1e9e64ea07d93ebd7dd3e8",
     "tune/faithful.lua": "b30b786690851e0fb6b8f55be509317fa8c0a5c7f759b0cfcf569f4e70777c51",
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
+    "tune/jointarm.lua": "614feab1754fe49c9c0483457d56d1b79b563e4c0f1363011440b1189181f301",
     "tune/pointer.lua": "fe1a75e087b19468be814fd60983e59bc77f5af75247e47b7447e42f2b24d987",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
     "version.lua": "18d6f7673d669f97ab3fcabad0939536de71936135495e6ff8332c928c847851"
   },
   "bundle": {
-    "sha256": "191ad79be971fb32246245995b6e534aa6fe30cb9c8d614972216675301ac1ce"
+    "sha256": "f6baac0ff49b68b2b782dcc5c14dbaa147e9cec00daed8aef99ac1563ed90c66"
   }
 }

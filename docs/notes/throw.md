@@ -1989,3 +1989,20 @@ use 45, 65 and 85 degrees. A ten-player pétanque study reported video-measured
 backswing angles of 44–88 degrees for 7 m throws. The conversion between dial
 and body angle, including its variation with distance, remains unmeasured for
 Kubb. [Pétanque throwing measurements, Table 2](https://jurnal.untan.ac.id/index.php/jilo/article/download/105671/75676608802)
+
+An offline client can choose `jointarm` in its first `useTune` call to try
+the complete three-link model with the actual pointer and touch calibration.
+Use a fresh Lua state for a different tune. Actor, verifier and replay must
+all select the same one. For an ordinary Gym match with this hand:
+
+```sh
+node tools/gym.mjs --throwers cpu --levels club,pro --surfaces Grass --n 40 --set jointarm=1
+```
+
+In this prototype the wrist carries each piece until release. The hand's
+position, velocity, grip offset and spin determine the freely released centre
+velocity. The inkast strength and direction are chosen in advance from this
+velocity and the measured ground run-on. Its joint tracking time (60 ms) and
+shoulder travel (65° for the dial's full backswing) are model assumptions.
+The recorded crank or touch movement provides timing and travel at the
+controller. It does not measure a person's elbow, shoulder or wrist angles.
