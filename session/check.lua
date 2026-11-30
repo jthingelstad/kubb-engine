@@ -261,6 +261,10 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		-- solved again from the action's fields), so it is pinned by the speed and says
 		-- nothing more about the flick
 		local want = plan.armRate(L.speed) + (sol.wristRate or 0)
+		if t.wristDynamics == 1 then
+			local _, rate = plan.heldBaton(ctx.back, ctx.stop, L.speed, L.loft, sol.handTip)
+			want = rate
+		end
 		if abs(L.tumble - want) > TOL * max(1, abs(want)) then
 			return false, 6, "the turn is not the arm's for the baton's speed and the plan's wrist"
 		end
@@ -341,7 +345,9 @@ local function tryPlan(ctx, rel, tilts, taps)
 		-- (plan.armTip), before the bars' forgiveness and a sky ball's extra
 		local stop = ctx.stop
 		if stop < 0 then stop = 0 end
-		if not num(L.tip) or abs(L.tip - plan.armTip(stop) - (sol.wristAngle or 0)) > TOL then
+		local want = plan.armTip(stop) + (sol.wristAngle or 0)
+		if t.wristDynamics == 1 then want = plan.heldBaton(ctx.back, stop, L.speed, L.loft, sol.handTip) end
+		if not num(L.tip) or abs(L.tip - want) > TOL then
 			return false, 2, "the baton's lean is not the arm's at the stop"
 		end
 	elseif not kubb and sol.square then

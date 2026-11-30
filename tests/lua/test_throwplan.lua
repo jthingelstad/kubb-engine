@@ -550,3 +550,41 @@ test("arm: a crouched drive checks the wrist continuously across both short-thro
 	t.armBowl = old
 	assert(ok, message)
 end)
+
+test("wrist: held wood follows angular impulse about a moving joint", function()
+	local t = plan.tune
+	local K, B, flex, ratio = t.wristK, t.wristB, t.elbowFlexDeg, t.elbowRateRatio
+	local ok, problem = pcall(function()
+		t.elbowFlexDeg, t.elbowRateRatio = 0, 0
+		local back, stop, speed, loft = 60, 30, 5, 24
+		local turn = -speed / t.armR
+		local time = 2 * rad(back + stop) * t.armR / speed
+		local accel = turn / time
+		local start = rad(t.gripDeg - loft) - turn * time / 2
+		local k = tw.body.kinds.baton
+		local inertia = t.handInertia + tw.body.inertia(k, tw.body.massOf("baton", k))
+		for _, kb in ipairs { {0,0}, {0,0.04}, {1.41,0.04}, {1.41,2*sqrt(inertia*1.41)}, {1.41,0.25} } do
+			t.wristK, t.wristB = kb[1], kb[2]
+			-- Direct integration of the absolute angle from joint torque,
+			-- with no use of the relative-coordinate solution in heldBaton.
+			local angle, rate, dt = start, 0, time / 2500
+			local function torque(at, a, w)
+				local neutral = start + accel * at * at / 2
+				return (t.wristK * (neutral-a) + t.wristB * (accel*at-w)) / inertia
+			end
+			for i = 0, 2499 do
+				local at = i * dt
+				local a0 = torque(at, angle, rate)
+				local wm = rate + a0 * dt / 2
+				local am = torque(at+dt/2, angle+rate*dt/2, wm)
+				angle, rate = angle + wm*dt, rate + am*dt
+			end
+			local tip, spin = plan.heldBaton(back, stop, speed, loft)
+			expect.near(tip, angle, 1e-5)
+			expect.near(spin, rate, 1e-4)
+			if t.wristK == 0 and t.wristB == 0 then expect.near(spin, 0, 1e-12) end
+		end
+	end)
+	t.wristK, t.wristB, t.elbowFlexDeg, t.elbowRateRatio = K, B, flex, ratio
+	assert(ok, problem)
+end)

@@ -235,6 +235,10 @@ plan.tune = {
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	wristDynamics = 0,     -- trial: the angular response of a centred held baton
+	wristK = 1.41,         -- Nm/rad; right wrist, fast flexion at 40% MVC
+	wristB = 0.04,         -- Nm s/rad, same experiment
+	handInertia = 0.0019,  -- kg m² about flexion axis, without wood
 	armBowl = 0,        -- trial: the same hand and a checked wrist on short drives
 	armHabit = 0,       -- trial: shared release on the nonsquare human meter
 	armDrill = 0,          -- shared forearm and held grip on an inkast, experimental
@@ -768,6 +772,59 @@ function plan.armRate(speed)
 	return speed * turnPerSpeed
 end
 
+-- A constant-acceleration forward stroke from rest. A held, centred baton
+-- and hand rotate together about the wrist. In the body's convention the top
+-- of an upright baton travels forward for positive tip, while the wrist of a
+-- hanging arm travels forward for positive shoulder angle. A fixed hand
+-- therefore contributes the negative of forearm angular velocity.
+--
+-- Let n be the grip-neutral angle, and e = actual tip - n. The absolute
+-- torque is -K*e - B*e', so e'' + B/I*e' + K/I*e = -n''. Integrate the
+-- exact constant forcing, starting with the wrist at neutral and at rest.
+-- No time to target or desired impact orientation enters this calculation.
+-- K, B and hand inertia come from doi:10.3389/fnhum.2021.726841,
+-- tables 4 and 5 and the hand inertia calculation. Applying those small
+-- laboratory perturbations to a whole throw is an experiment.
+function plan.heldBaton(back, stop, speed, loft, hold)
+	local t = plan.tune
+	local offset, perSpeed, _, length = elbowGeometry()
+	local neutral = rad(t.gripDeg - loft) - offset + (hold or 0)
+	local sweep = rad(math.max(0, back) + math.max(0, stop))
+	if speed <= 0 or sweep == 0 then return neutral, 0 end
+	local time = 2 * sweep * length / speed
+	local rate = -speed * perSpeed
+	local force = -rate / time
+	local k = body.kinds.baton
+	local inertia = t.handInertia + body.inertia(k, body.massOf("baton", k))
+	local decay, frequency2 = t.wristB / (2 * inertia), t.wristK / inertia
+	local gap, slip
+	if frequency2 == 0 then
+		if decay == 0 then return neutral - rate * time / 2, 0 end
+		slip = force * (1 - math.exp(-2 * decay * time)) / (2 * decay)
+		gap = (force * time - slip) / (2 * decay)
+	else
+		local disc = frequency2 - decay * decay
+		local response, velocity
+		if abs(disc) <= 1e-9 * frequency2 then
+			local envelope = math.exp(-decay * time)
+			response, velocity = (1 + decay * time) * envelope, time * envelope
+		elseif disc > 0 then
+			local w = sqrt(disc)
+			local envelope = math.exp(-decay * time)
+			velocity = envelope * sin(w*time) / w
+			response = envelope * cos(w*time) + decay * velocity
+		else
+			local root = sqrt(-disc)
+			local slow, fast = -frequency2 / (decay + root), -decay - root
+			local u, v = math.exp(slow*time), math.exp(fast*time)
+			velocity = (u-v) / (slow-fast)
+			response = (slow*v-fast*u) / (slow-fast)
+		end
+		slip, gap = force * velocity, force * (1-response) / frequency2
+	end
+	return neutral + gap, rate + slip
+end
+
 -- Haraldsson describes holding the kubb toward one end with the wrist angle set,
 -- pushing the hand forward and using the fingers for the spiral (kn-drill-2012,
 -- p5.6-9). The body supplied by drill.body carries that axial spin. For this
@@ -1192,7 +1249,12 @@ function plan.solve(q, out)
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
 		local bowl = pt.armBowl == 1
-		if (plan.armFor(lv) or (q.arm and lv.square == 1)) and (near == 0 or bowl) and T and T > 0 then
+		if pt.wristDynamics == 1 and (near == 0 or bowl) and T and T > 0 and
+			(plan.armFor(lv) or q.arm or (q.meter and pt.armHabit == 1)) then
+			local angle, rate = plan.heldBaton(plan.backForSpeed(speed), rel, speed, loft, tip)
+			out.arm, out.tumble, out.flightT = true, rate, T
+			out.touchT, out.arrival = T, angle + rate * T
+		elseif (plan.armFor(lv) or (q.arm and lv.square == 1)) and (near == 0 or bowl) and T and T > 0 then
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
@@ -1628,7 +1690,10 @@ function plan.launch(sol, r, opts, out)
 		-- hand let go of it, at the release as it counts (plan.releaseTip); else nil, the
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
-		if sol.arm then
+		if sol.arm and t.wristDynamics == 1 then
+			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip)
+			out.sdTurns = 0
+		elseif sol.arm then
 			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing
 			-- stopped (the measured stop, before the bars' forgiveness and a sky ball's extra) and
 			-- the turn the arm's rate for the speed the baton leaves with, each plus the wrist's

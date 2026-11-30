@@ -60,7 +60,7 @@
     "core/scenes.lua": "bb6f876c480da5bfe6ba831435cc6827b3208fe5f9af0978929709c5bddd0d13",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
     "core/terrainsupport.lua": "648d7578fc7be53ae42612fa613d8fb39f05bf11dbc463e94e70da88e0ac045a",
-    "core/throwplan.lua": "f7a7df438e6c9d8d4b48018dbd4247886665661f29324289947b7d1efa8d982d",
+    "core/throwplan.lua": "d910f5aa5184479e96695803596f319cf132188efd9ba6cc8153eeebe93b9809",
     "core/togo.lua": "a9ca4d4ca7e0063a86f342cc3d0d34d65c0112815bae794763e9466aa391c548",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
@@ -74,7 +74,7 @@
     "pitch/seats.lua": "dd3629e79b005681fe73ee2924b29f0599c7787aee77caf699a952199ea0af37",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
     "session/api.lua": "8b1cad8395df0f09d465f7e9469296467544b36210429ad49045e672dd9fffb9",
-    "session/check.lua": "76c3b7f2a6643ac855c2b23f60088ed94b1fd319140ddb12f46a5cd1802ab94f",
+    "session/check.lua": "07f496c7549a4d85297a00b88a3846517790f940a6e8a3e23e2eaa898df8e404",
     "session/json.lua": "8d0668bd82f2b3537fff0d76e986d813fc94104560ebcf2ae66416bf2f79185c",
     "session/namecheck.lua": "a6e4ea81a6157dce4f29e7a251e476e95cc09e7e512ae769be5820d157bac482",
     "session/names.lua": "24ad83176ac83dc39d97c75e7fb52cead05c93302fd3d4e55d64b94caa5cab01",
@@ -97,6 +97,6 @@
     "version.lua": "18d6f7673d669f97ab3fcabad0939536de71936135495e6ff8332c928c847851"
   },
   "bundle": {
-    "sha256": "ab054daea436d34bdfcf08a7047cc6bfcaba26100a02d31ac2ca1020c6476ea2"
+    "sha256": "f37682c6e0fd0a75ebe000d6adc46acb23965a0803c01b4b8ca984b171044fd7"
   }
 }
