@@ -503,3 +503,33 @@ test("the measured inkast aim inverts steep and folded rest curves in both spin 
 	drill.tune = previous
 	if not ok then error(why, 0) end
 end)
+
+test("drill: the grasp point follows the same hand for end and side grips", function()
+	local t = world.tune
+	local end0, side0 = t.drillGripEnd, t.drillGripSide
+	local ok, message = pcall(function()
+		for _, hand in ipairs { { 1, 0 }, { 0.5, 0.25 }, { 1, -0.25 } } do
+			for _, spin in ipairs { -44, 0, 44 } do
+				local function release()
+					return { world.drillLaunchState(0.3, 1.2, 0.4, 29, 8.1, 36, 12, spin, 2.4, 0, -0.2, 0, 0) }
+				end
+				t.drillGripEnd, t.drillGripSide = 0, 0
+				local ref = release()
+				t.drillGripEnd, t.drillGripSide = hand[1], hand[2]
+				local a = release()
+				local m11, _, m13, m21, _, m23, m31, _, m33 = tw.quat.toMatrix(a[4],a[5],a[6],a[7])
+				local z = -hand[1] * tw.body.kinds.kubb.hz
+				local x = hand[2] * tw.body.kinds.kubb.hx
+				local gx, gy, gz = m11*x + m13*z, m21*x + m23*z, m31*x + m33*z
+				expect.near(a[1]+gx, ref[1], 1e-12)
+				expect.near(a[2]+gy, ref[2], 1e-12)
+				expect.near(a[3]+gz, ref[3], 1e-12)
+				expect.near(a[8]+a[12]*gz-a[13]*gy, ref[8], 1e-12)
+				expect.near(a[9]+a[13]*gx-a[11]*gz, ref[9], 1e-12)
+				expect.near(a[10]+a[11]*gy-a[12]*gx, ref[10], 1e-12)
+			end
+		end
+	end)
+	t.drillGripEnd, t.drillGripSide = end0, side0
+	assert(ok, message)
+end)

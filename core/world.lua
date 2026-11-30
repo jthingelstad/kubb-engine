@@ -49,6 +49,9 @@ local floor, ceil = math.floor, math.ceil
 local world = {}
 
 world.tune = {
+	-- Trial location of the last hand contact on a drilled kubb. From its
+	-- centre towards its rear end or right face, in half-lengths or half-widths.
+	drillGripEnd = 0, drillGripSide = 0,
 	-- The dead landing (0.11; Jamie, 2026-11-21: "the contact with the ground is
 	-- completely on target and doesn't bounce. The roll dynamics can then occur
 	-- because a bounce and spin introduces a ton of dynamics you cannot control").
@@ -692,9 +695,21 @@ function world.drillLaunchState(x, lineY, swivel, loftDeg, speed, noseDownDeg, r
 	-- the turn: the spiral about z, a nose-up pitch about r (the wobble and
 	-- the scatter's), a yaw about the kubb's own up (y, unrolled)
 	local sp, pr = spinRate + dSpin, wobbleRate + dPitch
-	return x, lineY, tw.flight.tune.handHeight, qw, qx, qy, qz,
-		speed * lx, speed * ly, speed * lz,
-		sp * zx + pr * rx + dYaw * yx, sp * zy + pr * ry + dYaw * yy, sp * zz + pr * rz + dYaw * yz
+	local wx, wy, wz = sp * zx + pr * rx + dYaw * yx, sp * zy + pr * ry + dYaw * yy, sp * zz + pr * rz + dYaw * yz
+	local vx, vy, vz = speed * lx, speed * ly, speed * lz
+	local height = tw.flight.tune.handHeight
+	local gripEnd, gripSide = world.tune.drillGripEnd, world.tune.drillGripSide
+	if gripEnd ~= 0 or gripSide ~= 0 then
+		-- The player moves the grip. The wood's centre is displaced from
+		-- that point and inherits v_grip + omega cross (centre - grip).
+		-- A spiral about a grip centred on the end gives no lateral kick.
+		local shape = body.kinds.kubb
+		local along, across = gripEnd * shape.hz, -gripSide * shape.hx
+		local ox, oy, oz = along * zx + across * Xx, along * zy + across * Xy, along * zz + across * Xz
+		x, lineY, height = x + ox, lineY + oy, height + oz
+		vx, vy, vz = vx + wy * oz - wz * oy, vy + wz * ox - wx * oz, vz + wx * oy - wy * ox
+	end
+	return x, lineY, height, qw, qx, qy, qz, vx, vy, vz, wx, wy, wz
 end
 
 -- The swing's scatter of a drill's release: four normals (sd 1) from the
