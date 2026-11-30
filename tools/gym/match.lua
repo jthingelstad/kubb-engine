@@ -10,11 +10,12 @@
 --     [--surface Grass] [--seed 1] [--from 1] [--to 10] [--maxturns 40]
 --     [--model tools/gym/human-model.json] [--scatter 1] [--set path=value ...]
 --     [--rules kid] (the Kid rules, 0.15.0: every match by them, the human thrower on the
---     Kid meter)
+--     Kid meter) [--core | --pieces] (the pieces, tools/pieces.lua: since 1.7.0 the web's
+--     and the iPhone's by default, tune/faithful.lua and tune/faithfulplan.lua as
+--     tune/pointer.lua applies them; --core the core's, the Playdate's; --faithful, the
+--     flag from before 1.7.0, is the default)
 --     [--plain] (no forensics: the games only) [--value FILE] (a line per baton for
 --     tools/value.mjs: the position before and after, as core/value reads it)
---     [--faithful] (the faithful pieces, tune/faithful.lua, with the plan's values for them,
---     tune/faithfulplan.lua, as tools/aimsweep.lua --faithful applies them)
 --   lua5.4 tools/gym/match.lua ... --repro <match>:<throw> [--dump file] [--every 1]
 --   lua5.4 tools/gym/match.lua --selftest [--to 3]
 --   (any of them) --engine DIR   the engine's Lua from DIR instead of this checkout
@@ -29,7 +30,9 @@
 -- Match i of seed s is the same match whichever worker plays it: its stream is
 -- autothrow.rng(s * 7919 + i) and its teams are physmatch's (Team A (i - 1) % 6 + 1
 -- players, Team B (i + 1) % 6 + 1), so the computer's matches are physmatch's to the bit.
--- --set path=value sets a number in the engine's tune tables before the first throw,
+-- --set path=value sets a number in the engine's tune tables before the first throw
+-- (--set faithful=1: the faithful set, tune/faithful.lua and tune/faithfulplan.lua, first;
+-- the default since 1.7.0, so it changes nothing but under --core),
 -- by its path from tw (plan.tune.aimHeightShare=0.4, world.tune.dt=0.002,
 -- autothrow.tune.swingScale.pro=1.2, plan.levels.pro.nervesDeg=0.4: a level's nerves
 -- and tumble go to the computer's level table too). --repro plays match <match> up to
@@ -68,6 +71,9 @@ local function team(side, size)
 	return { name = "Team " .. side, players = ps }
 end
 
+-- the pieces first, before anything reads the tune tables (tools/pieces.lua)
+local piecesMode = dofile(here .. "/../pieces.lua")(arg, sourceDir)
+
 local opt = { thrower = "cpu", level = "club", surface = "Grass", seed = 1, from = 1, to = 10, maxTurns = 40,
 	model = here .. "/human-model.json", sets = {}, every = 1 }
 local i = 1
@@ -97,23 +103,24 @@ while i <= #arg do
 	elseif a == "--rules" then opt.rules = v; i = i + 1
 	elseif a == "--value" then opt.value = v; i = i + 1
 	elseif a == "--plain" then opt.plain = true
-	elseif a == "--faithful" then opt.faithful = true
 	else error("unknown argument " .. a) end
 	i = i + 1
 end
 
--- --faithful: the faithful pieces and the plan's values for them (before --set, so a
--- --set can still move one of their numbers)
-if opt.faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-	import "tune/faithfulplan"
-	tw.tune.faithfulplan.apply()
-end
-
 -- --set: a number in tw's tune tables, by path
 local LEVEL_TO_CPU = { nervesDeg = true, nervesLen = true, tumbleTurns = true, tumbleSd = true, square = true }
+-- --set faithful=1: tune/faithful.lua and tune/faithfulplan.lua applied first, as the web and
+-- the iPhone will have them (docs/notes/physics.md "The real pieces"); the other sets after
 for _, s in ipairs(opt.sets) do
+	if s == "faithful=1" then
+		import "tune/faithful"
+		tw.tune.faithful.apply()
+		import "tune/faithfulplan"
+		tw.tune.faithfulplan.apply()
+	end
+end
+for _, s in ipairs(opt.sets) do
+	if s == "faithful=1" then goto continue end
 	local path, val = s:match("^([%w_%.]+)=(.+)$")
 	assert(path, "--set path=value, got " .. s)
 	local v = assert(tonumber(val), "--set: not a number: " .. val)
@@ -130,6 +137,7 @@ for _, s in ipairs(opt.sets) do
 	if keys[1] == "plan" and keys[2] == "levels" and #keys == 4 and LEVEL_TO_CPU[last] then
 		autothrow.cpuLevel(keys[3])[last] = v
 	end
+	::continue::
 end
 
 -- versus: each team's spec, installed in the tune tables (switched by versus.use)
@@ -379,8 +387,12 @@ local function lyingOf(s, w)
 	return { n = n, touching = touching, most = most }
 end
 
-local function newWorld(s)
-	return world.new { surface = s.surface, pieces = match.worldPieces(s) }
+-- (1.8.0, world.tune.ground on) the match's pitch, as the session makes one (play, below)
+local GROUND = nil
+local function newWorld(s, trial)
+	local g = GROUND
+	if trial and g and tw.ground.fork then g = tw.ground.fork(g) end
+	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = g, side = s.side }
 end
 
 local function ctxOf(s, a)
@@ -452,6 +464,17 @@ local function play(gi, each)
 	-- computer by its level, the human thrower by the engine's advice; before 0.12,
 	-- apart), so a run scores the level as it plays. versus sets each team's own below
 	if not teams then m.game.raisePolicy = plainRaise end
+	-- (1.8.0) each match on a pitch of its own, as the session plays one: seeded from the
+	-- match's own number (the session's mix(seed, 21, 0) of this run's match seed), the
+	-- surface's default scene's shape
+	GROUND = nil
+	if (world.tune.ground or 0) > 0 then
+		import "core/ground"
+		local ms = (opt.seed * 7919 + gi) & 0x7fffffff
+		GROUND = tw.ground.get(((ms * 0x9E3779B1) ~ (21 * 0x85EBCA6B)) & 0x7fffffff, nil, string.lower(opt.surface))
+		if tw.ground.owned then GROUND = tw.ground.owned(GROUND) end
+		m.ground = GROUND
+	end
 	local r = autothrow.rng(opt.seed * 7919 + gi)
 	local ti = 0
 	local throws = {}
@@ -542,10 +565,10 @@ if opt.selftest then
 	local bad, n = 0, 0
 	for gi = opt.from, math.min(opt.to, opt.from + 2) do
 		play(gi, function(s, a)
-			local w1 = newWorld(s)
+			local w1 = newWorld(s, true)
 			autothrow.launch(w1, s, a)
 			world.run(w1)
-			local w2 = newWorld(s)
+			local w2 = newWorld(s, true)
 			autothrow.launch(w2, s, a)
 			forensics.run(w2, ctxOf(s, a), s.pieces)
 			n = n + 1

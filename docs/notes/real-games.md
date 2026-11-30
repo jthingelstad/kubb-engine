@@ -16,7 +16,7 @@ what each baton took, not where anything stood or how it was thrown, so it says 
 rates differ, never why. The real games are pro play; `tools/physmatch.lua --level`
 (`make realgames REAL_LEVEL=club`) plays the computer at another level against itself.
 
-The vendored `kubb.js` is pk-kubb-score's Notation 2 reader (release `v2-2026.11`,
+The vendored `kubb.js` is pk-kubb-score's Notation 2 reader (release `v2-2026.11.1`,
 `tests/vendor/pk-kubb-score/SOURCE`). The archived games are notation 1, which Notation 2
 reads in its lenient form with the same meaning (pk-kubb-score's `conformance/archive.json`
 holds it to that), and the engine's games are Notation 2 with position lines, which the

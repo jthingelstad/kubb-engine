@@ -13,7 +13,7 @@ local function has(list, v)
 end
 
 test("scenes: every entry is whole, its defaults among what it allows", function()
-	expect.eq(#scenes.list, 7)
+	expect.eq(#scenes.list, 9)
 	for _, e in ipairs(scenes.list) do
 		expect.truthy(type(e.name) == "string" and #e.name > 0, e.id .. " has a name")
 		expect.truthy(has(e.surfaces, e.surface), e.id .. ": default surface allowed")
@@ -42,7 +42,7 @@ test("scenes.resolve and choices: the scene decides; an unknown id is Park", fun
 	expect.eq(r("bw", "grid", nil), "bw grass classic")
 	expect.eq(r("neon", nil, nil), "neon grid classic")
 	expect.eq(r("tournament", "sand", "classic"), "tournament grass usa")
-	expect.eq(r("minnesota", nil, nil), "minnesota snow minnesota")
+	expect.eq(r("snow", nil, nil), "snow snow minnesota")
 	expect.eq(r("dusk", "snow", "usa"), "day grass classic")
 	expect.eq(r(nil, "sand", nil), "day grass classic")
 	expect.eq(table.concat(scenes.choices("bw"), ","), "surface")

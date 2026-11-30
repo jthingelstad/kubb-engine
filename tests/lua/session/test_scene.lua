@@ -65,14 +65,25 @@ test("the scene is in the start when given; day or none is the start as before",
 	expect.truthy(dusk:snapshot():find('"scene":"dusk"', 1, true))
 end)
 
-test("a look only: the same match, throw for throw, in any scene", function()
-	local a, b = watch(), watch { scene = "night" }
+-- (1.8.0) A scene also sets its pitch's shape (core/scenes .ground) where the ground is on
+-- (the pointer tune): Black & White is a look only, on the shape of the scene that plays its
+-- surface (Park's for grass), so its match is Park's throw for throw; Camping's pitch is its own.
+test("a look only: the same match, throw for throw, in Black & White as in Park", function()
+	local a, b = watch(), watch { scene = "bw" }
 	local la, lb = playOut(a), playOut(b)
 	expect.eq(#la, #lb)
 	for i = 1, #la do
 		expect.eq(json.encode(la[i].a), json.encode(lb[i].a), "action " .. i)
 	end
 	expect.eq(a.m.game.winner, b.m.game.winner)
+end)
+
+test("a scene's pitch is its own: Camping's ground is not Park's", function()
+	local a, b = watch(), watch { scene = "night" }
+	local ga, gb = a:groundOf(), b:groundOf()
+	expect.truthy(ga and gb, "the ground is on under the pointer tune")
+	expect.eq(ga.seed, gb.seed, "the same match seed, the same pitch seed")
+	expect.truthy(ga.shape ~= gb.shape, "another scene, another shape")
 end)
 
 test("checkStart, renameStart, restore and replay keep the scene", function()

@@ -6,9 +6,11 @@
 -- toppled it, front first. A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/columnprobe.lua [--only col6-0.002] [--kind baton|push|pile] [--game]
---     [--set world.tune.pairMu=0.2]  (any number in tw.*)
+--     [--set world.tune.pairMu=0.2]  (any number in tw.*) [--core | --pieces] (the pieces:
+--     tools/pieces.lua, the web's and the iPhone's by default; --set then overrides them)
 --     [--trace <case id>]  (one case step by step: every kubb's speed along the throw,
 --     its turn, and the normal impulse (N s) of every pair that pressed, per step)
+--     [--each] (every case's toppled kubbs, one line a case)
 --     [--steps 80] [--z] (with each body's height and vertical speed) [--max] (each pair's
 --     largest accumulated impulse in the step's passes instead of the net it left)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -30,8 +32,9 @@ local fmt = string.format
 local cases = dofile(here .. "/mjref/cases.lua")
 local C = dofile(sourceDir .. "/tests/fixtures/contact/columns.lua")
 
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local only, kindOnly, game, trace, steps = nil, nil, false, nil, 80
-local showZ, useMax = false, false
+local showZ, useMax, each = false, false, false
 local sets = {}
 local i = 1
 while i <= #arg do
@@ -43,6 +46,7 @@ while i <= #arg do
 	elseif a == "--steps" then steps = tonumber(v); i = i + 1
 	elseif a == "--z" then showZ = true
 	elseif a == "--max" then useMax = true
+	elseif a == "--each" then each = true
 	elseif a == "--set" then sets[#sets + 1] = v; i = i + 1
 	else error("unknown option " .. a) end
 	i = i + 1
@@ -141,10 +145,16 @@ end
 
 local groups, order = {}, {}
 local fam, famOrder = {}, {}
+local lay, layOrder = {}, {}
 for _, c in ipairs(list) do
 	if (not only or c.extra.layout == only or c.id:sub(1, #only) == only)
 		and (not kindOnly or c.extra.kind == kindOnly) then
 		local down = run(c)
+		if each then
+			local ids = {}
+			for _, id in ipairs(c.extra.field) do if down[id] then ids[#ids + 1] = id end end
+			print(fmt("each %s %d %s", c.id, #ids, table.concat(ids, ",")))
+		end
 		local g = groups[c.group]
 		if not g then
 			g = { n = 0, down = 0, by = {}, size = #c.extra.field }
@@ -157,16 +167,21 @@ for _, c in ipairs(list) do
 		local f = fam[fname]
 		if not f then f = { down = 0, of = 0 }; fam[fname] = f; famOrder[#famOrder + 1] = fname end
 		f.of = f.of + #c.extra.field
+		local lname = c.extra.layout .. " " .. c.extra.kind
+		local l = lay[lname]
+		if not l then l = { down = 0, of = 0 }; lay[lname] = l; layOrder[#layOrder + 1] = lname end
+		l.of = l.of + #c.extra.field
 		for k, id in ipairs(c.extra.field) do
 			if down[id] then
 				f.down = f.down + 1
+				l.down = l.down + 1
 				g.down = g.down + 1
 				g.by[k] = (g.by[k] or 0) + 1
 			end
 		end
 	end
 end
-print(fmt("columnprobe: kubb on kubb, %s ground", game and "the game's grass" or "flat (mech)"))
+print(fmt("columnprobe: kubb on kubb, %s ground, pieces %s", game and "the game's grass" or "flat (mech)", piecesMode))
 print(fmt("%-28s %3s  %9s  %s", "layout and strike", "n", "toppled", "each kubb, front first"))
 for _, name in ipairs(order) do
 	local g = groups[name]
@@ -180,4 +195,11 @@ table.sort(famOrder)
 for _, name in ipairs(famOrder) do
 	local f = fam[name]
 	print(fmt("%-28s %3.0f%%  (%d / %d)", name, 100 * f.down / f.of, f.down, f.of))
+end
+print()
+print("by layout and strike (toppled share)")
+table.sort(layOrder)
+for _, name in ipairs(layOrder) do
+	local l = lay[name]
+	print(fmt("%-28s %.2f  (%d / %d)", name, l.down / l.of, l.down, l.of))
 end

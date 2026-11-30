@@ -97,6 +97,9 @@ test("pass and play: A then B, then one recording and turn 1 with the winner fir
 	-- the show plays back
 	local sa = s:showAt(0.5)
 	expect.truthy(sa and sa.items and sa.camera)
+	expect.eq(#sa.projectileIds, 2)
+	expect.eq(sa.projectileIds[1], r2.recording.projectiles.A.id)
+	expect.eq(sa.projectileIds[2], r2.recording.projectiles.B.id)
 	expect.truthy(s:showAt(99).done)
 end)
 

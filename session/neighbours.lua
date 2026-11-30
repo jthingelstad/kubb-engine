@@ -132,20 +132,25 @@ end
 local function checkpoint(kind)
 	local B = F.B
 	local now
-	if B.steps then
-		if B.done > 0 and B.used + neighbours.tune.cost[kind] > B.steps then yield("budget") end
-	else
-		now = B.clock()
-		if B.kind then learn(B.kind, now - B.last) end
-		if B.done > 0 and now + F.est[kind] * neighbours.tune.margin > B.deadline then
+	-- a pitch that waited here is resumed by a later call, perhaps after other pitches have
+	-- spent some of that call's budget: the unit is held to what is left of it again (1.7.0;
+	-- before, it ran unchecked, and a call could pass its step count by the unit's cost)
+	while true do
+		if B.steps then
+			if not (B.done > 0 and B.used + neighbours.tune.cost[kind] > B.steps) then break end
+			yield("budget")
+		else
+			now = B.clock()
+			if B.kind then learn(B.kind, now - B.last) end
+			if not (B.done > 0 and now + F.est[kind] * neighbours.tune.margin > B.deadline) then break end
 			B.kind = nil
 			yield("budget")
 			now = nil
 		end
+		B = F.B
 	end
 	-- the unit is counted against the call that runs it, in that call's own mode: a host
 	-- may pass steps on one advance and budgetMs on the next while a pitch waits here
-	B = F.B
 	if B.steps then
 		B.used, B.done = B.used + neighbours.tune.cost[kind], B.done + 1
 	else
@@ -277,8 +282,9 @@ local function newMatch(P)
 		levels[side] = level
 	end
 	local first = (lr.next() < 0.5) and "A" or "B"
-	local m = match.new { surface = scenes.surfaceName[F.surface], first = first, teams = teams, cpu = { "A", "B" } }
+	local m = match.new { scene = F.scene, surface = scenes.surfaceName[F.surface], first = first, teams = teams, cpu = { "A", "B" } }
 	m.run = slicedRun
+	m.ground = false   -- (1.8.0) its settles on the plane too, as its throws (setUp)
 	m.raising = {}
 	for _, side in ipairs { "A", "B" } do
 		local level = levels[side]
@@ -303,7 +309,9 @@ local function setUp(P)
 	checkpoint("setup")
 	local s = match.setup(P.m)
 	if not s then return nil end
-	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s) }
+	-- (1.8.0) the neighbouring pitches are scenery a client draws flat: they play on the
+	-- plane (ground = false), not on a pitch of their own (docs/notes/tournament.md)
+	local w = world.new { scene = P.m.scene, surface = s.surface or "grass", pieces = match.worldPieces(s), ground = false }
 	return { s = s, w = w, items = itemsOf(w, s.side) }
 end
 

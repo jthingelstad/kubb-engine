@@ -19,6 +19,7 @@
 -- y = lineY (0) toward +y.
 import "core/tw"
 import "core/camera"
+import "core/frame"
 import "core/swing"
 import "session/touch"
 import "core/flight"
@@ -31,10 +32,12 @@ import "core/burstpick"
 import "core/drill"
 import "core/throwplan"
 import "session/json"
+import "session/slice"
 
 local camera, swing, flight, pitch = tw.camera, tw.swing, tw.flight, tw.pitch
 local phys, playback, quat, burstpick = tw.world, tw.playback, tw.quat, tw.burstpick
 local drill, plan, body = tw.drill, tw.plan, tw.body
+local slice = tw.web.slice
 -- The host's tune (tune/<name>.lua, chosen by session.useTune): read when it is used,
 -- not when this file loads, since the host chooses it after loading the engine.
 local function wtune() return assert(tw.web.tune, "no tune: call useTune first") end
@@ -112,7 +115,9 @@ end
 
 -- surface: the world's (a name), for a standing kubb's seat (world.seat, 1.0): the pose
 -- a client draws is the one the throw's world will build, so nothing jumps when it does.
-local function newItem(p, surface)
+-- gv (1.8.0): the pitch as the throw's world will have it (tw.ground.view), or nil: the
+-- plane. On the pitch a piece set down stands on the ground under it (world.restZ).
+local function newItem(p, surface, gv)
 	local qw, qx, qy, qz = p.qw, p.qx, p.qy, p.qz
 	if not qw then
 		local yaw = (p.yaw or 0) / 2
@@ -120,10 +125,20 @@ local function newItem(p, surface)
 	end
 	local seated = false
 	if surface then
-		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz)
+		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, gv)
+	end
+	local z
+	if p.z and not seated then
+		z = p.z
+	elseif gv then
+		local b = body.new(p.kind, p.id)
+		body.setPose(b, p.x or 0, p.y or 0, 0, qw, qx, qy, qz)
+		z = phys.restZ(b, gv)
+	else
+		z = restZ(p.kind, qw, qx, qy, qz)
 	end
 	return {
-		id = p.id, kind = p.kind, x = p.x, y = p.y, z = (not seated and p.z) or restZ(p.kind, qw, qx, qy, qz),
+		id = p.id, kind = p.kind, x = p.x, y = p.y, z = z,
 		qw = qw, qx = qx, qy = qy, qz = qz,
 		toppled = p.toppled or false, base = p.base, role = p.role, half = p.half,
 		debris = p.debris, exact = p.z ~= nil,
@@ -142,22 +157,58 @@ function throw.defaultLayout()
 	return l
 end
 
+-- (1.8.0) The pieces set on the ground the throw now has (a practice's surface changed, so
+-- its pitch did): a kubb or the king standing stands again at its spot and turn, seated on
+-- the new ground; anything else keeps its pose and is set at the new ground's height.
+function throw.resettle(s)
+	local gv = throw.groundView(s)
+	for i, it in ipairs(s.items) do
+		local qw, qx, qy, qz = it.qw, it.qx, it.qy, it.qz
+		if not it.toppled and (it.kind == "kubb" or it.kind == "king") then
+			-- its turn about the vertical, from the pose it stood in
+			local yaw = math.atan(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+			local p = { id = it.id, kind = it.kind, x = it.x, y = it.y, yaw = yaw }
+			local n = newItem(p, s.surface, gv)
+			for _, k in ipairs { "base", "role", "half", "debris" } do n[k] = it[k] end
+			s.items[i] = n
+		else
+			local b = body.new(it.kind, it.id)
+			body.setPose(b, it.x or 0, it.y or 0, 0, qw, qx, qy, qz)
+			it.z = gv and phys.restZ(b, gv) or -body.lowestZ(b)
+		end
+	end
+end
+
 function throw.standUp(s)
 	local items = {}
-	for i, p in ipairs(s.layout) do items[i] = newItem(p, s.surface) end
+	for i, p in ipairs(s.layout) do items[i] = newItem(p, s.surface, throw.groundView(s)) end
 	s.items = items
 	s.practiceBaton = 0
 end
 
-local function itemsFrom(pieces, debris, surface)
+local function itemsFrom(pieces, debris, surface, gv)
 	local items = {}
-	for i, p in ipairs(pieces) do items[i] = newItem(p, surface) end
-	for _, p in ipairs(debris or {}) do items[#items + 1] = newItem(p) end
+	for i, p in ipairs(pieces) do items[i] = newItem(p, surface, gv) end
+	for _, p in ipairs(debris or {}) do items[#items + 1] = newItem(p, nil, gv) end
 	return items
 end
 
+-- (1.8.0) The throw's pitch in the frame its world is built in (the side throwing; practice
+-- throws as side A), or nil: the plane.
+function throw.groundView(s)
+	return throw.groundViewOf(s.ground, s.surface, s.side)
+end
+-- G (a pitch, or nil: the surface's default, as world.new takes it) seen from side's frame,
+-- or nil where the world would be the plane (world.new)
+function throw.groundViewOf(G, surface, side)
+	if phys.tune.ground <= 0 then return nil end
+	G = G or tw.ground.get(0, nil, surface or throw.tune.surface)
+	if G.flat and (G.shape.patch or 0) == 0 then return nil end
+	return tw.ground.view(G, side or "A")
+end
+
 function throw.setPieces(s, pieces, debris)
-	s.items = itemsFrom(pieces, debris, s.surface)
+	s.items = itemsFrom(pieces, debris, s.surface, throw.groundView(s))
 end
 
 local function itemById(s, id)
@@ -205,12 +256,27 @@ local function arcShown(s)
 	return throw.tune.arc and (s.drill or s.projectile ~= "kubb")
 end
 
+-- The carry of a baton's solved launch: how far its centre goes from the hand until it is
+-- down at the plan's aim height (flight.carry, with the baton's drag). The last one is
+-- kept (the aim draws the same plan many frames running).
+local carryKey, carryR = {}, nil
+local function launchCarry(sol)
+	if not (sol.speed and sol.loft and sol.handZ) then return nil end
+	local k = carryKey
+	local z = sol.aimZ or 0
+	if k[1] ~= sol.speed or k[2] ~= sol.loft or k[3] ~= sol.handZ or k[4] ~= z or k[5] ~= sol.law then
+		k[1], k[2], k[3], k[4], k[5] = sol.speed, sol.loft, sol.handZ, z, sol.law
+		carryR = flight.carry(sol.speed, rad(sol.loft), sol.handZ - z, flight.tune.dragK.baton, sol.law)
+	end
+	return carryR
+end
+
 -- The arc's launch (scenes/throw.lua arcLaunch): the flight has the air's
 -- drag (flight.carry), so the arc is drawn as the plain parabola from the
 -- hand to the same landing in the same time (within 2 to 4 cm of it). A
 -- drilled kubb's lands where drill.solveAt puts it: sol.land out, its centre
 -- at drill.tune.landZ. A baton's plan already sends its centre through the
--- target (plan.solve: sol.dist out, at sol.aimZ, in sol.flightT); on a piece
+-- target (plan.solve: its launch's carry out, at sol.aimZ, in sol.flightT); on a piece
 -- (replan's s.aimFace) the arc stops where it reaches the piece's near face,
 -- a hair above the aim height: the fourth value is the time drawn to.
 local function arcLaunch(s)
@@ -220,18 +286,24 @@ local function arcLaunch(s)
 	local Tdraw = nil
 	if s.projectile ~= "kubb" and sol.flightT and sol.dist then
 		T, R, z1 = sol.flightT, sol.dist > 0.1 and sol.dist or 0.1, sol.aimZ or 0
+		-- (1.7.0) the arc ends where the solved launch carries the centre down to aimZ
+		-- (flight.carry of its speed and loft from the hand), not at the distance: with the
+		-- square arrival plan.solve solves the line again shorter (the leading end at the
+		-- face), and the arc drawn to sol.dist ended about 0.185 m past where the throw goes
+		local c = launchCarry(sol)
+		if c then R = c + (sol.handFwd or 0) end
 		local face = s.aimFace
 		if face and face > 0 and face < R then Tdraw = T * face / R end
 	elseif not (s.drill and T and R) then
 		local lx, ly
-		lx, ly, T = flight.predict(s.playerX, s.playerY, sw, loft, speed)
+		lx, ly, T = flight.predict(s.playerX, s.playerY, sw, loft, speed, nil, nil, nil, s.law)
 		lx, ly = lx - s.playerX, ly - s.playerY
 		R, z1 = sqrt(lx * lx + ly * ly), 0
 	end
 	if T <= 0 then return 0, 0, 0, 0 end
 	-- a baton's hand (plan.solve's handZ, handFwd): on a short throw lower and
 	-- ahead of the feet, so the arc starts there and carries the rest
-	local h, g = flight.tune.handHeight, flight.tune.g
+	local h, g = flight.tune.handHeight, s.law and s.law.g or flight.tune.g
 	if s.projectile ~= "kubb" and sol.handZ then
 		h = sol.handZ
 		if sol.flightT and sol.dist then
@@ -261,7 +333,7 @@ local function arcPoints(s)
 	local t = throw.tune
 	local vx, vy, vz, T = arcLaunch(s)
 	local x0, y0, h = arcOrigin(s)
-	local g = flight.tune.g
+	local g = s.law and s.law.g or flight.tune.g
 	local out = {}
 	for i = t.arcSkip, t.arcPoints do
 		local tt = T * i / t.arcPoints
@@ -277,7 +349,7 @@ local function shoulderFit(s, c)
 	if arcShown(s) and not s.watching then
 		local vx, vy, vz, T = arcLaunch(s)
 		local x0, y0, h = arcOrigin(s)
-		local g = flight.tune.g
+		local g = s.law and s.law.g or flight.tune.g
 		across = t.arcFitFrom - t.arcSkip
 		for i = t.arcSkip, t.arcPoints do
 			local tt = T * i / t.arcPoints
@@ -372,7 +444,7 @@ local function replan(s)
 		px = s.playerX, py = s.playerY, tx = s.markerX, ty = s.markerY,
 		release = s.release, meter = throw.meterFor(s),
 		-- a drill runs on by the ground and less with spin (drill.slideFor)
-		surface = s.surface, spin = kubb and s.spin or 0,
+		surface = s.surface, law = s.law, spin = kubb and s.spin or 0,
 	}
 	-- a baton's circle on a piece (a standing target within snapRadius of its
 	-- centre) aims the baton's centre through it at the piece's aim height
@@ -495,6 +567,7 @@ end
 
 function throw.new(opts)
 	opts = opts or {}
+	local scene = opts.scene or (opts.ground and opts.ground.scene)
 	local s = {
 		mode = "aim",            -- "aim" | "cputhink" | "cpuswing"
 		playerX = 0, playerY = throw.tune.lineY,
@@ -505,6 +578,9 @@ function throw.new(opts)
 		camMix = 0, shF = nil, shCx = nil, shCy = nil, planHeld = false,
 		throws = 0,
 		surface = opts.surface or throw.tune.surface,
+		scene = scene, law = tw.scenes.get(scene).law,
+		ground = opts.ground,   -- (1.8.0) the match's pitch (core/ground), or nil
+		side = nil,             -- the side throwing: the frame the world is built in
 		set = opts.set or throw.tune.set,
 		defaultLevel = opts.level,
 		meter = opts.meter,   -- the meter a person throws on (plan.meters): "kid" in a Kid match, nil the standard
@@ -546,7 +622,20 @@ end
 -- The match: set the next throw up (scenes/throw.lua throw.prepare).
 function throw.prepare(s, setup)
 	if setup.surface then s.surface = setup.surface end
+	s.side = setup.side
 	throw.setPieces(s, setup.pieces, setup.debris)
+	-- A watched raise ends on the same body that is about to enter the next
+	-- throw. Its centre includes support across the whole wooden footprint.
+	if setup.settled and s.ground then
+		for _, entry in ipairs(setup.settled.list) do
+			local it = itemById(s, entry.id)
+			if it then
+				local qw, qx, qy, qz = tw.frame.quat(setup.side, it.qw, it.qx, it.qy, it.qz)
+				entry.seat = { qw = qw, qx = qx, qy = qy, qz = qz }
+				entry.restZ = it.z
+			end
+		end
+	end
 	s.lineY, s.forwardY, s.advY = setup.lineY, setup.forwardY or setup.lineY, setup.advY
 	s.kidY = setup.kidY
 	s.kid = setup.kid or nil -- a Kid match: a helicopter counts, so the flag says what it did
@@ -1038,23 +1127,12 @@ end
 
 -- ---------- the launch ----------
 
--- The nerves (vendor/core/throwplan.lua plan.tune "Nerves", scenes/throw.lua
--- nervesFor): the player's throws go off the planned line and length by
--- seeded draws, as the computer's do. s.nerves (true or false) overrides
--- throw.nerves; a test that wants the plan's clean throw turns them off.
-throw.nerves = true
-local function nervesFor(s)
-	if s.nerves ~= nil then return s.nerves end
-	return throw.nerves
-end
-
 -- The player's launch for swing result r (scenes/throw.lua launch, before
 -- fire): plan.launch against the solved plan. Returns L and how.
 function throw.playerLaunch(s, r)
 	local kubb = s.projectile == "kubb"
 	-- (no level: the solution's, the person's meter at this distance)
 	local o = { projectile = kubb and "kubb" or "baton", tilt = s.tilt, spin = s.spin }
-	o.nerves = nervesFor(s) or nil
 	if stale(s) then replan(s) end
 	local L = plan.launch(s.sol, r, o, {})
 	return L, kubb and "drill" or "baton"
@@ -1090,6 +1168,21 @@ function throw.cpuLaunch(s, a)
 end
 
 -- ---------- the throw, whole ----------
+
+-- How a baton met the first piece it touched (1.8.0, the recording's result.arrival): its
+-- attitude in its turning plane (the plane of the throw's line dx, dy and the vertical) as
+-- the world found the contact, folded to a line: att, degrees, 0 upright, 90 level and end
+-- on, under 90 not yet turned level, over 90 turned past it; and turn, a word for it: SQUARE
+-- within arrivalSquareDeg of level, SHORT under, PAST over. The flight's, not the plan's.
+throw.arrivalSquareDeg = 20
+function throw.arrivalOf(b, dx, dy)
+	local a = math.deg(math.atan(b.r13 * dx + b.r23 * dy, b.r33)) % 180
+	a = floor(a * 100 + 0.5) / 100
+	if a >= 180 then a = 0 end
+	local turn = "SQUARE"
+	if a < 90 - throw.arrivalSquareDeg then turn = "SHORT" elseif a > 90 + throw.arrivalSquareDeg then turn = "PAST" end
+	return { att = a, turn = turn }
+end
 
 local function copyCam(c)
 	local o = {}
@@ -1138,8 +1231,51 @@ end
 -- Engine pieces and debris (core/match's setup shape) as the renderer's items, without
 -- touching a throw's state: the pitch as it stands while nothing is set up to throw
 -- (raising, punishment kubbs, the end).
-function throw.itemsOf(pieces, debris, surface)
-	return throw.items { items = itemsFrom(pieces, debris, surface) }
+function throw.itemsOf(pieces, debris, surface, G, side)
+	return throw.items { items = itemsFrom(pieces, debris, surface, throw.groundViewOf(G, surface, side)) }
+end
+
+local function anchorOf(w, pb, wt, piece)
+	local fh = w.firstHit
+	if fh and fh.with == piece.id then return { x = fh.x, y = fh.y, z = fh.z } end
+	local x, y, z = playback.poseAt(pb, piece.index, burstpick.hitTime(piece))
+	return { x = x, y = y, z = z + wt.burstLift }
+end
+
+-- The bursts of a throw on world w (render/burst with the throw known as far as w has run):
+-- the first as the picture reaches the first falling piece's impact, then the king's if
+-- the king falls later. done: the throw is over (a burst on a piece left standing is
+-- taken back); before that (a sliced throw's flight, 1.7.0) a piece is taken back once it
+-- has gone to sleep standing, as the Playdate does.
+function throw.burstsOf(w, pb, how, done)
+	local wt = wtune().throw
+	-- each with its anchor; takenBack when the piece struck was left standing after all
+	local bursts = {}
+	if how == "baton" then
+		local kind, a, b2, sure, sure2 = burstpick.pick(w, math.huge)
+		if kind then
+			-- the first burst: what the picture shows at the earliest impact
+			local first = a
+			for i = 1, w.n do
+				local bd = w.bodies[i]
+				if burstpick.falling(bd, w) and burstpick.hitTime(bd) < burstpick.hitTime(first) then first = bd end
+			end
+			local k1, a1, s1, sure1, sure21 = burstpick.pick(w, burstpick.hitTime(first))
+			local function entry(k, p, second, sr, sr2)
+				local e = { kind = k, id = p.id, start = burstpick.hitTime(p), anchor = anchorOf(w, pb, wt, p),
+					sure = sr and true or false,
+					takenBack = (not sr) and burstpick.stoodUp(p, done) or false }
+				if second then
+					e.second = { id = second.id, start = burstpick.hitTime(second), anchor = anchorOf(w, pb, wt, second),
+						takenBack = (not sr2) and burstpick.stoodUp(second, done) or false }
+				end
+				return e
+			end
+			if k1 then bursts[1] = entry(k1, a1, s1, sure1, sure21) end
+			if kind == "king" and (not k1 or k1 ~= "king") then bursts[#bursts + 1] = entry(kind, a, b2, sure, sure2) end
+		end
+	end
+	return bursts
 end
 
 -- Fire launch L (how: "baton", "drill" or "lob") from where the player
@@ -1155,7 +1291,7 @@ function throw.fire(s, L, how, info)
 	s.camMix, s.planHeld, s.shF = 0, false, nil
 	aimCamera(s)
 	aimCamNow = copyCam(s.aimCam)
-	local fl = flight.new()
+	local fl = flight.new(s.law)
 	local kubb = how ~= "baton"
 	local drilling = how == "drill"
 	if drilling and not s.projectileId then
@@ -1171,7 +1307,7 @@ function throw.fire(s, L, how, info)
 	local handZ, handFwd, handTip = nil, nil, nil
 	if not kubb then
 		local _
-		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2))
+		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law)
 		-- the square arrival (plan.squareFor): the launch says how the baton leaned as the
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
 		if L.tip ~= nil then handTip = L.tip end
@@ -1191,7 +1327,8 @@ function throw.fire(s, L, how, info)
 		pieces[i] = { id = it.id, kind = it.kind, x = it.x, y = it.y, z = it.z,
 			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled }
 	end
-	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY }
+	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY,
+		ground = s.ground, scene = s.scene, side = s.side }
 	local b
 	if kubb then
 		if drilling then
@@ -1206,7 +1343,14 @@ function throw.fire(s, L, how, info)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).
 	local contacts, pairsSeen, batonLanding = {}, {}, nil
+	-- how the baton arrived (1.8.0): its attitude in its turning plane as it first meets
+	-- another piece, folded to a line (throw.arrivalOf); read from the world, never set
+	local arrival = nil
+	local adx, ady = math.sin(L.swivel), math.cos(L.swivel)
 	w.onContact = function(time, a, other, impulse)
+		if other and not arrival and not kubb and (a == b or other == b) then
+			arrival = throw.arrivalOf(b, adx, ady)
+		end
 		local strength = min(1, impulse / 2)
 		if not other then
 			if a == b and a.kind == "baton" then
@@ -1251,7 +1395,15 @@ function throw.fire(s, L, how, info)
 		end
 	end
 	local pb = playback.new(w, wt.frameDt)
-	playback.finish(pb)
+	-- (1.7.0) in a sliced job (session/slice, docs/SESSION.md "Sliced throws") the world goes
+	-- to rest a slice at a time, and showAt plays what is computed so far (s.flight); the
+	-- same steps in the same order either way, so nothing below can tell the difference
+	if slice.running() then
+		s.flight = { pb = pb, w = w, fl = fl, b = b, aimCam = aimCamNow, side = (fl.lx > 0) and 1 or -1, how = how,
+			launchX = s.playerX, launchY = s.playerY }
+	end
+	slice.rest(pb)
+	s.flight = nil
 	w.onContact = nil
 	w.onGround = nil
 	if impacts then
@@ -1313,10 +1465,11 @@ function throw.fire(s, L, how, info)
 	for i = 1, w.n do
 		local bd = w.bodies[i]
 		local r = pb.rec[i]
-		if bd.kind ~= "stake" then
+		if not bd.static then
 			items0[#items0 + 1] = itemOut(bd.id, bd.kind, r.x, r.y, r.z, r.qw, r.qx, r.qy, r.qz, bd.wasToppled)
 		end
 		if r.start >= 0 then
+			slice.point()
 			local d, parts = r.data, {}
 			for j = 1, #d do parts[j] = scaledInt(d[j], K) end
 			bodies[#bodies + 1] = {
@@ -1341,41 +1494,7 @@ function throw.fire(s, L, how, info)
 	for i = 1, n do touches[i] = { id = buf[i].id, kind = buf[i].kind, t = buf[i].touchT } end
 	table.sort(touches, function(a, c) if a.t ~= c.t then return a.t < c.t end return a.id < c.id end)
 
-	local function anchorOf(piece)
-		local fh = w.firstHit
-		if fh and fh.with == piece.id then return { x = fh.x, y = fh.y, z = fh.z } end
-		local x, y, z = playback.poseAt(pb, piece.index, burstpick.hitTime(piece))
-		return { x = x, y = y, z = z + wt.burstLift }
-	end
-	-- the bursts (render/burst with the whole throw known): the first as the
-	-- picture reaches the first falling piece's impact, then the king's if
-	-- the king falls later (it replaces whatever showed), each with its
-	-- anchor; takenBack when the piece struck was left standing after all
-	local bursts = {}
-	if how == "baton" then
-		local kind, a, b2, sure, sure2 = burstpick.pick(w, math.huge)
-		if kind then
-			-- the first burst: what the picture shows at the earliest impact
-			local first = a
-			for i = 1, w.n do
-				local bd = w.bodies[i]
-				if burstpick.falling(bd, w) and burstpick.hitTime(bd) < burstpick.hitTime(first) then first = bd end
-			end
-			local k1, a1, s1, sure1, sure21 = burstpick.pick(w, burstpick.hitTime(first))
-			local function entry(k, p, second, sr, sr2)
-				local e = { kind = k, id = p.id, start = burstpick.hitTime(p), anchor = anchorOf(p),
-					sure = sr and true or false,
-					takenBack = (not sr) and burstpick.stoodUp(p, true) or false }
-				if second then
-					e.second = { id = second.id, start = burstpick.hitTime(second), anchor = anchorOf(second),
-						takenBack = (not sr2) and burstpick.stoodUp(second, true) or false }
-				end
-				return e
-			end
-			if k1 then bursts[1] = entry(k1, a1, s1, sure1, sure21) end
-			if kind == "king" and (not k1 or k1 ~= "king") then bursts[#bursts + 1] = entry(kind, a, b2, sure, sure2) end
-		end
-	end
+	local bursts = throw.burstsOf(w, pb, how, true)
 	local hitAt = w.firstHit and w.firstHit.t or nil
 	local slow = nil
 	if hitAt then
@@ -1406,6 +1525,7 @@ function throw.fire(s, L, how, info)
 			distance = distance, landX = ex, landY = ey,
 			restCm = restCm, restText = restText, restX = restX, restY = restY,
 			verdicts = verdicts, back = info.back, stop = info.stop,
+			arrival = arrival,
 		},
 		timeline = {
 			firstContact = point(w.firstContact), firstHit = point(w.firstHit),
@@ -1471,13 +1591,13 @@ end
 -- real time while the picture plays at playback.speed. On the Playdate it
 -- moves a step each device frame; here it is integrated once, in fixed real
 -- steps (tune.throw.slewDt), so the camera is a function of shown time.
-local function slewTable(s)
-	local L = s.last
-	if L.slew then return L.slew end
+-- The slew's points for L (fl, w, bursts, hitAt), over a recording of dur s, as far as
+-- shown time upTo (math.huge: the whole throw). A point depends only on those before it,
+-- so the table to upTo is the start of the whole one.
+local function slewBuild(L, dur, upTo)
 	local t = throw.tune
 	local dt = wtune().throw.slewDt
 	local fl, w = L.fl, L.w
-	local dur = L.pb.frames * L.pb.frameDt
 	local ts, xs, ys = { 0 }, { fl.lx }, { fl.ly }
 	local fx, fy, sh = fl.lx, fl.ly, 0
 	local bursts = L.bursts
@@ -1502,8 +1622,15 @@ local function slewTable(s)
 		n = n + 1
 		ts[n], xs[n], ys[n] = sh, fx, fy
 		if sh >= dur and d <= step then break end
+		if sh > upTo then break end
 	end
-	L.slew = { t = ts, x = xs, y = ys, n = n, orbitFrom = orbitFrom }
+	return { t = ts, x = xs, y = ys, n = n, orbitFrom = orbitFrom }
+end
+
+local function slewTable(s)
+	local L = s.last
+	if L.slew then return L.slew end
+	L.slew = slewBuild(L, L.pb.frames * L.pb.frameDt, math.huge)
 	return L.slew
 end
 
@@ -1521,19 +1648,16 @@ local function focusAt(sl, t)
 	return sl.x[lo] + (sl.x[hi] - sl.x[lo]) * a, sl.y[lo] + (sl.y[hi] - sl.y[lo]) * a
 end
 
--- The last throw at shown time t (s from the release): the camera, every
--- piece's pose, the playback speed there and the dial.
-function throw.showAt(s, t)
-	local L = s.last
-	if not L then return nil end
+-- The pieces, the cameras and the burst of L (pb, w, fl, b, aimCam, side, bursts, hitAt)
+-- at shown time t, its slew sl, over dur s.
+local function shownAt(L, sl, t, dur)
 	local tt = throw.tune
 	local pb, w, fl = L.pb, L.w, L.fl
-	local dur = pb.frames * pb.frameDt
 	if t < 0 then t = 0 elseif t > dur then t = dur end
 	local items = {}
 	for i = 1, w.n do
 		local bd = w.bodies[i]
-		if bd.kind ~= "stake" then
+		if not bd.static then
 			local x, y, z, qw, qx, qy, qz = playback.poseAt(pb, i, t)
 			local toppled = bd.wasToppled or (bd.toppleT ~= nil and bd.toppleT <= t)
 			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, toppled)
@@ -1541,7 +1665,6 @@ function throw.showAt(s, t)
 	end
 	stakeItems(items)
 	-- the cameras (scenes/throw.lua flightUpdate and the follow in throw.update)
-	local sl = slewTable(s)
 	local focusX, focusY = focusAt(sl, t)
 	local orbit, open = 0, 0
 	if sl.orbitFrom and t >= sl.orbitFrom then
@@ -1566,15 +1689,43 @@ function throw.showAt(s, t)
 	end
 	return {
 		t = t, done = t >= dur, speed = playback.speed(t, L.hitAt),
-		camera = view, items = items, burst = burst,
+		camera = view, items = items, projectileIds = { L.b.id }, burst = burst,
 	}
+end
+
+-- A sliced throw in flight (1.7.0, docs/SESSION.md "Sliced throws"): the recording so far
+-- at shown time t. t past what is computed holds the newest computed frame (held = true);
+-- computed is the shown time computed so far; provisional: the camera's hit and orbit and
+-- the burst are the throw as far as it has run (the Playdate's rule, core/burstpick), and
+-- are the whole throw's once complete. done is never true in flight.
+local function flightAt(s, t)
+	local F = s.flight
+	local pb, w = F.pb, F.w
+	local computed = pb.frames * pb.frameDt
+	local held = t > computed
+	if t < 0 then t = 0 elseif held then t = computed end
+	local L = { pb = pb, w = w, fl = F.fl, b = F.b, aimCam = F.aimCam, side = F.side,
+		bursts = throw.burstsOf(w, pb, F.how, false), hitAt = w.firstHit and w.firstHit.t or nil }
+	local r = shownAt(L, slewBuild(L, computed, t), t, computed)
+	r.done, r.held, r.computed, r.provisional = false, held, computed, true
+	return r
+end
+
+-- The last throw at shown time t (s from the release): the camera, every
+-- piece's pose, the playback speed there and the dial. A sliced throw in flight: flightAt.
+function throw.showAt(s, t)
+	if s.flight then return flightAt(s, t) end
+	local L = s.last
+	if not L then return nil end
+	local pb = L.pb
+	return shownAt(L, slewTable(s), t, pb.frames * pb.frameDt)
 end
 
 -- The last throw's projectile at t s (clamped to the recording), in the thrower's frame,
 -- and the recording's duration (1.4.1, the end camera's follow: session/api). nil when
--- there is no last throw.
+-- there is no last throw. A sliced throw in flight: its recording so far.
 function throw.projectileAt(s, t)
-	local L = s.last
+	local L = s.flight or s.last
 	if not L or not L.b or not L.b.index then return nil end
 	local pb = L.pb
 	local dur = pb.frames * pb.frameDt
@@ -1591,6 +1742,31 @@ local function turned(turn, x, y, z, qw, qx, qy, qz)
 	return -x, pitch.length - y, z, -qz, -qy, qx, qw
 end
 
+-- Final poses for a report, read directly from the recorded throw's physics results.
+-- In an opening recording each moving body (and the king) names the trial it came
+-- from. The remaining pieces and stakes belong to the recording's own side.
+function throw.reportItems(rec, source)
+	local items, seen = {}, {}
+	local function add(it, last, turn)
+		local b = last.res.bodies[it.id]
+		local x, y, z, qw, qx, qy, qz = turned(turn, b.x, b.y, b.z, b.qw, b.qx, b.qy, b.qz)
+		items[#items + 1] = { id = it.id, kind = it.kind, team = it.team, x = x, y = y, z = z,
+			qw = qw, qx = qx, qy = qy, qz = qz, toppled = b.toppled }
+	end
+	local own = source
+	if rec.kind == "togo" then
+		own = source.lasts[source.side]
+		for _, it in ipairs(rec.bodies) do
+			add(it, source.lasts[it.by], it.by ~= source.side)
+			seen[it.id] = true
+		end
+	end
+	for _, it in ipairs(rec.items) do
+		if not seen[it.id] then add(it, own, false) end
+	end
+	return items
+end
+
 -- Which bodies of the two throws to go are shown (one recording, docs/SESSION.md "The
 -- throw to go"): every body that moved in either throw, each kubb from the first throw
 -- (A's, then B's) that moved it, and the king from `kingFrom`'s throw only (the two
@@ -1604,7 +1780,7 @@ local function togoBodies(lasts, kingFrom)
 			local w, pb = L.w, L.pb
 			for i = 1, w.n do
 				local bd, r = w.bodies[i], pb.rec[i]
-				local keep = r.start >= 0 and bd.kind ~= "stake"
+				local keep = r.start >= 0 and not bd.static
 				if bd.kind == "king" then keep = S == kingFrom end
 				if keep and bd.kind ~= "baton" and taken[bd.id] then keep = false end
 				if keep then
@@ -1681,9 +1857,13 @@ end
 -- The throws to go at shown time t, as throw.showAt's (camera: the caller's, fixed):
 -- every piece's pose in `side`'s frame.
 function throw.togoShowAt(lasts, side, kingFrom, t)
-	local dur = 0
+	local dur, projectileIds = 0, {}
 	for _, S in ipairs { "A", "B" } do
-		if lasts[S] then dur = max(dur, lasts[S].pb.frames * lasts[S].pb.frameDt) end
+		local L = lasts[S]
+		if L then
+			dur = max(dur, L.pb.frames * L.pb.frameDt)
+			projectileIds[#projectileIds + 1] = L.b.id
+		end
 	end
 	if t < 0 then t = 0 elseif t > dur then t = dur end
 	local items, seen = {}, {}
@@ -1700,13 +1880,13 @@ function throw.togoShowAt(lasts, side, kingFrom, t)
 	local turn = own ~= lasts[side]
 	for i = 1, own.w.n do
 		local bd = own.w.bodies[i]
-		if bd.kind ~= "stake" and bd.kind ~= "baton" and not seen[bd.id] then
+		if not bd.static and bd.kind ~= "baton" and not seen[bd.id] then
 			local x, y, z, qw, qx, qy, qz = turned(turn, playback.poseAt(own.pb, i, 0))
 			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, bd.wasToppled)
 		end
 	end
 	stakeItems(items)
-	return { t = t, done = t >= dur, speed = 1, items = items }
+	return { t = t, done = t >= dur, speed = 1, items = items, projectileIds = projectileIds }
 end
 
 tw.web.throw = throw

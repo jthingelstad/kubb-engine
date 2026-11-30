@@ -59,6 +59,9 @@
 --     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who kid,beginner,club,pro,centre,hand]
 --     [--speeds 6,8,10] [--step 15] [--rate <rad/s>] [--phases 6]
 --     [--layouts lone,col5,loose] [--weights engine,real] [--set plan.name=value]
+--     [--trace <attitude>:<phase> [--steps 60]] (sweep: that one throw of each layout and
+--     speed, step by step: the baton's centre, attitude and speed, each kubb's speed along
+--     the throw and turn, and every pair's normal impulse in the step, N s)
 --   (--set plan.square=1 or 0: the square arrival at every level and meter, plan.squareFor; on from
 --   1.5.0 at club, pro and a person's meters; also --set world.|body.|collide.name=value:
 --   body.batonEnd=1 and world.atTouch=1, built switched off. With body.realWeights=1 the
@@ -77,19 +80,10 @@ import "core/throwplan"
 import "core/autothrow"
 import "core/flight"
 import "core/collide"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 
 local world, plan, autothrow, flight, body = tw.world, tw.plan, tw.autothrow, tw.flight, tw.body
 local fmt, sqrt, abs, pi, atan, floor = string.format, math.sqrt, math.abs, math.pi, math.atan, math.floor
@@ -111,6 +105,7 @@ local who = { "kid", "beginner", "club", "pro", "centre", "hand" }
 local speeds, step, rate, phases = { 6, 8, 10 }, 15, nil, 6
 local layouts = { "lone", "col5", "loose" }
 local weights = { "engine", "real" }
+local traceAtt, tracePh, traceSteps = nil, nil, 60
 local i = 1
 while i <= #arg do
 	local a, v = arg[i], arg[i + 1]
@@ -126,6 +121,8 @@ while i <= #arg do
 	elseif a == "--phases" then phases = tonumber(v)
 	elseif a == "--layouts" then layouts = list(v)
 	elseif a == "--weights" then weights = list(v)
+	elseif a == "--trace" then traceAtt, tracePh = v:match("^([%d%.]+):(%d+)$"); traceAtt, tracePh = tonumber(traceAtt), tonumber(tracePh)
+	elseif a == "--steps" then traceSteps = tonumber(v)
 	elseif a == "--set" then
 		-- --set plan.name=value: a plan tunable for this run (plan.square=0|1: the square
 		-- arrival, per level and meter); or world., body., collide. (body.batonEnd=1: the
@@ -378,6 +375,41 @@ local LAYOUTS = {
 	loose = { { 0, 0 }, { -0.09, 0.13, 20 }, { 0.10, 0.12, -10 }, { -0.03, 0.27, 35 }, { 0.12, 0.29, 5 } },
 }
 
+-- --trace: one throw step by step (the baton, each kubb, each pair's impulse in the step)
+function traceThrow(w, b, nk)
+	local P, order = {}, {}
+	w.onContact = function(_, a, o, _, lnet)
+		if not o then return end
+		local ka, kb = a.id, o.id
+		if ka > kb then ka, kb = kb, ka end
+		local key = ka .. "-" .. kb
+		if not P[key] then P[key] = 0; order[#order + 1] = key end
+		P[key] = P[key] + lnet
+	end
+	print(fmt("  trace: attitude %g, phase %d; per step: the baton (y, z, attitude, vy, vz, w), each kubb (vy, wx), pairs (N s)",
+		traceAtt, tracePh))
+	local hit = false
+	for s = 1, traceSteps * 30 do
+		for _, k in ipairs(order) do P[k] = 0 end
+		world.step(w)
+		hit = hit or w.firstHit ~= nil
+		if hit then
+			local line = { fmt("%4d b %.3f %.3f %5.0f %+5.2f %+5.2f %+6.1f", s, b.y, b.z, math.deg(math.atan(b.r23, b.r33)),
+				b.vy, b.vz, b.wx) }
+			for k = 1, nk do
+				local kb = w.byId["k" .. k]
+				line[#line + 1] = fmt("k%d %+5.2f %+5.1f", k, kb.vy, kb.wx)
+			end
+			for _, key in ipairs(order) do if P[key] ~= 0 then line[#line + 1] = fmt("%s %.3f", key, P[key]) end end
+			print(table.concat(line, "  "))
+			traceSteps = traceSteps - 1
+			if traceSteps <= 0 then break end
+		end
+	end
+	w.onContact = nil
+	error("trace done", 0)
+end
+
 if parts.sweep then
 	if not rate then
 		local sol = plan.solve({ projectile = "baton", px = 0, py = 0, tx = 0, ty = 8, release = plan.sharedArcFor(8),
@@ -424,6 +456,7 @@ if parts.sweep then
 						for k = 1, #lay do standing["k" .. k] = true end
 						local y0 = -K.hy - gap - reach
 						local b = world.launchBaton(w, 0, y0, 0, 0, v, rate, 0, "baton", z0, 0, tip)
+						if traceAtt and a == traceAtt and ph == tracePh then traceThrow(w, b, #lay) end
 						local o = watch(w, b, 0, 1, standing)
 						if o then
 							if o.skip then ground = ground + 1 end

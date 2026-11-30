@@ -796,8 +796,10 @@ core with forensics on. Quick (240 matches) takes about 50 s, full (1800 matches
 
 ## CI
 
-The `gym` job in `.github/workflows/validate.yml` runs the quick scorecard on every pull
-request with `--gate` and keeps the JSON as an artifact. It gates on the tool running and
+The `gym` check in `.github/workflows/validate.yml` runs the quick scorecard on every pull
+request with `--gate`, one job a level (`--levels`; a configuration's matches are seeded by
+their number, so the rows are the whole run's), and keeps each level's JSON as an artifact
+(`gym-quick-<level>`). It gates on the tool running and
 on `unsettled` and `broken`, never on a rate. It has no real games and no records.
 
 ## The first full scorecard (2026-11-20)
@@ -1082,7 +1084,14 @@ pair): club 100.0%, pro 98.8%, the child 83.8%; on the gate's 40 seeds 100.0%, 9
 87.5%. Measured again on 1.5.0 (field.king at every level, the square arrival at club and
 pro, Choose's own stream; the same 300 seeds): club 100.0% (600 of 600: beginner now faces a
 club that throws square), pro 98.7% (97.8 to 99.6), the child 85.8% (83.0 to 88.6); on the
-gate's 40 seeds 100.0%, 100.0% and 81.3%. The floors stand at 90%, 85% and 65%: each is
+gate's 40 seeds 100.0%, 100.0% and 81.3%. Measured again on 1.7.0 (the computer's tilt
+apart from its shake at every level, "Rare helicopters" below; the same 300 seeds): club
+100.0% (600 of 600), pro 99.5% (98.9 to 100.0), the child 86.0% (83.3 to 88.7); on the
+gate's 40 seeds 100.0%, 100.0% and 85.0%. Since 1.7.0 the gate plays every pair twice, on the
+faithful pieces with the computer's hand on them (the Gym's default, what the web and the
+iPhone play) and on the core's (`--core`, the Playdate's); on the faithful pieces (300 seeds)
+club 100.0% (600 of 600), pro 99.3% (98.7 to 100.0), the child 88.3% (85.7 to 91.0)
+(docs/notes/computer-player.md "The hand on the real pieces (1.7.0)"). The floors stand at 90%, 85% and 65%: each is
 still well under its measurement, and a level that no longer beats the one below scores
 far under it. The seeds are fixed, so on one platform the gate gives the same result every run and
 never fails by chance; the floors leave room for desktop Lua's libm on another platform and
@@ -1092,3 +1101,118 @@ for ordinary tuning, not for a level that no longer beats the one below. About 1
     node tools/gym.mjs versus --a "level=club" --b "level=beginner" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=pro" --b "level=club" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=club;thrower=human;hand=3" --b "level=kid" --rules kid --n 300 --seed 1 --probe 0
+
+## Rare helicopters (2026-11-28)
+
+Where it stands: the computer's hand with its tilt apart from its shake was built switched
+off (`autothrow.tune.tiltApart`) and is **switched on at every level in 1.7.0**
+(docs/notes/computer-player.md "Rare helicopters", with the before and after tables; "1.7.0:
+switched on" below). `--set autothrow.tune.tiltApart=0` plays 1.5's hand. For the Gym it
+added:
+
+- **A row**, `g.kingIllegal`: illegal throws at the king, of the batons thrown at it (a
+  baton thrown with the field and the base cleared), beside `g.illegal`. Off, 53.8% of
+  beginner's king shots and 40.2% of club's were helicopters (300 matches a level); on,
+  1.4% and 0.2%. play-levels.json gives both rows a target at every level (beginner 0 to 3,
+  club 0 to 1, pro 0 to 0.5: the owner's "very rare", `owner-2026-11-28#s19`, over the
+  scored games' count of none in 5,610 batons).
+- **`--faithful`** on a run, `versus` and `tools/gym/match.lua` (passed to every worker
+  and to each repro command): the faithful pieces and the plan's values for them
+  (tune/faithful.lua, tune/faithfulplan.lua), applied once before any world, as
+  `tools/aimprobe.lua --faithful` does. The scorecard's header says so. A run with it is
+  several times slower where pieces touch (the islands' substeps). **Since 1.7.0 this is
+  the default** (the web and the iPhone play these pieces; `tools/pieces.lua`), and `--core`
+  plays the core's pieces and hand, the Playdate's; `--faithful` is still accepted. An
+  engine whose `tune/pointer.lua` does not apply the set (`--engine`, `gym compare` of a
+  ref before 1.7.0) plays the core's pieces, as its web did.
+- **`tools/heliprobe.lua`**: the computer's batons at a lone king, base kubb or field kubb,
+  thrown through `autothrow.choose` as a match throws them: helicopters, the mean tilt,
+  the hit, and the misses by kind (short, long, wide, turf, stood). `--set path=value` and
+  the pieces (`--core`) as the Gym's.
+
+The recorded people: `tools/gym/human-model.json` keeps the shake's quantiles, not a count
+of illegal throws. Its largest recovered baton shake (0.36, of 133 batons) tilts a baton
+about 9 degrees on the Standard meter before any over-swing (the overpower multiplier), so
+the fit gives no measured rate for people; the human thrower drawn from it throws 1.0% of
+its batons illegal (hand x1), by over-swinging.
+
+### 1.7.0: switched on (2026-11-28)
+
+Measured on the 1.7.0 build (the switch on by default; off is `--set
+autothrow.tune.tiltApart=0`, which plays exactly 1.5.0's hand: 1.5.0's golden hashes and
+main's before this release were the same), grass, seed 1, the core's pieces.
+
+**The Gym's person and the computer's hand.** The human thrower (`tools/gym/human.lua`)
+takes its target and stance from `autothrow.choose` thrown clean, which with the switch on
+draws `autothrow.handTilt`'s three numbers too: every later swing of the person's then comes
+from other draws. Same law, other samples: the recorded people against club scored 44.5%
+(40.6 to 48.4) that way against 41.5% with the person's own draws. A person in the game never
+throws through `autothrow`, so since 1.7.0 the Gym's person makes that clean choice with the
+switch off, and its draws are the same whichever hand the computer throws with (the paired
+comparisons below compare the computer's hand alone).
+
+**The two difficulty figures** (`gym versus`, 300 seeds both ways round, turn limit 40; the
+person's score paired by seed, 95%):
+
+| the person | against | 1.5's hand | 1.7.0 | the owner's figure |
+| --- | --- | --- | --- | --- |
+| the recorded people (hand x1), Standard meter | club | 25.1% (21.7 to 28.5) | 41.5% (37.5 to 45.5); seed 2: 40.7% (36.9 to 44.5); the 600 seeds 41.1% (38.3 to 43.9) | about 40 ("4 in 10", 2026-11-26) |
+| a newcomer (hand x2) | beginner | 64.6% (61.0 to 68.2) | 62.0% (58.4 to 65.6) | about 52 (0.13's note) |
+| a child (hand x3, Kid rules) | the Kid computer | 85.8% (83.0 to 88.6) | 86.0% (83.3 to 88.7) | where it was |
+
+Club is where the owner set it: inside 37 to 43, so nothing was adjusted. The child is where
+it was. **The newcomer against beginner is an open product question.** It measures 62 in
+100 on 1.7.0 (and 64.6 on 1.5's hand, live today), not the 52 of the 0.13 note. A beginner
+that a newcomer beats about half the time exists: swing scale 2.35, kingScale 1.1 and its own
+nerves (`autothrow.tune.apart.swingScale.beginner=2.35`, `apart.kingScale.beginner=1.1`,
+`apart.nerves.beginner=1`) give the newcomer 50.7% (46.9 to 54.4, 300 seeds), but beginner
+then leaves its own rows: it clears 60.2% of its fields (row 35 to 55; 56.7 as shipped) and
+takes 6.5% of base kubbs from 8 m (row 7 to 13; 9.2 as shipped), with turns 21.2, field
+misses 52.4, the king 49.0. 1.7.0 keeps beginner where the retune put it (about 62); which
+figure beginner should meet is the owner's to choose.
+
+**Every level's rows** (`node tools/gym.mjs --throwers cpu --levels kid,beginner,club,pro
+--n 300`, the computer against itself; 1.5's hand -> 1.7.0, the row's range from
+docs/reference/play-levels.json, which has no Kid column; out: outside it on 1.7.0):
+
+| row | beginner | club | pro | kid |
+| --- | --- | --- | --- | --- |
+| illegal throws, of batons | 34.2 -> 1.4 [0-3] | 3.1 -> 0.3 [0-1] | 1.2 -> 0.1 [0-0.5] | 2.3 -> 2.0 |
+| illegal at the king, of king shots | 53.8 -> 1.4 [0-3] | 40.2 -> 0.2 [0-1] | 1.8 -> 0.0 [0-0.5] | 1.2 -> 3.2 |
+| turns a game | 27.0 -> 19.3 [14-24] | 19.3 -> 16.2 [8-14] out | 9.0 -> 9.6 [6-10] | 22.6 -> 23.3 |
+| field batons missed | 35.9 -> 56.6 [45-60] | 16.2 -> 23.5 [30-40] out | 7.8 -> 8.6 [12-19] out | 31.7 -> 33.2 |
+| field batons, two | 7.6 -> 4.5 [1-5] | 18.2 -> 15.2 [8-13] out | 27.4 -> 26.9 [17-23] out | 9.0 -> 8.7 |
+| field batons, three or more | 0.8 -> 0.4 [0-1] | 3.6 -> 2.9 [3-7] out | 12.2 -> 12.2 [12-18] | 0.9 -> 0.9 |
+| turns with field kubbs cleared | 50.7 -> 56.7 [35-55] out | 66.3 -> 72.3 [68-80] | 90.9 -> 88.3 [87-94] | 74.5 -> 74.1 |
+| batons to clear | 3.35 -> 3.06 | 3.95 -> 3.64 | 3.33 -> 3.38 | 3.30 -> 3.31 |
+| turns from an advantage line | 39.2 -> 34.2 [30-50] | 30.1 -> 24.2 [15-22] out | 7.7 -> 9.9 [8-15] | 21.0 -> 21.1 |
+| base kubb from 8 m | 9.0 -> 9.2 [7-13] | 26.8 -> 21.9 [19-27] | 40.1 -> 39.9 [39-48] | 7.9 -> 7.2 |
+| king shots that toppled it | 53.5 -> 50.8 [40-60] | 58.7 -> 64.4 [62-75] | 89.8 -> 87.0 [84-96] | 81.3 -> 81.7 |
+| lost by an early king, of games | 0 -> 0 | 0 -> 0 | 0 -> 0 | 0 -> 0 |
+
+The same figures as the switched-off measurement (docs/notes/computer-player.md "Rare
+helicopters"), to the digit: the switch on by default is the switch set. Out on 1.7.0, and
+why:
+
+- beginner's turns cleared, 56.7 against 35 to 55: the batons no longer thrown away become
+  close misses and hits; bringing it in (a weaker beginner) is the newcomer question above.
+- club's field misses, 23.5 against 30 to 40 (and with them its two- and three-kubb batons,
+  turns a game and turns from an advantage line): a club that misses 30% of its field batons
+  (swing scale 1.8, nerves x0.8, kingScale 1) lets the recorded people win about 62 in 100,
+  against the owner's 4 in 10. The owner's figure wins over the estimated row.
+- pro's field misses (8.6 against 12 to 19) and two-kubb batons (26.9 against 17 to 23):
+  out before, and pro's hand is unchanged.
+
+**1.7.0 against 1.5.0** (`gym versus --a "level=L" --b "level=L;autothrow.tune.tiltApart=0"`,
+300 seeds both ways round, grass; 1.7.0's score paired by seed):
+
+| level | 1.7.0 / 1.5.0 / limit | 1.7.0's score |
+| --- | --- | --- |
+| beginner | 344 / 191 / 65 | 62.7% (59.3 to 66.2) |
+| club | 204 / 374 / 22 | 35.8% (32.3 to 39.4) |
+| pro | 311 / 288 / 1 | 51.9% (47.9 to 55.9) |
+| kid (Kid rules) | 310 / 290 / 0 | 51.7% (47.9 to 55.5) |
+
+Beginner stops throwing a third of its batons away and beats its 1.5 self; club is weaker
+on purpose (the owner's 4 in 10, where 1.5's club let people win 25); pro and Kid play as
+before.

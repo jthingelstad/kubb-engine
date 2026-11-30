@@ -46,8 +46,11 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	local c = call("scenes")
 	expect.eq(c.default, "day")
 	local ids = {}
-	for i, e in ipairs(c.scenes) do ids[i] = e.id end
-	expect.eq(table.concat(ids, ","), "day,beach,night,neon,minnesota,tournament,bw")
+	for i, e in ipairs(c.scenes) do
+		ids[i] = e.id
+		expect.eq(e.group, ({ "everyday", "demanding", "unreal" })[math.ceil(i / 3)])
+	end
+	expect.eq(table.concat(ids, ","), "day,beach,night,tournament,court,snow,bw,neon,mars")
 	local byId = {}
 	for _, e in ipairs(c.scenes) do byId[e.id] = e end
 	expect.eq(byId.day.name, "Park")
@@ -59,16 +62,16 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	expect.eq(byId.neon.dark, true)
 	expect.eq(byId.bw.mono, true)
 	expect.eq(byId.tournament.set, "usa")
-	expect.eq(byId.minnesota.surface, "snow")
-	expect.eq(byId.minnesota.set, "minnesota")
+	expect.eq(byId.snow.surface, "snow")
+	expect.eq(byId.snow.set, "minnesota")
 	expect.eq(table.concat(byId.bw.choices, ","), "surface", "Black & White leaves the surface to the player")
 	for _, e in ipairs(c.scenes) do
 		if e.id ~= "bw" then expect.eq(#e.choices, 0, e.id .. " leaves nothing") end
 	end
 	local sf = {}
 	for i, s in ipairs(c.surfaces) do sf[i] = s.id end
-	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid")
-	expect.eq(#c.sets, 5, "every set the engine takes, sweden and wisconsin too")
+	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,acrylic,regolith")
+	expect.eq(#c.sets, 6, "every set the engine takes, sweden and wisconsin too")
 end)
 
 test("new: the scene decides the surface and the set", function()
@@ -82,7 +85,7 @@ test("new: the scene decides the surface and the set", function()
 	expect.eq(o.surface, "grass"); expect.eq(o.set, "usa")
 	o = newMatch { scene = "neon", surface = "sand", set = "sweden" }
 	expect.eq(o.surface, "grid"); expect.eq(o.set, "classic")
-	o = newMatch { scene = "minnesota" }
+	o = newMatch { scene = "snow" }
 	expect.eq(o.surface, "snow"); expect.eq(o.set, "minnesota")
 	-- Park is the default and is not written; an id the catalogue does not have is Park
 	o = newMatch { scene = "day", surface = "snow", set = "usa" }
@@ -94,6 +97,28 @@ test("new: the scene decides the surface and the set", function()
 	expect.eq(json.decode(kubbCall("snapshot", "")).save.game.surface, "Grid")
 	expect.eq(call("view").surface, "grid")
 	expect.eq(call("view").scene, "neon")
+end)
+
+test("retired Minnesota setups, saves and practice checkpoints leave the active game intact", function()
+	newMatch { scene = "snow" }
+	local original = kubbCall("snapshot", "")
+	local d = json.decode(original)
+	d.opts.scene = "minnesota"
+	local saved = json.encode(d)
+	expect.eq((session.startCheck(saved)), false)
+	for _, entry in ipairs {
+		{ "new", { mode = "match", scene = "minnesota" } },
+		{ "restore", { snap = saved } },
+		{ "replayLoad", { setup = session.setupOf(d), log = {} } },
+		{ "replayLoad", { start = saved, log = {} } },
+		{ "rebuild", { setup = session.setupOf(d), log = {}, use = true } },
+		{ "rebuild", { start = saved, log = {}, use = true, slice = { steps = 1 } } },
+		{ "restorePractice", { checkpoint = json.encode { scene = "minnesota" } } },
+	} do
+		local err = json.decode(kubbCall(entry[1], json.encode(entry[2]))).error
+		expect.truthy(err and err:find("Minnesota", 1, true), entry[1] .. ": " .. tostring(err))
+		expect.eq(kubbCall("snapshot", ""), original, entry[1])
+	end
 end)
 
 test("new with no scene is as before 0.14: any surface and set, the start unchanged", function()
@@ -200,7 +225,7 @@ test("pitch.optionRows: the card a scene leaves; the Scene row first, no Kubbs r
 	local vs = {}
 	for i, c in ipairs(bw.rows[2][3]) do vs[i] = c[1] end
 	expect.eq(table.concat(vs, ","), "grass,sand,snow", "only its surfaces")
-	for _, id in ipairs { "beach", "night", "neon", "minnesota", "tournament" } do
+	for _, id in ipairs { "beach", "night", "neon", "snow", "tournament" } do
 		expect.eq(keys(pitch("optionRows", { scene = id })), "scene,opening,raising,wind,togo,computer", id)
 	end
 	local t = pitch("optionRows", { scene = "tournament" })
@@ -289,4 +314,27 @@ test("ground impacts in the wide view are un-turned like the other points", func
 	expect.eq(out.timeline.impacts[1].x, fx)
 	expect.eq(out.timeline.impacts[1].y, fy)
 	expect.eq(rec.timeline.impacts[1].x, 1, "the session's recording is left alone")
+end)
+
+test("Court: practice, pitch options, match start and recording use one acrylic court", function()
+	call("new", { mode = "practice", scene = "court", surface = "sand" })
+	expect.eq(call("view").surface, "acrylic")
+	local boards = call("ground", { step = 1 }).pitch.obstacles
+	expect.eq(#boards, 4)
+	expect.eq(call("setSurface", { surface = "grass" }).surface, "acrylic")
+	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
+	d = pitch("setOptions", { doc = d, options = { scene = "court", surface = "sand" } })
+	local lu = pitch("lineup", { doc = d, members = { { id = "m1", me = { name = "Ada" } } } })
+	local o = pitch("matchOptions", { doc = d, lineup = lu, seed = 21, start = START })
+	expect.eq(o.surface, "acrylic")
+	expect.eq(o.scene, "court")
+	local rec = recordings(1, { scene = "court" })[1]
+	expect.truthy(rec, "a completed throw")
+	for _, it in ipairs(rec.items) do expect.truthy(it.kind ~= "board", "fixtures live in ground()") end
+	local snap = kubbCall("snapshot", "")
+	expect.truthy(tw.web.namecheck.snapshot(json.decode(snap)).allowed)
+	local s = session.restore(snap)
+	expect.eq(s.opts.scene, "court")
+	expect.eq(s.m.game.surface, "Acrylic")
+	expect.eq(json.encode(tw.ground.describe(s:groundOf(), 1).obstacles), json.encode(boards))
 end)

@@ -37,6 +37,7 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
 | `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
+| `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
 | `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` before 0.13): a shared pitch's document, who acts (docs/PITCH.md). |
 | `tune/pointer.lua`    | `tw.tune.pointer`: a pointer's values for the core's tune tables, and the session's dial and throw tables.         |
@@ -121,7 +122,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 | `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
 | `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`, an added field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, surfaces, surface, sets, set, dark, ring, mono, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, group, surfaces, surface, sets, set, dark, ring, mono, still?, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `setImpacts({ on })`         | `{ on }`          | Since 0.14: while on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `setControl({ sides, cpu, togo? })` | need       | Which sides this browser plays (`sides: ["A"]`, `[]` for a spectator) and whether it throws for the computer (`cpu`, default true). One browser on a pitch has `cpu: true`. `togo` (since 1.4.0): the sides whose baton to go this browser throws (a pitch's `controlFor` with a togo need); absent, every side in `sides`, A then B.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
@@ -164,13 +165,19 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   `seat` `{ qw, qx, qy, qz }`, the orientation the kubb stands at in the next throw's world
   (its seat in the turf, up to 3 degrees off plumb; absent when it stands plumb, as on the
   grid), in the same frame as its poses: end a watched raise there and the kubb does not
-  step when the throw begins. Since 0.17.0 each entry also
+  step when the throw begins. On a seeded pitch, 1.8.1 supplies the actual
+  prepared piece's orientation, including a level one, and an absolute centre
+  height in metres, `restZ`. The same height applies from either end. Use it
+  directly for the endpoint and for that piece in later raises' surroundings.
+  Since 0.17.0 each entry also
   carries its surroundings as they stood while it was done, what a raise or punishment
   kubb by hand is shown with: `others` `[{ id, pose }]` (every other piece on the pitch,
   as `raiseInfo`'s `others`; for a punishment kubb only those near its half, as
   `punishInfo`'s) and `king` (its pose), in the same raiser's view frame (the world frame,
   turned, in the wide view). They are per entry: a kubb raised earlier stands among the
-  next one's `others`. So a client draws the engine's raise with the code and the picture
+  next one's `others`. If a neighbour moves when its prop is removed, `standing` (or a
+  punishment kubb's `pose`) and `seat` show the settled endpoint. The `lying` pose,
+  chosen end and surroundings still describe the original decision. So a client draws the engine's raise with the code and the picture
   it draws a raise by hand with, and the next thrower's `items` (in the other team's
   frame) are not needed for it.
   `cpu`: the computer throws (a side the computer plays, or since 0.17 a computer player
@@ -222,7 +229,7 @@ aim { x0, y0, x1, y1 }, advY, lineY, kidY?, wind }`.
 | Call           | Returns                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `frame(input)` | `{ dial, camera, aim, event?, action?, recording?, need? }`. `input = { dt, arm, plan, move: {dx, dy}, walk: {dx, dy} }`. |
-| `showAt(t)`    | `{ t, done, speed, camera, items, burst, dial }`: the last throw at `t` seconds after the release.                        |
+| `showAt(t)`    | `{ t, done, speed, camera, items, projectileIds, burst, dial }`: the last throw at `t` seconds after the release.                        |
 
 **The wide view** (the web's docs/CLIENT.md "The wide view"): `setWide(box)` with a box `{ left,
 top, right, bottom }` in frame px fits one fixed camera to it and returns `{ camera, kind,
@@ -537,8 +544,8 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   a thrown kubb included, within rounding; and never under the floors
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
-  `minFlickFrac` and 1 and matching the power verdict; a kubb's `scatter` the one the swing gives (from 0.13 `plan.scatterFor` of the shake and how far past a bar the swing went; 0.11 and 0.12: the level's `drillScatter`); a kubb's nose, spin and wobble
-  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; the backswing 30 to 200 degrees; the stance on the ground the
+  `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`, including in Kid mode; a kubb's nose, spin and wobble
+  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
   `setStance`, so they need no bounds of their own.
@@ -907,6 +914,10 @@ The actions:
   makes; a client passes the action through unchanged. It is an added field: an engine
   that does not know it would launch upright, so 1.5.0, which switches it on, moved the
   golden hashes, and clients share a match only on the same major.minor.
+  `swing` is `{ back, stop, cant? }`: the backswing and the stop (degrees), and since 1.8.0 on
+  a person's touch throw with the arm's release `cant`, the swing plane's tilt the stroke
+  measured at the release (degrees, + right; the baton's `launch.tilt` carries it beside the
+  shake's). Every client applies `launch`, never `swing`; `checkThrow` holds the throw to it.
 - `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
   ("Raising in any order", below).
 - `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").
@@ -1419,6 +1430,136 @@ gives the same reasons whoever threw; never in the snapshot or hash. The raise's
 - **Know presence.** A host may stand in for either side; only the server knows whether
   that side's player was connected.
 
+## Sliced throws (1.7.0)
+
+A throw is computed whole at the release: the world is run to rest in the call that makes
+or applies the throw, and so is every throw a checked `applyFrom`, `cpuPlay`, `rebuild`
+and a replay's `replayFinish` compute. Under wasmoon that is 3 to 86 ms with the physics as
+1.5 ships it and up to 320 ms with the faithful pieces (docs/notes/physics.md "The cost
+where it runs"), three times that on a phone: the page or the app stops at the release.
+A throw lasts seconds and is computed many times faster than real time, so a client can
+instead have it computed a few milliseconds a frame, ahead of the picture, and play the
+recording from the start while its tail is computed. Opt in per call; a call without
+`slice` is exactly as before.
+
+**What is guaranteed.** Slicing changes when the work is done, never what is computed.
+The job runs the very code the call runs, in the same order, in a coroutine
+(`session/slice`) that stops only between physics steps (`core/playback.advance`, which
+always takes at least one step) and between a few other units: the computer's throws in
+`cpuPlay`, the actions of a `rebuild` and a replay's finish, the releases a forged throw's
+check tries (`check.throw`), and the bodies of a recording as it is written. So the
+recording, the result, the need, the snapshot and the hash are the unsliced call's,
+whatever the budgets and however the slices fall: `make slices` plays five golden matches
+(a computer match, a person's short batons, the throw to go, `cpuPlay` with raising by
+hand, a match applied through `applyFrom` with the check and rebuilt) with every throw
+sliced one step a slice, at a zero budget and at random budgets, and compares every hash
+and every recording with the unsliced run, and that run with tests/golden/hashes.json;
+`make slices-all` does the same for every golden match (28, 1,134 actions, about 5 minutes).
+
+### The calls
+
+| Call | Argument | Returns |
+| --- | --- | --- |
+| `frame` | `{ ..., slice }` | On the release: `{ event, action, dial, inFlight: true, flight }` at once (the action is the one to send); no `recording`, `need`, `camera` or `aim` yet. Without a release, as before. |
+| `apply` | `{ a: <action>, slice }` (the action itself, as before, is unsliced) | `{ inFlight, flight }`, or apply's answer when the first slice completed it |
+| `applyFrom` | `{ a, from, ctx, check, slice }` | `{ inFlight, flight }`, or applyFrom's answer |
+| `cpuPlay` | `{ at?, recordings?, slice }` | `{ inFlight, flight }`, or cpuPlay's `{ steps, need, view }` |
+| `rebuild` | `{ ..., slice }` | `{ inFlight, flight }`, or rebuild's answer (with `use`, the rebuilt match becomes the session when it completes, not before) |
+| `replayStep`, `replayFinish` | `{ slice }` | `{ inFlight, flight }`, or their answer |
+| `advance` | `{ budgetMs }` or `{ steps }` (absent: the default) | In flight: `{ inFlight: true, flight }`. Complete: the call's own answer, exactly what the unsliced call returns (through the wide view and a view from one side as that call would be), merged with the first answer's fields (a frame's `action` and `event`), with `flight.done = true`. No job: `{ idle: true }`. |
+| `finish` | none | The job run to its end now, no budget: its answer, as `advance`'s that completes it. `{ idle: true }` with no job. |
+| `flight` | none | `{ inFlight, flight }` without running anything, or `{ idle: true }`. |
+
+- **`slice`** is `true` (the default budget), `{ budgetMs }` (milliseconds on the host's
+  clock) or `{ steps }` (physics steps, the other units counting one each). The call runs
+  the first slice before it returns, so a throw that fits in it comes back complete.
+- **The clock** is the host's, `__kubbClock` (a global function returning milliseconds,
+  as `neighbours.advance` reads it: `performance.now` on the web, a monotonic clock on the
+  iPhone). With no clock, `budgetMs` falls back to a count: `slice.tune.steps` (64) a slice.
+  A slice stops when the next step, as long as the last, would end more than half of it
+  past the budget, so a slice runs over by at most about half a step; and it always takes
+  one step, so a zero budget still makes progress. It cannot stop inside a step: with the
+  faithful pieces the dearest single steps (a struck pile, the islands' eight substeps)
+  are 5 to 10 ms under wasmoon on a desktop, so that is a slice's floor there.
+- **`flight`** = `{ method, kind, done, steps, slices, units, worstMs, totalMs, computed?,
+  frames? }`: the job's figures so far (`worstMs` its longest slice, on the host's clock),
+  and while a throw shown here is being computed, `computed`, the seconds of it computed so
+  far, and `frames`, its recorded frames.
+
+### While it is in flight
+
+One job at a time per Lua state, bound to the session it runs on. Until it completes:
+
+| Call | Answers |
+| --- | --- |
+| `showAt { t }` | The throw so far: pieces exactly as the finished throw has them at any `t` up to `computed`; past it, the newest computed frame, with `held: true`. Always `provisional: true`, `computed`, and `done: false`. The camera and `burst` are worked out from the throw as far as it has run (the Playdate's rule, core/burstpick: a struck piece moving fast enough is falling; the first hit once computed), so they can differ from the finished throw's only where the end decides (a burst taken back, the impact camera's half circle round a piece that stands after all); from one side's end (`setView`) the end camera is fitted to the launch and the planned landing until the throw is complete. Between throws of a job, or in a throw not shown here (a rebuild's, a baton to go's), `{ pending: true, held: true, provisional: true, done: false, t: 0, computed: 0 }`: nothing to draw. Once complete, `showAt` is the unsliced throw's, camera and all. |
+| `need`, `view` | The match as it was before the job, with `inFlight: true`. |
+| `aim`, `aimState`, `recording`, `sheet`, `reasons`, `replayInfo`, `engineVersion`, `scenes`, `setWide`, `setView`, `setImpacts`, `setClient`, `checkStart`, `renameStart`, and the `pitch.`, `room.`, `names.`, `neighbours.` and `record.` calls | As always (`recording` is the last completed throw's). |
+| `apply`, `applyFrom`, `cpuPlay`, `togoSeal` | Refused as an action is: `{ ok: false, inFlight: true, why, need }`, nothing changed. A resignation is an `apply`: send it once the throw is complete. |
+| `snapshot`, `hash` | Refused with an error: the match is between two states, and a snapshot taken now would be the state before an action already made and sent. Take it once the job completes (`finish` first, if it must be now). |
+| `frame` (a second release among them), the aim calls (`setTarget`, `setArc`, ...), `replayStep`, `replayBack`, `replayRewind`, `replayEnd`, `checkThrow`, `checkPunish`, `reportThrow`, `useTune`, `setControl` | Refused with an error: `a <method> is in flight: advance or finish it first`. |
+| `new`, `restore`, `restorePractice`, `replayLoad` | Taken: they replace the session, and the job goes with it (it is dropped, never completed). |
+
+A client that goes to the background or closes mid-throw calls `finish`: the throw
+completes synchronously, as it did at the release before. Where a host has no frames to
+give (a hidden tab's timer, the computer's turn played unattended), call without `slice`.
+
+### The cost (wasmoon 1.16.0 under Node, an Apple M4 Pro; `make slicebench`)
+
+`tools/slicebench.mjs` (the pointer tune, so since 1.7.0 the faithful set) steps each of
+tools/impactbench.lua's throws a slice a frame and plays the picture from the release at
+60 frames a second, slowed around the hit as the clients play it; and plays three computer
+matches through `kubbCall` sliced and unsliced. The phone is estimated by giving each slice
+a third of the budget (a phone's browser about three times slower spends the same
+milliseconds on a third of the steps).
+
+**The longest slice** (ms; tools/impactbench.lua's throws, 3 runs each, the worst):
+
+| throw | off, 2 / 4 / 8 ms | faithful, 2 / 4 / 8 ms | faithful, whole (as today) |
+| --- | --- | --- | --- |
+| lone flight, 8 m base, a match's miss and drill | 2.0 / 4.0 / 8.0 | 2.1 / 4.1 / 8.0 | 5 to 17 ms |
+| cluster from 5 m and 1 m, drive 1.5 m | 2.0 / 4.0 / 8.0 | 3.9 / 4.4 / 8.3 | 38 to 87 ms |
+| core/bench, with debris | 2.3 / 4.1 / 8.1 | 2.8 / 4.6 / 8.3 | 72 to 77 ms |
+| a match's hit | 2.0 / 4.0 / 8.0 | 6.0 / 6.2 / 10.1 | 27 ms |
+| touching column of six struck | 2.9 / 5.3 / 8.2 | 10.8 / 10.2 / 10.4 | 166 ms |
+| pile of seven struck | 2.7 / 4.5 / 8.3 | 9.7 / 9.6 / 11.9 | 298 ms |
+
+A slice cannot stop inside a step: with the faithful set a struck pile's dearest steps (the
+islands' eight substeps) cost 5 to 10 ms each under wasmoon here, so that is its floor
+whatever the budget (impactbench's "worst frame", four steps, is 27 and 35 ms for the
+column and the pile). Through the session (three computer matches, 69 throws, every call
+timed through `kubbCall` with its answer's encoding): the longest call is 3.8, 5.4 and 9.2
+ms at 2, 4 and 8 ms with the faithful set (3.8, 5.6 and 8.8 off), and no call of 2,368 ran
+more than 2 ms over its budget, where the unsliced release took 9.6 ms at the median and
+37 ms at worst (5.4 and 13 off). The recording's arrays grow as Lua's tables do; no slice
+shows it (the plain throws' slices end within 0.1 ms of the budget).
+
+**Ahead of the picture.** With one slice a 60 Hz frame and the picture from the release at
+real time (slowed round the hit, as the clients play it), the least lead of the computation
+over the picture, s of the throw (negative: the picture would have to hold that long):
+
+| throw (faithful) | desktop, 2 / 4 / 8 ms | phone (est.), 2 / 4 / 8 ms | complete at, desktop 4 ms / phone 4 ms |
+| --- | --- | --- | --- |
+| cluster from 5 m | 0.50 / 0.53 / 0.57 | 0.27 / 0.47 / 0.52 | 0.17 / 0.43 s of a 1.68 s throw |
+| cluster from 1 m | 0.22 / 0.25 / 0.33 | 0.15 / 0.20 / 0.22 | 0.23 / 0.70 s of 1.18 s |
+| drive 1.5 m | 0.20 / 0.23 / 0.28 | -0.32 / 0.17 / 0.22 | 0.38 / 1.16 s of 1.27 s |
+| core/bench | 0.83 / 0.87 / 0.88 | 0.39 / 0.70 / 0.85 | 0.28 / 0.85 s of 1.78 s |
+| a match's hit | 0.80 / 0.80 / 0.83 | 0.65 / 0.75 / 0.80 | 0.12 / 0.27 s of 1.57 s |
+| column of six, struck at the start | -0.04 / -0.01 / -0.01 | -1.02 / -0.27 / -0.01 | 0.68 / 1.47 s of 1.45 s |
+| pile of seven, struck at the start | -0.54 / -0.12 / -0.01 | -1.42 / -0.77 / -0.36 | 1.01 / 1.83 s of 1.18 s |
+
+With the physics off every row keeps ahead on the desktop, and on the phone all but the
+two struck at the start at 2 ms (-0.23 and -0.63 s). The column and the pile are struck at
+t = 0 here; a thrown baton reaches a pile after 0.2 to 0.9 s of flight, which costs almost
+nothing (the lone flight: 7 ms whole) and is that much more lead.
+
+**The bookkeeping.** The slices of a throw together take what the whole throw takes, within
+the runs' noise (a few per cent either way: a clock read after every step, and a
+coroutine's resume a slice). Through the session one step a slice costs 27 us a slice more
+than the unsliced throw (the `advance` call through the door, its answer and the resume);
+at 2, 4 and 8 ms the sliced calls of a throw take 5, 4 and 4% more than the unsliced
+release (faithful; 9, 8 and 7% off).
+
 ## The frame (per-frame call pattern)
 
 A browser makes one or two calls a frame:
@@ -1443,7 +1584,9 @@ Other browsers see the same think and arm and then hold at the release until the
 arrives.
 
 Calls are cheap: `frame` is well under a millisecond; the release (the whole throw is
-simulated to rest) is a few milliseconds natively.
+simulated to rest) is a few milliseconds natively. Since 1.7.0 the release can instead
+return at once and the throw be computed a few milliseconds a frame (`frame { slice }`,
+then `advance` each frame before `showAt`; "Sliced throws", above).
 
 ### Example: a practice throw
 
@@ -1507,7 +1650,8 @@ gives the same floats everywhere. What the session adds:
   and a counter, so restoring needs no generator state:
   `mix(seed, purpose, n) = ((seed * 0x9E3779B1) ~ (purpose * 0x85EBCA6B) ~ (n *
 0xC2B2AE35)) & 0x7fffffff`, fed to `core/autothrow.rng`. Purposes: 1 the computer's
-  choice (n = throws so far), 2 the wind's turn (n = turn), 3 the gusts (n = throws).
+  choice (n = throws so far), 2 the wind's turn (n = turn), 3 the gusts (n = throws); 21
+  the pitch (n = 0; 1.8.0, "The pitch").
   The computer chooses with `autothrow.choose(setup, rng, cpuScatter)`, with no level,
   as the Playdate's match does.
 - **JSON is deterministic.** Sorted keys, integers as integers, floats as the shortest
@@ -1543,6 +1687,7 @@ What a throw did, for the renderer and for a replay:
   result  { flag, legal, down, toppled [ids], hit, distance, landX, landY,
             restCm, restText, restX, restY,
             verdicts { power, release, steady, side?, powerV, releaseV, sideV? }, back, stop,
+            arrival? { att, turn },          // 1.8.0: how a baton met the first piece it touched
             ruling { text, short, code, n, parts [{ code, n }], winner } },  // matches
   timeline {
     firstContact { t, x, y, z, with }, firstHit { t, x, y, z, with },
@@ -1564,10 +1709,20 @@ only and `flag` is theirs (`"1 DOWN"`), or `"KING BACK UP"` when the king was al
 felled, as `ruling.short` says (before, such a baton read `"1 DOWN"` beside a ruling of
 `miss` and `kingUp`). `toppled` still lists the king.
 
+`result.arrival` (1.8.0) is how a baton met the first piece it touched, read from the world as
+the contact was found (`throw.arrivalOf`): `att`, its attitude in its turning plane folded to a
+line, degrees to the hundredth (0 upright, 90 level and end on, under 90 not yet turned level,
+over 90 turned past it), and `turn`, a word for it: `"SQUARE"` within 20 degrees of level,
+`"SHORT"` under, `"PAST"` over. Absent for a kubb thrown in and for a baton that touched no
+piece. It is the flight's, the same on every client, and in no action or hash of its own.
+
 `bodies` holds every body that moved, from its first moving frame. `poses` is a flat
 array of integers, 7 a frame (`x y z qw qx qy qz` times `poseScale`, 1e5): pose j is
 frame `start + j`, at time `(start + j) * frameDt`. Before `start` a body is where
-`items` has it; after its last pose it stays there. `showAt` does this interpolation and
+`items` has it; after its last pose it stays there. From 1.8, each drawable
+`showAt` frame includes `projectileIds`, identifying the thrown piece among the
+posed items, including during a sliced flight. A combined throw to go lists the
+participating batons in A then B order. Changing the view preserves these IDs. `showAt` does this interpolation and
 the cameras for you; the raw track is for a renderer that wants it. `slow` is the
 playback speed curve: full speed until `from`, `rate` from `hit` to `full`, back to full
 speed by `to`. `bursts` are known in full at the release (see below), so `sure` is true
@@ -1649,10 +1804,16 @@ have an allowed set of surfaces and pitch types"). `scenes()` returns the catalo
 | `day` | Park | grass | classic | |
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
-| `neon` | Techno | grid | classic | dark, ring |
-| `minnesota` | Minnesota | snow | minnesota | |
 | `tournament` | Tournament | grass | usa | |
+| `court` | Court | acrylic | classic | still |
+| `snow` | Snow | snow | minnesota | |
 | `bw` | Black & White | grass, sand, snow | classic | mono |
+| `neon` | Techno | grid | classic | dark, ring |
+| `mars` | Mars | regolith | nasa | still |
+
+The three rows are identified by `group` (`everyday`, `demanding`, `unreal`) in
+display order. `still` is true for Court and Mars. Their games use no wind. The
+pitch descriptor includes board or rock geometry for renderers.
 
 `choices` is the option keys a scene leaves to the player (`["surface"]` for Black &
 White, `[]` for the rest): show a Surface row (or a Kubbs row) only where it names one, or
@@ -1666,6 +1827,75 @@ than their names: `day` is Park, `night` Camping, `neon` Techno.
 flat and electronic, the same throw doing the same thing every time, pieces gliding
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
+
+## The pitch (1.8.0)
+
+Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
+tune/faithful.lua) a match is played on a pitch of its own: a place with a shape and a
+material, not the plane z = 0 (core/ground; docs/notes/physics.md "The pitch"). The core's
+defaults keep the plane, so the Playdate plays as before.
+
+- **One pitch a match, from its seed.** `mix(seed, 21, 0)` (purpose 21,
+  `session.GROUND_PURPOSE`) seeds it; the scene sets its shape (core/scenes entries'
+  `ground`: the fall, the bumps, the patches) and the surface its material
+  (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
+  replay and a `rebuild` stand on the same seeded base. Practice plays seed 0's pitch of its scene. Black & White takes
+  the background shape of the scene that plays its surface (Park's for grass).
+  The seeded trail on sand belongs to Beach. The Tournament's neighbouring pitches
+  play on the plane (they are scenery).
+- **What it does.** The pieces stand on the ground's height and meet it along its own
+  normal, so a fall and a bump turn a bounce, a roll and a slide, and a kubb set down stands
+  along the ground under it. The material's patches (harder and softer ground, thicker and
+  thinner turf) set each contact's friction, bounce and yield. The drilled kubb is not
+  caught by rule on this ground (`world.tune.deadLanding = 0`): it stops, skids, kicks or
+  tumbles by its contact.
+- **Drawing it.** Feature `"ground"` in `engineVersion().features`. `ground({ step })`
+  returns `{ on = false }` where the tune keeps the plane, else `{ on = true, pitch = { seed,
+  scene, surface, flat, x0, y0, step, nx, ny, top, bottom, h, slopeX, slopeY, hard, thick }
+  }`: the field sampled every `step` m (0.25 unless given; 0.1 to 1) from (x0, y0) =
+  (-3.5, -3.5) to (3.5, 11.5), the pitch and a margin round it, in pitch coordinates (Team
+  A's world frame: x across, y from A's baseline to B's), row by row along y, each row along
+  x (sample (i, j), counted from 0, is index j nx + i + 1). `h` is the height in mm,
+  `slopeX` and `slopeY` the height's change in mm a metre, `hard` and `thick` the material in
+  hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` describe
+  the vertical extent in mm. All integers. Cache this grid for the installed pitch. A client in Team
+  B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
+  the items and the recording) are on this ground: draw the ground at these heights, or the
+  pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
+- **Worn grass.** After a permanent depression forms, committed views include an integer
+  `groundRevision`. Missing means pristine or static. Compare it only within the same
+  installed, forward-playing pitch. It can match a different field after restore,
+  practice reset or replay seek. Discard the cache on these operations. During sliced
+  computation, `view` and `frameView` retain the preceding revision and `ground` is
+  unavailable. After playback compare the next committed view and fetch `ground` only
+  if needed. The revision is derived from physical wear and is never saved.
+  When the requested step exceeds 0.1 m, `pitch.detail` includes native 0.1 m grids
+  covering the bilinear cells beside worn nodes. They use the same rectangle and
+  absolute height/slope format as Beach. In this case the coarse height and slope
+  arrays retain the seeded base, so interpolation outside a mark cannot spread a
+  10 cm depression over a whole 50 cm cell. Sample each rectangle in place of the coarse
+  geometry, keep the coarse material, and join its boundary to the surrounding mesh.
+  For positions outside the sampled pitch, clamp x and y to its bounds before
+  selecting a rectangle, as the physical grid extends its edge values. These rectangles
+  contain the current surface, so applying a second displacement would double the depression. Inside these cells height error from integer export is at most
+  0.5 mm. At 0.1 m the regular grid already captures the wear.
+- **Beach footprints.** Beach includes `pitch.detail`, six local grids in the same
+  pitch frame and row order. Each has `x0, y0, step, nx, ny, h, slopeX, slopeY` in
+  the same units, sampled every 0.02 m. Use these heights and slopes in place of
+  the coarse mesh inside each rectangle. Bilinear interpolation of the local
+  heights gives the physical surface within the half-millimetre rounding error.
+  Coarse interpolation can differ from the fine perimeter by several millimetres.
+  Use the fine boundary vertices as shared vertices when splitting adjacent coarse cells.
+  Beach rounds its vertical bounds outward to enclose the continuous terrain.
+  The samples contain the full terrain height, including the background, and
+  the material still comes from the coarse grid. Turn these grids with the rest
+  of the pitch for Team B.
+- **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
+  has `id`, `kind`, centre `x, y, z` and half-extents `hx, hy, hz`, all dimensions in
+  metres. The boxes align with the pitch axes. A client draws these once with the pitch,
+  using the same half turn for side B as it uses for the ground. A throw's `firstHit`
+  and recording touches may identify one by its id. Court's four boards use this
+  list. The six pins are the usual stake items.
 
 ## Tunables
 
@@ -1700,7 +1930,9 @@ on a phone) is optional work, not done here; the native drill throw takes about 
 
 - **The whole throw is known at the release.** The Playdate simulates the flight while
   it plays it, paced by the device; the web runs it to rest in the release call and
-  plays the recording back in real time. So bursts are decided with the end known: a
+  plays the recording back in real time (or, since 1.7.0, a slice a frame ahead of the
+  picture, "Sliced throws": then, until the throw is complete, `showAt` decides as the
+  Playdate does and the finished throw's answer replaces it). So bursts are decided with the end known: a
   burst is shown only for a piece that ends toppled (never shown and then taken back),
   and a later king fall is a second burst.
 - **Real-time playback.** `showAt(t)` is a pure function of shown time: the impact
@@ -1770,7 +2002,9 @@ the sequential random generators.
   rebuild and the blind throw to go.
 
 For private throw reports, `reportThrow` returns the last action sequence, result and
-settled piece poses in the thrower’s frame. For practice it also returns
+settled piece poses in the thrower’s frame. After an opening throw to go, the report
+includes both batons and the king in the recording’s frame, including when both sides
+must throw again. An opening round has no action sequence. For practice it also returns
 `practiceBefore`, opaque engine JSON for the pitch immediately before that throw.
 Pass it to `restorePractice { checkpoint }` and then `apply` the recorded throw
 action to reproduce its contacts even when the full practice history is unavailable.

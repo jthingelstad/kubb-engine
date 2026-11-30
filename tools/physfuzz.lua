@@ -6,11 +6,11 @@
 -- ranked by how often a realistic throw meets them, each with a repro.
 --
 --   lua5.4 tools/physfuzz.lua [--n 2000] [--seed 1] [--surface Grass|Sand|Snow]
---     [--only energy,penetration,rest,finite,mirror,dt,aim] [--kind baton|kubb] [-v]
+--     [--only energy,penetration,rest,finite,mirror,dt,aim] [--kind baton|kubb] [-v] [--aim-clean]
 --   lua5.4 tools/physfuzz.lua --repro <seed>:<i> [--surface ...] [--dump file] [--every 1] [--case]
 --   lua5.4 tools/physfuzz.lua --selftest [--n 40]
 --   lua5.4 tools/physfuzz.lua --grid drill|tilt [--seeds 24] [--surface ...]
---   --set world.name=value (or collide., body., check., drill., plan.) tries a tunable;
+--   --set world.name=value (or collide., body., check., drill., plan., autothrow.tune.) tries a tunable;
 --   --dist prints the distribution of each check's worst value a throw (set
 --   the check's thresholds to 0 to see every throw's)
 --   --max energy=3,finite=0,... exits 1 when a check fails more throws than
@@ -36,10 +36,12 @@
 -- lying or leaning are run to rest first, so the pitch is a settled one.
 -- An aim iteration instead throws the plan's clean baton at a lone kubb from
 -- 3, 5.27 or 8 m (tools/aimsweep.lua's set-up) for the claimed hit rates, leaning as
--- the plan's square arrival lets go of it (2026-11-28; --aim-upright launches it upright
+-- the plan's square arrival lets go of it, its tumble 0.8 to 1.2 of the plan's (the table
+-- gives the plan's own tumble apart; --aim-clean throws them all at it)
+-- (2026-11-28; --aim-upright launches it upright
 -- from the feet, as before, when every square plan arrived a quarter turn off).
--- --faithful applies tune/faithful.lua and tune/faithfulplan.lua (the real pieces and the
--- plan's values for them), --pieces the pieces alone.
+-- The pieces: tools/pieces.lua (since 1.7.0 the web's and the iPhone's by default, --core
+-- the core's, the Playdate's; --pieces the pieces alone).
 --
 -- --grid sweeps a control exhaustively instead (doGrid below): every spin
 -- tap (drill) or tilt (baton at a lone kubb), at a few releases and
@@ -64,19 +66,10 @@ import "core/throwplan"
 import "core/outcome"
 import "core/quat"
 import "core/raising"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local world, autothrow, plan, outcome, quat, body = tw.world, tw.autothrow, tw.plan, tw.outcome, tw.quat, tw.body
 local raising = tw.raising
 local physcheck = assert(loadfile(here .. "/physcheck.lua"))()
@@ -89,6 +82,7 @@ local sets = {}
 local dist = false
 local maxFails = nil   -- --max check=count,...: exit 1 when a check fails more throws than this
 local grid, gridSeeds, surfaceGiven = nil, 24, false
+local aimClean = false  -- --aim-clean: the aim throw at the plan's own tumble (AIM_TUMBLE's draw kept, unused)
 local aimUpright = false -- --aim-upright: the aim throw launched upright, as before 2026-11-28
 do
 	local i = 1
@@ -118,6 +112,7 @@ do
 		elseif a == "--selftest" then selftest = true
 		elseif a == "-v" then verbose = true
 		elseif a == "--aim-upright" then aimUpright = true
+		elseif a == "--aim-clean" then aimClean = true
 		else error("unknown argument " .. a) end
 		i = i + 1
 	end
@@ -126,6 +121,13 @@ assert(world.surfaces[surface], "unknown surface " .. surface)
 -- --set world.name=value, collide.name=value or check.name=value: try a tunable
 for _, kv in ipairs(sets) do
 	local mod, key, val = kv:match("^(%a+)%.([%w_]+)=(.+)$")
+	-- autothrow.tune.name=value (1.7.0: autothrow.tune.tiltApart=0 is 1.5's hand)
+	local akey, aval = kv:match("^autothrow%.tune%.([%w_]+)=(.+)$")
+	if akey then
+		assert(tw.autothrow.tune[akey] ~= nil, "--set autothrow.tune.name=value: " .. kv)
+		tw.autothrow.tune[akey] = tonumber(aval)
+		goto next
+	end
 	if mod == "plan" and key == "square" then
 		-- the square arrival's switch is per level and meter (1.5.0, plan.squareFor): set at
 		-- every one, the computer's own level tables too
@@ -338,10 +340,11 @@ end
 -- the throw meets a settled pitch. Returns false when it does not settle.
 local function settle(L)
 	if not L.lying then return true end
-	local w = physcheck.newWorld(surface, L.pieces, { texture = false, stakes = false })
+	-- (on the plane, untextured; with world.tune.ground on, the pitch the throw meets)
+	local w = physcheck.newWorld(surface, L.pieces, { texture = (world.tune.ground == 0) and false or nil, stakes = false })
 	for i = 1, w.n do world.wake(w.bodies[i]) end
 	world.run(w)
-	if not world.isAtRest(w) then return false end -- (world.run stops just short of maxTime)
+	if world.completion(w) ~= "rest" then return false end
 	for _, p in ipairs(L.pieces) do
 		local b = w.byId[p.id]
 		p.x, p.y, p.z, p.qw, p.qx, p.qy, p.qz = b.x, b.y, b.z, b.qw, b.qx, b.qy, b.qz
@@ -385,6 +388,7 @@ local function drawThrow(i)
 		T.proj, T.projectile = "aim", "baton"
 		T.d = AIM_D[math.floor(1 + r.next() * #AIM_D)]
 		T.tumble = AIM_TUMBLE[math.floor(1 + r.next() * #AIM_TUMBLE)]
+		if aimClean then T.tumble = 1 end
 		T.groundSeed = math.floor(1 + r.next() * 1e6)
 		T.layoutKind = fmt("aim %.2f m", T.d)
 		T.pieces = { { id = "k", kind = "kubb", x = 0, y = T.d } }
@@ -605,7 +609,8 @@ end
 -- ---------- reporting ----------
 
 local function reproCmd(i)
-	local s = fmt("lua5.4 tools/physfuzz.lua --repro %d:%d", seed, i)
+	local flag = piecesMode == "web" and "--faithful" or "--" .. piecesMode
+	local s = fmt("lua5.4 tools/physfuzz.lua %s --repro %d:%d", flag, seed, i)
 	if surface ~= "grass" then s = s .. " --surface " .. surface end
 	for _, set in ipairs(sets) do s = s .. " --set " .. set end -- (the throw and the checks both follow them)
 	return s
@@ -700,7 +705,7 @@ local function doRepro(spec)
 	end)
 	if fh then dumpWorld(fh, "fuzz rest", w); fh:close(); print("  trace written to " .. dumpPath) end
 	T.verdict = verdictOf(T, res)
-	print(fmt("  rest at %.2f s, %d steps; first contact %s; toppled: %s", res.time, res.steps,
+	print(fmt("  %s at %.2f s, %d steps; first contact %s; toppled: %s", res.completion, res.time, res.steps,
 		res.firstContact and fmt("%.3f s with %s", res.firstContact.t, tostring(res.firstContact.with)) or "none",
 		T.verdict))
 	if #findings == 0 then print("  checks: all pass") end
@@ -987,7 +992,7 @@ local deadN, deadW = 0, 0   -- throws whose dead landing gave energy by design (
 for _, c in ipairs(CHECKS) do failsBy[c], wFailsBy[c], infosBy[c] = 0, 0, 0 end
 local clusters, order = {}, {}
 local aim = {}
-for _, d in ipairs(AIM_D) do aim[d] = { n = 0, hit = 0, misses = {} } end
+for _, d in ipairs(AIM_D) do aim[d] = { n = 0, hit = 0, misses = {}, n1 = 0, hit1 = 0 } end
 local anyFailW = 0
 local distV = {}
 
@@ -1030,6 +1035,11 @@ for i = 1, n do
 			local A = aim[T.d]
 			A.n = A.n + 1
 			if T.hit then A.hit = A.hit + 1 else A.misses[#A.misses + 1] = i end
+			-- (the plan's own tumble, the clean throw the claim is for, counted apart)
+			if T.tumble == 1 then
+				A.n1 = A.n1 + 1
+				if T.hit then A.hit1 = A.hit1 + 1 end
+			end
 		end
 		local seen, worst = {}, {}
 		for _, f in ipairs(res.fails) do
@@ -1093,8 +1103,12 @@ if tally.dtThrows then
 end
 if on("aim") then
 	print("")
-	print("| aim (plan's clean baton, lone kubb) | hit | rate | 95% interval | claimed |")
-	print("|---|---|---|---|---|")
+	-- The tumble rate is drawn at 0.8 to 1.2 of the plan's (AIM_TUMBLE): four draws in five
+	-- are a throw turning 10 to 20% off the plan, not the clean throw the claim is for. The
+	-- claim is read against the plan's own tumble (the last column; --aim-clean throws
+	-- every aim iteration at it).
+	print("| aim (plan's baton, lone kubb, tumble 0.8 to 1.2 of the plan's) | hit | rate | 95% interval | claimed | at the plan's tumble |")
+	print("|---|---|---|---|---|---|")
 	for _, d in ipairs(AIM_D) do
 		local A = aim[d]
 		local p = A.n > 0 and A.hit / A.n or 0
@@ -1108,8 +1122,8 @@ if on("aim") then
 			lo, hi = c - h, c + h
 		end
 		local claim = AIM_CLAIM[d]
-		print(fmt("| %.2f m | %d of %d | %.0f%% | %.0f to %.0f%% | %s |", d, A.hit, A.n, 100 * p, 100 * lo, 100 * hi,
-			(surface == "grass" and claim) and fmt("%.0f%%", 100 * claim) or "none"))
+		print(fmt("| %.2f m | %d of %d | %.0f%% | %.0f to %.0f%% | %s | %d of %d |", d, A.hit, A.n, 100 * p, 100 * lo,
+			100 * hi, (surface == "grass" and claim) and fmt("%.0f%%", 100 * claim) or "none", A.hit1, A.n1))
 	end
 end
 if dist then

@@ -1,7 +1,8 @@
 # The Kubb Engine
 
 The rules, physics, notation and session of Kubb: Throwing Wood, as pure Lua 5.4: the
-rules engine (`core/rules`), the physics (`core/world`, `core/collide`, `core/body`), the
+rules engine (`core/rules`), the physics (`core/world`, `core/collide`, `core/body`; the pitch a match is played on,
+`core/ground`), the
 throw and the computer player (`core/throwplan`; `core/read`, `core/plays`, `core/cpu` and
 `core/autothrow`, docs/notes/computer-player.md), matches
 (`core/match`) and the Planet Kubb Notation writer (`core/notation`, `core/gamefile`);

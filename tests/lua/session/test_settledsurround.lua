@@ -76,6 +76,7 @@ local function compare(o, wild, want)
 			local info = s:raiseInfo()
 			byHand[#byHand + 1] = { kind = "raise", side = n.side, kubb = n.kubb, others = info.others, king = info.king }
 			s:apply { type = "raise" }
+			byHand[#byHand].standing = frame.pose(n.side, s.m.game.kubbs[n.kubb].pose)
 		elseif n.kind == "punish" then
 			local info = s:punishInfo()
 			local king
@@ -100,7 +101,19 @@ local function compare(o, wild, want)
 		if e.kind == "raise" then samePose(e.king, h.king, "the king")
 		else expect.near(e.king.x, h.king.x, 1e-12); expect.near(e.king.y, h.king.y, 1e-12) end
 	end
-	return list, a, n
+	-- In the world view the standing endpoint and the next throw's item are
+	-- directly comparable, whichever side raised the kubb.
+	local world = wide.out(a:view(), { kind = "side" }, a.frameSide, a.frameSide)
+	local items = {}
+	for _, item in ipairs(world.items) do items[item.id] = item end
+	for _, entry in ipairs(world.need.setup.settled.list) do
+		local item = assert(items[entry.id])
+		expect.near(entry.restZ, item.z, 1e-12, entry.id .. " absolute centre height")
+		local q = assert(entry.seat)
+		local dot = q.qw * item.qw + q.qx * item.qx + q.qy * item.qy + q.qz * item.qz
+		expect.near(math.abs(dot), 1, 1e-12, entry.id .. " raised at its actual tilt")
+	end
+	return list, a, n, byHand
 end
 
 local function person(side)
@@ -133,14 +146,14 @@ test("surroundings: a punishment kubb, as punishInfo gives it", function()
 end)
 
 test("surroundings: a later raise sees the earlier one standing; the wide view turns them", function()
-	local list, a, n = compare({ mode = "match", seed = 31, cpu = "B", raising = "hand", start = START, maxTurns = 14,
+	local list, a, n, byHand = compare({ mode = "match", seed = 31, cpu = "B", raising = "hand", start = START, maxTurns = 14,
 		teams = person("A") })
 	if #list >= 2 then
 		local first = list[1]
 		local seenStanding = false
 		for _, o in ipairs(list[2].others) do
 			if o.id == first.id then
-				samePose(o.pose, first.standing, "the first raised kubb, standing, among the second's others")
+				samePose(o.pose, byHand[1].standing, "the first raised kubb, standing, among the second's others")
 				seenStanding = true
 			end
 		end
@@ -162,28 +175,32 @@ test("surroundings: a team of computers raising in a mixed match", function()
 	local s = session.new { mode = "match", seed = 31, raising = "hand", start = START, maxTurns = 14, teams = {
 		A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } },
 		B = { players = { { cpu = true, level = "beginner" }, { cpu = true, level = "pro" } } } } }
+	-- Observe the pitch as each decision is taken. Its final positions can
+	-- differ after a standing neighbour loses its prop.
+	local observed = {}
+	local game, methods = s.m.game, getmetatable(s.m.game)
+	local watching = setmetatable({}, { __index = methods })
+	watching.__index = watching
+	function watching:raise(choice, policy, id)
+		local side, piece = self.defender, id or self.current
+		if side == "B" then
+			local others = {}
+			for _, k in ipairs(self:onPitch()) do
+				if k.id ~= piece then others[#others + 1] = { id = k.id, pose = frame.pose(side, k.pose) } end
+			end
+			observed[piece] = { others = others, king = frame.pose(side, self.king.pose) }
+		end
+		return methods.raise(self, choice, policy, id)
+	end
+	setmetatable(game, watching)
 	local checked = 0
-	playUntil(s, function(s2, n)
+	playUntil(s, function(_, n)
 		if n.kind ~= "throw" or not n.setup.settled then return false end
-		-- rebuilt from the game as it stands: the pitch now, each later kubb back where it lay
-		local list = n.setup.settled.list
-		for k, e in ipairs(list) do
+		for _, e in ipairs(n.setup.settled.list) do
 			if e.kind == "raise" and e.side == "B" then
-				local later = {}
-				for j = k + 1, #list do
-					if list[j].kind == "raise" then later[list[j].id] = frame.pose(e.side, list[j].lying)
-					else later[list[j].id] = false end
-				end
-				local want = {}
-				for _, p in ipairs(s2.m.game:onPitch()) do
-					if p.id ~= e.id and later[p.id] ~= false then
-						local pose = later[p.id] or p.pose
-						want[#want + 1] = { id = p.id, pose = frame.pose(e.side, { x = pose.x, y = pose.y,
-							standing = pose.standing and true or false, angle = pose.angle or 0 }) }
-					end
-				end
-				sameOthers(e.others, want, "B's raise " .. e.id)
-				samePose(e.king, frame.pose(e.side, s2.m.game.king.pose), "the king")
+				local before = assert(observed[e.id])
+				sameOthers(e.others, before.others, "B's raise " .. e.id)
+				samePose(e.king, before.king, "the king")
 				checked = checked + 1
 			end
 		end

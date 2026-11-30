@@ -46,6 +46,7 @@
 --     refused = [{ text, from, kind, why }], mismatches = [{ from, other, text, otherText }] }
 -- allowed: no name, id, line or other text is refused and nothing disagrees.
 import "core/tw"
+import "core/ground"
 import "core/namegen"
 import "core/notation"
 import "core/wind"
@@ -284,6 +285,7 @@ RULES[".opts.first"] = side
 RULES[".opts.opening"] = enum(OPENINGS, "not an opening")
 RULES[".opts.raising"] = enum(set { "auto", "hand" }, "not a raising")
 RULES[".opts.scene"] = function(v) return tw.scenes.known(v), "not a scene the engine lists" end
+RULES[".wear"] = function(v) return tw.ground.validWear(v), "invalid ground wear" end
 RULES[".opts.set"] = enum(SETS, "not a kubb set the engine lists")
 RULES[".opts.surface"] = enum(SURFACE_KEYS, "not a surface")
 RULES[".opts.wind"] = function(v) return wind.levels[v] ~= nil, "not a wind" end
@@ -307,6 +309,9 @@ RULES[".save.game.kubbs.{}.id"] = kubb
 RULES[".save.game.kubbs.{}.inkBy"] = pid
 RULES[".save.game.kubbs.{}.kind"] = enum(set { "base", "field" }, "not a kubb kind")
 RULES[".save.game.kubbs.{}.where"] = enum(WHERE, "not a place")
+-- (1.7.0) a kubb left lying on another piece (II.D.6, core/outcome's restingOn): that piece's
+-- id. The faithful pieces leave kubbs on kubbs often enough that an honest match writes it
+RULES[".save.game.kubbs.{}.pose.onTop"] = piece
 RULES[".save.game.lastTosser"] = pid
 RULES[".save.game.opening"] = enum(OPENINGS, "not an opening")
 RULES[".save.game.phase"] = enum(PHASES, "not a phase")

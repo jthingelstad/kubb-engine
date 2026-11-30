@@ -21,7 +21,11 @@ import { parseSpec, versusRun } from '../../tools/gym/versus.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 // The pairs, the stronger first, and the floor on its paired score over GATE.n seeds.
-// Measured again on engine 1.5.0 (desktop Lua 5.4, macOS), grass, seed 1, turn limit 40, 300
+// Measured again on engine 1.7.0 (the computer's tilt apart from its shake at every level), the
+// same way: club v beginner 100.0% (600 of 600), pro v club 99.5% (98.9 to 100.0), the child v
+// the Kid computer 86.0% (83.3 to 88.7); on the gate's 40 seeds 100.0%, 100.0%, 85.0%. The
+// floors stand.
+// Measured on engine 1.5.0 (desktop Lua 5.4, macOS), grass, seed 1, turn limit 40, 300
 // seeds (600 games): club v beginner 100.0% (600 of 600; beginner now faces a club that throws
 // square, and both know field.king), pro v club 98.7% (97.8 to 99.6), the child v the Kid
 // computer (Kid rules) 85.8% (83.0 to 88.6). On the gate's own 40 seeds (the first 40 of
@@ -37,10 +41,14 @@ export const GATE = { n: 40, seed: 1, maxturns: 40 };
 
 const jobs = Math.max(2, Math.min(8, (os.availableParallelism?.() || os.cpus().length)));
 
-for (const p of PAIRS) {
-  test(`${p.a} beats ${p.b}${p.rules ? ` (${p.rules} rules)` : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
+// Since 1.7.0 the Gym plays the web's and the iPhone's pieces and hand by default (the faithful
+// set, tools/pieces.lua); the Playdate's levels are the core's, so each pair is gated on both.
+// Measured on the faithful pieces (300 seeds): club v beginner 100.0%, pro v club 99.3% (98.7 to
+// 100.0), the child v the Kid computer 88.3% (85.7 to 91.0); the core's are 1.7.0's above.
+for (const core of [false, true]) for (const p of PAIRS) {
+  test(`${p.a} beats ${p.b}${p.rules ? ` (${p.rules} rules)` : ''}${core ? ', the core\'s pieces' : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
     const o = {
-      ...GATE, jobs, probe: 0, sets: [], rules: p.rules,
+      ...GATE, jobs, probe: 0, sets: [], rules: p.rules, core,
       model: path.join(root, 'tools', 'gym', 'human-model.json'),
     };
     const r = await versusRun(o, parseSpec(p.a, 'A'), parseSpec(p.b, 'B'), 'Grass');

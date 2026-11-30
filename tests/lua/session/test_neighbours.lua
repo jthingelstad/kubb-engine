@@ -302,31 +302,42 @@ test("deterministic: two runs agree, and slices of any size give the same events
 end)
 
 test("a crowded corner's raise, searched in slices, comes out as searched whole", function()
-	-- seed 6 has a kubb raised in a crowded corner (core/raising's search, which yields at
-	-- raising.probe): cut into slices of a few steps it must give the same (seed 4 until
-	-- 1.0: the seat, pairRoll from the first step and the propped contacts play its
-	-- matches otherwise; seed 6 since 1.2.0, whose inkast plays seed 2 otherwise; seed 7
-	-- since 1.3.0, whose row plays seed 6 otherwise; seed 8 since 1.5.0, whose square arrival
-	-- and field.king play seed 7 otherwise)
-	local nc, searched = tw.raising.nearestClear, 0
-	tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
-	local function byPitch(budget)
-		call("neighbours.open", { seed = 8, count = 4 })
-		local ev = run(0, 500, 1 / 60, budget)
+	-- On the measured grass plan, four ordinary neighbours on seed 4 first
+	-- search near 449 s and on seed 14 near 272 s. Run past the raise so
+	-- its displayed result and the following throw are in the comparison.
+	local function byPitch(seed, untilTime, budget)
+		local nc, searched = tw.raising.nearestClear, 0
+		tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
+		call("neighbours.open", { seed = seed, count = 4 })
+		local raised, followingThrow = {}, false
+		local ev = run(0, untilTime, 1 / 60, budget, function(r)
+			if searched == 0 then return end
+			for _, e in ipairs(r.events) do
+				if e.phase == "raise" then raised[e.id] = true end
+				if e.phase == "throw" and raised[e.id] then followingThrow = true end
+			end
+		end)
 		call("neighbours.close")
+		tw.raising.nearestClear = nc
+		if searched > 0 then expect.truthy(followingThrow, "a raise and its next throw reached the viewer") end
 		local out = {}
 		for _, e in ipairs(ev) do
 			out[e.id] = out[e.id] or {}
 			out[e.id][#out[e.id] + 1] = json.encode(e)
 		end
 		for id, list in pairs(out) do out[id] = table.concat(list, "\n") end
-		return out
+		return out, searched
 	end
-	local whole = byPitch({ steps = 1000000 })
-	expect.truthy(searched > 0, "the search ran")
-	local sliced = byPitch({ steps = 8 })
-	tw.raising.nearestClear = nc
-	for id = 1, 4 do expect.eq(sliced[id], whole[id], "pitch " .. id) end
+	local searches = 0
+	for _, sample in ipairs { { 4, 500 }, { 14, 320 } } do
+		local seed, untilTime = sample[1], sample[2]
+		local whole, n = byPitch(seed, untilTime, { steps = 1000000 })
+		local sliced, m = byPitch(seed, untilTime, { steps = 8 })
+		expect.eq(m, n, "same searches on seed " .. seed)
+		for id = 1, 4 do expect.eq(sliced[id], whole[id], "seed " .. seed .. " pitch " .. id) end
+		searches = searches + n
+	end
+	expect.truthy(searches > 0, "a crowded corner was searched")
 end)
 
 test("the player's session is untouched by neighbours in the same Lua state", function()

@@ -179,7 +179,7 @@ four; none is needed for the "should not drag" limit.
 ## What the game file says
 
 The engine writes Planet Kubb Notation 2 (pk-kubb-score's `docs/notation-2.md`, edition
-2026.11, vendored `v2-2026.11`), and a Kid match passes the notation gate (`make games`:
+2026.11.1, vendored `v2-2026.11.1`), and a Kid match passes the notation gate (`make games`:
 every fourth headless game and five physics matches are Kid matches; canonical form, no
 warnings, the same winner, positions read back).
 

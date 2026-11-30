@@ -346,22 +346,24 @@ end) end)
 -- own line (field.drive at club and pro, the line before at beginner)
 test("a mixed team: each computer player's king scale and line are its own level's", function()
 	local t = autothrow.tune
+	-- the king scales the hand reads: tune.apart's with the tilt apart (1.7.0), else tune's
+	local kingScale = t.tiltApart == 1 and t.apart.kingScale or t.kingScale
 	local saved = {}
-	for k, v in pairs(t.kingScale) do saved[k] = v end
+	for k, v in pairs(kingScale) do saved[k] = v end
 	local function kingAt(level)
 		local s = baton("king", 0, 4, 0, true)
 		s.thrower = { id = "c1", name = "C", level = level }
 		return autothrow.choose(s, autothrow.rng(9), 1)
 	end
 	local club1, pro1 = kingAt("club"), kingAt("pro")
-	t.kingScale.pro = t.kingScale.pro + 0.5
+	kingScale.pro = kingScale.pro + 0.5
 	local club2, pro2 = kingAt("club"), kingAt("pro")
 	expect.eq(club2.speed, club1.speed, "a pro's scale leaves the club player's king shot alone")
 	expect.truthy(pro2.speed ~= pro1.speed or pro2.swivel ~= pro1.swivel, "and moves the pro's")
-	t.kingScale.club = t.kingScale.club + 0.5
+	kingScale.club = kingScale.club + 0.5
 	local club3 = kingAt("club")
 	expect.truthy(club3.speed ~= club2.speed or club3.swivel ~= club2.swivel, "the club player's own scale moves it")
-	for k, v in pairs(saved) do t.kingScale[k] = v end
+	for k, v in pairs(saved) do kingScale[k] = v end
 	-- the line: a field kubb 3 m out, club and pro on a person's line, beginner on the line before
 	local function fieldAt(level)
 		local s = baton("field", 0, 3, 0)

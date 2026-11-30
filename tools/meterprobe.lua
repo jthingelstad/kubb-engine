@@ -39,6 +39,8 @@
 --     as thrown, as the Kid rules do) [--hands 2,1,0.5] (the hand scales the hand part draws)
 --     [--set plan.meters.standard.powerHalf8=4] (one tune a --set; a surface's number as
 --     world.surfaces.grid.mu=0.5) [--surface grass|sand|snow|grid]
+--     [--scene ID] [--pitches 20] (1.8.0: the drill part's
+--     throws spread over this many of the scene's pitches, seeds 1000 on; with the ground on)
 --     [--king] (the perfect, honest and hand parts throw at a lone king, aimed as the
 --     king is, instead of a kubb) [--arc line|shared] (the baton's default arc: 0.16's line, or the line before,
 --     plan.sharedArcFor) [--model tools/gym/human-model-0.7.json] (the fitted model the hand and
@@ -58,19 +60,10 @@ import "core/autothrow"
 import "core/flight"
 import "core/collide"
 import "core/drill"
--- --faithful: the real pieces (tune/faithful.lua) and the plan's values for them
--- (tune/faithfulplan.lua), as the web and the iPhone will have them; --pieces: the pieces alone
-for k = #arg, 1, -1 do
-	if arg[k] == "--faithful" or arg[k] == "--pieces" then
-		local a = table.remove(arg, k)
-		import "tune/faithful"
-		tw.tune.faithful.apply()
-		if a == "--faithful" then
-			import "tune/faithfulplan"
-			tw.tune.faithfulplan.apply()
-		end
-	end
-end
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 
 local world, plan, autothrow, flight, drill = tw.world, tw.plan, tw.autothrow, tw.flight, tw.drill
 local fmt, sqrt, abs, min, max = string.format, math.sqrt, math.abs, math.min, math.max
@@ -82,6 +75,7 @@ local model = human.load(modelPath)
 local n, seed, hand = 400, 1, "club"
 local meterName, hands = nil, { 2, 1, 0.5 }
 local SURFACE = "grass"
+local SCENE, PITCHES = nil, 20   -- (1.8.0) the drill part's pitches: the scene's shape, this many seeds
 ARC = "line"
 local ranges = { 4, 6, 8 }
 local parts = { perfect = true, honest = true, hand = true, drill = true }
@@ -99,6 +93,8 @@ while i <= #arg do
 	elseif a == "--ranges" then ranges = list(v, true); i = i + 1
 	elseif a == "--hand" then hand = v; i = i + 1
 	elseif a == "--surface" then SURFACE = v; i = i + 1
+	elseif a == "--scene" then SCENE = v; i = i + 1
+	elseif a == "--pitches" then PITCHES = tonumber(v); i = i + 1
 	elseif a == "--meter" then meterName = v; i = i + 1
 	elseif a == "--hands" then hands = list(v, true); i = i + 1
 	elseif a == "--meters" then cornerMeters = list(v); i = i + 1
@@ -129,15 +125,16 @@ while i <= #arg do
 	i = i + 1
 end
 
+local law = tw.scenes.get(SCENE).law
 local PY = 1
 local METER = plan.meter(meterName)
 local KID = meterName == "kid"   -- the Kid rules: a helicopter counts as thrown
 local STEADY = plan.tune.steadyBelow
 
 local function throwAt(d, yaw, L)
-	local w = world.new { surface = SURFACE, stakes = false,
+	local w = world.new { scene = SCENE, surface = SURFACE, stakes = false,
 		pieces = { { id = "k", kind = KING and "king" or "kubb", x = 0, y = PY + d, yaw = yaw } } }
-	local h, fwd, _, _, tip = flight.handAt(d)
+	local h, fwd, _, _, tip = flight.handAt(d, law)
 	-- leaning as the plan's square arrival lets go of it (L.tip), as the session throws
 	-- (2026-11-28: until then upright, so from 1.5.0 every square plan arrived a quarter
 	-- turn off and this tool's person's figures were too low)
@@ -157,14 +154,14 @@ local function solveAt(d, meter)
 	-- drive close in); --arc shared for the line before
 	local kind = KING and "king" or (d >= 6 and "base" or "field")
 	local release = ARC == "shared" and plan.sharedArcFor(d) or plan.arcFor("baton", d)
-	return plan.solve({ projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + d,
+	return plan.solve({ law = law, projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + d,
 		release = release, meter = meter or METER, aimZ = plan.aimZFor(kind) }, {})
 end
 
 local function pct(a, b) return b > 0 and 100 * a / b or 0 end
 
 
-print(fmt("meterprobe: the person's meter (%s), %d throws a cell, seed %d", meterName or plan.tune.meter, n, seed))
+print(fmt("meterprobe: the person's meter (%s), %d throws a cell, seed %d, pieces %s", meterName or plan.tune.meter, n, seed, piecesMode))
 print("bars by range (half widths, degrees): power / release, and the release's pull past its bar (deg/deg)")
 for _, d in ipairs(ranges) do
 	local sol = solveAt(d)
@@ -269,7 +266,13 @@ if parts.drill then
 	local mx, my = at.basketX, at.basketY
 	local taps = 1
 	local function drillThrow(L, sol, ws)
-		local w = world.new { surface = SURFACE, groundSeed = ws }
+		-- (1.8.0, world.tune.ground on) throw j on pitch j mod --pitches of the scene's shape
+		local G = nil
+		if world.tune.ground > 0 then
+			import "core/ground"
+			G = tw.ground.get(1000 + ws % PITCHES, SCENE, SURFACE)
+		end
+		local w = world.new { scene = SCENE, surface = SURFACE, groundSeed = ws, ground = G }
 		local b = world.launchDrill(w, "d", sol.px, 0, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
 			L.spin, L.wobble, L.scatter)
 		local dead = false
@@ -278,34 +281,44 @@ if parts.drill then
 			if b.deadAt then dead = true end
 			if world.isAtRest(w) then break end
 		end
-		return sqrt((b.x - mx) ^ 2 + (b.y - my) ^ 2), dead, world.outside(b.x, b.y)
+		-- (1.8.0) stopped: it came to rest within a kubb's length (0.15 m) of where it first
+		-- touched, whatever stopped it (the catch rule where it is on, the contact otherwise)
+		local fc = w.firstContact
+		local stop = fc and sqrt((b.x - fc.x) ^ 2 + (b.y - fc.y) ^ 2) <= 0.15
+		return sqrt((b.x - mx) ^ 2 + (b.y - my) ^ 2), dead, world.outside(b.x, b.y), stop, b.x, b.y
 	end
 	local function row(name, make)
-		local ds, near, kubb, dead, out, sc, rr = {}, 0, 0, 0, 0, 0, 0
+		local ds, near, kubb, dead, out, sc, rr, stops = {}, 0, 0, 0, 0, 0, 0, 0
+		local sx, sy, sxx, syy = 0, 0, 0, 0
 		local r, nr = plan.rng(seed * 4100 + 3), plan.rng(seed * 5200 + 9)
 		for j = 1, n do
 			local L, sol = make(r, nr)
-			local dist, dd, o = drillThrow(L, sol, seed * 100000 + j)
+			local dist, dd, o, st, bx, by = drillThrow(L, sol, seed * 100000 + j)
 			ds[#ds + 1] = dist
 			if dist <= 0.3 then near = near + 1 end
 			if dist <= 0.15 then kubb = kubb + 1 end
 			if dd then dead = dead + 1 end
+			if st then stops = stops + 1 end
 			if o then out = out + 1 end
 			sc = sc + (L.scatter or 1)
 			rr = rr + dist * dist
+			sx, sy, sxx, syy = sx + bx, sy + by, sxx + bx * bx, syy + by * by
 		end
 		table.sort(ds)
-		print(fmt("  %-26s | %5.0f cm | %5.0f cm | %4.0f%%  | %4.0f%%  | %4.0f%% | %4.0f%% | %.2f", name,
-			100 * ds[1 + #ds // 2], 100 * sqrt(rr / n), pct(kubb, n), pct(near, n), pct(dead, n), pct(out, n), sc / n))
+		-- the group's spread: the rms distance of the rests from their own mean (cm)
+		local spread = sqrt(math.max(0, (sxx + syy) / n - (sx / n) ^ 2 - (sy / n) ^ 2))
+		print(fmt("  %-26s | %5.0f cm | %5.0f cm | %4.0f%%  | %4.0f%%  | %4.0f%% | %4.0f%% | %4.0f%% | %5.0f cm | %.2f", name,
+			100 * ds[1 + #ds // 2], 100 * sqrt(rr / n), pct(kubb, n), pct(near, n), pct(dead, n), pct(stops, n),
+			pct(out, n), 100 * spread, sc / n))
 	end
 	local function personSol()
 		local st = plan.stance(mx, my, 0, 0, at.halfWidth, {})
-		return plan.solve({ projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my, release = plan.arcFor("drill"),
+		return plan.solve({ law = law, projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my, release = plan.arcFor("drill"),
 			meter = METER, surface = SURFACE, spin = taps }, {})
 	end
 	local p = human.part(model, hand, "drill")
 	print(fmt("\na drilled kubb onto the basket's spot (%.2f, %.2f m), one tap of spin", mx, my))
-	print("  thrower                    | median   | rms      | <0.15 m | <0.3 m | dead  | out   | scatter")
+	print("  thrower                    | median   | rms      | <0.15 m | <0.3 m | dead  | stop  | out   | spread   | scatter")
 	for _, k in ipairs(hands) do
 		row(fmt("person, recorded (%s) x%g", hand, k), function(r, nr)
 			local sol = personSol()
@@ -333,7 +346,7 @@ if parts.drill then
 		row("computer " .. lname, function(r, nr)
 			local lv = autothrow.cpuLevel(lname)
 			local st = plan.stance(mx, my, 0, 0, at.halfWidth, {})
-			local sol = plan.solve({ projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my,
+			local sol = plan.solve({ law = law, projectile = "kubb", px = st.x, py = 0, tx = mx, ty = my,
 				release = plan.arcFor("drill"), level = lv, surface = SURFACE, spin = taps }, {})
 			local sw = autothrow.swing(sol, r, at.inkast[lname].hand, {})
 			return plan.launch(sol, sw, { projectile = "kubb", tilt = 0, spin = taps, level = lv, nerves = nr }, {}), sol
@@ -345,9 +358,7 @@ if parts.corners then
 	-- the bars' corners and edges (1.3.0): a steady (shake 0), full-flick swing at each of
 	-- the four corners of both bars and the four midpoints of their edges, 0.999 of each
 	-- half width, at a lone kubb turned 0, 15, .. 90 degrees, every half metre from 3 to
-	-- 10 m, on each meter named (--meters; the one --meter names by default). On a meter
-	-- with no nerves (easy, standard, hard) each throw is exact: every one must fell. The
-	-- Kid meter keeps its nerves, so its row is a draw (seeded)
+	-- 10 m, on each meter named (--meters; the one --meter names by default). Each meter uses the recorded swing directly, including Kid mode.
 	local F = 0.999
 	local SW = { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 	local NAME = { ["-1,-1"] = "short+early", ["-1,1"] = "short+late", ["1,-1"] = "long+early",

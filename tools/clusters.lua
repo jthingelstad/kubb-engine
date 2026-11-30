@@ -35,6 +35,8 @@ import "core/rect"
 local match, world, autothrow, raising, rect = tw.match, tw.world, tw.autothrow, tw.raising, tw.rect
 local fmt = string.format
 
+-- the pieces (1.7.0, tools/pieces.lua): the web's and the iPhone's by default, --core the Playdate's
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local n, seed, drill, baton, raise, maxTurns = 60, 2, 1, 1, "apart", 40
 local i = 1
 while i <= #arg do

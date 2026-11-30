@@ -16,6 +16,186 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.9.0 (2026-11-29)
+
+- **Throws**: changed. A slow box on terrain goes to sleep with its centre of
+  mass over the contacts that support it. A kubb can rock over the edge
+  between its broad face and its chamfer while a nearby vertex is still clear
+  of the ground. The Wasmoon corpus covers 33 matches and 1,339 actions.
+- **Shares a match with**: 1.9.x.
+- **For clients**: Sync the tagged engine. Web and iPhone use the same
+  recording and pose APIs. See the [client checklist](docs/CLIENTS.md#190).
+
+During a sliced computer turn, `need` and `view` keep showing the match as it
+stood before the first throw until the turn completes. A throw report for an
+opening round includes both batons’ final poses and the verdict.
+
+## 1.8.1 (2026-11-29)
+
+- **Throws**: unchanged. The 33-match, 1,334-action corpus remains 1.8.0’s.
+- **Shares a match with**: all 1.8.x releases.
+- **For clients**: Web and iPhone can end a watched raise at the next throw’s
+  actual pose. The settled entry carries its terrain-aware orientation and
+  absolute centre height (`restZ`). This also covers punishment placements.
+  The Playdate core and Pitchside’s record API are unchanged.
+
+## 1.8.0 (2026-11-29)
+
+- **Throws**: changed. Of the 29 reference matches in 1.7, only the scorekeeping
+  match keeps its original action sequence and hashes. The corpus adds Camping,
+  Court, Mars and a Beach footprint case. Throws use the measured human release,
+  slopes of the interpolated pitch, refined support around Beach footprints and
+  persistent depressions on grass. Inkast aim uses measured resting positions.
+- **Shares a match with**: 1.8.x only. Not 1.7.
+- **For clients**: Sync `v1.8.0` and carry 1.7 beside it. The web and the
+  iPhone must draw the pitch (`ground()`, feature `"ground"`) and pass a person's throw action
+  through as the engine makes it (the new `swing.cant`); the recording's `result.arrival` is
+  new and optional to show. The Playdate uses the tagged core and Pitchside retains its
+  record API ([client checklist](docs/CLIENTS.md#180)). On a committed view’s `groundRevision` change,
+  refresh the pitch for the next aim. Keep the release-time field throughout playback.
+  Worn grass uses the same local detail grids as the Beach trail.
+
+Camping gains low, seeded ridges over buried roots in the forest floor.
+Beach gains a short seeded trail of shallow footprints with deeper heel impressions.
+They are part of the terrain that pieces contact. The ground call includes finer
+samples around each print for drawing.
+Court adds a flat acrylic floor, six fixed pins and low perimeter boards. Mars adds
+scene-specific gravity (3.71 m/s²), vacuum flight, loose dust over crust and five
+seeded rocks that obstruct both moving and raised pieces. Both scenes have still air.
+The catalogue supplies the three rows of the scene picker and the pitch supplies the
+dimensions of its fixed obstacles.
+
+A person's release now uses the measured swing for both projectiles, including in Kid
+mode. Drilled kubbs keep the nose angle and angular velocity that the hand gave them.
+Beach, Snow and Techno now use each surface’s measured inkast travel in the web and
+iPhone aim. The Beginner computer varies its baton swing a little more on these pitches. On grass, the recorded newcomer scored 68% across 600 games, up from 59%. Minnesota is now Snow (`snow`), with the
+same Minnesota set. A retired scene id is refused when starting or restoring a game.
+
+**The pitch is a place, and the ground decides how a kubb lands** (on for the web and the
+iPhone through tune/faithful.lua; the core's defaults, the Playdate's, are unchanged).
+- **One pitch a match** (core/ground; docs/notes/physics.md "The pitch", docs/SESSION.md "The
+  pitch"): a height field from the match's seed (`mix(seed, 21, 0)`), a fall across the pitch
+  and smooth bumps, that every piece stands on and meets along the ground's own normal; and
+  smooth patches of harder and softer ground (and thicker and thinner turf) that set each
+  contact's friction, bounce and yield. The scene sets the shape (Tournament nearly flat and
+  even, Park lumpier, Camping rough, Beach and Minnesota their own, Techno flat and the same
+  everywhere); the surface its material. The same for both sides, every client, restore,
+  replay and rebuild. It replaces, where it is on, the texture's per-throw hashed cells, the
+  bump's one-step tilt and the seat's hashed lean.
+- **No catch.** A drilled kubb that lands nose first and spinning is no longer stopped by rule
+  (`world.tune.deadLanding = 0` on the web and the iPhone): it stops, skids, kicks or tumbles
+  by its contact with the ground. Measured below: on rigid ground with the dig as it is, most
+  carry on 20 to 40 cm (docs/notes/physics.md "The pitch", "What it did").
+- **Drawable**: `ground({ step })` returns the pitch sampled on a grid (heights, slopes,
+  hardness, thickness, integers), feature `"ground"`.
+- The golden throw to go's tie (m22) plays on Techno's flat floor (`m22-grid-off-togo-tie`):
+  on a pitch each side's baton meets its own ground and the same swing is no tie.
+- Tools: `meterprobe`'s drill part gives the share that stopped within a kubb's length of its
+  touch and the group's spread, and with the ground on spreads its throws over `--pitches` of a
+  `--scene`'s pitches; the Gym plays each match on its own pitch.
+
+**A person's own hand in how a baton flies** (docs/notes/throw.md "The arm's release"). The
+owner: "everything is too perfect. Every baton rotates and lands perfect", and "stop making
+rules about physics and object behavior. That needs to be driven by the math." On the web and
+the iPhone a person's baton (the Easy, Standard and Hard meters, from `flight.tune.nearM`
+out) now leaves a hinged hand, two links, in place of the square plan's chosen lean and turn:
+the arm as the swing measured it, its angle at the stop leaning the baton (`plan.armTip`) and
+its angular velocity, the launch speed over `armR`, turning it (`plan.armRate`); and the
+wrist, the thrower's habitual technique chosen by the plan as the aim is (`plan.wristFor`:
+neutral angle, and of the level arrivals the wrist's range allows, from a measured underarm
+wrist speed, the one whose turn is nearest the owner's observed habit, `squareTurnsPerM`, as
+1.7.0's square plan chose its turn). Nothing forgiven in the rotation, no draw: a
+perfect swing arrives square, and a real swing's stop and arm show in the arrival. On a touch
+stroke the swing plane's measured tilt (the finger's sideways path at the release) cants the
+baton too, carried as the new action field `swing.cant`. The bars still forgive line, length
+and loft as before. The check pins the lean, the turn and the tilt to the stop, the speed, the
+re-solved plan's wrist and `swing.cant`. The recording says how the baton met the first piece
+it touched (`result.arrival { att, turn }`). Off in the core's tables, so the Playdate, the Kid
+meter and every computer throw as before (`tests/lua/test_coredefaults.lua`). Measured with
+`tools/handprobe.lua` (new): a good swing's baton turns about one turn at 8 m and seven
+tenths at 4 m and meets a kubb 0 to 6 degrees off level at 8 m and 0 to 15 at 4 m (0 to 2 and 0
+to 5 before), no helicopters without a cant, kubbs felled at every range within a few points of
+1.7.0's; a stroke about 28 degrees off its line helicopters. In the Gym (no finger paths, so no
+cant) the recorded people score 34.7% against club (39.6% before, 600 seeds), a newcomer 63.1%
+against beginner (62.2%), the child against the Kid computer 88.3% (unchanged). The levels are not retuned here: the owner decides.
+
+## 1.7.0 (2026-11-28)
+
+- **Throws**: changed: every golden hash moved (`make golden` at 1.7.0 for the computer's
+  hand, and again for the faithful pieces; 29 matches, 1,162 actions).
+- **Shares a match with**: 1.7.x only. Not 1.5.
+- **For clients**: Sync `v1.7.0` and carry 1.5 beside it while builds on
+  1.5 are out. The web and the iPhone must compute every throw in slices (the faithful
+  pieces cost too much to compute whole at the release); the Playdate and Pitchside change
+  nothing (docs/CLIENTS.md "1.7.0", "1.7.0: sliced throws", "1.7.0: the faithful pieces").
+
+**1.7.0** (minor). The owner releases everything now in progress together as
+1.7.0 ("Let's release everything on 1.7.0"), so the number 1.6 is not used: there is no
+1.6.0. Three parts, in the order they landed: the computer's rare-helicopter hand, the
+session's throw computed in slices (opt in, hash for hash the same: docs/SESSION.md "Sliced
+throws"), and the faithful pieces for the web and the iPhone, which need the slices.
+- **The computer's tilt apart from its shake, switched on at every level** (kid,
+  beginner, club, pro; `autothrow.tune.tiltApart = 1` with the retuned hand in
+  `tune.apart`; built switched off on 2026-11-28; docs/notes/computer-player.md "Rare
+  helicopters"). A weaker level was made by scaling its swing's shake, and the shake tilted
+  the baton sideways, so in 1.5 a third of beginner's batons and 40% of club's king shots
+  were helicopters, an illegal throw (the owner: "Helicopters in general are very rare";
+  the 150 scored games record none in 5,610 batons). Now the shake still pulls the line
+  and roughens the length and the turn, and the tilt is the hand's own small draw, with a
+  botched release now and then: on a lone target (`tools/heliprobe.lua --n 4000`) 2.0% of
+  beginner's batons helicopter, 0.2% of club's, 0.1% of pro's and 2.4% of the Kid
+  computer's, at the king as anywhere (1.5: 53.5% of beginner's king shots, 40.1% of
+  club's).
+  The retune (beginner swing scale 2.55, king scale 1, nerves x0.6; club swing 1.6, king
+  1.15; kid and pro unchanged) keeps each level near its rows: the recorded people on the
+  Standard meter win 41.1 in 100 against club (38.3 to 43.9, 600 seeds both ways round; the
+  owner's figure is about 4 in 10, and on 1.5 they win 25.1), a newcomer 62.0 against
+  beginner (58.4 to 65.6; 64.6 on 1.5; the owner's earlier figure was about 52, an open
+  product question: docs/notes/gym.md "Rare helicopters"), a child 86.0 against the Kid
+  computer (83.3 to 88.7; 85.8 on 1.5). A person's swing, every meter, `check.throw`'s bounds and a player's own tilt are
+  untouched.
+- **1.7.0 against 1.5.0**, each level against itself on 1.5's hand, 300 seeds both ways
+  round, grass: beginner 62.7% (59.3 to 66.2: its batons are no longer thrown away), club
+  35.8% (32.3 to 39.4: weaker, as the owner's 4 in 10 asks), pro 51.9% (47.9 to 55.9) and
+  kid 51.7% (47.9 to 55.5, Kid rules): the same.
+- **The faithful pieces, on the web and the iPhone** (tune/faithful.lua and
+  tune/faithfulplan.lua, applied by the pointer tune and so by the touch tune;
+  docs/notes/physics.md "1.7.0: switched on"). What a player will notice: the pieces behave
+  like a weighed tournament set. Batons are heavier (320 g) with a flat end, kubbs heavier
+  (460 g) with bevelled edges, and a standing kubb sits in the turf until it is really hit. A
+  square, end-on hit into kubbs standing close together now passes the blow down the line,
+  so a tight group or a column can go over together, where before the front kubb took the
+  blow and the rest stood; a grazing touch tips a kubb less often. A clean throw still fells
+  what it is aimed at from 1 to 8 m, and every meter feels as before (Easy, Standard, Hard
+  and Kid, within a point or two). The computer is retuned on these pieces so each level
+  stays where it was: the recorded people still win about 4 in 10 against club, a newcomer
+  about 6 in 10 against beginner. A throw costs more to compute, which is why the web and the
+  iPhone compute it in slices. **The Playdate keeps its cheaper pieces and its computer
+  exactly as they were**: nothing under `core/` changed for this, and a Playdate match plays
+  bit for bit as before.
+  The hand on the real pieces (tune/faithfulplan.lua's `tune.hand`; the core keeps its own,
+  the Playdate's): club swing scale 1.52 and king scale 1.12 (core 1.6, 1.15), beginner swing
+  scale 2.45 (2.55), pro's nerves x0.85 (x1); kid unchanged. Measured in the Gym on the faithful
+  pieces (300 seeds both ways round, grass; docs/notes/computer-player.md "The hand on the real
+  pieces (1.7.0)"): the recorded people win 39.0 in 100 against club (36.3 to 41.7 over 600
+  seeds; seed 1 alone 40.8; 50.5 with the core's numbers on these pieces), a newcomer 62.2 against beginner (58.4 to 66.0; 67.6),
+  a child 88.3 against the Kid computer (85.7 to 91.0; 86.0 on the core's pieces). Against 1.5's
+  hand on the same pieces: beginner 65.9%, club 41.0%, pro 56.2%, kid 44.7% (Kid rules). Pro's
+  base kubbs from 8 m come into their range (40.3, 39 to 48) with its cleared turns (93.7).
+  The strength gate, now run on both pieces, and the fuzz gate hold with no floor or ceiling
+  moved. Cost under wasmoon: a struck pile of seven computed whole takes 304 ms (82 on the
+  core's pieces); sliced at 4 ms a frame no session call in two computer matches took over
+  6.0 ms, and the worst single physics step is about 10.6 ms (a struck column).
+- Also in this part: every measuring tool and the Gym measure the web's pieces by default
+  (`tools/pieces.lua`; `--core` the Playdate's); `names.check` allows a kubb lying on another
+  piece (`pose.onTop`), which an honest match on these pieces writes; the neighbours' step
+  budget is no longer passed by a pitch resumed after others spent it; the Gym's person no
+  longer draws a backswing shorter than a swing can record.
+- Measuring: the fuzz gate re-counted (sand's energy ceiling 9; docs/notes/physics-fuzz.md
+  "1.7.0"); `tools/physfuzz.lua --set autothrow.tune.name=value`; the Gym's person makes its
+  clean choice with the computer's tilt apart off, so its draws do not depend on the
+  computer's hand.
+
 ## 1.5.0 (2026-11-28)
 
 - **Throws**: changed: every golden hash moved (`make golden` at 1.5.0); the corpus grew

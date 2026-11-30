@@ -88,6 +88,31 @@ test("options are cleaned and merged", function()
 	expect.eq(pitch("setOptions", { doc = d, options = { surface = "lava" } }), nil)
 end)
 
+test("a retired Minnesota pitch keeps its settings until the host chooses a playable scene", function()
+	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
+	d.settings = { scene = "minnesota" }
+	d.options.surface, d.options.set = "snow", "minnesota"
+	d = pitch("setOptions", { doc = d, options = { opening = "six" } })
+	local o = pitch("optionsOf", { doc = d })
+	expect.eq(o.scene, "minnesota"); expect.eq(o.surface, "snow"); expect.eq(o.set, "minnesota")
+	local card = pitch("optionRows", { scene = o.scene })
+	expect.eq(card.scene, "minnesota"); expect.eq(#card.rows, 1); expect.eq(card.rows[1][1], "scene")
+	local members = { { id = "m1", me = { name = "Ada" } } }
+	local lu = pitch("lineup", { doc = d, members = members })
+	local check = pitch("startCheck", { doc = d, players = lu.players, members = members, host = "m1" })
+	expect.eq(check.ok, false); expect.eq(check.why, "scene"); expect.eq(check.text, card.unavailable)
+	local ok, err = pcall(pitch, "matchOptions", { doc = d, lineup = lu, seed = 17 })
+	expect.eq(ok, false); expect.truthy(err:find("Minnesota", 1, true))
+	local a = { doc = d, snap = "s", hash = "h", players = lu.players, cpu = lu.cpu, host = "m1" }
+	expect.eq(pitch("startMatch", a), nil)
+	d = pitch("setOptions", { doc = d, options = { scene = "snow" } })
+	a.doc, a.setup = d, { scene = "minnesota" }
+	expect.eq(pitch("startMatch", a), nil, "a stale setup still cannot start")
+	a.setup = pitch("matchOptions", { doc = d, lineup = lu, seed = 17 })
+	expect.eq(a.setup.scene, "snow"); expect.eq(a.setup.set, "minnesota")
+	expect.truthy(pitch("startMatch", a).started)
+end)
+
 test("pruning forgets members who left", function()
 	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
 	d = pitch("joinTeam", { doc = d, id = "m2", side = "B" })

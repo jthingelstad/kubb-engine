@@ -286,7 +286,7 @@ async function main() {
         '--seed', String(opt.seed), '--from', String(a), '--to', String(b), '--maxturns', String(opt.maxturns)];
       for (const s of opt.sets) args.push('--set', s);
       if (opt.engine) args.push('--engine', opt.engine);
-      if (opt.faithful) args.push('--faithful');
+      args.push(opt.faithful ? '--faithful' : '--core');
       tasks.push({ cmd: lua, args });
     }
   }

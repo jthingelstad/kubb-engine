@@ -143,7 +143,9 @@ test("square as shipped (1.5.0): on for club, pro and a person's three meters, o
 	for name, m in pairs(plan.meters) do
 		local sol = plan.solve({ projectile = "baton", px = 0, py = 0, tx = 0, ty = 6, aimZ = plan.aimZFor("kubb"),
 			meter = m, release = plan.sharedArcFor(6) }, {})
-		expect.eq(sol.square == true, m.square == 1, name)
+		-- (1.8.0: a meter with the arm's release, plan.armFor, plans its square arrival by the
+		-- arm, sol.arm, instead of the chosen lean and turn)
+		expect.eq(sol.square == true or sol.arm == true, m.square == 1, name)
 	end
 end)
 

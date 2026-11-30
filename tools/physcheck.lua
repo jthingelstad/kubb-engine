@@ -23,7 +23,7 @@
 --                the ground (penGround) for penHold, or ends any step deeper
 --                than penDeep, and none is at rest deeper than
 --                penRest / penRestGround
---   rest         everything sleeps before world.tune.maxTime; no piece creeps
+--   rest         everything sleeps by world.tune.maxTime; no piece creeps
 --                (moves creepDist while slower than creepSpeed for creepTime)
 --                or falls asleep and is woken again more than wakeCycles times
 --   finite       no NaN or inf; no piece faster than the launch could make it,
@@ -83,7 +83,19 @@ end
 physcheck.pairDepth = pairDepth
 
 -- How far below the ground the body's lowest point is (m, > 0 below).
-local function groundDepth(b)
+-- (1.8.0, world.tune.ground) On the pitch (w.gv): the deepest of its points below the
+-- ground under each, along the ground's normal (core/collide's groundField, no margin).
+local function groundDepth(b, w)
+	if w and w.gv then
+		C.n = 0
+		collide.groundField(b, 0, w.gv)
+		local deep = -1e9
+		for i = 1, C.n do
+			if -C.sep[i] > deep then deep = -C.sep[i] end
+		end
+		C.n = 0
+		return deep
+	end
 	return -body.lowestZ(b)   -- (a box's corners, a capsule's end sphere or a rim baton's rim)
 end
 physcheck.groundDepth = groundDepth
@@ -139,7 +151,7 @@ local function deepest(w, awakeOnly, over, pairBar, groundBar)
 		local a = bodies[i]
 		if not a.static then
 			if not awakeOnly or a.awake then
-				local g = groundDepth(a)
+				local g = groundDepth(a, w)
 				if g > gd then gd, gb = g, a end
 				if over and g > groundBar then over.ground[i] = g end
 			end
@@ -353,7 +365,7 @@ function physcheck.monitor(w, opts)
 
 	-- After the run: at rest, the deepest overlaps of everything; and the time.
 	function m.finish()
-		if not world.isAtRest(w) or w.time >= world.tune.maxTime - 1e-9 then
+		if world.completion(w) ~= "rest" then
 			local awake = {}
 			for i = 1, w.n do
 				local b = w.bodies[i]
@@ -504,9 +516,7 @@ end
 -- leave out, such as the dead landing's: { check, sub, value, t, steps, detail }).
 function physcheck.run(w, opts, each)
 	local mon = physcheck.monitor(w, opts)
-	-- world.run's stop: at rest, or within 1e-9 s of maxTime
-	local stop = world.tune.maxTime - 1e-9
-	while not world.isAtRest(w) and w.time < stop do
+	while not world.isAtRest(w) do
 		world.step(w)
 		mon.step()
 		if each then each(w) end

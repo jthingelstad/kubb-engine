@@ -16,6 +16,11 @@ import "core/flight"
 import "core/drill"
 import "core/throwplan"
 
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's (tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them), --core the core's (the Playdate's);
+-- export.lua gives MuJoCo the shapes and masses of whichever
+local piecesMode = dofile(here .. "/../pieces.lua")(arg, sourceDir)
+
 -- --set mod.key=value (anywhere in arg, as often as wanted): a tune for this run, put in
 -- before anything is made (world., body., collide., plan., ...): with body.batonEnd or
 -- body.bevel on, export.lua gives MuJoCo the matching shapes (a cylinder, a bevelled box)
@@ -29,6 +34,7 @@ for i = 1, #arg do
 end
 
 local M = {}
+M.pieces = piecesMode
 M.json = dofile(here .. "/json.lua")
 M.cases = dofile(here .. "/cases.lua")
 
@@ -46,7 +52,8 @@ end
 
 -- The case list a run uses: cases.all(), or with `--cases drive` (anywhere in arg) the
 -- drive cases alone (cases.drive, 0.16.0), `--per n` throws a setting; `--cases column` the
--- columns and piles of kubb on kubb (cases.column, 0.18).
+-- columns and piles of kubb on kubb (cases.column, 0.18); `--cases tipped` a baton tipped
+-- lower end first into a touching column (cases.tipped).
 function M.list()
 	local which, per = "all", nil
 	for i = 1, #arg do
@@ -55,6 +62,7 @@ function M.list()
 	end
 	if which == "drive" then return M.cases.drive(per) end
 	if which == "column" then return M.cases.column() end
+	if which == "tipped" then return M.cases.tipped() end
 	return M.cases.all()
 end
 

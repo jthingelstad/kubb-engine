@@ -10,14 +10,16 @@
 -- short.
 --
 --   lua5.4 tools/aimsweep.lua [--ranges 3,5.27,8] [--release 60] [--seeds 8]
---     [--surface grass] [--set plan.aimHeightShare=0] [--faithful | --pieces] [--notip]
+--     [--surface grass] [--set plan.aimHeightShare=0] [--core | --pieces] [--notip]
 -- --set plan.aimHeightShare=0 is the aim at the kubb's foot (before 2026-11-16).
 -- The baton leaves the hand as the game lets go of it (2026-11-28): leaning by the plan's
 -- square arrival (plan.launch's tip, a clean swing) where the plan has one. Until then this
 -- tool launched it upright whatever the plan, so from 1.5.0 its square plans arrived a
--- quarter turn off (end first, short): --notip throws that way again. --faithful applies
--- tune/faithful.lua (the real pieces) and tune/faithfulplan.lua (the plan's values for
--- them); --pieces the pieces alone; --set body.name=value or world.name=value one switch.
+-- quarter turn off (end first, short): --notip throws that way again. --set body.name=value or world.name=value
+-- one switch.
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults (the
+-- Playdate's); --pieces the faithful pieces alone (--faithful, the old flag, is the default).
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 local imported = {}
@@ -33,7 +35,8 @@ import "core/throwplan"
 local world, plan = tw.world, tw.plan
 
 local ranges, release, seeds, surface = { 3, 5.27, 8 }, 60, 8, "grass"
-local faithful, notip = false, false
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
+local faithful, notip = piecesMode ~= "core", false
 local i = 1
 while i <= #arg do
 	local a, v = arg[i], arg[i + 1]
@@ -44,8 +47,6 @@ while i <= #arg do
 	elseif a == "--release" then release = tonumber(v); i = i + 1
 	elseif a == "--seeds" then seeds = tonumber(v); i = i + 1
 	elseif a == "--surface" then surface = v; i = i + 1
-	elseif a == "--faithful" then faithful = "plan"
-	elseif a == "--pieces" then faithful = true
 	elseif a == "--notip" then notip = true
 	elseif a == "--set" then
 		local mod, key, val = v:match("^(%a+)%.([%w_]+)=(.+)$")
@@ -57,14 +58,6 @@ while i <= #arg do
 	i = i + 1
 end
 
-if faithful then
-	import "tune/faithful"
-	tw.tune.faithful.apply()
-	if faithful == "plan" then
-		import "tune/faithfulplan"
-		tw.tune.faithfulplan.apply()
-	end
-end
 local CLEAN = { back = 0, releaseAngle = 0, flickFrac = 1, smoothness = 1, shake = 0, pull = 1, how = "stopped" }
 
 local OFFS = { -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2 }

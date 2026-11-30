@@ -172,7 +172,7 @@ test("meter: a steady swing at the bars' corners and edges fells the kubb, at ev
 end)
 
 test("meter: no hidden draw: the same swing gives the same throw, nerves asked or not", function()
-	for _, name in ipairs(plan.THROW_LEVELS) do
+	for _, name in ipairs { "easy", "standard", "hard", "kid" } do
 		local m = plan.meter(name)
 		expect.eq(m.nervesDeg, 0, name); expect.eq(m.nervesLen, 0, name); expect.eq(m.tumbleSd, 0, name)
 		for _, projectile in ipairs { "baton", "kubb" } do
@@ -181,7 +181,7 @@ test("meter: no hidden draw: the same swing gives the same throw, nerves asked o
 				shake = 0.2, pull = -1, how = "stopped" }
 			local o = { projectile = projectile, spin = projectile == "kubb" and 1 or nil }
 			local a = plan.launch(sol, sw, { projectile = projectile, spin = o.spin, nerves = true }, {})
-			local b = plan.launch(sol, sw, { projectile = projectile, spin = o.spin, nerves = plan.rng(99) }, {})
+			local b = plan.launch(sol, sw, { projectile = projectile, spin = o.spin, nerves = { normal = function() error("human release drew a random number") end } }, {})
 			local c = plan.launch(sol, sw, { projectile = projectile, spin = o.spin }, {})
 			for _, k in ipairs { "speed", "loft", "swivel", "tilt", "tumble", "sideDeg", "lenShare" } do
 				expect.eq(a[k], c[k], name .. " " .. projectile .. " " .. k)
@@ -190,8 +190,7 @@ test("meter: no hidden draw: the same swing gives the same throw, nerves asked o
 			expect.eq(a.sdSide, 0); expect.eq(a.sdLen, 0)
 		end
 	end
-	-- the Kid meter keeps its nerves (0.15.0), and the computer its levels'
-	expect.truthy(plan.meters.kid.nervesDeg > 0)
+	-- The computer keeps its level's hand.
 	for _, name in ipairs(plan.LEVELS) do expect.truthy(plan.levels[name].nervesDeg > 0, name) end
 end)
 
@@ -244,7 +243,7 @@ test("meter: outside a bar the error counts in full, so every miss has a readabl
 	expect.near(plan.unshake(plan.shakeCounts(0.7, lv), lv), 0.7, 1e-12)
 end)
 
-test("meter: a person's kubb keeps the clean hand inside the bars and scatters outside them", function()
+test("meter: a person's swing supplies the entire release on either side of the bars", function()
 	local sol = personSol(4.75, "kubb")
 	local lv = sol.level
 	local function scatter(over)
@@ -253,11 +252,10 @@ test("meter: a person's kubb keeps the clean hand inside the bars and scatters o
 		for k, v in pairs(over) do sw[k] = v end
 		return plan.launch(sol, sw, { projectile = "kubb", spin = 1 }, {}).scatter
 	end
-	local m = plan.meter()
-	expect.eq(scatter {}, m.drillScatter, "a clean swing: pro's hand")
-	expect.eq(scatter { back = sol.back + lv.powerHalf * 0.99 }, m.drillScatter, "inside the bar: the same")
-	expect.truthy(scatter { back = sol.powerHi + lv.powerHalf } > 2 * m.drillScatter, "past the bar: it scatters")
-	expect.truthy(scatter { shake = 0.6, smoothness = 0.4 } > 1.5 * m.drillScatter, "shaky: it scatters")
+	expect.eq(scatter {}, 0)
+	expect.eq(scatter { back = sol.back + lv.powerHalf * 0.99 }, 0)
+	expect.eq(scatter { back = sol.powerHi + lv.powerHalf }, 0)
+	expect.eq(scatter { shake = 0.6, smoothness = 0.4 }, 0)
 	-- the computer's kubb keeps its level's hand
 	for _, name in ipairs(plan.LEVELS) do
 		local lvc = autothrow.cpuLevel(name)

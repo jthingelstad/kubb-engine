@@ -6,6 +6,7 @@ import "core/match"
 import "core/debris"
 import "core/outcome"
 import "core/world"
+import "core/save"
 import "core/frame"
 local match, debris, outcome, world, frame = tw.match, tw.debris, tw.outcome, tw.world, tw.frame
 
@@ -335,6 +336,37 @@ test("debris: a leaning kubb settles back upright when its prop is picked up at 
 	expect.eq(m.debris.settle, nil, "settled once")
 	-- and is at rest: nothing more to run
 	expect.eq(match.settleStanding(m, s), 0)
+end)
+
+test("settled: an automatic raise shows the endpoint after a neighbouring kubb settles", function()
+	local m = match.new { surface = "Grass" }
+	m.ground = false
+	local g = m.game
+	g.phase, g.current = "raise", "a3"
+	local lying, prop = g.kubbs.a3, g.kubbs.b3
+	lying.kind, lying.where, lying.half = "field", "pitch", g.defender
+	lying.pose = { x = 2.47, y = 6, standing = false, angle = 0 }
+	-- The sideline leaves one end available. The second kubb, formerly
+	-- propped above the pitch, nudges that raised end when both settle.
+	local choice = g:need().decision.choices[1]
+	local x, y = choice.pose.x + 0.075, choice.pose.y
+	prop.kind, prop.where, prop.half = "field", "pitch", g.defender
+	prop.pose = { x = x, y = y, standing = true, angle = 0 }
+	local qw, qx, qy, qz = tw.quat.fromAxisAngle(0, 1, 0, -0.35)
+	m.debris.exact.b3 = { ex = x, ey = y, x = x, y = y, z = 0.2, qw = qw, qx = qx, qy = qy, qz = qz, standing = true }
+
+	local entry = match.setup(m).settled.list[1]
+	expect.truthy(math.abs(lying.pose.x - choice.pose.x) + math.abs(lying.pose.y - choice.pose.y) > 0.0001)
+	expect.eq(entry.which, choice.which)
+	expect.eq(entry.lying.x, 2.47)
+	expect.eq(entry.standing.x, lying.pose.x)
+	expect.eq(entry.standing.y, lying.pose.y)
+	expect.eq(entry.standing.angle, lying.pose.angle)
+	local before = find(entry.others, "b3").pose
+	expect.eq(before.x, x); expect.eq(before.y, y)
+	local final = m.debris.exact.a3
+	expect.eq(entry.seat.qw, final.qw); expect.eq(entry.seat.qx, final.qx)
+	expect.eq(entry.seat.qy, final.qy); expect.eq(entry.seat.qz, final.qz)
 end)
 
 test("debris: a slow slide wakes both a fallen kubb and a used baton", function()

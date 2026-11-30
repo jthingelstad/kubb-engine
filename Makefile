@@ -6,9 +6,9 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue value physfuzz fuzz-check gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue value physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-kid games-mixed games-core games-togo gym mjref sync-notation clean
 
-test: test-lua test-session test-pitch test-node test-wasm golden-check manifest-check refcheck names-check fuzz-check
+test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
 # The core's tests, then the session's in a Lua state of their own: the session's
 # tests load the pointer tune, which changes the core's swing and autothrow tables.
@@ -55,6 +55,22 @@ golden-check:
 golden:
 	"$(NODE)" tests/golden/golden.mjs --write
 
+# Sliced throws (docs/SESSION.md "Sliced throws"): the golden driver's matches with every
+# call that computes a throw sliced, under one step a slice, a zero budget and random
+# budgets, each against the unsliced run action by action (hashes and recordings) and the
+# unsliced run against the golden corpus. `make slices` (in `make test`) plays a sample of
+# six matches, including Camping with grass wear; `make slices-all` every match (several minutes).
+slices:
+	"$(NODE)" tests/slices/equivalence.mjs
+
+slices-all:
+	"$(NODE)" tests/slices/equivalence.mjs --all
+
+# The sliced path's cost under wasmoon (tools/slicebench.mjs): the longest slice at 2, 4
+# and 8 ms, the time to complete against the throw's own length, the bookkeeping.
+slicebench:
+	"$(NODE)" tools/slicebench.mjs
+
 golden-native:
 	@mkdir -p build
 	"$(LUA)" tests/golden/native.lua > build/golden-native.json
@@ -95,20 +111,37 @@ refcheck:
 # physics (tools/physmatch.lua) into build/physgames, and PHYS_N Kid matches with the Kid
 # computer into build/physgames-kid, gated the same way, and PHYS_N with computer players
 # in teams at mixed levels (0.17.0) into build/physgames-mixed. Same seed, same files.
+# physmatch plays the web's and the iPhone's pieces (tools/pieces.lua, 1.7.0); PHYS_N more
+# with --core, the Playdate's, into build/physgames-core.
 GAMES_N    := 500
 GAMES_SEED := 1
 PHYS_N     := 5
 
-games:
-	@rm -rf build/games build/physgames build/physgames-kid build/physgames-mixed build/togogames
+# One target a folder, in this order, each writing only its own, so `make -j` (CI) can
+# run the six side by side.
+games: games-rules games-phys games-kid games-mixed games-core games-togo
+games-rules:
+	@rm -rf build/games
 	"$(LUA)" tools/games.lua --n $(GAMES_N) --seed $(GAMES_SEED) --out build/games
 	"$(NODE)" tests/node/notation-gate.mjs build/games
+games-phys:
+	@rm -rf build/physgames
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --out build/physgames
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames
+games-kid:
+	@rm -rf build/physgames-kid
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --rules kid --level kid --out build/physgames-kid
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-kid
+games-mixed:
+	@rm -rf build/physgames-mixed
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --mixed --out build/physgames-mixed
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames-mixed
+games-core:
+	@rm -rf build/physgames-core
+	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --core --out build/physgames-core
+	"$(NODE)" tests/node/notation-gate.mjs build/physgames-core
+games-togo:
+	@rm -rf build/togogames
 	"$(LUA)" tools/togogames.lua --n 2 --seed $(GAMES_SEED) --out build/togogames
 	"$(NODE)" tests/node/notation-gate.mjs build/togogames
 
@@ -164,12 +197,25 @@ physfuzz:
 # for another platform's maths (about half again, at least 3), and finite (NaN, escape,
 # impossible speed or spin) is held at zero. A pull request that moves a count on purpose
 # sets the ceiling again and says why (1.5.0: the square arrival took penetration from
-# 17/19/13 to 0/1/2; docs/notes/physics-fuzz.md "The CI check").
+# 17/19/13 to 0/1/2; 1.7.0: the computer's tilt apart from its shake took sand's energy
+# from 4 to 6, ceiling 9; docs/notes/physics-fuzz.md "The CI check"). Since 1.7.0 the fuzzer
+# throws the web's and the iPhone's pieces by default (tools/pieces.lua); the --core runs hold
+# the Playdate's to the same ceilings.
 FUZZ := "$(LUA)" tools/physfuzz.lua --n 300 --seed 1 --only energy,penetration,rest,finite --top 5
-fuzz-check:
+# One target a run, in this order, so `make -j` (CI) can run the six side by side.
+fuzz-check: fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow
+fuzz-grass:
 	$(FUZZ) --surface grass --max energy=3,penetration=3,rest=3,finite=0
-	$(FUZZ) --surface sand --max energy=6,penetration=3,rest=3,finite=0
+fuzz-sand:
+	$(FUZZ) --surface sand --max energy=9,penetration=3,rest=3,finite=0
+fuzz-snow:
 	$(FUZZ) --surface snow --max energy=3,penetration=3,rest=3,finite=0
+fuzz-core-grass:
+	$(FUZZ) --core --surface grass --max energy=3,penetration=3,rest=3,finite=0
+fuzz-core-sand:
+	$(FUZZ) --core --surface sand --max energy=9,penetration=3,rest=3,finite=0
+fuzz-core-snow:
+	$(FUZZ) --core --surface snow --max energy=3,penetration=3,rest=3,finite=0
 
 # The Kubb Gym (tools/gym.mjs, docs/notes/gym.md): seeded matches by the computer
 # and the human thrower, every throw's forensics, the anomalies, the real-games
@@ -185,11 +231,13 @@ gym:
 # <dir>/bin/pip install mujoco numpy; make mjref MJPY=<dir>/bin/python).
 MJPY  ?= python3
 MJREF := build/mjref
+# MJARGS=--core: the core's pieces (the Playdate's); the default is the web's (tools/pieces.lua)
+MJARGS ?=
 
 mjref:
 	@mkdir -p $(MJREF)
-	"$(LUA)" tools/mjref/export.lua $(MJREF)
-	"$(LUA)" tools/mjref/ours.lua $(MJREF)
+	"$(LUA)" tools/mjref/export.lua $(MJREF) $(MJARGS)
+	"$(LUA)" tools/mjref/ours.lua $(MJREF) $(MJARGS)
 	"$(MJPY)" tools/mjref/mjsim.py $(MJREF)
 	"$(MJPY)" tools/mjref/compare.py $(MJREF)
 

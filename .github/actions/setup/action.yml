@@ -1,0 +1,19 @@
+name: setup
+description: Node 24 with the npm cache, Lua 5.4 and npm ci (wasmoon), for every job of validate.yml.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+        cache: npm
+    # The runner's package index usually has lua5.4 already; update it only when it does not.
+    - name: install Lua 5.4
+      shell: bash
+      run: |
+        sudo apt-get install -y -q --no-install-recommends lua5.4 \
+          || { sudo apt-get update -q && sudo apt-get install -y -q lua5.4; }
+        lua5.4 -v
+    - name: npm ci (wasmoon)
+      shell: bash
+      run: npm ci --no-audit --no-fund

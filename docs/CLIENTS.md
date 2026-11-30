@@ -40,7 +40,44 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.5.0)
+## Taking the newest release (v1.9.0)
+
+Web and iPhone can adopt the tag through their usual vendor sync. The session
+and rendering APIs are the same. Keep 1.8 available for supported builds and
+for 1.8 matches as described above. The Playdate uses the flat-ground path.
+Pitchside may retain its current tag for record mode.
+
+## 1.9.0
+
+A kubb near a long edge can keep rocking a little longer before it settles.
+Use the recording's final pose and the duration the engine returns. A finished core
+playback and its world result carry a completion reason. The value "rest" means
+every body slept. The value "deadline" means the simulation stopped with a body
+still awake. Diagnostics can record that distinction without changing playback.
+
+## 1.8.1
+
+1.8.1 shares matches, recordings and the 33-match golden corpus with 1.8.0.
+For an automatic raise or punishment placement, use the settled entry’s
+`seat` and optional `restZ` to draw its final body pose. `restZ` is the
+absolute height of the piece’s centre in metres. On older engines keep the
+previous height calculation. The Playdate core is byte-identical in both tags.
+
+### Taking 1.8 from an older minor
+
+Web and iPhone should sync 1.8.0, keep supporting matches on 1.7, and draw the
+surface the wood actually hits. Fetch the pitch when a match opens, keep that
+surface throughout flight playback, and refresh it for the next aim when the
+committed view changes its ground revision. Keep slicing throws as in 1.7.
+Read the scene choices from the negotiated engine, including its reason when a
+saved lobby choice has been retired. The Playdate uses the tagged core with
+its own tune. Pitchside's record API is unchanged. See [1.8.0](#180) for the
+client checklist.
+
+### Upgrading from an earlier release
+
+For a client coming from before 1.7, also read the three 1.7.0 sections below.
+The previous instructions for taking 1.5.0 from 1.4 follow.
 
 1.5.0 changes how a seeded match plays (its golden hashes moved), so it shares no match
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
@@ -95,6 +132,184 @@ Record mode only: no `record.<name>` call has changed since 1.1.0 (`core/record.
    game-file header value goes through `notation.cleanName`, so a quote, a backslash, a
    square bracket or a line break in a value is left out of the file.
 3. `swift test --package-path PitchsideKit` and `scripts/vendor-engine.sh check`.
+
+## 1.8.0
+
+Pass the current lobby document as `doc` to `pitch.startCheck` and show its reason
+when an older shared lobby selects a retired scene.
+The Snow scene uses `snow`. Its equipment keeps the set id `minnesota`. Keep old
+matches on their recorded engine. On this engine, opening a retired Minnesota match
+returns an error and preserves the current session. Pass a human inkast's
+`launch.scatter = 0` through with the other release values.
+
+The release notes describe the changes to throws and match compatibility. [1.8.0 changelog](../CHANGELOG.md)
+
+- **Throws: changed.** On the web and the iPhone every match is played on a pitch of its
+  own (core/ground; docs/SESSION.md "The pitch"), and a drilled kubb lands by its contact
+  with the ground, no longer caught by rule. Its golden hashes moved; 1.8 shares no match
+  with 1.7. For the web's ENGINES.md row, 1.8 is a new minor with `throws: "changed"`.
+- **Carry 1.8 beside 1.7** while builds on 1.7 are out, as with every new minor.
+- **Web and iPhone, must: draw the pitch.** The pieces now stand on the ground's own height,
+  up to a few centimetres above or below z = 0. When `engineVersion().features` has
+  `"ground"`, fetch `ground()` when installing a match, practice or replay and draw the ground
+  from its grid at those heights, or pieces float and sink. Its `hard` and `thick` are for drawing the patches (worn, bare, lush); showing them
+  is worth doing, since the patches change how pieces land and a player learns the pitch by
+  seeing it. Techno and Court have flat floors. Draw Court boards and Mars rocks from
+  `ground().pitch.obstacles`, including for flat pitches. Those positions are in the
+  fixed pitch frame. Use `ground().pitch.detail` to refine the mesh over worn grass and Beach
+  footprints (docs/SESSION.md "The pitch"). Use the ordered scene groups for the selection grid. Mars uses the NASA set, vacuum flight and gravity of 3.71 m/s².
+- **Refresh worn grass after playback.** Compare the optional `groundRevision` in the
+  committed view you already read before presenting the next aim. A changed value
+  (missing means pristine) calls for a fresh pitch object and meshes. Keep drawing the
+  preceding surface through the throw. Discard the cache after session replacement,
+  practice reset or a surface change, and when seeking backward in replay, even for
+  the same seed and revision. Old engines and static scenes retain one grid per pitch.
+- **The Playdate** vendors the core alone and its defaults keep the plane and the catch
+  (`world.tune.ground = 0`, `deadLanding = 1`) and the square arrival (no meter has `arm`):
+  human inkasts now use the measured release on every meter. Carry the core release
+  intact and pass its zero scatter through when launching a human inkast.
+- **The arm's release** (docs/notes/throw.md "The arm's release"). On the web and the iPhone (the pointer and touch tunes, through
+  `tune/faithfulplan.lua`) a person's baton on the Easy, Standard and Hard meters leaves the
+  hand as a baton leaves a hinged hand, the arm and the wrist: its lean is the arm's angle at
+  the swing's stop and its end-over-end turn the arm's rate for its launch speed, plus the
+  wrist's rate the plan chose so the planned swing arrives level. The Kid meter, every computer and the
+  Playdate (no tune: the core's defaults) are unchanged.
+- **One action field is added:** `swing.cant` (degrees), on a person's touch throw: the swing
+  plane's tilt the stroke measured at the release (the finger's sideways motion against its
+  motion along the stroke over the flick's last ticks), which now cants the baton. The engine
+  makes it; a client passes the action through as the engine made it (as for `launch.tip`) and
+  needs no input change, since `touchFrame` already takes the finger's x and y. The dial and the
+  crank measure no sideways path and carry none. No call changes. The action already carries `launch.tip` and
+  `launch.tumble`; `checkThrow` now pins them to the arm and the plan's wrist (`plan.armTip` of
+  `swing.stop`, `plan.armRate` of `launch.speed` plus the solved plan's `wristRate`; the plan
+  is solved again from the action's own fields, so nothing new is carried). A 1.7 client would refuse a 1.8 person's baton, which is
+  why both sides of a pitch must be on 1.8, as with every new minor.
+- **New in the recording, optional to show:** `result.arrival { att, turn }`, how the baton
+  met the first piece it touched (degrees in its turning plane, 90 level and end on; `turn`
+  `"SQUARE"`, `"SHORT"` or `"PAST"`), read from the flight (docs/SESSION.md). A client may
+  tell the player how the baton arrived with it.
+- **Pitchside**: no record call changes.
+
+## 1.7.0
+
+What a client must do to take `v1.7.0` (CHANGELOG.md "1.7.0"). 1.7.0 is three parts: the computer's rare-helicopter hand (below), the session's throw
+computed in slices ("1.7.0: sliced throws") and the faithful pieces for the web and the
+iPhone ("1.7.0: the faithful pieces"), which make the sliced throws a must for those two
+clients. The number 1.6 is not used.
+
+- **Throws: changed.** The computer's hand tilts its baton apart from its swing's shake at
+  every level (docs/notes/computer-player.md "Rare helicopters"), so the computer's throws
+  differ, its golden hashes moved and 1.7 does not share a match with 1.5. For the web's
+  ENGINES.md row, 1.7 is a new minor with `throws: "changed"`.
+- **Carry 1.7 beside 1.5** while builds on 1.5 are out (docs/VERSIONING.md "Carrying several
+  engines"), as with every new minor: a new match plays on 1.7; a kept 1.5 match replays on
+  1.5.
+- **Nothing else to change for the hand.** No call, field or action shape changed. The
+  computer's throw on a pitch is re-made by `applyFrom`'s check (`check.cpuAction`), which
+  re-makes it with the receiving engine's hand: a 1.5 client would refuse a 1.7 computer
+  throw, which is why both clients must be on 1.7 for a 1.7 match, as always. A person's
+  throw, every meter and `check.throw`'s bounds are unchanged.
+- **The Playdate** shares no match; it takes 1.7's core when its own work is scheduled.
+  Its computer throws through `autothrow.choose`, so it gets the rare helicopters with the
+  core and needs no change of its own for this part.
+- **Pitchside**: no record call changes.
+
+## 1.7.0: the faithful pieces
+
+1.7.0 gives the web and the iPhone the pieces as a weighed tournament set has them
+(docs/notes/physics.md "The real pieces"): kubbs of 460 g, batons of 320 g with a flat end
+and a rounded rim, a king of 1.52 kg, the kubbs' and the king's long edges bevelled, a
+standing kubb's base held by the turf, and the pieces that touch stepped together in
+substeps as fast as the island needs. With them come the air's drag read from those masses
+and the computer's hand retuned on them (tune/faithfulplan.lua; docs/notes/computer-player.md
+"The hand on the real pieces").
+
+- **How a client gets them: nothing to call.** `tune/pointer.lua`'s apply puts in
+  tune/faithful.lua's set and then tune/faithfulplan.lua's values, and `tune/touch.lua` takes
+  pointer's apply, so `useTune("pointer")` (the web) and `useTune("touch")` (the iPhone) give
+  the same pieces, hash for hash. It happens once, at `useTune`, before the session makes any
+  world: call `useTune` first, as now (`new` and `restore` refuse to run before it).
+- **Web and iPhone: use sliced throws ("1.7.0: sliced throws" below). Required, not
+  optional, with 1.7.0.** A throw with the faithful pieces costs two to five times the old
+  pieces' where pieces touch: computed whole at the release, the page or the app stalls for
+  the whole throw (on a phone's browser, estimated, about a third of a second one throw in
+  ten and up to a second for a hit into a pile; docs/notes/physics.md "The cost where it
+  runs"). Sliced at 4 ms a frame the computation stays ahead of the picture (CHANGELOG.md
+  "1.7.0", the cost figures). Every place a throw is computed takes `slice`: the person's
+  and the computer's release, `applyFrom`, `rebuild`, `replayFinish`, `cpuPlay`.
+- **The neighbours' pitches** (`neighbours.*`) run in the same tune and already advance by
+  budget; nothing to change.
+- **Playdate** (`playdate-kubb`): unchanged, and kept so. It vendors `core/` and
+  `version.lua` only, applies no tune, and so keeps the core's defaults: the 1.4 pieces, the
+  core's drag and the core's hand, which its step budget can carry. The core's defaults did
+  not move in 1.7.0 for this part (no file under `core/` changed; `tests/lua/test_coredefaults.lua`
+  pins every switch off and the core's hand, and the core's matches play as before, bit for
+  bit: docs/notes/physics.md "1.7.0: switched on"). A Playdate match is never shared, so the
+  two models never meet in one match.
+- **Pitchside**: unaffected (record mode computes no throw).
+
+## 1.7.0: sliced throws
+
+1.7.0 can compute a throw a few milliseconds a frame instead of whole at the release
+(docs/SESSION.md "Sliced throws"). It is opt in, per call: a client that changes nothing
+computes every throw whole, as before, with the same results. It is what lets the faithful
+pieces (tune/faithful.lua, up to about a second for a struck pile in a phone's browser if
+computed whole) run without the page or the app stopping at the release. Feature-detect it
+by `slices` in `engineVersion().features`.
+
+**Web** (`kubb.thingelstad.xyz`)
+
+1. Give the session's Lua state the host's clock: `__kubbClock = () => performance.now()`
+   as a global, before the first call (src/engine/index.js; the neighbours' worker has its
+   own already).
+2. The person's and the computer's release (`aimFrame` in src/game/game.js): call
+   `frame({ ..., slice: { budgetMs: 4 } })`. A release then comes back with `action` and
+   `inFlight` and no `recording`: start the playback at once from a pending recording
+   (the play phase with `t = 0` and no knocks, bursts or duration yet), and do not `emit`
+   the action yet: `emit` runs `track`, whose `snapshot` and `hash` are refused in flight.
+3. Each frame of the play phase while it is in flight: `advance({ budgetMs: 4 })` first,
+   then `showAt(p.t)` and draw its `items` and `camera` as now. Advance `p.t` by
+   `dt * speed` but never past the answer's `computed` (it says `held` when the picture
+   would pass it; then hold, or slow the picture as core/playback's `pace` does).
+   `pending` means nothing to draw yet: keep the last picture.
+4. When `advance` answers complete (`flight.done`), it is the release's own answer
+   (`recording`, `need`, `aim`, `camera`, `dial`): fill the play's `rec`, knocks and
+   bursts in from it (a knock or burst whose time has already been shown starts now),
+   then `emit(action)` (track, snapshot, hash, `onAction`), as the release did before.
+5. `applyRemote`: `applyFrom({ a, from, ctx, check: true, slice: { budgetMs: 4 } })`; while
+   it is in flight queue further actions as during a playback (they would be refused), and
+   play it as in 3 and 4 once the answer is complete. The same for `cpuPlay` (SKIP), the
+   rebuild of a pitch's match (`rebuild` with `slice`, behind the out-of-step sheet's
+   spinner) and the replay's loader (`replayFinish` with `slice`).
+6. `Game.background`, the hidden tab, `pagehide` and leaving a match: call `finish()`
+   before anything that needs the match (a hidden tab's `hiddenStep` plays unsliced: it has
+   no frames to give). `new`, `restore` and `replayLoad` drop a job in flight.
+7. A view from one side: the other side's throw in flight has an end camera fitted to its
+   launch and planned landing, replaced by the finished throw's when it is complete; under
+   Reduce Motion keep the first frame's camera for the whole throw, as now.
+
+**iPhone** (`throwingwood-ios`)
+
+1. Set `__kubbClock` on the session's Lua state too (Engine.swift sets `hostClock` only for
+   the neighbours' role).
+2. PitchSession's release (`frame`, and the computer's through the same path): pass
+   `"slice":{"budgetMs":4}`. With `inFlight` and no `recording`, begin the playback from a
+   pending recording and hold `committed(action)` (it reads the hash) until it is complete.
+3. `play(_:)` while in flight: `advance {"budgetMs":4}` before `showAt`; draw `shown.items`
+   (not `p.pieces(at:)`, which reads the recording's poses: there are none yet), clamp `t`
+   to `computed` (`held`), and keep the last picture on `pending`.
+4. On the complete answer: take the recording (poses, knocks, bursts, duration) from it,
+   `committed(action)`, then play on from the recording as now.
+5. PitchController's `applyFrom` and `rebuild`, HomeMatch's and PitchSession's `cpuPlay`:
+   the same, with `slice`; queue other actions while one is in flight.
+6. The scene going to the background (`scenePhase` leaving `.active`) or the match closing:
+   `finish` first, then save as now.
+
+**Playdate** (`playdate-kubb`): unaffected. It runs the core with its own loop and already
+steps the world a frame at a time (scenes/throw.lua, `playback.advance` on the device's
+clock); nothing in `core/` changed for this.
+
+**Pitchside**: unaffected (record mode computes no throw).
 
 ## 1.5.0
 

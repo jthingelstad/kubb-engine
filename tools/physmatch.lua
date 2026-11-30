@@ -8,7 +8,11 @@
 --
 --   lua5.4 tools/physmatch.lua [--n 3] [--seed 1] [--out build/physgames] [--maxturns 40]
 --     [--surface Grass|Sand|Snow] [--scatter 1] [--raise apart|par|together|first]
---     [--level kid|beginner|club|pro] [--rules kid] [--mixed] [-v]
+--     [--level kid|beginner|club|pro] [--rules kid] [--mixed] [-v] [--core | --pieces]
+--
+-- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
+-- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults, what
+-- the Playdate plays (`make games` plays both).
 --
 -- --mixed (0.17.0): computer players in teams at mixed levels. Team A's first player is a
 -- person (thrown by the computer at --level, as every throw here) and the rest computer
@@ -48,6 +52,7 @@ local function team(side, size)
 	return { name = "Team " .. side, players = ps }
 end
 
+local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local n, seed, out, maxTurns, verbose, surface, scatter = 3, 1, "build/physgames", 40, false, "Grass", nil
 local raise, level, rulesKind, mixed
 local i = 1

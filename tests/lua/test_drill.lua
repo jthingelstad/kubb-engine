@@ -186,6 +186,19 @@ test("drill: the launch is from the baseline, the thrower behind the marker with
 	expect.truthy(x < -2.5 and y < 4, "short of the middle line too")
 end)
 
+test("drill: a measured release has the same body state on every pitch", function()
+	local launch = { 0.24, 0, 0.18, 52, 6.5, 33, 7, 21, -1.3 }
+	local expected = { world.drillLaunchState(table.unpack(launch)) }
+	for _, seed in ipairs { 1, 51, 98765 } do
+		local w = world.new { surface = "grass", groundSeed = seed }
+		local b = world.launchDrill(w, "human", launch[1], launch[2], launch[3], launch[4],
+			launch[5], launch[6], launch[7], launch[8], launch[9], 0)
+		for i, key in ipairs { "x", "y", "z", "qw", "qx", "qy", "qz", "vx", "vy", "vz", "wx", "wy", "wz" } do
+			expect.near(b[key], expected[i], 1e-12, key)
+		end
+	end
+end)
+
 test("drill: a drilled kubb is a plain body, like a baton or a lob, spun or not", function()
 	-- Jamie, 2026-11-16: "we didn't treat Kubb throws with the same physics as
 	-- baton throws". No ground flags of its own; the air's turn in flight only.
@@ -460,4 +473,33 @@ test("the planned spin comes back out of a launch's spin, either way", function(
 		local L = drill.body(1, 1, spin, {}, DEAD_LOFT)
 		expect.near(drill.plannedSpin(L.spin), spin, 1e-9)
 	end
+end)
+
+test("the measured inkast aim inverts steep and folded rest curves in both spin directions", function()
+	local previous = drill.tune
+	expect.eq(previous.measuredAim, nil, "the core uses its original allowances and inverse")
+	local t = {}
+	for k, v in pairs(previous) do t[k] = v end
+	local measured = { slideR = { 1, 2, 3, 4 }, slideSpins = { 0, 22 }, slideLofts = { 26, 47 } }
+	t.measuredAim = measured
+	local slide, roll = { 0, 3, 0, 4 }, { 0, 1, 0, -1 }
+	measured.slide = { grass = { { slide, slide }, { slide, slide } } }
+	measured.roll = { grass = { { roll, roll }, { roll, roll } } }
+	drill.tune = t
+	local ok, why = pcall(function()
+		for _, spin in ipairs { -22, 22 } do
+			local x, y = 1, 4
+			local s = drill.solveAt(x, y, 0, 37, {}, 0, "grass", spin)
+			expect.truthy(s.land > 1 and s.land < 2, "the nearer of the three possible landings")
+			local along = s.land + drill.slideFor(37, "grass", spin, s.land)
+			local across = drill.rollFor(37, "grass", spin, s.land)
+			local sn, cs = math.sin(s.swivel), math.cos(s.swivel)
+			expect.near(along * sn + across * cs, x, 1e-9, "final x")
+			expect.near(along * cs - across * sn, y, 1e-9, "final y")
+		end
+		expect.eq(drill.landFor(40, 37, "grass", 22), 4, "beyond the measured reach")
+		expect.eq(drill.landFor(0.1, 37, "grass", 22), 1, "inside the measured reach")
+	end)
+	drill.tune = previous
+	if not ok then error(why, 0) end
 end)
