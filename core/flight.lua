@@ -300,7 +300,7 @@ end
 
 -- Start a throw. tiltDeg comes from the swing (0 = clean). h, fwd, tip: the
 -- hand (flight.handAt; nil: handHeight at the feet, upright).
-function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip)
+function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, released)
 	local t = flight.tune
 	local dx, dy, dz = launchDir(swivel, loftDeg)
 	fl.x, fl.y, fl.z = x, lineY, h or t.handHeight
@@ -309,7 +309,17 @@ function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg
 	fl.ox, fl.oy = x, lineY
 	fl.dx, fl.dy = sin(swivel), cos(swivel)
 	fl.t, fl.phi, fl.rate, fl.tilt = 0, t.startAngle - (tip or 0), tumbleRate, rad(tiltDeg or 0)
-	fl.lx, fl.ly, fl.T = flight.predict(x, lineY, swivel, loftDeg, speed, nil, h, fwd, fl.law)
+	if released then
+		-- The hand set the turning plane. The displaced centre moves on its
+		-- own tangent, which also determines the camera's flight prediction.
+		fl.x, fl.y, fl.z = released.x, released.y, released.z
+		fl.vx, fl.vy, fl.vz = released.vx, released.vy, released.vz
+		local horizontal = sqrt(fl.vx * fl.vx + fl.vy * fl.vy)
+		fl.lx, fl.ly, fl.T = flight.predict(fl.x, fl.y, math.atan(fl.vx, fl.vy),
+			math.deg(math.atan(fl.vz, horizontal)), sqrt(horizontal * horizontal + fl.vz * fl.vz), nil, fl.z, nil, fl.law)
+	else
+		fl.lx, fl.ly, fl.T = flight.predict(x, lineY, swivel, loftDeg, speed, nil, h, fwd, fl.law)
+	end
 	fl.landed = false
 	return fl
 end

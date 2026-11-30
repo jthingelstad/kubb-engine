@@ -588,3 +588,29 @@ test("wrist: held wood follows angular impulse about a moving joint", function()
 	t.wristK, t.wristB, t.elbowFlexDeg, t.elbowRateRatio = K, B, flex, ratio
 	assert(ok, problem)
 end)
+
+test("an eccentric baton returns its measured grip point and speed at release", function()
+	local t = plan.tune
+	local old, dyn = t.batonLever, t.wristDynamics
+	local ok, message = pcall(function()
+		t.wristDynamics = 1
+		for _, lever in ipairs { -0.09, 0, 0.09 } do
+			t.batonLever = lever
+			for _, tilt in ipairs { -35, 0, 45 } do
+				local w = world.new { fixtures = false, stakes = false }
+				local yaw, loft, speed, spin, tip = 0.71, 31, 7.2, -6.3, -0.82
+				local x, y, z = 0.6, 0.7, 0.58
+				local b = world.launchBaton(w, x, y, yaw, loft, speed, spin, tilt, "baton", z, 0, tip)
+				local rx, ry, rz = -lever*b.r13, -lever*b.r23, -lever*b.r33
+				expect.near(b.x+rx, x); expect.near(b.y+ry, y); expect.near(b.z+rz, z)
+				expect.near(b.vx + b.wy*rz-b.wz*ry, speed*math.cos(rad(loft))*math.sin(yaw))
+				expect.near(b.vy + b.wz*rx-b.wx*rz, speed*math.cos(rad(loft))*math.cos(yaw))
+				expect.near(b.vz + b.wx*ry-b.wy*rx, speed*math.sin(rad(loft)))
+				local fl = flight.launch(flight.new(), x,y,yaw,loft,speed,spin,tilt,z,0,tip,b)
+				expect.eq(fl.x,b.x); expect.eq(fl.vz,b.vz)
+			end
+		end
+	end)
+	t.batonLever, t.wristDynamics = old, dyn
+	assert(ok, message)
+end)

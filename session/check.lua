@@ -262,7 +262,7 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		-- nothing more about the flick
 		local want = plan.armRate(L.speed) + (sol.wristRate or 0)
 		if t.wristDynamics == 1 then
-			local _, rate = plan.heldBaton(ctx.back, ctx.stop, L.speed, L.loft, sol.handTip)
+			local _, rate = plan.heldBaton(ctx.back, ctx.stop, L.speed, L.loft, sol.handTip, sol.law)
 			want = rate
 		end
 		if abs(L.tumble - want) > TOL * max(1, abs(want)) then
@@ -346,7 +346,7 @@ local function tryPlan(ctx, rel, tilts, taps)
 		local stop = ctx.stop
 		if stop < 0 then stop = 0 end
 		local want = plan.armTip(stop) + (sol.wristAngle or 0)
-		if t.wristDynamics == 1 then want = plan.heldBaton(ctx.back, stop, L.speed, L.loft, sol.handTip) end
+		if t.wristDynamics == 1 then want = plan.heldBaton(ctx.back, stop, L.speed, L.loft, sol.handTip, sol.law) end
 		if not num(L.tip) or abs(L.tip - want) > TOL then
 			return false, 2, "the baton's lean is not the arm's at the stop"
 		end

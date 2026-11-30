@@ -618,7 +618,7 @@ end
 -- how far ahead along the swivel it lets go, and how far (rad) the baton leans
 -- forward from upright in its turning plane (flight.handAt, a short throw).
 -- Returns the pose and velocities as 13 numbers.
-function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip)
+function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, lever)
 	local dx, dy = sin(swivel), cos(swivel)
 	local lx, ly, lz = launchDir(swivel, loftDeg)
 	local tau = rad(tiltDeg or 0)
@@ -643,14 +643,25 @@ function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, ti
 	end
 	h = h or tw.flight.tune.handHeight
 	if fwd then x, lineY = x + fwd * dx, lineY + fwd * dy end
+	if lever and lever ~= 0 then
+		-- Local z points from the grip along the wood, and local y is the
+		-- tangent of that axis as tip increases. vCentre = vGrip + omega x r.
+		local c, s = cos(tip or 0), sin(tip or 0)
+		local turn = tumbleRate * lever
+		return x + lever*(ux*c + dx*s), lineY + lever*(uy*c + dy*s), h + lever*uz*c, qw, qx, qy, qz,
+			speed*lx + turn*(dx*c - ux*s), speed*ly + turn*(dy*c - uy*s), speed*lz - turn*uz*s,
+			-tumbleRate*kx, -tumbleRate*ky, -tumbleRate*kz
+	end
 	return x, lineY, h, qw, qx, qy, qz,
 		speed * lx, speed * ly, speed * lz,
 		-tumbleRate * kx, -tumbleRate * ky, -tumbleRate * kz
 end
 
 function world.launchBaton(w, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, id, h, fwd, tip)
+	local t = tw.plan and tw.plan.tune
+	local lever = t and t.wristDynamics == 1 and t.batonLever
 	local b = world.launch(w, "baton", id or "baton",
-		world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip))
+		world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, lever))
 	-- A crouched hand needs room for the wood in its measured release pose.
 	-- Check the ends against this pitch, including a slope under either end.
 	if fwd and fwd > 0 and tw.plan and tw.plan.tune.armBowl == 1 then

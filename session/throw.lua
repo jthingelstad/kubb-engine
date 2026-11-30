@@ -1340,7 +1340,8 @@ function throw.fire(s, L, how, info)
 		b = phys.launchBaton(w, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, id, handZ, handFwd, handTip)
 	end
 	if not kubb then handZ = b.z end
-	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip)
+	local eccentric = not kubb and plan.tune.wristDynamics == 1 and plan.tune.batonLever ~= 0
+	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip, eccentric and b)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).
 	local contacts, pairsSeen, batonLanding = {}, {}, nil

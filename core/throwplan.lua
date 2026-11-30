@@ -235,7 +235,8 @@ plan.tune = {
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
-	wristDynamics = 0,     -- trial: the angular response of a centred held baton
+	wristDynamics = 0,     -- trial: the angular response of the wood and hand
+	batonLever = 0,        -- m from the grip to the centre, signed along the baton
 	wristK = 1.41,         -- Nm/rad; right wrist, fast flexion at 40% MVC
 	wristB = 0.04,         -- Nm s/rad, same experiment
 	handInertia = 0.0019,  -- kg m² about flexion axis, without wood
@@ -772,6 +773,49 @@ function plan.armRate(speed)
 	return speed * turnPerSpeed
 end
 
+-- The eccentric grip adds a moment from gravity and the moving wrist. The
+-- player's shoulder and elbow turn through the same constant-acceleration
+-- stroke used by the centred solution below. Measure tip from upright,
+-- positive downfield; hence the moving-pivot moment is
+-- m*l*((g + az)*sin(tip) - ay*cos(tip)). Integrate at each interval midpoint
+-- with the angular spring and damper implicit, including the parallel-axis
+-- inertia of the wood. This trial models motion in the sagittal plane.
+local function eccentricWrist(t, time, sweep, loft, direction, offset, neutral, g, mass, inertia)
+	local lever, ratio = t.batonLever, 1 + t.elbowRateRatio
+	local upper, fore = t.upperArmM, t.armR - t.upperArmM
+	local alpha = 2 * sweep / (time * time)
+	local shoulderEnd = rad(loft) - direction
+	local foreEnd = rad(loft) + offset
+	inertia = inertia + mass * lever * lever
+	local steps = math.max(16, math.min(256, math.ceil(time * 240)))
+	local dt = time / steps
+	local tip, rate = neutral + sweep * ratio, 0
+	for i = 1, steps do
+		local mid = (i - 0.5) * dt
+		local left = sweep - 0.5 * alpha * mid * mid
+		local sh, el = shoulderEnd - left, foreEnd - ratio * left
+		local ws, we = alpha * mid, ratio * alpha * mid
+		local ay = upper * (alpha*cos(sh) - ws*ws*sin(sh)) + fore * (ratio*alpha*cos(el) - we*we*sin(el))
+		local az = upper * (alpha*sin(sh) + ws*ws*cos(sh)) + fore * (ratio*alpha*sin(el) + we*we*cos(el))
+		local target, targetRate = neutral + ratio * left, -we
+		local half = dt / 2
+		local midRate = rate
+		for _ = 1, 6 do
+			local angle = tip + half * midRate
+			local sn, cs = sin(angle), cos(angle)
+			local moment = mass * lever * ((g + az)*sn - ay*cs)
+			local slope = mass * lever * ((g + az)*cs + ay*sn)
+			local torque = t.wristK * (target - angle) + t.wristB * (targetRate - midRate) + moment
+			local correction = (inertia * (midRate - rate) - half * torque)
+				/ (inertia + half * t.wristB + half * half * (t.wristK - slope))
+			midRate = midRate - correction
+			if abs(correction) < 1e-7 then break end
+		end
+		tip, rate = tip + dt * midRate, 2 * midRate - rate
+	end
+	return tip, rate
+end
+
 -- A constant-acceleration forward stroke from rest. A held, centred baton
 -- and hand rotate together about the wrist. In the body's convention the top
 -- of an upright baton travels forward for positive tip, while the wrist of a
@@ -785,9 +829,9 @@ end
 -- K, B and hand inertia come from doi:10.3389/fnhum.2021.726841,
 -- tables 4 and 5 and the hand inertia calculation. Applying those small
 -- laboratory perturbations to a whole throw is an experiment.
-function plan.heldBaton(back, stop, speed, loft, hold)
+function plan.heldBaton(back, stop, speed, loft, hold, law)
 	local t = plan.tune
-	local offset, perSpeed, _, length = elbowGeometry()
+	local offset, perSpeed, direction, length = elbowGeometry()
 	local neutral = rad(t.gripDeg - loft) - offset + (hold or 0)
 	local sweep = rad(math.max(0, back) + math.max(0, stop))
 	if speed <= 0 or sweep == 0 then return neutral, 0 end
@@ -795,7 +839,11 @@ function plan.heldBaton(back, stop, speed, loft, hold)
 	local rate = -speed * perSpeed
 	local force = -rate / time
 	local k = body.kinds.baton
-	local inertia = t.handInertia + body.inertia(k, body.massOf("baton", k))
+	local mass = body.massOf("baton", k)
+	local inertia = t.handInertia + body.inertia(k, mass)
+	if t.batonLever ~= 0 then
+		return eccentricWrist(t, time, sweep, loft, direction, offset, neutral, law and law.g or flight.tune.g, mass, inertia)
+	end
 	local decay, frequency2 = t.wristB / (2 * inertia), t.wristK / inertia
 	local gap, slip
 	if frequency2 == 0 then
@@ -1251,7 +1299,7 @@ function plan.solve(q, out)
 		local bowl = pt.armBowl == 1
 		if pt.wristDynamics == 1 and (near == 0 or bowl) and T and T > 0 and
 			(plan.armFor(lv) or q.arm or (q.meter and pt.armHabit == 1)) then
-			local angle, rate = plan.heldBaton(plan.backForSpeed(speed), rel, speed, loft, tip)
+			local angle, rate = plan.heldBaton(plan.backForSpeed(speed), rel, speed, loft, tip, law)
 			out.arm, out.tumble, out.flightT = true, rate, T
 			out.touchT, out.arrival = T, angle + rate * T
 		elseif (plan.armFor(lv) or (q.arm and lv.square == 1)) and (near == 0 or bowl) and T and T > 0 then
@@ -1691,7 +1739,7 @@ function plan.launch(sol, r, opts, out)
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
 		if sol.arm and t.wristDynamics == 1 then
-			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip)
+			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip, sol.law)
 			out.sdTurns = 0
 		elseif sol.arm then
 			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing
