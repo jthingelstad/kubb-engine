@@ -230,8 +230,8 @@ local function tryTilt(ctx, sol, ptilt, taps)
 	end
 	-- a kubb's body
 	if kubb then
-		local body = drill.body(1 - se, pull, (taps or 0) * t.spinPerStep, {}, loft)
-		if abs(body.noseDown - L.noseDown) > TOL or abs(body.spin - L.spin) > TOL or L.rollLand ~= 0
+		local body = plan.drillGrip(sol, L.speed, loft, 1 - se, pull, (taps or 0) * t.spinPerStep, {})
+		if abs(body.noseDown - L.noseDown) > TOL or abs(body.spin - L.spin) > TOL or abs(L.rollLand - body.rollLand) > TOL
 			or abs(body.wobble - L.wobble) > TOL then
 			return false, 5, "the kubb's nose, spin, roll or wobble is not what the drill gives"
 		end

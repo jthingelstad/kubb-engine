@@ -179,6 +179,7 @@ autothrow.tune = {
 	-- Gym's side-against-side measurements: --set autothrow.tune.tiltApart=0).
 	tiltApart = 1,
 	arm = { kid = 0, beginner = 0, club = 0, pro = 0 },
+	armWrist = 0,             -- experiment: apply the level’s rotation error at the wrist
 	armCant = 0,              -- experiment: move the synthetic hand sideways at its joints
 	apart = {
 		swingScale = { kid = 1.5, beginner = 2.55, club = 1.6, pro = 1 },
@@ -371,8 +372,8 @@ function autothrow.choose(s, r, scale, level)
 		-- The old hand's ordinary spread supplies a motor-error scale for this
 		-- experiment. Joint rates are simulated, not measured from people's strokes.
 		local spread = math.tan(math.rad(t.apart.tiltSd[lname] or 0)) * scale0
-		local shoulderSide, elbowSide = r.normal(spread), r.normal(spread)
-		sw.cantDeg = plan.armPathCant(shoulderSide, elbowSide, sw.flickDps / swing.tune.fullFlickDps)
+		sw.shoulderSide, sw.elbowSide = r.normal(spread), r.normal(spread)
+		sw.forwardRate = sw.flickDps / swing.tune.fullFlickDps
 		handTilt = 0 -- the measured swing plane supplies all the cant
 	elseif apart and q.projectile == "baton" then
 		handTilt = autothrow.handTilt(r, lname, sw.pull)
@@ -381,7 +382,8 @@ function autothrow.choose(s, r, scale, level)
 	-- the nerves are the player's (tw.plan.launch), drawn from this stream;
 	-- scale 0 is the clean throw, no nerves either
 	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
-		nerves = scale > 0 and r or nil, handTilt = handTilt }, {})
+		nerves = scale > 0 and r or nil, handTilt = handTilt, wristError = sol.arm and t.armWrist == 1 }, {})
+	if sw.shoulderSide then sw.cantDeg = L.cant end
 	local a = { x = st.x, y = st.y, swivel = L.swivel, loftDeg = L.loft, speed = L.speed,
 		tumbleRate = L.tumble, tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = it.on,
 		tip = L.tip }

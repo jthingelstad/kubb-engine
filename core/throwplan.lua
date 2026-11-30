@@ -235,6 +235,9 @@ plan.tune = {
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	armHabit = 0,       -- trial: shared release on the nonsquare human meter
+	armDrill = 0,          -- shared forearm and held grip on an inkast, experimental
+	drillGripRollDeg = 0,   -- technique: sideways roll held through the inkast
 	upperArmM = 0.32,       -- provisional segment length for articulated-release trials
 	elbowFlexDeg = 0,       -- technique at release: elbow flexion, straight at zero
 	elbowRateRatio = 0,     -- elbow flexion velocity / shoulder velocity; negative extends
@@ -726,21 +729,29 @@ local function elbowGeometry()
 	local e, ratio = rad(t.elbowFlexDeg), 1 + t.elbowRateRatio
 	local fore = (t.armR - t.upperArmM) * ratio
 	local x, y = t.upperArmM + fore * cos(e), fore * sin(e)
-	return e - atan(y, x), ratio / sqrt(x * x + y * y)
+	local length = sqrt(x * x + y * y)
+	-- At a stationary point this inverse problem has no finite solution for
+	-- a moving hand. Reject such an experimental pose at float32 precision.
+	assert(length > 1.2e-7 * t.armR, "arm pose cannot produce release speed")
+	local direction = atan(y, x)
+	return e - direction, ratio / length, direction, length
 end
 
 -- Sideways angular velocities of the shoulder and elbow, expressed as shares
 -- of the planned shoulder speed. The elbow rides on the shoulder, so both
 -- motions reach the hand through the distal segment. Compare that cross-track
 -- velocity with the actual forward stroke, as touch.cantOf does for a finger.
-function plan.armPathCant(shoulderSide, elbowSide, forward)
+function plan.armPathCant(shoulderSide, elbowSide, forward, loft)
 	local t = plan.tune
 	local upper, distal = t.upperArmM, t.armR - t.upperArmM
-	local fore = distal * (1 + t.elbowRateRatio)
-	local flex = rad(t.elbowFlexDeg)
-	local x, y = upper + fore * cos(flex), fore * sin(flex)
-	local cross = upper * shoulderSide + distal * (shoulderSide + elbowSide)
-	return deg(atan(cross, forward * sqrt(x*x + y*y)))
+	local _, _, direction, length = elbowGeometry()
+	-- About a horizontal fore-aft axis the lateral lever is the vertical
+	-- projection of each link. The in-plane velocity points along the loft.
+	local shoulder = rad(loft or 0) - direction
+	local elbow = shoulder + rad(t.elbowFlexDeg)
+	local cross = upper * cos(shoulder) * shoulderSide
+		+ distal * cos(elbow) * (shoulderSide + elbowSide)
+	return deg(atan(cross, forward * length))
 end
 
 function plan.armTip(rel)
@@ -754,6 +765,23 @@ function plan.armRate(speed)
 	if plan.tune.elbowFlexDeg == 0 and plan.tune.elbowRateRatio == 0 then return speed / plan.tune.armR end
 	local _, turnPerSpeed = elbowGeometry()
 	return speed * turnPerSpeed
+end
+
+-- Haraldsson describes holding the kubb toward one end with the wrist angle set,
+-- pushing the hand forward and using the fingers for the spiral (kn-drill-2012,
+-- p5.6-9). The body supplied by drill.body carries that axial spin. For this
+-- trial the grip follows the forearm's pitch. The planned wrist rate opposes
+-- the forearm's rate so a clean push has no pitch rotation; a quicker or slower
+-- release leaves the difference. That compensation is a technique assumption.
+function plan.drillGrip(sol, speed, loft, smoothness, pull, spin, out)
+	drill.body(smoothness, pull, spin, out, loft)
+	if plan.tune.armDrill == 1 then
+		local offset = elbowGeometry()
+		out.noseDown = out.noseDown - deg(offset)
+		out.rollLand = plan.tune.drillGripRollDeg
+		out.wobble = out.wobble + plan.armRate(speed - sol.speed)
+	end
+	return out
 end
 
 -- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
@@ -1189,6 +1217,16 @@ function plan.solve(q, out)
 			out.arm, out.arrival, out.touchT = true, A, Tc
 			out.wristAngle, out.wristRate = wa, wr
 			out.squareTip, out.squareTurn = tip + wa, (r + wr) * Tc
+		elseif near == 0 and T and T > 0 and not plan.squareFor(lv)
+			and (q.arm or (q.meter and pt.armHabit == 1)) then
+			-- A novice plans the level's habitual rotation over the flight. The
+			-- wrist can add or subtract only its available angular speed.
+			local r = plan.armRate(speed)
+			local wish = 2 * pi * lv.tumbleTurns / T
+			local wr = math.max(-pt.wristRateMax, math.min(pt.wristRateMax, wish - r))
+			out.arm, out.wristAngle, out.wristRate = true, 0, wr
+			out.tumble, out.flightT = r + wr, T
+			out.touchT, out.arrival = T, plan.armTip(rel) + out.tumble * T
 		elseif plan.squareFor(lv) and near == 0 and T and T > 0 then
 			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
@@ -1536,8 +1574,8 @@ function plan.launch(sol, r, opts, out)
 		out.tilt = pull * shakeTilt
 		out.legal = true
 		out.tumble = 0
-		drill.body(1 - se, pull, (opts.spin or 0) * t.spinPerStep, out, out.loft)
-		out.scatter = lv.meter and 0 or (lv.drillScatter or 1)
+		plan.drillGrip(sol, out.speed, out.loft, 1 - se, pull, (opts.spin or 0) * t.spinPerStep, out)
+		out.scatter = (t.armDrill == 1 or lv.meter) and 0 or (lv.drillScatter or 1)
 	else
 		-- the hand's own sideways tilt (opts.handTilt, signed degrees: the computer's with its
 		-- tilt apart from the shake, autothrow.tune.tiltApart) in place of the shake's
@@ -1547,9 +1585,13 @@ function plan.launch(sol, r, opts, out)
 		-- (r.cantDeg, session/touch: the finger's sideways path at the release), cants the
 		-- baton too; the line is not moved by it. Nothing forgiven, no bound
 		out.cant = nil
-		if sol.arm and r.cantDeg then
+		if sol.arm then
 			out.cant = r.cantDeg
-			tilt = tilt + r.cantDeg
+			if r.shoulderSide then
+				out.cant = plan.armPathCant(r.shoulderSide, r.elbowSide,
+					r.forwardRate, out.loft)
+			end
+			tilt = tilt + (out.cant or 0)
 		end
 		out.tilt = tilt
 		out.legal = (tilt < 0 and -tilt or tilt) <= t.legalTiltDeg
@@ -1579,7 +1621,13 @@ function plan.launch(sol, r, opts, out)
 			local stop = r.releaseAngle or sol.release
 			if stop < 0 then stop = 0 end
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
-			out.tumble, out.sdTurns = plan.armRate(out.speed) + (sol.wristRate or 0), 0
+			local wrist = sol.wristRate or 0
+			out.sdTurns = 0
+			if opts.wristError and T and T > 0 then
+				wrist = math.max(-t.wristRateMax, math.min(t.wristRateMax, wrist + zt * sdT * 2 * pi / T))
+				out.sdTurns = sdT
+			end
+			out.tumble = plan.armRate(out.speed) + wrist
 		end
 	end
 	if kubb then out.tip = nil end

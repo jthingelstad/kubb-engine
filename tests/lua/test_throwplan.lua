@@ -480,3 +480,41 @@ test("arm: joint errors add at the hand and a faster forward stroke reduces cant
 	expect.near(plan.armPathCant(0.05, -0.05*t.armR/d, 1), 0, 1e-12)
 	expect.truthy(plan.armPathCant(0.1, 0.03, 1) < plan.armPathCant(0.1, 0.03, 0.8))
 end)
+
+test("arm: a novice can use a wrist without planning a square arrival", function()
+	for _, level in ipairs { "kid", "beginner" } do
+		local q = { projectile = "baton", px = 0, py = 0, tx = 0, ty = 6, release = 60, level = level }
+		local ordinary = plan.solve(q, {})
+		expect.truthy(not ordinary.arm)
+		q.arm = true
+		local sol = plan.solve(q, {})
+		expect.truthy(sol.arm)
+		local rate = plan.armRate(sol.speed)
+		local wrist = 2 * math.pi * plan.level(level).tumbleTurns / sol.flightT - rate
+		local limit = plan.tune.wristRateMax
+		expect.near(sol.wristRate, math.max(-limit, math.min(limit, wrist)), 1e-9)
+		local L = plan.launch(sol, cleanSwing(sol), {}, {})
+		expect.near(L.tip, plan.armTip(sol.release), 1e-9)
+		expect.near(L.tumble, plan.armRate(L.speed) + sol.wristRate, 1e-9)
+	end
+end)
+
+test("arm: lateral speed uses the vertical lever of each link", function()
+	local t = plan.tune
+	local flex, ratio = t.elbowFlexDeg, t.elbowRateRatio
+	local ok, message = pcall(function()
+		t.elbowFlexDeg, t.elbowRateRatio = 23, -0.4
+		local shoulder = math.rad(17)
+		local elbow = shoulder + math.rad(23)
+		local upper, lower = t.upperArmM, t.armR - t.upperArmM
+		local vx = upper * math.cos(shoulder) + lower * 0.6 * math.cos(elbow)
+		local vz = upper * math.sin(shoulder) + lower * 0.6 * math.sin(elbow)
+		local lateral = 0.08 * upper * math.cos(shoulder) + 0.12 * lower * math.cos(elbow)
+		local actual = plan.armPathCant(0.08, 0.04, 1, math.deg(math.atan(vz, vx)))
+		expect.near(actual, math.deg(math.atan(lateral, math.sqrt(vx*vx + vz*vz))), 1e-9)
+		t.elbowFlexDeg, t.elbowRateRatio = 0, -1 - upper/lower
+		expect.truthy(not pcall(plan.armRate, 5), "a stationary hand cannot give the requested speed")
+	end)
+	t.elbowFlexDeg, t.elbowRateRatio = flex, ratio
+	assert(ok, message)
+end)
