@@ -111,6 +111,27 @@ test("the touch host can play the same match as the pointer host", async () => {
   assert.equal(touch.hash().hash, dial.hash().hash);
 });
 
+test("Club chooses its practiced grass inkast with the joint arm", async () => {
+  for (const tune of ["jointarm", "pointer"]) {
+    const engine = await Engine.create({ tune });
+    try {
+      await engine.lua.doString(`
+        local toss = {kind="toss", side="A", kubb="k", pieces={}, targets={}, lineY=0, forwardY=0, n=1, of=3}
+        for _,surface in ipairs({"Grass","grass","sand","snow","regolith"}) do
+          toss.surface = surface
+          for _,level in ipairs({"club","pro","beginner","kid"}) do
+            local d = tw.cpu.decide(toss,tw.autothrow.rng(71),level)
+            local arc = (tw.web.session.tuneName=="jointarm" and level=="club" and surface:lower()=="grass") and 105 or 135
+            assert(d.intent.arc==arc and tw.plan.arcFor("drill")==135)
+          end
+        end
+      `);
+    } finally {
+      engine.lua.global.close();
+    }
+  }
+});
+
 test("the offline joint arm takes a touch throw and replays it in a second host", async () => {
   const actor = await Engine.create({ tune: 'jointarm' });
   const remote = await Engine.create({ tune: 'jointarm' });

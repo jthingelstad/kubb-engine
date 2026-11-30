@@ -2033,3 +2033,14 @@ On the reference Grass scorecard, 128 seat-swapped Pro self-play games missed
 made 28.5%. The Beginner trial over 160 games missed 58.7% and made 10.8%.
 The Beginner reference bands come from estimates. Comparisons with the
 released CPU use the same referee and contact integrator for both hands.
+
+
+In the joint-arm trial Club practices a 105-degree release on the grass
+pitches. The chosen dial angle changes only the computer's inkast plan. Across
+96 fresh seeds and four requested ranges in each of Park, Camping and
+Tournament, mean distance from the mark fell from 0.96 to 0.78 m, 0.97 to
+0.80 m, and 0.94 to 0.78 m respectively. In 360 seat-swapped full games on
+Grass the rethrow rate fell from 16.1% to 5.7% and the farthest two field
+kubbs averaged 1.80 m apart, down from 2.10 m. Club scored 52.6% with the
+practiced arc (paired 95% interval 47.9–57.3%). A different Pro arc failed
+its held-out placement check. The ordinary human dial range stays available.
