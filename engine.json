@@ -33,7 +33,7 @@
     "core/flight.lua": "9a1ddf1015e1660a70f4a28e876216c7bc756ba8d750e6f411c0727b1364bea6",
     "core/frame.lua": "3f9e4493c4b0663e90fb12ddd29a94b686d5f724f6d4c67cf2c886221dde8487",
     "core/gamefile.lua": "3a8d69a88db443f8de0a72dfca116dad1690efb0f11a5f5460ca8ce6fdd8b1e8",
-    "core/ground.lua": "311208278b48aa37db4e0f97edae2e6a10d0b42e83448d68a1c8451d9b9f3c7f",
+    "core/ground.lua": "3943eb18148e6bccaa0a40ec682ba949cebb867eb433ea0b6833f8db041eaf62",
     "core/history.lua": "348c26b776c431e467e35ea0263031045bb844f3df75b6a5a95636ac97c07565",
     "core/howto.lua": "06dea483b7090ac9701a092ff6c07289ff285e029583ac48dddc972f5001af88",
     "core/howtoplay.lua": "55bdc5519a010fe79ac94d9ce41f4a998f69bb2741154bd253f20a2a17d39feb",
@@ -59,14 +59,14 @@
     "core/save.lua": "27cb87941e929a186884b3d38c4eae6ef86adca764b3af04ca5bb9ce3b5cfff2",
     "core/scenes.lua": "370d7082e95e8108d2cae3d8449a5ad9aec0468f86d2f75e43026e3601e8de24",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
-    "core/terrainsupport.lua": "648d7578fc7be53ae42612fa613d8fb39f05bf11dbc463e94e70da88e0ac045a",
+    "core/terrainsupport.lua": "09cabdd109f92443bbe18b629859dc8bec5484d7f14f69355e96ba1c1b333cda",
     "core/throwplan.lua": "56e91c98416c5f768a4f604cff2a0f820c102f3223956b01712880b316fed129",
     "core/togo.lua": "a9ca4d4ca7e0063a86f342cc3d0d34d65c0112815bae794763e9466aa391c548",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/vec.lua": "16ed8c29ccd68dcc7cff60892b5b2e767aaf01635e7fad30e593f09247326393",
     "core/wind.lua": "aaf522fbf7f1ecf3df20c2e38d1a8982387c14e237bb981b048ca4b6cb80eb06",
-    "core/world.lua": "c48864103bf4eb7785446dbb21edcd3f021296b8b1d193e121346aaed9d53c18",
+    "core/world.lua": "a42a6a5ff5d2ee4c38f3020abf69ed0b5d40f9c02e4d48b635c594f86a2778e8",
     "pitch/api.lua": "717367406d3749aefc2af65435a0cb4d724999dd83ea32f409a8489ae774a0a5",
     "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -89,6 +89,7 @@
     "session/touch.lua": "ebd3dbebb1109de0bdeb09a3453ab05f1d2d06eabd821775bf72c5377564a512",
     "session/trust.lua": "2d6ba53ea170d1a848e185b569fe84d1f440ac22c74a308dd4349aae3691c01c",
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
+    "tune/beachsand.lua": "09adfe303366d0cc6526bfc2c7ad633c537c70236adb45fc556c4c61ba2704e2",
     "tune/drillaim.lua": "449a428f440022a9c2e69ab7947890da23df26846a1e9e64ea07d93ebd7dd3e8",
     "tune/faithful.lua": "b30b786690851e0fb6b8f55be509317fa8c0a5c7f759b0cfcf569f4e70777c51",
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
@@ -97,6 +98,6 @@
     "version.lua": "18d6f7673d669f97ab3fcabad0939536de71936135495e6ff8332c928c847851"
   },
   "bundle": {
-    "sha256": "83550bcec02e0912c3cc51a3c192d1443e1bb7f60d6077f3e0f2bd4a41252d70"
+    "sha256": "f6c21f37a0b3aa1ea847b5c24e38a976a7aeac5eda6157f9f01e128539435d21"
   }
 }

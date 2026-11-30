@@ -151,6 +151,7 @@ world.tune = {
 	                       -- plumb, as before 1.0. The owner, 2026-11-22: "yes turn on the kubbs
 	                       -- too stable"
 	grassStiffness = 0,     -- pressure per metre of indentation (Pa/m), zero for rigid ground
+	sandCraters = 0,       -- offline Beach trial: displace dry sand into raised rims
 	ground = 0,            -- 1 (1.8.0, built switched off; tune/faithful.lua): the pitch is a place (core/ground):
 	                       -- a height field the pieces stand on and meet along its own normal, and
 	                       -- patches of harder and softer ground (and thicker and thinner turf) that
@@ -381,7 +382,8 @@ function world.new(opts)
 	local G = opts.ground
 	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
 		G = G or tw.ground.get(0, opts.scene, surf.name)
-		if surf.name == "grass" and world.tune.grassStiffness > 0 and not G.wear then G = tw.ground.owned(G) end
+		if not G.wear then G = tw.ground.owned(G) end
+		if G.sandLayer then w.sandRemainder = {} end
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
@@ -1835,6 +1837,30 @@ local function compactGrass(V, r, x, y, stiffness)
 	if peak >= 0.0014 then tw.ground.press(V, x, y, peak) end
 end
 
+-- Katsuragi and Durian (2013), Eq. 8: pressure from normal entry speed
+-- squared and from depth. Approximate mean squared speed over penetration
+-- as half its incident value. The part of impact work dissipated by the
+-- contact displaces a corresponding volume; the rigid solver supplies J.
+local function craterSand(w, r, x, y, dt, g)
+	local speed = -r[K_V0] - g*dt
+	if speed <= 0 or r[K_LN] <= 0 then return end
+	local b = r[K_A]
+	local area, volume
+	if b.shape == 1 then
+		area = (4*b.hx*b.hy-2*b.bevel^2)/(b.bevel > 0 and 8 or 4)
+		volume = (4*b.hx*b.hy-2*b.bevel^2)*2*b.hz
+	else
+		area = math.pi*b.r*b.r/max(1,b.rimN)
+		volume = math.pi*b.r*b.r*2*(b.hl+b.r)
+	end
+	local density, mu = 1510, 0.726542528
+	local work = r[K_LN]*speed*(1-r[K_E])/2
+	local dynamic = 1.35*mu*density*speed*speed*area
+	local slope = 8*mu*sqrt(density*b.m/volume)*g*area
+	local depth = 2*work/(dynamic+sqrt(dynamic*dynamic+2*slope*work))
+	tw.ground.displaceSand(w.gv,x,y,area*depth,w.sandRemainder)
+end
+
 local function run(w, t, dt, stamp, P)
 	local invDt = 1 / dt
 	local surf = w.surface
@@ -2199,7 +2225,7 @@ local function run(w, t, dt, stamp, P)
 			local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
 			local avx, avy, avz, awx, awy, awz = a.vx, a.vy, a.vz, a.wx, a.wy, a.wz
 			local sep = cSep[i]
-			if i > nPair and GV and GV.G.wear and t.grassStiffness > 0 then
+			if i > nPair and GV and GV.G.wear and not GV.G.sandLayer and t.grassStiffness > 0 then
 				-- All contacts in this solve load the same starting surface.
 				r[K_MARK] = GV.G.wearLast > 0 and tw.ground.residual(GV, px, py) or 0
 			end
@@ -2936,7 +2962,11 @@ local function run(w, t, dt, stamp, P)
 			end
 			a.gStamp[k], a.gN[k], a.gT1[k], a.gT2[k] = stamp, ln, l1, l2
 			a.groundImpulse = a.groundImpulse + ln
-			if GV and GV.G.wear and t.grassStiffness > 0 then compactGrass(GV, r, cPx[idx], cPy[idx], t.grassStiffness) end
+			if GV and GV.G.sandLayer then
+				craterSand(w, r, cPx[idx], cPy[idx], dt, g)
+			elseif GV and GV.G.wear and t.grassStiffness > 0 then
+				compactGrass(GV, r, cPx[idx], cPy[idx], t.grassStiffness)
+			end
 			if w.onContact and a == proj and r[K_LNMAX] > 0 then
 				w.onContact(w.time, a, nil, r[K_LNMAX], ln)
 			end
@@ -3251,7 +3281,14 @@ local function run(w, t, dt, stamp, P)
 				local ready = st >= sleepTime
 				-- Recheck support every step once slow long enough. A momentary
 				-- shift in load does not restart a resting box's quiet interval.
-				if ready and GV and groundBox then ready = supported(b, nPair, slop) end
+				if ready and GV and groundBox then
+					ready = supported(b, nPair, slop)
+					if not ready and GV.G.sandLayer then
+						local support = tw.terrainSupport
+						ready = support.straddles(b, GV, slop) or support.encloses(b, GV, slop)
+							or support.encloses(b, GV, slop, true)
+					end
+				end
 				if ready and b.mateStep == stamp and b.mateMin > 0
 					and b.mateMin + dt < sleepTime then ready = false end
 				if ready then

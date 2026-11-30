@@ -315,3 +315,71 @@ test("a stake stands its height above the ground where it is driven, in either s
 		end
 	end
 end))
+
+test("only ground crossing the wood around its centre certifies broad support", on(function()
+	local G = ground.build(3, { slope = 0, relief = 0, patch = 0 }, world.surfaces.grass.field)
+	local w = world.new { ground = G, stakes = false, fixtures = false }
+	local V = G.views.A
+	local h = ground.at(V, 0, 4)
+	local b = world.launch(w, "kubb", "k", 0, 4, h+0.2, 1,0,0,0, 0,0,0,0,0,0)
+	local support, body = tw.terrainSupport, tw.body
+	body.setPose(b, 0, 4, h+b.hz-0.0001, 1,0,0,0)
+	expect.truthy(support.straddles(b, V))
+	body.setPose(b, 0, 4, h+b.hz+0.0001, 1,0,0,0)
+	expect.truthy(not support.straddles(b, V))
+	expect.truthy(support.straddles(b, V, world.tune.slop))
+	body.setPose(b,0,4,h+b.hz+2*world.tune.slop,1,0,0,0)
+	expect.truthy(not support.straddles(b, V, world.tune.slop))
+	-- Touch just the lower edge of a tilted face.
+	local halfTilt = math.rad(25)/2
+	body.setPose(b, 0, 4, h+b.hz, math.cos(halfTilt),0,math.sin(halfTilt),0)
+	b.z = b.z+h-body.lowestZ(b)-0.0001
+	expect.truthy(not support.straddles(b, V))
+	expect.truthy(not support.encloses(b, V, world.tune.slop, true), "a loaded tilted edge cannot support its centre")
+end))
+
+test("Beach excavation moves an equal volume into the rim in either pitch frame", on(function()
+	local old = world.tune.sandCraters
+	world.tune.sandCraters = 1
+	local ok,err=pcall(function()
+		local base = ground.get(501,"beach","sand")
+		local a,b = ground.owned(base),ground.owned(base)
+		local x,y = .4,3.8
+		ground.displaceSand(a.views.A,x,y,0.00013,{})
+		ground.displaceSand(b.views.B,-x,8-y,0.00013,{})
+		local wear = ground.pack(a)
+		expect.truthy(wear)
+		expect.eq(ground.pack(b), wear)
+		expect.eq(ground.pack(base), nil)
+		expect.truthy(a.support ~= b.support and a.support ~= base.support)
+		local restored = ground.owned(base,wear)
+		local before, drawn = ground.describe(base), ground.describe(a)
+		expect.truthy(before.detail and #before.detail > 0)
+		expect.truthy(#drawn.detail > #before.detail, "draw both the Beach tracks and the new crater")
+		local seen = false
+		for j = #before.detail+1, #drawn.detail do
+			local patch = drawn.detail[j]
+			for iy = 0, patch.ny-1 do
+				for ix = 0, patch.nx-1 do
+					local xx, yy = patch.x0+ix*patch.step, patch.y0+iy*patch.step
+					local height = ground.at(a.views.A, xx, yy)
+					expect.near(patch.h[iy*patch.nx+ix+1]*0.001, height, 0.000501)
+					if height > ground.at(base.views.A, xx, yy)+0.0005 then seen = true end
+				end
+			end
+		end
+		expect.truthy(seen, "raised rim in the client grid")
+		local removed, raised = 0,0
+		for i=1,#base.H do
+			expect.eq(a.H[i], restored.H[i])
+			local change = (a.H[i]-base.H[i])*ground.H_STEP^2
+			if change>0 then raised=raised+change else removed=removed-change end
+		end
+		expect.truthy(removed>0 and math.abs(raised-removed)<1e-12)
+		local bw = ground.get(501,"bw","sand")
+		expect.eq(ground.owned(bw),bw)
+		expect.eq(ground.owned(bw,wear),nil)
+	end)
+	world.tune.sandCraters = old
+	if not ok then error(err,0) end
+end))

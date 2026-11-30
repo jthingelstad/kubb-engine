@@ -2405,3 +2405,35 @@ doubles where pieces touch; not reduced here.
 ## Turf instrument comparisons
 
 The rooted-turf field measurements, guided impact controls and reproduction commands are in [Measuring the give of rooted turf](turf-instruments.md).
+
+### Experimental Beach crater and rim
+
+With `sandCraters = 1`, a closing wood contact can displace loose sand. The
+normal impulse and incident speed estimate how much work the contact loses.
+For the depth and speed terms of the granular resistance, the trial uses
+Katsuragi and Durian's measured scaling and their dry beach sand's bulk
+density and angle of repose (1,510 kg/m³ and 36°, Table II and Eq. 8).
+The square kubb, the area attributed to each support point and the mean
+squared penetration speed are approximations. [Drag force scaling for
+penetration into granular media](https://doi.org/10.1103/PhysRevE.87.052208)
+
+The contact excavates a volume from the pitch's 10 cm grid. Four adjoining
+samples receive the same volume in a rim. Each sample can surrender up to
+22 mm of loose sand in this trial. The available layer and the rim shape
+are assumptions. Repeated excavation cannot draw more from an exhausted
+sample. A match snapshot stores only the excavated quantities. The renderer
+and the wood both read the resulting height. The existing impact solver
+still handles the immediate bounce and tangential impulse.
+
+
+An offline host selects `beachsand` before opening a session. The optional
+support test only runs on an excavated-sand world after a box is already slow
+and loaded. Contact points inside the wood must surround its centre, with a
+clearance of at least the solver's 0.5 mm positional resolution. There is no
+change to the normal sleep speed, quiet interval or simulation deadline.
+
+On the November 30 engine main, 4,030 of 4,032 sand-grid throws rested at
+240 Hz. Seeds 1000 (55.17 degrees, +22 rad/s, 6.5009 m/s) and 1003 (56.17
+degrees, +66 rad/s, 11.4988 m/s) reached the 12 s deadline. Both rested at
+480 and 960 Hz. A separate contact experiment settled the whole grid at
+240 Hz. It changes throws on other surfaces and is outside this trial.

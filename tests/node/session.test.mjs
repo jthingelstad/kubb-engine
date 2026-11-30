@@ -63,6 +63,27 @@ function swingArms(back, stop) {
   return arms;
 }
 
+test("the offline Beach tune exposes the changed pitch after a real practice impact", async () => {
+  const trial = await createEngine();
+  const ordinary = await createEngine();
+  try {
+    for (const [engine, tune] of [[trial, "beachsand"], [ordinary, "pointer"]]) {
+      engine.call("useTune", { name: tune });
+      engine.call("new", { mode: "practice", scene: "beach", surface: "sand", seed: 77 });
+      const before = engine.call("ground", { step: 0.5 }).pitch;
+      const action = { type: "throw", how: "baton", seq: 0, stance: { x: 0, y: 0 },
+        target: { x: 1, y: 6 }, launch: { speed: 5, loft: 0.5, swivel: 0.05, tilt: 0, tumble: 2 } };
+      assert.equal(engine.call("apply", action).ok, true);
+      const after = engine.call("ground", { step: 0.5 }).pitch;
+      if (tune === "beachsand") assert.ok(after.detail.length > before.detail.length);
+      else assert.deepEqual(after, before);
+    }
+  } finally {
+    trial.lua.global.close();
+    ordinary.lua.global.close();
+  }
+});
+
 test("the host's start-up calls: version, tune, client label", async () => {
   const bare = await Engine.create({ tune: null });
   const engineJson = JSON.parse(fs.readFileSync(new URL('../../engine.json', import.meta.url), 'utf8'));
