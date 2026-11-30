@@ -56,6 +56,10 @@ the 10 cm detail rectangles include the new rim as well as the crater. The
 existing 2 cm footprint grids sample the fully deformed surface and take
 precedence where they overlap the new rectangles. Keep the field from release
 through that throw's playback. Rebuild it from the next committed view.
+Use `snapshotTransfer` for a large live pitch head and `snapshotExpand` before
+automatically keeping that head locally. Feature-detect the calls on the
+negotiated engine. The existing hash and the canonical save still match the
+bytes from `snapshot()`.
 
 A kubb near a long edge can keep rocking a little longer before it settles.
 Use the recording's final pose and the duration the engine returns. A finished core

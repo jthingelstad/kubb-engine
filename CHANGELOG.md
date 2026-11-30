@@ -26,6 +26,7 @@ the tagged commit's.
 - **Shares a match with**: 1.9.x.
 - **For clients**: Sync the tagged engine. Web and iPhone use the same
   recording and pose APIs. Refresh Beach on a committed ground revision.
+  Use the optional compact transfer when sending a long live match's head.
   See the [client checklist](docs/CLIENTS.md#190).
 
 During a sliced computer turn, `need` and `view` keep showing the match as it

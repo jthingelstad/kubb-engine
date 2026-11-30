@@ -43,6 +43,7 @@ import "session/json"
 import "session/throw"
 import "pitch/lobby"
 import "session/namecheck"
+import "session/snapshottransfer"
 import "session/sha256"
 import "session/shape"
 
@@ -2296,7 +2297,7 @@ end
 -- a pitch's document keeps them): a new match from them makes that very snapshot
 -- (session.startCheck says whether it does).
 function session.setupOf(start)
-	local d = type(start) == "string" and json.decode(start) or start
+	local d = tw.web.snapshotTransfer.read(start)
 	assert(type(d) == "table" and d.v == session.snapshotVersion and type(d.opts) == "table",
 		"not a snapshot of this version")
 	local o = copyTable(d.opts)
@@ -2314,12 +2315,14 @@ end
 -- Returns true, or false and why.
 function session.startCheck(start)
 	needTune()
-	local ok, d = pcall(json.decode, start)
+	if type(start) ~= "string" then return false, "not a snapshot" end
+	local ok, d, compact = pcall(tw.web.snapshotTransfer.read, start)
 	if not ok or type(d) ~= "table" or d.v ~= session.snapshotVersion then return false, "not a snapshot" end
 	if I(d.throws) ~= 0 then return false, "not a start: throws made" end
 	local ok2, s = pcall(newFromSetup, session.setupOf(d))
 	if not ok2 then return false, "not a start: " .. tostring(s) end
-	if s:snapshot() ~= start then return false, "not a start: a new match from its options differs" end
+	local canonical = compact and tw.web.snapshotTransfer.expand(start) or start
+	if s:snapshot() ~= canonical then return false, "not a start: a new match from its options differs" end
 	return true
 end
 
@@ -2427,7 +2430,7 @@ end
 -- writes. A snapshot of another engine, or of another major.minor, is refused saying so.
 function session.restore(text, control, opts)
 	needTune()
-	local d = type(text) == "string" and json.decode(text) or text
+	local d = tw.web.snapshotTransfer.read(text)
 	local bad = tw.web.shape.snapshot(d, opts and opts.strict == true)
 	if bad then error("restore: " .. bad, 0) end
 	checkScene(d.opts.scene)

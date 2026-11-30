@@ -60,7 +60,7 @@ local IN_FLIGHT_OK = {
 	advance = true, finish = true, flight = true, showAt = true, need = true, view = true, frameView = true,
 	aim = true, aimState = true, engineVersion = true, scenes = true, setWide = true, setView = true,
 	setImpacts = true, setClient = true, recording = true, sheet = true, reasons = true, replayInfo = true,
-	checkStart = true, renameStart = true,
+	checkStart = true, renameStart = true, snapshotExpand = true,
 	new = true, restore = true, restorePractice = true, replayLoad = true,
 }
 -- Refused as an action is ({ ok = false, why, inFlight }), not as an error.
@@ -354,7 +354,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer" }
 function M.engineVersion()
 	return { version = tw.engine.version, name = tw.engine.name, match = session.matchEngine,
 		snapshotVersion = session.snapshotVersion, features = { table.unpack(M.FEATURES) } }
@@ -503,6 +503,17 @@ function M.reasons() return need():reasons() or json.object() end
 -- togoSeal { salt }: a blind throw to go's held baton sealed: { ok, action, reveal, need }
 function M.togoSeal(a) return act():togoSeal(a and a.salt) end
 function M.checkPunish(a) return need():checkPunish(a.x, a.y, a.frame) end
+-- Wire-only form for live pitch transfers. Local saves and hashes still use
+-- snapshot(). Supplying snap also allows an already captured head to transfer.
+function M.snapshotTransfer(a)
+	local snap = a and a.snap
+	if snap == nil then snap = need():snapshot() end
+	return { snap = tw.web.snapshotTransfer.pack(snap) }
+end
+function M.snapshotExpand(a)
+	return { snap = tw.web.snapshotTransfer.expand(a and a.snap) }
+end
+
 function M.hash() local text = need():snapshot(); return { hash = session.fnv(text), bytes = #text } end
 -- ---------- a replay (session/replay.lua) ----------
 -- replayLoad { setup, h0, log } (or { start, ... }; options checkCpu, checkThrows and

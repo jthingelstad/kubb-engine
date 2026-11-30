@@ -1254,6 +1254,23 @@ its commitment holds.
   The bounds are the largest the engine can give ("What a server can prove": "What it
   cannot prove").
 
+### Snapshot transfers (1.9.0)
+
+The engine advertises `snapshotTransfer` in `engineVersion.features`. A live
+pitch client can call `snapshotTransfer { snap? }` for the head it is about to
+send. Pass the canonical snapshot text as `snap`, or omit it to read the
+current committed match. The result is `{ snap }`. Ordinary snapshots keep
+their bytes. Starting at 60 KiB, the engine tries a reversible representation
+of the score sheet and uses it if the whole transfer fits in 64 KiB. Transfer
+text remains JSON and leaves the ordinary options and game fields available.
+A compact transfer has a string starting `k1:` at `save.game.sheet`.
+
+Use `snapshotExpand { snap }` to get canonical `{ snap }` for a local save or
+a byte comparison. Restore, rebuild head verification and name checks decode
+a compact sheet before applying their regular checks. The decoder bounds the
+expanded sheet at 256 KiB. `snapshot()` and the match hash always use canonical
+text. Older engines continue to exchange their canonical snapshots.
+
 ### Rebuilding a match: `rebuild`
 
 A client that is out of step (a gap, a refused action, a hash that differs) used to take
