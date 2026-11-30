@@ -772,10 +772,11 @@ function Session:advance()
 	-- the wind: a direction and speed for each turn, a gust of it for each throw
 	ts.windX, ts.windY, ts.windText = 0, 0, nil
 	self.windInfo = nil
-	if not scenes.get(opts.scene).still and (wind.levels[opts.wind] or 0) > 0 then
+	local scene = scenes.get(opts.scene)
+	if not scene.still and (wind.levels[opts.wind] or 0) > 0 then
 		local turn = m.game.turn
-		local dir, speed = wind.turn(rngFor(self, 2, turn), opts.wind)
-		local d, sp = wind.gust(rngFor(self, 3, self.throws), dir, speed)
+		local dir, speed = wind.turn(rngFor(self, 2, turn), opts.wind, scene.windBearing)
+		local d, sp = wind.gust(rngFor(self, 3, self.throws), dir, speed, scene.windBearing)
 		local wx, wy = wind.vector(d, sp, setup.side)
 		ts.windX, ts.windY, ts.windText = wx, wy, wind.text(sp)
 		self.windInfo = { x = wx, y = wy, speed = sp, text = ts.windText }
