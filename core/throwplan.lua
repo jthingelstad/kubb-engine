@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointFollowTime = 0,   -- seconds: optional joint tracking response time
 	jointPace = 0,         -- trial: aim from the player’s usual forward-stroke duration
 	jointBackDeg = 0,      -- trial: shoulder extension at the controller’s full backswing
 	jointInkast = 0,       -- trial: carry the drilled kubb through the same loaded joints
@@ -929,6 +930,7 @@ local function loadedLinks(back, stop, speed, loft, hold, law, stroke, resolutio
 	end
 	local model = tw.armDynamics.mechanics(U,F,m,lever,body.inertia(shape,m),t.handInertia,
 		law and law.g or flight.tune.g)
+	model.followTime = t.jointFollowTime
 	local control = stroke and stroke.joints
 	if control then
 		model.shoulderGain, model.elbowGain = control.shoulder, control.elbow

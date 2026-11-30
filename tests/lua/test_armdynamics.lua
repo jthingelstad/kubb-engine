@@ -70,3 +70,20 @@ test("the elbow stop transfers an internal impulse and removes only outward hing
 		expect.eq(inwardP,vp)
 	end
 end)
+
+test("the joint controller recovers part of a weak stroke before release", function()
+	local arm = tw.armDynamics
+	local m = arm.mechanics(.30,.32,.28,.045,.0021,.0019,0)
+	m.shoulderGain = .85
+	local function motion(u) return u*u,2*u end
+	local function distance(time)
+		m.followTime = time
+		local a = arm.swing(m,motion,.45,.35,.3,.55,1,.15,.7,.06,240)
+		-- The prescribed shoulder angle at the end of this stroke is .3 radians.
+		return math.abs(a.shoulder-.3)
+	end
+	local open = distance(0)
+	local guided = distance(.06)
+	expect.truthy(open > .005)
+	expect.truthy(guided < open/2)
+end)

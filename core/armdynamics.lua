@@ -104,15 +104,25 @@ function arm.swing(m, motion, duration, sweep, shoulderEnd, foreEnd, ratio, neut
 	local dt = duration/steps
 	local half, sixth = dt/2, dt/6
 	local peakS, peakE, limited, stops, minFlex, maxFlex = 0,0,0,0,e-s,e-s
+	local adjustS, adjustE = 0, 0
 	local function rates(ss, ee, pp, ws, we, wp, command)
 		local wrist = wristK*(rest-ee-pp)-wristB*(we+wp)
-		return arm.accelerations(m,ss,ee,pp,ws,we,wp,command,ratio*command,wrist)
+		return arm.accelerations(m,ss,ee,pp,ws,we,wp,command+adjustS,ratio*command+adjustE,wrist)
 	end
-	local _, previous = motion(0)
+	local position, previous = motion(0)
 	for i = 1, steps do
-		local _, speed = motion(i/steps)
+		local nextPosition, speed = motion(i/steps)
 		local command = sweep*(speed-previous)/(dt*duration)
-		previous = speed
+		-- A sampled position-and-speed controller follows the intended path.
+		-- It requests extra joint acceleration, using the same moment limits as
+		-- the drive. Both inputs are joint state, known before the hand opens.
+		if m.followTime and m.followTime > 0 then
+			local invTime = 1/m.followTime
+			local left, targetRate = sweep*(1-position), sweep*previous/duration
+			adjustS = invTime*((shoulderEnd-left-s)*invTime+2*(targetRate-vs))
+			adjustE = invTime*((foreEnd-ratio*left-e)*invTime+2*(ratio*targetRate-ve))
+		end
+		position, previous = nextPosition, speed
 		local a1,b1,c1 = rates(s,e,p,vs,ve,vp,command)
 		local v2,w2,z2 = vs+half*a1, ve+half*b1, vp+half*c1
 		local a2,b2,c2,ts,te = rates(s+half*vs,e+half*ve,p+half*vp,v2,w2,z2,command)
