@@ -301,3 +301,19 @@ coordinates. Bodies collide with them. The raising and punishment searches also
 respect their footprints. The player can aim around a rock; the computer's target
 selection has no rock-avoidance strategy. The rover, NASA set art and suspended
 dust are for clients to draw.
+
+## Trying the Playdate pieces in Black & White
+
+An offline host can select `monochrome` in its first `useTune` call. In Black &
+White, a baton weighs 250 g and has rounded ends, a kubb weighs 400 g with
+square edges, and the king weighs 1.2 kg. They use the core's flat-pitch
+contacts and the core's drag and inkast aiming tables on grass, sand and snow.
+The touch controls continue to use the pointer tune. A world keeps its own
+piece and contact settings, including while another scene's throw is sliced.
+
+With the same releases and target positions under Wasmoon, 64 trajectories per
+surface matched the Playdate's vendored core and device settings at every
+sampled pose and final rest. An independent 64 Park trajectories matched the
+ordinary pointer host. The comparison exercises identical physical inputs.
+Crank and touch still produce their own strokes. Two hosts playing or
+rebuilding the same experimental match must select the same tune.
