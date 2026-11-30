@@ -178,6 +178,8 @@ autothrow.tune = {
 	-- apart holds every number the switch changes, so off is exactly 1.5's hand (kept for the
 	-- Gym's side-against-side measurements: --set autothrow.tune.tiltApart=0).
 	tiltApart = 1,
+	arm = { kid = 0, beginner = 0, club = 0, pro = 0 },
+	armCant = 0,              -- experiment: move the synthetic hand sideways at its joints
 	apart = {
 		swingScale = { kid = 1.5, beginner = 2.55, club = 1.6, pro = 1 },
 		kingScale = { kid = 1, beginner = 1, club = 1.15, pro = 1.3 },
@@ -334,7 +336,7 @@ function autothrow.choose(s, r, scale, level)
 	scale = scale * ((apart and apart.swingScale or t.swingScale)[lname] or 1)
 	local lvT = autothrow.cpuLevel(lname)
 	if apart then lvT = apartLevel(lvT, apart.nerves[lname] or 1, apart.tumble[lname] or 1) end
-	local q = { level = lvT, surface = s.surface, law = s.law }
+	local q = { level = lvT, surface = s.surface, law = s.law, arm = t.arm[lname] == 1 }
 	local d = cpu.decide(s, r, lname)
 	local it = d.intent
 	local tx, ty = it.tx, it.ty
@@ -365,7 +367,14 @@ function autothrow.choose(s, r, scale, level)
 	local sw = autothrow.swing(sol, r, scale, {})
 	-- the tilt apart from the shake (a baton; none on the clean throw), drawn before the nerves
 	local handTilt = nil
-	if apart and q.projectile == "baton" then
+	if sol.arm and t.armCant == 1 and q.projectile == "baton" then
+		-- The old hand's ordinary spread supplies a motor-error scale for this
+		-- experiment. Joint rates are simulated, not measured from people's strokes.
+		local spread = math.tan(math.rad(t.apart.tiltSd[lname] or 0)) * scale0
+		local shoulderSide, elbowSide = r.normal(spread), r.normal(spread)
+		sw.cantDeg = plan.armPathCant(shoulderSide, elbowSide, sw.flickDps / swing.tune.fullFlickDps)
+		handTilt = 0 -- the measured swing plane supplies all the cant
+	elseif apart and q.projectile == "baton" then
 		handTilt = autothrow.handTilt(r, lname, sw.pull)
 		if scale <= 0 then handTilt = 0 end
 	end

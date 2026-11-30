@@ -234,7 +234,10 @@ plan.tune = {
 	-- The wrist checks the arm's rotation to aim for the level's tumbleTurns.
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
-	armR = 0.9,            -- m, shoulder to the centre of the baton
+	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	upperArmM = 0.32,       -- provisional segment length for articulated-release trials
+	elbowFlexDeg = 0,       -- technique at release: elbow flexion, straight at zero
+	elbowRateRatio = 0,     -- elbow flexion velocity / shoulder velocity; negative extends
 	wristShare = 0.75,     -- maximum share the wrist can check or add
 	tumbleMin = 0,         -- rad/s: the drawn rate never goes under this (no backspin)
 	-- Nerves (2026-11-16): before this nothing but the shake put a throw
@@ -712,18 +715,45 @@ function plan.armFor(lv)
 	return lv.arm == 1 and lv.square == 1
 end
 
--- How far (rad) a baton held in line with the arm leans forward from upright as the arm
--- lets it go at rel degrees past 6 o'clock: the arm's own angle, plus the grip's
--- (gripDeg). A rigid baton turns with the arm until it leaves the hand.
-function plan.armTip(rel)
-	return rad(rel + plan.tune.gripDeg)
+-- Sagittal release kinematics. With the upper arm at angle zero the hand velocity
+-- per unit shoulder angular speed is U*(1,0) + F*(1+q)*(cos(e),sin(e)).
+-- The grip is in line with the forearm at e. Turning the whole pose so the
+-- resultant tangent follows the stroke gives the forearm's offset from that
+-- stroke. Its angular speed is (1+q) times the shoulder's. Flexion e and the
+-- relative rate q are thrower technique; the controller cannot measure either.
+local function elbowGeometry()
+	local t = plan.tune
+	local e, ratio = rad(t.elbowFlexDeg), 1 + t.elbowRateRatio
+	local fore = (t.armR - t.upperArmM) * ratio
+	local x, y = t.upperArmM + fore * cos(e), fore * sin(e)
+	return e - atan(y, x), ratio / sqrt(x * x + y * y)
 end
 
--- The baton's end-over-end rate (rad/s) as it leaves an arm whose hand sends its centre off
--- at speed (m/s): the arm's angular velocity, speed / armR (a rigid body turning about the
--- shoulder, its centre armR out).
+-- Sideways angular velocities of the shoulder and elbow, expressed as shares
+-- of the planned shoulder speed. The elbow rides on the shoulder, so both
+-- motions reach the hand through the distal segment. Compare that cross-track
+-- velocity with the actual forward stroke, as touch.cantOf does for a finger.
+function plan.armPathCant(shoulderSide, elbowSide, forward)
+	local t = plan.tune
+	local upper, distal = t.upperArmM, t.armR - t.upperArmM
+	local fore = distal * (1 + t.elbowRateRatio)
+	local flex = rad(t.elbowFlexDeg)
+	local x, y = upper + fore * cos(flex), fore * sin(flex)
+	local cross = upper * shoulderSide + distal * (shoulderSide + elbowSide)
+	return deg(atan(cross, forward * sqrt(x*x + y*y)))
+end
+
+function plan.armTip(rel)
+	local tip = rad(rel + plan.tune.gripDeg)
+	if plan.tune.elbowFlexDeg == 0 and plan.tune.elbowRateRatio == 0 then return tip end
+	local offset = elbowGeometry()
+	return tip + offset
+end
+
 function plan.armRate(speed)
-	return speed / plan.tune.armR
+	if plan.tune.elbowFlexDeg == 0 and plan.tune.elbowRateRatio == 0 then return speed / plan.tune.armR end
+	local _, turnPerSpeed = elbowGeometry()
+	return speed * turnPerSpeed
 end
 
 -- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
@@ -1038,6 +1068,7 @@ end
 -- person's: plan.meters, which wins over level; the solution's level is then
 -- plan.meterLevel's table for the throw's distance), surface and spin (a kubb's ground and
 -- planned spin in taps: how far it runs on, drill.slideFor; nil: grass, none),
+-- arm (ask for the articulated release on a square CPU level),
 -- aimZ (a baton: the height its centre is aimed through at the target,
 -- plan.aimZFor; nil: 0, the ground) }. Fills and returns `out`:
 --   swivel     radians, + = right
@@ -1122,7 +1153,7 @@ function plan.solve(q, out)
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
-		if plan.armFor(lv) and near == 0 and T and T > 0 then
+		if (plan.armFor(lv) or (q.arm and lv.square == 1)) and near == 0 and T and T > 0 then
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn

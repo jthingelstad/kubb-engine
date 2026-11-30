@@ -445,3 +445,38 @@ test("plan: nerves grow with effort, roughness, overpower and level; the verdict
 	expect.eq(plan.sideText(1), "PULLED RIGHT")
 	expect.eq(select(4, plan.verdictText(o)), plan.sideText(o.sideV))
 end)
+
+test("arm: the forearm leaves with the speed and direction of the two moving links", function()
+	local t = plan.tune
+	local flex0, ratio0 = t.elbowFlexDeg, t.elbowRateRatio
+	local ok, message = pcall(function()
+		local upper, fore = t.upperArmM, t.armR - t.upperArmM
+		for _, q in ipairs({ {0,0}, {15,-0.3}, {24,0.25}, {30,-1} }) do
+			t.elbowFlexDeg, t.elbowRateRatio = q[1], q[2]
+			local shoulder, elbow, rate = math.rad(17), math.rad(q[1]), 8
+			local function hand(time)
+				local a = shoulder + rate * time
+				local b = a + elbow + q[2] * rate * time
+				return upper * math.sin(a) + fore * math.sin(b), -upper * math.cos(a) - fore * math.cos(b)
+			end
+			local dt = 1e-6
+			local x1, z1 = hand(-dt)
+			local x2, z2 = hand(dt)
+			local vx, vz = (x2-x1)/(2*dt), (z2-z1)/(2*dt)
+			expect.near(plan.armRate(math.sqrt(vx*vx + vz*vz)), rate * (1+q[2]), 1e-7)
+			expect.near(plan.armTip(math.deg(math.atan(vz, vx))), shoulder + elbow + math.rad(t.gripDeg), 1e-7)
+		end
+	end)
+	t.elbowFlexDeg, t.elbowRateRatio = flex0, ratio0
+	assert(ok, message)
+end)
+
+test("arm: joint errors add at the hand and a faster forward stroke reduces cant", function()
+	local t = plan.tune
+	local d = t.armR - t.upperArmM
+	expect.near(plan.armPathCant(0, 0, 1), 0, 1e-12)
+	expect.near(plan.armPathCant(0.05, 0, 1), math.deg(math.atan(0.05)), 1e-12)
+	expect.near(plan.armPathCant(0, 0.05, 1), math.deg(math.atan(0.05*d/t.armR)), 1e-12)
+	expect.near(plan.armPathCant(0.05, -0.05*t.armR/d, 1), 0, 1e-12)
+	expect.truthy(plan.armPathCant(0.1, 0.03, 1) < plan.armPathCant(0.1, 0.03, 0.8))
+end)
