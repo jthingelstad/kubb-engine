@@ -2019,3 +2019,17 @@ In 80 new Grass match seeds played in both directions, this change reduced
 rethrows from 39.5% to 11.8% at Pro, 40.2% to 16.8% at Club, 38.2% to
 31.9% at Beginner and 44.8% to 36.0% at Kid. The comparison was between
 two experimental joint arms using the same pointer input calibration.
+
+The experimental computer also repeats its planned baton cadence. Each level
+has a motor spread and a separate heading spread. The settings perturb the
+backstroke, release command, shoulder, elbow and grip before the wood leaves
+the hand. The beginner and Kid trials vary that spread with the square of the
+commanded release speed relative to 9 m/s. The exponent and reference speed
+are game calibrations. Signal-dependent motor noise motivates the trial.
+[Harris and Wolpert, 1998](https://www.nature.com/articles/29528)
+
+On the reference Grass scorecard, 128 seat-swapped Pro self-play games missed
+19.0% of field batons and made 48.9% of baseline shots. Club missed 38.7% and
+made 28.5%. The Beginner trial over 160 games missed 58.7% and made 10.8%.
+The Beginner reference bands come from estimates. Comparisons with the
+released CPU use the same referee and contact integrator for both hands.

@@ -183,6 +183,7 @@ autothrow.tune = {
 	jointBatonPace = 0,      -- trial: repeat the planned forward cadence for a baton
 	jointBatonSpread = { kid = 1, beginner = 1, club = 1, pro = 1 },
 	jointBatonHeading = { kid = 1, beginner = 1, club = 1, pro = 1 },
+	jointBatonSignal = { kid = 0, beginner = 0, club = 0, pro = 0 },
 	jointDrillPace = 0,      -- trial: the inkast hand also controls the spread of its strong flick
 	jointDrillTorque = 0,    -- trial: the inkast hand also controls the joint execution errors
 	jointControl = 0,        -- trial: apply execution error at the joints before release
@@ -257,7 +258,7 @@ function autothrow.swing(sol, r, scale, out, intendedPace)
 	local dps
 	if soft then dps = t.softDps[1] + (t.softDps[2] - t.softDps[1]) * u
 	else dps = t.flickDps[1] + (t.flickDps[2] - t.flickDps[1]) * u end
-	-- A practiced inkast repeats its planned rhythm. A distinctly soft
+	-- A practiced thrower repeats the planned rhythm. A distinctly soft
 	-- flick keeps the ordinary soft range and can still lose the throw.
 	if intendedPace and not soft then dps = intendedPace + (dps-intendedPace)*scale end
 	if scale <= 0 then dps = st.fullFlickDps end
@@ -401,6 +402,12 @@ function autothrow.choose(s, r, scale, level)
 		-- Joint accuracy changes commands to the loaded hand. The wood
 		-- leaves with whatever speed and direction those commands produce.
 		local spread = t.jointBatonSpread[lname]
+		local signal = t.jointBatonSignal[lname]
+		if signal > 0 then
+			-- Compare the command with a firm 9 m/s throw. This changes
+			-- its variability before the joints move, including at 8 m.
+			spread = spread * (sol.speed / 9)^signal
+		end
 		scale, scale0 = scale*spread, scale0*spread
 		if t.jointBatonPace == 1 then intendedPace = q.armPace end
 	end

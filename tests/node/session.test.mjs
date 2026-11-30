@@ -183,6 +183,7 @@ test("baton repeatability changes pre-release joint commands and leaves the inka
       for _,level in ipairs({"kid","beginner","club","pro"}) do
         for seed=13,18 do
           local function choose(s) return A.choose(s,A.rng(seed),1,level) end
+          A.tune.jointBatonSignal[level] = 0
           A.tune.jointBatonPace, A.tune.jointBatonSpread[level], A.tune.jointBatonHeading[level] = 0,1,1
           local raw, inkast = choose(baton), choose(toss)
           A.tune.jointBatonPace, A.tune.jointBatonSpread[level], A.tune.jointBatonHeading[level] = 1,.4,2
@@ -195,6 +196,11 @@ test("baton repeatability changes pre-release joint commands and leaves the inka
           assert(controlled.launch.driveSpeed and controlled.swing.strokeTime)
           near(inkast.launch.speed,again.launch.speed)
           near(inkast.swing.joints.heading,again.swing.joints.heading)
+          A.tune.jointBatonSignal[level] = 2
+          local byEffort = choose(baton)
+          local factor = (controlled.plan.speed/9)^2
+          near(byEffort.swing.joints.elbow-1,(second.elbow-1)*factor)
+          near(byEffort.swing.joints.heading,second.heading*factor)
         end
       end
     `);
