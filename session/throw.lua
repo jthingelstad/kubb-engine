@@ -1168,6 +1168,10 @@ function throw.cpuLaunch(s, a)
 	end
 	L.speed, L.loft, L.swivel, L.tilt, L.tumble, L.legal = a.speed, a.loftDeg, a.swivel, a.tilt or 0, a.tumbleRate,
 		a.legal ~= false
+	if a.launch then
+		L.driveSpeed, L.driveLoft = a.launch.driveSpeed, a.launch.driveLoft
+		L.handZ, L.handFwd = a.launch.handZ, a.launch.handFwd
+	end
 	L.tip = a.tip -- the square arrival's lean (plan.squareFor; nil: the hand's own)
 	return L, s.projectile == "kubb" and "lob" or "baton"
 end
@@ -1315,6 +1319,7 @@ function throw.fire(s, L, how, info)
 		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law)
 		-- the square arrival (plan.squareFor): the launch says how the baton leaned as the
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
+		if L.handZ ~= nil then handZ, handFwd = L.handZ, L.handFwd end
 		if L.tip ~= nil then handTip = L.tip end
 	end
 	-- In practice the six batons stay where they landed. Pick up the oldest

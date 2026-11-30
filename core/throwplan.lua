@@ -34,6 +34,7 @@ import "core/tw"
 import "core/flight"
 import "core/drill"
 import "core/body"
+import "core/armdynamics"
 
 local sqrt, sin, cos, tan, atan, rad, deg = math.sqrt, math.sin, math.cos, math.tan, math.atan, math.rad, math.deg
 local floor, log, pi, abs = math.floor, math.log, math.pi, math.abs
@@ -236,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointDrive = 0,        -- trial: couple shoulder, elbow and held wood under available joint moments
 	wristDynamics = 0,     -- trial: the angular response of the wood and hand
 	batonLever = 0,        -- m from the grip to the centre, signed along the baton
 	wristK = 1.41,         -- Nm/rad; right wrist, fast flexion at 40% MVC
@@ -875,6 +877,54 @@ local function drivenWrist(t, time, sweep, loft, direction, offset, neutral, g, 
 	end
 	local rate = (p - ml*(vy*cos(tip) - vz*sin(tip)))/inertia
 	return tip, rate
+end
+
+-- Proximal joint trial shared by the launch and its physical audit. Requested
+-- speed and loft set the stroke command. The joint reactions determine the
+-- delivered velocity and the grip displacement from its intended release.
+function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
+	local t = plan.tune
+	local offset, _, direction, length = elbowGeometry()
+	local sweep = rad(math.max(0,back) + math.max(0,stop))
+	if speed <= 0 or sweep <= 1e-6 then return nil end
+	local duration = 2*sweep*length/speed
+	local function uniform(u) return u*u, 2*u end
+	local motion = uniform
+	if t.strokeDrive == 1 and plan.timedStroke(stroke, back) then
+		sweep = rad(stroke.strokeBack + math.max(0,stop))
+		if sweep <= 1e-6 then return nil end
+		duration = stroke.strokeTime
+		local finish = speed*duration/(length*sweep)
+		motion = function(u) return strokeMotion(u, stroke.strokeMid, finish) end
+	end
+	local U, F = t.upperArmM, t.armR-t.upperArmM
+	local s, e = rad(loft)-direction, rad(loft)+offset
+	local neutral = rad(t.gripDeg)-e+(hold or 0)
+	local baton = body.kinds.baton
+	local m = body.massOf("baton",baton)
+	local model = tw.armDynamics.mechanics(U,F,m,t.batonLever,body.inertia(baton,m),t.handInertia,
+		law and law.g or flight.tune.g)
+	local steps = resolution or 2*math.max(12,math.min(512,math.ceil(duration*240)))
+	local a = tw.armDynamics.swing(model,motion,duration,sweep,s,e,1+t.elbowRateRatio,neutral,t.wristK,t.wristB,steps)
+	a.dy, a.dz = a.y-U*sin(s)-F*sin(e), a.z+U*cos(s)+F*cos(e)
+	return a
+end
+
+-- Record both the controller command and what the loaded hand delivered.
+-- The recorded physical launch can then be replayed without fitting the aim.
+function plan.jointRelease(sol, back, stop, speed, loft, stroke)
+	local a = plan.loadedArm(back,stop,speed,loft,sol.handTip,sol.law,stroke)
+	if not a then return nil end
+	-- The thrower sets their feet and shoulder for the planned swing. A late
+	-- release rotates the arm about that same shoulder, even past vertical.
+	local t = plan.tune
+	local offset, _, direction = elbowGeometry()
+	local upper, fore = t.upperArmM, t.armR-t.upperArmM
+	local s, e = rad(sol.loft)-direction, rad(sol.loft)+offset
+	local shoulderZ = sol.handZ + upper*cos(s) + fore*cos(e)
+	local shoulderFwd = sol.handFwd - upper*sin(s) - fore*sin(e)
+	return { speed=sqrt(a.vy*a.vy+a.vz*a.vz), loft=deg(atan(a.vz,a.vy)),
+		handZ=shoulderZ+a.z, handFwd=shoulderFwd+a.y, tip=a.tip, tumble=a.spin }
 end
 
 -- A constant-acceleration forward stroke from rest. A held, centred baton
@@ -1692,6 +1742,7 @@ end
 function plan.launch(sol, r, opts, out)
 	local t = plan.tune
 	opts = opts or NO_OPTS
+	out.driveSpeed, out.driveLoft, out.handZ, out.handFwd = nil, nil, nil, nil
 	local lv = levelOf(opts.level or sol.level)
 	local kubb = (opts.projectile or sol.projectile) == "kubb"
 	local shake = r.shake or (1 - (r.smoothness or 1))
@@ -1808,7 +1859,16 @@ function plan.launch(sol, r, opts, out)
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
 		if sol.arm and t.wristDynamics == 1 then
-			out.tip, out.tumble = plan.heldBaton(back, r.releaseAngle or sol.release, out.speed, out.loft, sol.handTip, sol.law, r)
+			local stop = r.releaseAngle or sol.release
+			local joint = t.jointDrive == 1 and plan.jointRelease(sol,back,stop,out.speed,out.loft,r)
+			if joint then
+				out.driveSpeed, out.driveLoft = out.speed, out.loft
+				out.speed, out.loft = joint.speed, joint.loft
+				out.handZ, out.handFwd = joint.handZ, joint.handFwd
+				out.tip, out.tumble = joint.tip, joint.tumble
+			else
+				out.tip, out.tumble = plan.heldBaton(back, stop, out.speed, out.loft, sol.handTip, sol.law, r)
+			end
 			out.sdTurns = 0
 		elseif sol.arm then
 			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing

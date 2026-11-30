@@ -417,7 +417,7 @@ function autothrow.launch(w, s, a)
 	local tip = a.tip
 	if tip == nil then tip = p and p.handTip end
 	return world.launchBaton(w, a.x, a.y, a.swivel, a.loftDeg, a.speed, a.tumbleRate, a.tilt, s.batonId,
-		p and p.handZ, p and p.handFwd, tip)
+		a.launch and a.launch.handZ or (p and p.handZ), a.launch and a.launch.handFwd or (p and p.handFwd), tip)
 end
 
 tw.autothrow = autothrow
