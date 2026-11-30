@@ -47,6 +47,7 @@ local tune = {}
 -- the core's figures, as they were when this was loaded (apply replaces them)
 local baseDrag = {}
 for kind, k in pairs(flight.tune.dragK) do baseDrag[kind] = k end
+tune.coreDrag = baseDrag
 
 -- The air's drag (1/m) for a thrown piece of kind as the pieces now are: the core's
 -- flight.tune.dragK figure, scaled from the mass it was worked out for (dragMass) to the

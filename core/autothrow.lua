@@ -201,7 +201,7 @@ function autothrow.speedFor(d, loftDeg, law)
 	local hi = plan.speedFor(swing.tune.backswingMaxDeg)
 	if d <= 0 then return 0.5 end
 	local ft = flight.tune
-	local v = flight.speedForCarry(d, math.rad(loftDeg), ft.handHeight, ft.dragK.baton, law)
+	local v = flight.speedForCarry(d, math.rad(loftDeg), ft.handHeight, flight.dragFor("baton", law), law)
 	if v > hi then return hi end
 	if v < 0.5 then return 0.5 end
 	return v

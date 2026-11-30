@@ -559,7 +559,7 @@ end
 -- The arm's backswing-to-speed calibration uses Earth as its reference. Only
 -- a trajectory or a target solve takes the scene law.
 local function carrySpeed(R, e, h, law)
-	return flight.speedForCarry(R, e, h, flight.tune.dragK.baton, law)
+	return flight.speedForCarry(R, e, h, flight.dragFor("baton", law), law)
 end
 -- (h is the hand's height over the point the carry ends at: the ground, or
 -- in plan.solve the aim height, plan.aimZFor)

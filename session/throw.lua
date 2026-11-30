@@ -266,7 +266,7 @@ local function launchCarry(sol)
 	local z = sol.aimZ or 0
 	if k[1] ~= sol.speed or k[2] ~= sol.loft or k[3] ~= sol.handZ or k[4] ~= z or k[5] ~= sol.law then
 		k[1], k[2], k[3], k[4], k[5] = sol.speed, sol.loft, sol.handZ, z, sol.law
-		carryR = flight.carry(sol.speed, rad(sol.loft), sol.handZ - z, flight.tune.dragK.baton, sol.law)
+		carryR = flight.carry(sol.speed, rad(sol.loft), sol.handZ - z, flight.dragFor("baton", sol.law), sol.law)
 	end
 	return carryR
 end

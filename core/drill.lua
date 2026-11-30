@@ -224,16 +224,16 @@ local function slideIn(rows, i, fi, j, fj)
 end
 -- A host can supply measured rest curves for the surfaces it has calibrated.
 -- Others continue through the core's tables and original inverse.
-local function aimTable(surface)
+local function aimTable(surface, law)
 	local t = drill.tune
-	local measured = t.measuredAim
+	local measured = (not law or not law.simplePieces) and t.measuredAim
 	if measured and measured.slide[surface or "grass"] then return measured end
 	return t
 end
 
-function drill.slideFor(loftDeg, surface, spin, R)
+function drill.slideFor(loftDeg, surface, spin, R, law)
 	-- An uncalibrated host aims at first contact on regolith.
-	local t = aimTable(surface)
+	local t = aimTable(surface, law)
 	if surface == "regolith" and t == drill.tune then return 0 end
 	local tabs = t.slide[surface or "grass"] or t.slide.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
@@ -247,8 +247,8 @@ end
 -- How far a clean drill rests to the right of its line (m, + = right of the throw):
 -- tune.roll, read as slideFor reads tune.slide, with the spin's sign. A kubb that
 -- lands dead (world.tune deadLanding) rolls a face or two the way it was spun.
-function drill.rollFor(loftDeg, surface, spin, R)
-	local t = aimTable(surface)
+function drill.rollFor(loftDeg, surface, spin, R, law)
+	local t = aimTable(surface, law)
 	if surface == "regolith" and t == drill.tune then return 0 end
 	local tabs = t.roll[surface or "grass"] or t.roll.grass
 	local k, fk = between(t.slideSpins, abs(spin or 0))
@@ -302,12 +302,12 @@ end
 
 -- The landing distance that runs on to d (m) at this loft: the R with
 -- R + slideFor(R) = d (a few steps; the run on changes slower than R).
-function drill.landFor(d, loftDeg, surface, spin)
-	local t = aimTable(surface)
+function drill.landFor(d, loftDeg, surface, spin, law)
+	local t = aimTable(surface, law)
 	if t ~= drill.tune then return measuredLanding(d, loftDeg, surface, spin, t.slideR) end
 	local R = d
 	for _ = 1, 6 do
-		R = d - drill.slideFor(loftDeg, surface, spin, R)
+		R = d - drill.slideFor(loftDeg, surface, spin, R, law)
 		if R < 0.5 then R = 0.5 end
 	end
 	return R
@@ -325,15 +325,15 @@ function drill.solveAt(mx, my, lineY, loftDeg, out, px, surface, spin, law)
 	local x = px or max(-t.throwerXMax, min(t.throwerXMax, mx))
 	local dx, dy = mx - x, my - lineY
 	local d = sqrt(dx * dx + dy * dy)
-	local R = drill.landFor(d, loftDeg, surface, spin)
+	local R = drill.landFor(d, loftDeg, surface, spin, law)
 	-- aimed to the side of the marker by the roll its spin gives it (drill.rollFor),
 	-- so it rests on the marker
-	if aimTable(surface) ~= t then
-		local ahead = R + drill.slideFor(loftDeg, surface, spin, R)
-		local right = drill.rollFor(loftDeg, surface, spin, R)
+	if aimTable(surface, law) ~= t then
+		local ahead = R + drill.slideFor(loftDeg, surface, spin, R, law)
+		local right = drill.rollFor(loftDeg, surface, spin, R, law)
 		dx, dy = dx * ahead - dy * right, dy * ahead + dx * right
 	elseif d > 1e-6 then
-		local side = drill.rollFor(loftDeg, surface, spin, d)
+		local side = drill.rollFor(loftDeg, surface, spin, d, law)
 		dx, dy = dx - side * dy / d, dy + side * dx / d
 	end
 	local f = max(0, min(1, (d - t.markerNear) / (t.markerFar - t.markerNear)))
@@ -341,7 +341,7 @@ function drill.solveAt(mx, my, lineY, loftDeg, out, px, surface, spin, law)
 	local h0 = ft.handHeight - t.landZ
 	local e = rad(loftDeg)
 	-- the speed that lands it R out through still air, with a kubb's drag
-	local k = ft.dragK.kubb
+	local k = flight.dragFor("kubb", law)
 	local v = flight.speedForCarry(R, e, h0, k, law)
 	local _, T = flight.carry(v, e, h0, k, law)
 	out.x, out.swivel, out.loft, out.dist, out.speed = x, atan(dx, dy), loftDeg, d, v

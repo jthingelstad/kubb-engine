@@ -341,6 +341,14 @@ function world.touch() epoch = epoch + 1 end
 -- ---------------------------------------------------------------------------
 -- Building a world
 
+-- A world keeps its own piece and contact choices. A sliced Black & White
+-- throw can run between steps of a Park throw in the same Lua engine.
+local simplePieces = { realWeights = 0, batonEnd = 0, bevel = 0 }
+local simpleWorld = setmetatable({
+	ground = 0, grassStiffness = 0, deadLanding = 1, seatHold = 0,
+	islands = 0, islandSub = 0, atTouch = 0,
+}, { __index = world.tune })
+
 function world.new(opts)
 	opts = opts or {}
 	local surf = opts.surface or "grass"
@@ -358,6 +366,8 @@ function world.new(opts)
 	local windY = scene.still and 0 or opts.windY or 0
 	local w = {
 		law = scene.law,
+		tune = scene.law and scene.law.simplePieces and simpleWorld or world.tune,
+		pieceTune = scene.law and scene.law.simplePieces and simplePieces or body.tune,
 		bodies = {}, n = 0, byId = {},
 		surface = surf,
 		time = 0, steps = 0,
@@ -379,9 +389,9 @@ function world.new(opts)
 	-- frame; with none, the surface's default pitch (seed 0). A flat pitch of one material
 	-- is the plane. opts.ground = false or opts.texture = false: the plane
 	local G = opts.ground
-	if world.tune.ground > 0 and G ~= false and opts.texture ~= false then
+	if w.tune.ground > 0 and G ~= false and opts.texture ~= false then
 		G = G or tw.ground.get(0, opts.scene, surf.name)
-		if surf.name == "grass" and world.tune.grassStiffness > 0 and not G.wear then G = tw.ground.owned(G) end
+		if surf.name == "grass" and w.tune.grassStiffness > 0 and not G.wear then G = tw.ground.owned(G) end
 		if not (G.flat and (G.shape.patch or 0) == 0) then
 			w.gv = tw.ground.view(G, opts.side)
 			w.gTop = w.gv.top
@@ -426,7 +436,7 @@ end
 
 function world.addBody(w, kind, id, shape)
 	epoch = epoch + 1
-	local b = body.new(kind, id, shape)
+	local b = body.new(kind, id, shape, w.pieceTune)
 	w.n = w.n + 1
 	b.index = w.n
 	w.bodies[w.n] = b
@@ -515,7 +525,7 @@ function world.addPiece(w, p)
 	-- the ground, and that end's ground contact slots (core/collide: a box's corners 1 to 4
 	-- at local -z and 5 to 8 at +z; a bevelled box's ring 1 to 8 and 9 to 16)
 	local sm = w.surface.seatMu or 0
-	if world.tune.seatHold > 0 and p.kind == "kubb" and sm > 0 and not b.toppled and abs(b.r33) > COS_SEAT then
+	if w.tune.seatHold > 0 and p.kind == "kubb" and sm > 0 and not b.toppled and abs(b.r33) > COS_SEAT then
 		local s = (b.r33 > 0) and 1 or -1
 		local per = (b.bevel > 0) and 8 or 4
 		b.seated = true
@@ -592,7 +602,7 @@ function world.launch(w, kind, id, x, y, z, qw, qx, qy, qz, vx, vy, vz, wx, wy, 
 	wake(b)
 	b.touched = true
 	w.projectile = b
-	b.dragK = tw.flight.tune.dragK[kind] or 0
+	b.dragK = tw.flight.dragFor(kind, w.law) or 0
 	if w.law then b.dragK = b.dragK * w.law.drag end
 	return b
 end
@@ -3363,7 +3373,7 @@ local function islandStep(w, t, P)
 end
 
 function world.step(w)
-	local t = world.tune
+	local t = w.tune
 	AT_ON, RS_IN = t.atTouch > 0, t.restitutionSpeed
 	local P = world.prof
 	if world.loneFlight then

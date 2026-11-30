@@ -123,6 +123,13 @@ flight.tune = {
 	                       -- any throw the game makes; cheap enough to solve every aim frame)
 }
 
+-- A scene can use a differently weighted set. Aim and flight must look up
+-- the same drag coefficient for the kind of wood that left the hand.
+function flight.dragFor(kind, law)
+	return (law and law.pieceDrag or flight.tune.dragK)[kind]
+end
+
+
 -- Unit launch velocity direction.
 local function launchDir(swivel, loftDeg)
 	local e = rad(loftDeg)
@@ -226,7 +233,7 @@ function flight.handAt(d, law)
 	-- field loft carries just to the aim at the target, a kubb's (nearAimRef
 	-- toward nearAimZ, as plan.solve; bisection; the carry
 	-- grows with the height; the carry is never taken under 0.1 m, as plan.solve)
-	local R, z, k = d - fwd, t.nearAimRef + (t.nearAimZ - t.nearAimRef) * s, t.dragK.baton
+	local R, z, k = d - fwd, t.nearAimRef + (t.nearAimZ - t.nearAimRef) * s, flight.dragFor("baton", law)
 	if R < 0.1 then R = 0.1 end
 	local e = rad(t.nearLoftDeg * (1 - t.nearFlatten * s))
 	local lo = (0.5 * t.batonLength - t.batonRadius) * cos(tip) + t.batonRadius + t.nearLow
@@ -272,7 +279,7 @@ end
 function flight.predict(x, lineY, swivel, loftDeg, speed, z, h, fwd, law)
 	local t = flight.tune
 	local dx, dy = sin(swivel), cos(swivel)
-	local R, T = carry(speed, rad(loftDeg), (h or t.handHeight) - (z or 0), t.dragK.baton, law)
+	local R, T = carry(speed, rad(loftDeg), (h or t.handHeight) - (z or 0), flight.dragFor("baton", law), law)
 	if fwd then R = R + fwd end
 	return x + R * dx, lineY + R * dy, T
 end
@@ -352,7 +359,7 @@ end
 function flight.step(fl, dt)
 	if fl.landed then return false end
 	local g = fl.law and fl.law.g or flight.tune.g
-	local k = flight.tune.dragK.baton
+	local k = flight.dragFor("baton", fl.law)
 	if fl.law then k = k * fl.law.drag end
 	local maxStep = flight.tune.maxStep
 	while dt > 0 do

@@ -68,8 +68,9 @@ body.tune = {
 body.weights = { kubb = 0.46, king = 0.46 * (0.09 * 0.09 * 0.30) / (0.07 * 0.07 * 0.15), baton = 0.32 }
 
 -- The mass a new body of kind k (named kind) gets.
-function body.massOf(kind, k)
-	if body.tune.realWeights > 0 and body.weights[kind] then return body.weights[kind] end
+function body.massOf(kind, k, tune)
+	tune = tune or body.tune
+	if tune.realWeights > 0 and body.weights[kind] then return body.weights[kind] end
 	return k.mass
 end
 
@@ -90,10 +91,11 @@ function body.inertia(k, mass)
 	return t, t, 0.5 * m * r * r
 end
 
-function body.new(kind, id, shape)
+function body.new(kind, id, shape, tune)
+	tune = tune or body.tune
 	local k = shape or body.kinds[kind]
 	assert(k, "unknown body kind " .. tostring(kind))
-	local mass = body.massOf(kind, k)
+	local mass = body.massOf(kind, k, tune)
 	local Ix, Iy, Iz = body.inertia(k, mass)
 	local b = {
 		kind = kind, id = id or kind, shape = k.shape,
@@ -136,16 +138,16 @@ function body.new(kind, id, shape)
 		impact = -1,         -- the last step a ground contact arrived faster than restitutionSpeed
 		index = 0,
 	}
-	if kind == "baton" and body.tune.batonEnd > 0 then
+	if kind == "baton" and tune.batonEnd > 0 then
 		-- a flat face at the capsule's tip (hl + r from the centre), its rim rounded by rho:
 		-- the rim is the circle of radius r - rho at hl + r - rho, swept by rho. Its
 		-- farthest point is a little past the capsule's tip, so the bounding sphere grows
-		local rho = body.tune.batonRim
+		local rho = tune.batonRim
 		b.rim, b.rc, b.ec = rho, b.r - rho, b.hl + b.r - rho
 		b.radius = sqrt(b.ec * b.ec + b.rc * b.rc) + rho
-		b.rimN = (body.tune.rimPoints >= 8) and 8 or 4
+		b.rimN = (tune.rimPoints >= 8) and 8 or 4
 	end
-	if k.shape == 1 and not k.static and body.tune.bevel > 0 then b.bevel = body.tune.bevelSize end
+	if k.shape == 1 and not k.static and tune.bevel > 0 then b.bevel = tune.bevelSize end
 	if k.static then
 		-- infinite mass: no impulse moves it
 		b.static = true
