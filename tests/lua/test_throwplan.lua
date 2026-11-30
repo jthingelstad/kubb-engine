@@ -445,3 +445,265 @@ test("plan: nerves grow with effort, roughness, overpower and level; the verdict
 	expect.eq(plan.sideText(1), "PULLED RIGHT")
 	expect.eq(select(4, plan.verdictText(o)), plan.sideText(o.sideV))
 end)
+
+test("arm: the forearm leaves with the speed and direction of the two moving links", function()
+	local t = plan.tune
+	local flex0, ratio0 = t.elbowFlexDeg, t.elbowRateRatio
+	local ok, message = pcall(function()
+		local upper, fore = t.upperArmM, t.armR - t.upperArmM
+		for _, q in ipairs({ {0,0}, {15,-0.3}, {24,0.25}, {30,-1} }) do
+			t.elbowFlexDeg, t.elbowRateRatio = q[1], q[2]
+			local shoulder, elbow, rate = math.rad(17), math.rad(q[1]), 8
+			local function hand(time)
+				local a = shoulder + rate * time
+				local b = a + elbow + q[2] * rate * time
+				return upper * math.sin(a) + fore * math.sin(b), -upper * math.cos(a) - fore * math.cos(b)
+			end
+			local dt = 1e-6
+			local x1, z1 = hand(-dt)
+			local x2, z2 = hand(dt)
+			local vx, vz = (x2-x1)/(2*dt), (z2-z1)/(2*dt)
+			expect.near(plan.armRate(math.sqrt(vx*vx + vz*vz)), rate * (1+q[2]), 1e-7)
+			expect.near(plan.armTip(math.deg(math.atan(vz, vx))), shoulder + elbow + math.rad(t.gripDeg), 1e-7)
+		end
+	end)
+	t.elbowFlexDeg, t.elbowRateRatio = flex0, ratio0
+	assert(ok, message)
+end)
+
+test("arm: joint errors add at the hand and a faster forward stroke reduces cant", function()
+	local t = plan.tune
+	local d = t.armR - t.upperArmM
+	expect.near(plan.armPathCant(0, 0, 1), 0, 1e-12)
+	expect.near(plan.armPathCant(0.05, 0, 1), math.deg(math.atan(0.05)), 1e-12)
+	expect.near(plan.armPathCant(0, 0.05, 1), math.deg(math.atan(0.05*d/t.armR)), 1e-12)
+	expect.near(plan.armPathCant(0.05, -0.05*t.armR/d, 1), 0, 1e-12)
+	expect.truthy(plan.armPathCant(0.1, 0.03, 1) < plan.armPathCant(0.1, 0.03, 0.8))
+end)
+
+test("arm: a novice can use a wrist without planning a square arrival", function()
+	for _, level in ipairs { "kid", "beginner" } do
+		local q = { projectile = "baton", px = 0, py = 0, tx = 0, ty = 6, release = 60, level = level }
+		local ordinary = plan.solve(q, {})
+		expect.truthy(not ordinary.arm)
+		q.arm = true
+		local sol = plan.solve(q, {})
+		expect.truthy(sol.arm)
+		local rate = plan.armRate(sol.speed)
+		local wrist = 2 * math.pi * plan.level(level).tumbleTurns / sol.flightT - rate
+		local limit = plan.tune.wristRateMax
+		expect.near(sol.wristRate, math.max(-limit, math.min(limit, wrist)), 1e-9)
+		local L = plan.launch(sol, cleanSwing(sol), {}, {})
+		expect.near(L.tip, plan.armTip(sol.release), 1e-9)
+		expect.near(L.tumble, plan.armRate(L.speed) + sol.wristRate, 1e-9)
+	end
+end)
+
+test("arm: lateral speed uses the vertical lever of each link", function()
+	local t = plan.tune
+	local flex, ratio = t.elbowFlexDeg, t.elbowRateRatio
+	local ok, message = pcall(function()
+		t.elbowFlexDeg, t.elbowRateRatio = 23, -0.4
+		local shoulder = math.rad(17)
+		local elbow = shoulder + math.rad(23)
+		local upper, lower = t.upperArmM, t.armR - t.upperArmM
+		local vx = upper * math.cos(shoulder) + lower * 0.6 * math.cos(elbow)
+		local vz = upper * math.sin(shoulder) + lower * 0.6 * math.sin(elbow)
+		local lateral = 0.08 * upper * math.cos(shoulder) + 0.12 * lower * math.cos(elbow)
+		local actual = plan.armPathCant(0.08, 0.04, 1, math.deg(math.atan(vz, vx)))
+		expect.near(actual, math.deg(math.atan(lateral, math.sqrt(vx*vx + vz*vz))), 1e-9)
+		t.elbowFlexDeg, t.elbowRateRatio = 0, -1 - upper/lower
+		expect.truthy(not pcall(plan.armRate, 5), "a stationary hand cannot give the requested speed")
+	end)
+	t.elbowFlexDeg, t.elbowRateRatio = flex, ratio
+	assert(ok, message)
+end)
+
+test("arm: a crouched drive checks the wrist continuously across both short-throw boundaries", function()
+	local t, old = plan.tune, plan.tune.armBowl
+	local ok, message = pcall(function()
+		t.armBowl = 1
+		for _, level in ipairs { "kid", "club" } do
+			for _, boundary in ipairs { flight.tune.nearTurnM, flight.tune.nearM } do
+				local launches = {}
+				for _, side in ipairs { -1, 1 } do
+					local q = { arm = true, projectile = "baton", px = 1, py = 4, tx = 1,
+						ty = 4 + boundary + side * 0.0001, aimZ = plan.aimZFor("kubb"), level = level, release = 0 }
+					local sol = plan.solve(q, {})
+					expect.truthy(sol.arm)
+					local L = plan.launch(sol, cleanSwing(sol), {}, {})
+					expect.near(L.tip, plan.armTip(sol.release) + sol.handTip, 1e-8)
+					expect.truthy(math.abs(sol.wristRate) <= t.wristRateMax + 1e-10)
+					launches[#launches+1] = L
+				end
+				expect.near(launches[1].tip, launches[2].tip, 0.002)
+				expect.near(launches[1].tumble, launches[2].tumble, 0.002)
+			end
+		end
+		-- Deliberately start too low on a flat pitch. The measured orientation
+		-- determines how high the hand needs to be; horizontal velocity is intact.
+		local w = world.new { fixtures = false, stakes = false }
+		local b = world.launchBaton(w, 0, 0, 0, 0, 3, 1, 0, "baton", 0.06, 0.1, 0.2)
+		expect.near(tw.body.lowestZ(b), flight.tune.nearLow, 1e-9)
+		expect.near(b.vy, 3, 1e-9)
+	end)
+	t.armBowl = old
+	assert(ok, message)
+end)
+
+test("wrist: held wood follows angular impulse about a moving joint", function()
+	local t = plan.tune
+	local K, B, flex, ratio = t.wristK, t.wristB, t.elbowFlexDeg, t.elbowRateRatio
+	local ok, problem = pcall(function()
+		t.elbowFlexDeg, t.elbowRateRatio = 0, 0
+		local back, stop, speed, loft = 60, 30, 5, 24
+		local turn = -speed / t.armR
+		local time = 2 * rad(back + stop) * t.armR / speed
+		local accel = turn / time
+		local start = rad(t.gripDeg - loft) - turn * time / 2
+		local k = tw.body.kinds.baton
+		local inertia = t.handInertia + tw.body.inertia(k, tw.body.massOf("baton", k))
+		for _, kb in ipairs { {0,0}, {0,0.04}, {1.41,0.04}, {1.41,2*sqrt(inertia*1.41)}, {1.41,0.25} } do
+			t.wristK, t.wristB = kb[1], kb[2]
+			-- Direct integration of the absolute angle from joint torque,
+			-- with no use of the relative-coordinate solution in heldBaton.
+			local angle, rate, dt = start, 0, time / 2500
+			local function torque(at, a, w)
+				local neutral = start + accel * at * at / 2
+				return (t.wristK * (neutral-a) + t.wristB * (accel*at-w)) / inertia
+			end
+			for i = 0, 2499 do
+				local at = i * dt
+				local a0 = torque(at, angle, rate)
+				local wm = rate + a0 * dt / 2
+				local am = torque(at+dt/2, angle+rate*dt/2, wm)
+				angle, rate = angle + wm*dt, rate + am*dt
+			end
+			local tip, spin = plan.heldBaton(back, stop, speed, loft)
+			expect.near(tip, angle, 1e-5)
+			expect.near(spin, rate, 1e-4)
+			if t.wristK == 0 and t.wristB == 0 then expect.near(spin, 0, 1e-12) end
+		end
+	end)
+	t.wristK, t.wristB, t.elbowFlexDeg, t.elbowRateRatio = K, B, flex, ratio
+	assert(ok, problem)
+end)
+
+test("an eccentric baton returns its measured grip point and speed at release", function()
+	local t = plan.tune
+	local old, dyn = t.batonLever, t.wristDynamics
+	local ok, message = pcall(function()
+		t.wristDynamics = 1
+		for _, lever in ipairs { -0.09, 0, 0.09 } do
+			t.batonLever = lever
+			for _, tilt in ipairs { -35, 0, 45 } do
+				local w = world.new { fixtures = false, stakes = false }
+				local yaw, loft, speed, spin, tip = 0.71, 31, 7.2, -6.3, -0.82
+				local x, y, z = 0.6, 0.7, 0.58
+				local b = world.launchBaton(w, x, y, yaw, loft, speed, spin, tilt, "baton", z, 0, tip)
+				local rx, ry, rz = -lever*b.r13, -lever*b.r23, -lever*b.r33
+				expect.near(b.x+rx, x); expect.near(b.y+ry, y); expect.near(b.z+rz, z)
+				expect.near(b.vx + b.wy*rz-b.wz*ry, speed*math.cos(rad(loft))*math.sin(yaw))
+				expect.near(b.vy + b.wz*rx-b.wx*rz, speed*math.cos(rad(loft))*math.cos(yaw))
+				expect.near(b.vz + b.wx*ry-b.wy*rx, speed*math.sin(rad(loft)))
+				local fl = flight.launch(flight.new(), x,y,yaw,loft,speed,spin,tilt,z,0,tip,b)
+				expect.eq(fl.x,b.x); expect.eq(fl.vz,b.vz)
+			end
+		end
+	end)
+	t.batonLever, t.wristDynamics = old, dyn
+	assert(ok, message)
+end)
+
+test("a timed forward stroke matches its midpoint, release speed and loaded wrist", function()
+	local p, t = tw.plan, tw.plan.tune
+	local drive, lever, flex, ratio = t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio
+	local ok, err = pcall(function()
+		t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio = 1, 0, 0, 0
+		local back, stop, speed = 65, 42, 8
+		local travel = math.rad(back + stop)
+		local duration = 2 * travel * t.armR / speed
+		local r = {strokeTime = duration, strokeMid = 0.25, strokeBack = back}
+		local tip0, spin0 = p.heldBaton(back, stop, speed, 35)
+		-- With constant acceleration the timing reconstructs the original
+		-- quadratic. Its integrated wrist agrees with the closed solution.
+		local tip, spin = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		expect.near(tip, tip0, 0.002)
+		expect.near(spin, spin0, 0.025)
+		for _,mid in ipairs {0.12, 0.25, 0.5, 0.76, 0.94} do
+			r.strokeMid = mid
+			local last = 0
+			for i = 0, 100 do
+				local x = p.strokeFraction(r, stop, speed, i/100)
+				expect.truthy(x >= last-1e-9)
+				if i == 0 then expect.near(x, 0) elseif i == 50 then expect.near(x, mid) end
+				last = x
+			end
+			expect.near(last, 1)
+			expect.near((1-p.strokeFraction(r, stop, speed, 1-1e-6))/1e-6, 2, 0.0002)
+		end
+		r.strokeMid = 0.5
+		local tip1, spin1 = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		r.strokeTime = duration * 1.4
+		local tip2, spin2 = p.heldBaton(back, stop, speed, 35, nil, nil, r)
+		expect.truthy(math.abs(tip0-tip1) > 0.01 and math.abs(spin0-spin1) > 0.1)
+		expect.truthy(math.abs(tip1-tip2) > 1e-4 and math.abs(spin1-spin2) > 0.1)
+	end)
+	t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio = drive, lever, flex, ratio
+	if not ok then error(err) end
+end)
+
+test("the clean loaded arm puts the centre of the released baton through the intended plane", function()
+	local t = plan.tune
+	local trial = { armR=.62, upperArmM=.30, elbowFlexDeg=15, elbowRateRatio=-.3,
+		batonLever=.045, armBowl=1, wristDynamics=1, jointDrive=1, jointAim=1 }
+	local old = {}
+	for k,v in pairs(trial) do old[k], t[k] = t[k], v end
+	local ok, message = pcall(function()
+		for _, dist in ipairs { 4, 6, 8 } do
+			local w = world.new { fixtures=false, stakes=false }
+			local sol = plan.solve({ arm=true, projectile="baton", tx=0, ty=dist, px=0, py=0,
+				release=45, level="club", aimZ=plan.aimZFor("kubb"), law=w.law }, {})
+			local launch = plan.launch(sol, cleanSwing(sol), {}, {})
+			local b = world.launchBaton(w, 0,0,launch.swivel,launch.loft,launch.speed,launch.tumble,
+				launch.tilt,"test",launch.handZ,launch.handFwd,launch.tip)
+			local z = flight.heightAt(dist-b.y,b.z,b.vy,b.vz,flight.tune.dragK.baton,w.law)
+			expect.near(z,sol.aimZ,0.002)
+		end
+	end)
+	for k,v in pairs(old) do t[k]=v end
+	assert(ok,message)
+end)
+
+test("the clean inkast plans its strength from centre velocity and the ground's run-on", function()
+	local t=plan.tune
+	local trial={armR=.62,upperArmM=.30,elbowFlexDeg=15,elbowRateRatio=-.3,
+		batonLever=.045,armDrill=1,jointDrive=1,jointInkast=1,jointBackDeg=65,
+		jointPace=1,jointFollowTime=.06,strokeDrive=1,wristDynamics=1}
+	local old,gripEnd,gripSide={},world.tune.drillGripEnd,world.tune.drillGripSide
+	for k,v in pairs(trial) do old[k],t[k]=t[k],v end
+	old.jointDrillAim=t.jointDrillAim
+	world.tune.drillGripEnd,world.tune.drillGripSide=1,.25
+	local ok,err=pcall(function()
+		local q={projectile="kubb",level="pro",px=1,py=0,tx=.8,ty=5.2,release=110,spin=0,surface="sand",armPace=1450}
+		local function miss(enabled)
+			t.jointDrillAim=enabled
+			local sol=plan.solve(q,{})
+			local stroke=plan.typicalStroke(sol.back,sol.release,q.armPace,{})
+			local L=plan.drillGrip(sol,sol.speed,sol.loft,1,1,0,{},sol.back,sol.release,stroke)
+			local x,y,z,_,_,_,_,vx,vy,vz=world.drillLaunchState(q.px,q.py,sol.swivel,L.loft,L.speed,
+				L.noseDown,L.rollLand,L.spin,L.wobble,0,0,0,0,L.handZ,L.handFwd)
+			local h=sqrt(vx*vx+vy*vy)
+			local angle=math.atan(vz,h)
+			local R=flight.carry(sqrt(h*h+vz*vz),angle,z-drill.tune.landZ,flight.tune.dragK.kubb)
+			local ahead=R+drill.slideFor(math.deg(angle),q.surface,0,R)
+			local right=drill.rollFor(math.deg(angle),q.surface,0,R)
+			return dist(x+(vx*ahead+vy*right)/h,y+(vy*ahead-vx*right)/h,q.tx,q.ty)
+		end
+		local before,after=miss(0),miss(1)
+		expect.truthy(after<before, string.format("before %.3f, after %.3f",before,after))
+	end)
+	for k,v in pairs(old) do t[k]=v end
+	world.tune.drillGripEnd,world.tune.drillGripSide=gripEnd,gripSide
+	if not ok then error(err) end
+end)

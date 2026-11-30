@@ -111,6 +111,31 @@ test("the touch host can play the same match as the pointer host", async () => {
   assert.equal(touch.hash().hash, dial.hash().hash);
 });
 
+test("the offline joint arm takes a touch throw and replays it in a second host", async () => {
+  const actor = await Engine.create({ tune: 'jointarm' });
+  const remote = await Engine.create({ tune: 'jointarm' });
+  const standard = await Engine.create();
+  try {
+    for (const e of [actor, remote, standard]) e.newMatch({ seed: 42, first: 'A', start: START });
+    const touch = { touch: [
+      { phase: 'down', x: 0.25, y: 1, t: 0 },
+      { x: 0.25, y: 1.2, t: 0.5 },
+      { phase: 'up', x: 0.25, y: 0.85, t: 0.67 },
+    ] };
+    const out = actor.call('frame', touch);
+    assert.equal(out.action.input, 'touch');
+    assert.ok(out.action.launch.driveSpeed > 0);
+    assert.ok(out.action.launch.handZ > 0);
+    assert.ok(out.action.swing.strokeTime > 0);
+    assert.deepEqual(remote.apply(out.action).recording, out.recording);
+    assert.equal(remote.hash().hash, actor.hash().hash);
+    const original = standard.call('frame', touch);
+    assert.equal(original.action.launch.driveSpeed, undefined);
+  } finally {
+    for (const e of [actor, remote, standard]) e.lua.global.close();
+  }
+});
+
 test("a practice throw gives a sane recording", async () => {
   const e = await Engine.create();
   const v = e.newPractice({ surface: "grass" });

@@ -230,8 +230,19 @@ local function tryTilt(ctx, sol, ptilt, taps)
 	end
 	-- a kubb's body
 	if kubb then
-		local body = drill.body(1 - se, pull, (taps or 0) * t.spinPerStep, {}, loft)
-		if abs(body.noseDown - L.noseDown) > TOL or abs(body.spin - L.spin) > TOL or L.rollLand ~= 0
+		local body = plan.drillGrip(sol, L.speed, loft, 1 - se, pull, (taps or 0) * t.spinPerStep, {}, back,ctx.stop,ctx.a.swing)
+		if body.driveSpeed or ctx.physical.driveSpeed then
+			if not (body.driveSpeed and ctx.physical.driveSpeed) then
+				return false, 5, "the inkast is missing its loaded grip or drive"
+			end
+			for _, k in ipairs({"speed","loft","handZ","handFwd"}) do
+				local actual = ctx.physical[k]
+				if not num(actual) or abs(actual-body[k]) > TOL*max(1,abs(actual)) then
+					return false, 5, "the loaded kubb does not give launch." .. k
+				end
+			end
+		end
+		if abs(body.noseDown - L.noseDown) > TOL or abs(body.spin - L.spin) > TOL or abs(L.rollLand - body.rollLand) > TOL
 			or abs(body.wobble - L.wobble) > TOL then
 			return false, 5, "the kubb's nose, spin, roll or wobble is not what the drill gives"
 		end
@@ -261,6 +272,11 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		-- solved again from the action's fields), so it is pinned by the speed and says
 		-- nothing more about the flick
 		local want = plan.armRate(L.speed) + (sol.wristRate or 0)
+		if ctx.joint then want = ctx.joint.tumble
+		elseif t.wristDynamics == 1 then
+			local _, rate = plan.heldBaton(ctx.back, ctx.stop, L.speed, L.loft, sol.handTip, sol.law, ctx.a.swing)
+			want = rate
+		end
 		if abs(L.tumble - want) > TOL * max(1, abs(want)) then
 			return false, 6, "the turn is not the arm's for the baton's speed and the plan's wrist"
 		end
@@ -334,6 +350,22 @@ local function tryPlan(ctx, rel, tilts, taps)
 	if abs(launchLoft(sol, plan.launchLoft(sol.release, effRel, kubb), ctx.back, kubb) - L.loft) > TOL then
 		return false, 2, "the loft is not one the stop gives"
 	end
+	ctx.joint = nil
+	if sol.arm and t.wristDynamics == 1 and t.jointDrive == 1 and not kubb then
+		local release = plan.jointRelease(sol,ctx.back,ctx.stop,L.speed,L.loft,ctx.a.swing)
+		if release then
+			if not ctx.physical.driveSpeed then return false, 2, "the loaded arm is missing its drive" end
+			for _, key in ipairs({"speed","loft","handZ","handFwd","tip","tumble"}) do
+				local actual = ctx.physical[key]
+				if not num(actual) or abs(release[key]-actual) > TOL*max(1,abs(actual)) then
+					return false, 2, "the joint motion does not give launch." .. key
+				end
+			end
+			ctx.joint = release
+		elseif ctx.physical.driveSpeed ~= nil then
+			return false, 2, "the stroke has no coupled release"
+		end
+	elseif not kubb and ctx.physical.driveSpeed then return false, 2, "the plan does not use a coupled arm" end
 	-- the release's lean (the square arrival on for the thrower, plan.squareFor): exactly plan.releaseTip of the release as it
 	-- counts when the plan is square, and none otherwise
 	if not kubb and sol.arm then
@@ -341,7 +373,10 @@ local function tryPlan(ctx, rel, tilts, taps)
 		-- (plan.armTip), before the bars' forgiveness and a sky ball's extra
 		local stop = ctx.stop
 		if stop < 0 then stop = 0 end
-		if not num(L.tip) or abs(L.tip - plan.armTip(stop) - (sol.wristAngle or 0)) > TOL then
+		local want = plan.armTip(stop) + (sol.wristAngle or 0)
+		if ctx.joint then want = ctx.joint.tip
+		elseif t.wristDynamics == 1 then want = plan.heldBaton(ctx.back, stop, L.speed, L.loft, sol.handTip, sol.law, ctx.a.swing) end
+		if not num(L.tip) or abs(L.tip - want) > TOL then
 			return false, 2, "the baton's lean is not the arm's at the stop"
 		end
 	elseif not kubb and sol.square then
@@ -511,8 +546,17 @@ local function personThrow(s, a)
 		local on = plan.snap(target.x, target.y, ts.snaps, #ts.snaps, tt.snapRadius)
 		if on then aimZ = plan.aimZFor(on.kind == "king" and "king" or "kubb") end
 	end
+	local physical = L
+	if L.driveSpeed ~= nil or L.driveLoft ~= nil or L.handZ ~= nil or L.handFwd ~= nil then
+		if not (t.jointDrive == 1 and (not kubb or t.jointInkast == 1 and t.armDrill == 1) and num(L.driveSpeed) and num(L.driveLoft) and num(L.handZ) and num(L.handFwd)) then
+			return fail("a coupled arm requires its drive and grip pose")
+		end
+		L = {}
+		for k, value in pairs(physical) do L[k] = value end
+		L.speed, L.loft = physical.driveSpeed, physical.driveLoft
+	end
 	local ctx = {
-		a = a, L = L, v = v, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
+		a = a, L = L, physical = physical, v = v, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
 		surface = ts.surface, law = ts.law, aimZ = aimZ, back = sw.back, stop = sw.stop, sky = sw.stop >= st.skyDeg,
 		cant = sw.cant or 0,
 		meter = throw.meterFor(ts), -- the match's (0.15.0: the Kid meter in a Kid match)

@@ -178,6 +178,18 @@ autothrow.tune = {
 	-- apart holds every number the switch changes, so off is exactly 1.5's hand (kept for the
 	-- Gym's side-against-side measurements: --set autothrow.tune.tiltApart=0).
 	tiltApart = 1,
+	arm = { kid = 0, beginner = 0, club = 0, pro = 0 },
+	armWrist = 0,             -- experiment: apply the level’s rotation error at the wrist
+	jointControl = 0,        -- trial: apply execution error at the joints before release
+	-- Provisional motor spreads. Gains are fractional torque deviations, grip
+	-- and heading are degrees. Calibrate to held-out throw outcomes by level.
+	jointSd = {
+		kid={shoulder=.019,elbow=.024,grip=5,heading=2.5},
+		beginner={shoulder=.015,elbow=.020,grip=4,heading=2},
+		club={shoulder=.010,elbow=.013,grip=2.5,heading=1.3},
+		pro={shoulder=.006,elbow=.008,grip=1.5,heading=.8},
+	},
+	armCant = 0,              -- experiment: move the synthetic hand sideways at its joints
 	apart = {
 		swingScale = { kid = 1.5, beginner = 2.55, club = 1.6, pro = 1 },
 		kingScale = { kid = 1, beginner = 1, club = 1.15, pro = 1.3 },
@@ -254,6 +266,15 @@ function autothrow.swing(sol, r, scale, out)
 	out.shake, out.smoothness = shake, 1 - shake
 	out.pull = (r.next() < 0.5) and -1 or 1
 	out.how = "stopped"
+	out.strokeBack, out.strokeTime, out.strokeMid = nil, nil, nil
+	local loadedDrill = sol.projectile == "kubb" and plan.tune.armDrill == 1
+		and plan.tune.jointDrive == 1 and plan.tune.jointInkast == 1
+	if (sol.arm or loadedDrill) and plan.tune.wristDynamics == 1 and plan.tune.strokeDrive == 1 and back > 0 then
+		-- The 32 complete archived forward strokes had median peak/mean
+		-- speed 1.766 and travelled 50.2% of their sweep at half time.
+		-- The generated player's existing flick supplies the peak speed.
+		plan.typicalStroke(back,rel,dps,out)
+	end
 	return out
 end
 
@@ -334,7 +355,10 @@ function autothrow.choose(s, r, scale, level)
 	scale = scale * ((apart and apart.swingScale or t.swingScale)[lname] or 1)
 	local lvT = autothrow.cpuLevel(lname)
 	if apart then lvT = apartLevel(lvT, apart.nerves[lname] or 1, apart.tumble[lname] or 1) end
-	local q = { level = lvT, surface = s.surface, law = s.law }
+	local q = { level = lvT, surface = s.surface, law = s.law, arm = t.arm[lname] == 1 }
+	if q.arm and plan.tune.jointPace == 1 and plan.tune.strokeDrive == 1 then
+		q.armPace = scale0 == 0 and swing.tune.fullFlickDps or (t.flickDps[1]+t.flickDps[2])/2
+	end
 	local d = cpu.decide(s, r, lname)
 	local it = d.intent
 	local tx, ty = it.tx, it.ty
@@ -364,15 +388,35 @@ function autothrow.choose(s, r, scale, level)
 	end
 	local sw = autothrow.swing(sol, r, scale, {})
 	-- the tilt apart from the shake (a baton; none on the clean throw), drawn before the nerves
+	local controlled = t.jointControl == 1 and plan.tune.jointDrive == 1
+		and (sol.arm or (q.projectile == "kubb" and plan.tune.jointInkast == 1 and plan.tune.armDrill == 1))
+	if controlled then
+		local sd = t.jointSd[lname]
+		local motor = r.fork and r.fork(1973) or r
+		sw.joints = {
+			shoulder=1+motor.normal(sd.shoulder)*scale0,
+			elbow=1+motor.normal(sd.elbow)*scale0,
+			grip=math.rad(motor.normal(sd.grip)*scale0),
+			heading=motor.normal(sd.heading)*scale0,
+		}
+	end
 	local handTilt = nil
-	if apart and q.projectile == "baton" then
+	if sol.arm and (t.armCant == 1 or controlled) and q.projectile == "baton" then
+		-- The old hand's ordinary spread supplies a motor-error scale for this
+		-- experiment. Joint rates are simulated, not measured from people's strokes.
+		local spread = math.tan(math.rad(t.apart.tiltSd[lname] or 0)) * scale0
+		sw.shoulderSide, sw.elbowSide = r.normal(spread), r.normal(spread)
+		sw.forwardRate = sw.flickDps / swing.tune.fullFlickDps
+		handTilt = 0 -- the measured swing plane supplies all the cant
+	elseif apart and q.projectile == "baton" then
 		handTilt = autothrow.handTilt(r, lname, sw.pull)
 		if scale <= 0 then handTilt = 0 end
 	end
 	-- the nerves are the player's (tw.plan.launch), drawn from this stream;
 	-- scale 0 is the clean throw, no nerves either
 	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
-		nerves = scale > 0 and r or nil, handTilt = handTilt }, {})
+		nerves = scale > 0 and not controlled and r or nil, handTilt = handTilt, wristError = sol.arm and t.armWrist == 1 }, {})
+	if sw.shoulderSide then sw.cantDeg = L.cant end
 	local a = { x = st.x, y = st.y, swivel = L.swivel, loftDeg = L.loft, speed = L.speed,
 		tumbleRate = L.tumble, tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = it.on,
 		tip = L.tip }
@@ -390,7 +434,7 @@ function autothrow.launch(w, s, a)
 	local d = a.drill
 	if d then
 		return world.launchDrill(w, s.kubb, a.x, a.y, a.swivel, a.loftDeg, a.speed, d.noseDown, d.rollLand,
-			d.spin, d.wobble, d.scatter)
+			d.spin, d.wobble, d.scatter, a.launch and a.launch.handZ, a.launch and a.launch.handFwd)
 	end
 	-- from the hand the plan was solved for, as the session throws (flight.handAt:
 	-- low and ahead of the feet under flight.tune.nearM, upright over them beyond), leaning
@@ -399,7 +443,7 @@ function autothrow.launch(w, s, a)
 	local tip = a.tip
 	if tip == nil then tip = p and p.handTip end
 	return world.launchBaton(w, a.x, a.y, a.swivel, a.loftDeg, a.speed, a.tumbleRate, a.tilt, s.batonId,
-		p and p.handZ, p and p.handFwd, tip)
+		a.launch and a.launch.handZ or (p and p.handZ), a.launch and a.launch.handFwd or (p and p.handFwd), tip)
 end
 
 tw.autothrow = autothrow

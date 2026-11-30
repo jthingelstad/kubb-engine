@@ -176,6 +176,36 @@ local function carry(speed, e, h, k, law)
 end
 flight.carry = carry
 
+-- Height and time when the centre crosses a vertical plane in still air.
+-- Work with velocity components so an eccentric grip can add its own speed.
+-- A trajectory can pass below the target before it reaches this plane.
+function flight.heightAt(range, height, forward, up, k, law)
+	if range <= 0 then return height, 0 end
+	if forward <= 0 then return nil end
+	local g = law and law.g or flight.tune.g
+	k = k * (law and law.drag or 1)
+	if k == 0 then
+		local t = range/forward
+		return height + t*(up - 0.5*g*t), t
+	end
+	local step = flight.tune.carryStep
+	local time = 0
+	for _ = 1, 3000 do
+		local drag = k*sqrt(forward*forward+up*up)
+		local um = forward*(1 - 0.5*step*drag)
+		local wm = up - 0.5*step*(g + drag*up)
+		local midDrag = k*sqrt(um*um+wm*wm)
+		local du, dw = -midDrag*um, -g-midDrag*wm
+		if step*um >= range then
+			local t = 2*range/(forward + sqrt(math.max(0,forward*forward+2*du*range)))
+			return height + t*(up+0.5*dw*t), time+t
+		end
+		range, height = range-step*um, height+step*wm
+		forward, up = forward+step*du, up+step*dw
+		time = time+step
+	end
+end
+
 -- The speed (m/s) that carries R (m) at loft e (radians) from h (m) above the
 -- ground through still air with drag k (flight.carry's inverse), and its
 -- flight time T (s): from the drag-free speed, a scaled step and then secant
@@ -300,7 +330,7 @@ end
 
 -- Start a throw. tiltDeg comes from the swing (0 = clean). h, fwd, tip: the
 -- hand (flight.handAt; nil: handHeight at the feet, upright).
-function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip)
+function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, released)
 	local t = flight.tune
 	local dx, dy, dz = launchDir(swivel, loftDeg)
 	fl.x, fl.y, fl.z = x, lineY, h or t.handHeight
@@ -309,7 +339,17 @@ function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg
 	fl.ox, fl.oy = x, lineY
 	fl.dx, fl.dy = sin(swivel), cos(swivel)
 	fl.t, fl.phi, fl.rate, fl.tilt = 0, t.startAngle - (tip or 0), tumbleRate, rad(tiltDeg or 0)
-	fl.lx, fl.ly, fl.T = flight.predict(x, lineY, swivel, loftDeg, speed, nil, h, fwd, fl.law)
+	if released then
+		-- The hand set the turning plane. The displaced centre moves on its
+		-- own tangent, which also determines the camera's flight prediction.
+		fl.x, fl.y, fl.z = released.x, released.y, released.z
+		fl.vx, fl.vy, fl.vz = released.vx, released.vy, released.vz
+		local horizontal = sqrt(fl.vx * fl.vx + fl.vy * fl.vy)
+		fl.lx, fl.ly, fl.T = flight.predict(fl.x, fl.y, math.atan(fl.vx, fl.vy),
+			math.deg(math.atan(fl.vz, horizontal)), sqrt(horizontal * horizontal + fl.vz * fl.vz), nil, fl.z, nil, fl.law)
+	else
+		fl.lx, fl.ly, fl.T = flight.predict(x, lineY, swivel, loftDeg, speed, nil, h, fwd, fl.law)
+	end
 	fl.landed = false
 	return fl
 end

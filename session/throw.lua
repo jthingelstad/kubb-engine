@@ -1111,14 +1111,19 @@ function throw.cpuFrame(s, dt)
 	local back, rel = a.swing.back or 0, a.swing.releaseAngle or 0
 	s.cpuT = s.cpuT + dt
 	local tb = t.cpuSwingTime * t.cpuBackShare
+	local finish = a.swing.strokeTime and tb + a.swing.strokeTime or t.cpuSwingTime
+	local forwardTime = finish - tb
 	local u = s.cpuT
 	if u < tb then
 		local f = u / tb
 		s.cpuArm, s.cpuPhase = -back * f * (2 - f), "winding"
 		s.cpuBack = -s.cpuArm
-	elseif u < t.cpuSwingTime then
-		local f = (u - tb) / (t.cpuSwingTime - tb)
+	elseif u < finish then
+		local f = (u - tb) / forwardTime
 		s.cpuArm, s.cpuPhase, s.cpuBack = -back + (back + rel) * f * f, "swinging", back
+		if a.swing.strokeTime then
+			s.cpuArm = -back + (back + rel) * plan.strokeFraction(a.swing, rel, a.speed, f)
+		end
 	else
 		return "release"
 	end
@@ -1151,6 +1156,10 @@ function throw.cpuLaunch(s, a)
 			L.speed, L.loft, L.swivel, L.tilt, L.tumble, L.legal = a.speed, a.loftDeg, a.swivel, 0, 0, true
 			L.noseDown, L.rollLand, L.spin, L.wobble = d.noseDown, d.rollLand, d.spin, d.wobble
 			L.scatter = d.scatter
+			if a.launch then
+				L.driveSpeed, L.driveLoft = a.launch.driveSpeed, a.launch.driveLoft
+				L.handZ, L.handFwd = a.launch.handZ, a.launch.handFwd
+			end
 		else
 			s.stanceSet, s.arcSet, s.tilt, s.spin = false, false, 0, 0
 			s.projectile, s.drill = "kubb", true
@@ -1163,6 +1172,10 @@ function throw.cpuLaunch(s, a)
 	end
 	L.speed, L.loft, L.swivel, L.tilt, L.tumble, L.legal = a.speed, a.loftDeg, a.swivel, a.tilt or 0, a.tumbleRate,
 		a.legal ~= false
+	if a.launch then
+		L.driveSpeed, L.driveLoft = a.launch.driveSpeed, a.launch.driveLoft
+		L.handZ, L.handFwd = a.launch.handZ, a.launch.handFwd
+	end
 	L.tip = a.tip -- the square arrival's lean (plan.squareFor; nil: the hand's own)
 	return L, s.projectile == "kubb" and "lob" or "baton"
 end
@@ -1310,9 +1323,9 @@ function throw.fire(s, L, how, info)
 		handZ, handFwd, _, _, handTip = flight.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law)
 		-- the square arrival (plan.squareFor): the launch says how the baton leaned as the
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
+		if L.handZ ~= nil then handZ, handFwd = L.handZ, L.handFwd end
 		if L.tip ~= nil then handTip = L.tip end
 	end
-	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip)
 	-- In practice the six batons stay where they landed. Pick up the oldest
 	-- for the seventh throw, retaining every other body in the solver.
 	if not kubb and not s.projectileId then
@@ -1333,13 +1346,16 @@ function throw.fire(s, L, how, info)
 	if kubb then
 		if drilling then
 			b = phys.launchDrill(w, id, s.playerX, s.playerY, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
-				L.spin, L.wobble, L.scatter)
+				L.spin, L.wobble, L.scatter, L.handZ, L.handFwd)
 		else
 			b = phys.launchKubb(w, id, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble)
 		end
 	else
 		b = phys.launchBaton(w, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, id, handZ, handFwd, handTip)
 	end
+	if not kubb then handZ = b.z end
+	local eccentric = (drilling and L.handZ ~= nil) or not kubb and plan.tune.wristDynamics == 1 and plan.tune.batonLever ~= 0
+	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip, eccentric and b)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).
 	local contacts, pairsSeen, batonLanding = {}, {}, nil

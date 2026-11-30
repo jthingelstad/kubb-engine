@@ -115,8 +115,16 @@ for _, s in ipairs(opt.sets) do
 		tw.tune.faithfulplan.apply()
 	end
 end
+-- A full experimental host profile, including the pointer input constants.
+-- Apply it before individual settings so a study can vary a single joint.
 for _, s in ipairs(opt.sets) do
-	if s == "faithful=1" then goto continue end
+	if s == "jointarm=1" then
+		import "tune/jointarm"
+		tw.tune.jointarm.apply()
+	end
+end
+for _, s in ipairs(opt.sets) do
+	if s == "faithful=1" or s == "jointarm=1" then goto continue end
 	local path, val = s:match("^([%w_%.]+)=(.+)$")
 	assert(path, "--set path=value, got " .. s)
 	local v = assert(tonumber(val), "--set: not a number: " .. val)

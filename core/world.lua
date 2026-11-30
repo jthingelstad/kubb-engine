@@ -49,6 +49,9 @@ local floor, ceil = math.floor, math.ceil
 local world = {}
 
 world.tune = {
+	-- Trial location of the last hand contact on a drilled kubb. From its
+	-- centre towards its rear end or right face, in half-lengths or half-widths.
+	drillGripEnd = 0, drillGripSide = 0,
 	-- The dead landing (0.11; Jamie, 2026-11-21: "the contact with the ground is
 	-- completely on target and doesn't bounce. The roll dynamics can then occur
 	-- because a bounce and spin introduces a ton of dynamics you cannot control").
@@ -615,7 +618,7 @@ end
 -- how far ahead along the swivel it lets go, and how far (rad) the baton leans
 -- forward from upright in its turning plane (flight.handAt, a short throw).
 -- Returns the pose and velocities as 13 numbers.
-function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip)
+function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, lever)
 	local dx, dy = sin(swivel), cos(swivel)
 	local lx, ly, lz = launchDir(swivel, loftDeg)
 	local tau = rad(tiltDeg or 0)
@@ -640,14 +643,37 @@ function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, ti
 	end
 	h = h or tw.flight.tune.handHeight
 	if fwd then x, lineY = x + fwd * dx, lineY + fwd * dy end
+	if lever and lever ~= 0 then
+		-- Local z points from the grip along the wood, and local y is the
+		-- tangent of that axis as tip increases. vCentre = vGrip + omega x r.
+		local c, s = cos(tip or 0), sin(tip or 0)
+		local turn = tumbleRate * lever
+		return x + lever*(ux*c + dx*s), lineY + lever*(uy*c + dy*s), h + lever*uz*c, qw, qx, qy, qz,
+			speed*lx + turn*(dx*c - ux*s), speed*ly + turn*(dy*c - uy*s), speed*lz - turn*uz*s,
+			-tumbleRate*kx, -tumbleRate*ky, -tumbleRate*kz
+	end
 	return x, lineY, h, qw, qx, qy, qz,
 		speed * lx, speed * ly, speed * lz,
 		-tumbleRate * kx, -tumbleRate * ky, -tumbleRate * kz
 end
 
 function world.launchBaton(w, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, id, h, fwd, tip)
-	return world.launch(w, "baton", id or "baton",
-		world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip))
+	local t = tw.plan and tw.plan.tune
+	local lever = t and t.wristDynamics == 1 and t.batonLever
+	local b = world.launch(w, "baton", id or "baton",
+		world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip, lever))
+	-- A crouched hand needs room for the wood in its measured release pose.
+	-- Check the ends against this pitch, including a slope under either end.
+	if fwd and fwd > 0 and tw.plan and tw.plan.tune.armBowl == 1 then
+		local clearance = tw.flight.tune.nearLow
+		local bottom = body.lowestZ(b)
+		if bottom < (w.gv and w.gv.top or 0) + clearance then
+			local plannedZ = b.z
+			local restingZ = w.gv and world.restZ(b, w.gv) or plannedZ - bottom
+			b.z = max(plannedZ, restingZ + clearance)
+		end
+	end
+	return b
 end
 
 -- A lobbed kubb (stage 3's simple inkast; drilling and the cut are stage 4):
@@ -674,7 +700,7 @@ end
 -- dSpin (rad/s) are the swing's own scatter of the release turn, and
 -- dNoseDeg of its attitude. Returns the pose and velocities as 13 numbers.
 function world.drillLaunchState(x, lineY, swivel, loftDeg, speed, noseDownDeg, rollDeg, spinRate, wobbleRate,
-		dPitch, dYaw, dSpin, dNoseDeg)
+		dPitch, dYaw, dSpin, dNoseDeg, handZ, handFwd)
 	dPitch, dYaw, dSpin = dPitch or 0, dYaw or 0, dSpin or 0
 	local dx, dy = sin(swivel), cos(swivel)
 	local lx, ly, lz = launchDir(swivel, loftDeg)
@@ -692,9 +718,22 @@ function world.drillLaunchState(x, lineY, swivel, loftDeg, speed, noseDownDeg, r
 	-- the turn: the spiral about z, a nose-up pitch about r (the wobble and
 	-- the scatter's), a yaw about the kubb's own up (y, unrolled)
 	local sp, pr = spinRate + dSpin, wobbleRate + dPitch
-	return x, lineY, tw.flight.tune.handHeight, qw, qx, qy, qz,
-		speed * lx, speed * ly, speed * lz,
-		sp * zx + pr * rx + dYaw * yx, sp * zy + pr * ry + dYaw * yy, sp * zz + pr * rz + dYaw * yz
+	local wx, wy, wz = sp * zx + pr * rx + dYaw * yx, sp * zy + pr * ry + dYaw * yy, sp * zz + pr * rz + dYaw * yz
+	local vx, vy, vz = speed * lx, speed * ly, speed * lz
+	local height = handZ or tw.flight.tune.handHeight
+	if handFwd then x, lineY = x + dx*handFwd, lineY + dy*handFwd end
+	local gripEnd, gripSide = world.tune.drillGripEnd, world.tune.drillGripSide
+	if gripEnd ~= 0 or gripSide ~= 0 then
+		-- The player moves the grip. The wood's centre is displaced from
+		-- that point and inherits v_grip + omega cross (centre - grip).
+		-- A spiral about a grip centred on the end gives no lateral kick.
+		local shape = body.kinds.kubb
+		local along, across = gripEnd * shape.hz, -gripSide * shape.hx
+		local ox, oy, oz = along * zx + across * Xx, along * zy + across * Xy, along * zz + across * Xz
+		x, lineY, height = x + ox, lineY + oy, height + oz
+		vx, vy, vz = vx + wy * oz - wz * oy, vy + wz * ox - wx * oz, vz + wx * oy - wy * ox
+	end
+	return x, lineY, height, qw, qx, qy, qz, vx, vy, vz, wx, wy, wz
 end
 
 -- The swing's scatter of a drill's release: four normals (sd 1) from the
@@ -723,7 +762,7 @@ end
 -- 1 + scatterJerk x the jerk read from wobbleRate against drill.tune.wobbleRate).
 -- On the ground it is a plain kubb, like any other piece.
 function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg, rollDeg, spinRate,
-		wobbleRate, scatter)
+		wobbleRate, scatter, handZ, handFwd)
 	local dt = tw.drill.tune
 	wobbleRate = wobbleRate or 0
 	local dp, dy, ds, dn = 0, 0, 0, 0
@@ -736,7 +775,7 @@ function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg,
 	end
 	local b = world.launch(w, "kubb", id, world.drillLaunchState(x, lineY, swivel, loftDeg, speed,
 		noseDownDeg, rollDeg, spinRate, wobbleRate,
-		dp, dy, ds, dn))
+		dp, dy, ds, dn, handZ, handFwd))
 	b.aeroK = world.tune.aeroK
 	if w.law then b.aeroK = b.aeroK * w.law.drag end
 	return b

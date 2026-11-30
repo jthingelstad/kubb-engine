@@ -89,6 +89,7 @@ function swing.new()
 		far = 0,       -- farthest forward this flick (forward degrees)
 		n = 0,         -- flick speed samples
 		speeds = {},   -- deg/s per frame of the flick (reused)
+		times = {},    -- elapsed seconds at those same frame ends
 		cool = 0,      -- cooldown seconds left
 		result = {},   -- filled at a release (reused)
 	}
@@ -177,6 +178,24 @@ local function release(s, how)
 	local sm = swing.smoothness(speeds, used)
 	r.back = s.back
 	r.releaseAngle = s.far
+	-- The active stroke starts when the forward flick began; the arm may
+	-- already have unwound from its deepest backswing. Ignore the stopped
+	-- frames after the last forward maximum. Interpolate the clock angle
+	-- halfway through this interval from the actual frame durations.
+	r.strokeBack, r.strokeTime, r.strokeMid = nil, nil, nil
+	if s.farFrame and s.farFrame > 0 then
+		local time, moved, prev = s.times[s.farFrame], 0, 0
+		local half = time / 2
+		for i = 1, s.farFrame do
+			local finish = s.times[i]
+			moved = moved + speeds[i] * (math.min(half, finish) - prev)
+			if finish >= half then break end
+			prev = finish
+		end
+		r.strokeBack = math.min(-s.forwardStart, t.backswingMaxDeg)
+		r.strokeTime = time
+		r.strokeMid = moved / (s.far - s.forwardStart)
+	end
 	r.flickDps = flick
 	r.flickFrac = t.minFlickFrac + (1 - t.minFlickFrac) * f
 	r.smoothness = sm
@@ -231,6 +250,7 @@ function swing.update(s, delta, dt, held)
 	if phase == "winding" then
 		if fwd > 0 and fwd / dt >= t.swingStartDps then
 			s.phase = "swinging"
+			s.elapsed, s.forwardStart, s.farFrame = 0, s.arm, 0
 			s.far, s.n = s.arm, 0
 			-- and this frame is the flick's first: on to swinging below
 		else
@@ -250,15 +270,19 @@ function swing.update(s, delta, dt, held)
 
 	-- swinging
 	local n = s.n
-	if n < t.maxSamples then
+	s.elapsed = s.elapsed + dt
+	local stored = n < t.maxSamples
+	if stored then
 		n = n + 1
-		s.speeds[n] = fwd / dt
+		s.speeds[n], s.times[n] = fwd / dt, s.elapsed
 		s.n = n
 	end
 	local a = s.arm + fwd
 	if s.onArm then s.onArm(s.arm, a) end
 	s.arm = a
-	if a > s.far then s.far = a end
+	if a > s.far then
+		s.far, s.farFrame = a, stored and n or nil
+	end
 	if s.far >= t.skyDeg then return release(s, "sky") end
 	if not held and windowSpeed(s.speeds, n) < t.releaseStopDps then
 		return swing.stop(s)

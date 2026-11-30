@@ -99,3 +99,15 @@ test("a landed baton lies flat and stops", function()
 	expect.near(ax * ax + ay * ay, 1, 1e-9)
 end)
 
+
+test("height at the target plane inverts the carry with drag and in vacuum", function()
+	for _, law in ipairs({{g=9.81,drag=1}, {g=3.71,drag=0}}) do
+		for _, angle in ipairs({-5, 7, 23, 45}) do
+			local e, k, speed = math.rad(angle), flight.tune.dragK.baton, 8
+			local range, duration = flight.carry(speed,e,0.51,k,law)
+			local z, time = flight.heightAt(range,0.60,speed*math.cos(e),speed*math.sin(e),k,law)
+			expect.near(z,0.09,1e-5)
+			expect.near(time,duration,1e-5)
+		end
+	end
+end)

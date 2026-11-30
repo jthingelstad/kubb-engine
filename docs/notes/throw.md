@@ -1954,3 +1954,60 @@ Run from the engine checkout with `node tools/openingking.mjs . 64` and
 `node tools/openingking.mjs /path/to/v1.7.0-checkout 64`. For the throw-by-throw
 record on the iPhone fixture's seed 7, use
 `KING_CASE=default KING_TRIALS=1 node tools/openingking.mjs . 1 7`.
+
+### Coupled arm experiment
+
+The angular coordinates are the shoulder and forearm angles from vertical down
+and the wood's angle from vertical up. The drive asks for angular acceleration.
+The mass matrix couples all three segments. Shoulder and elbow moments saturate
+at estimated voluntary limits. A passive spring and damper transmit wrist
+torque. An inelastic elbow stop transfers momentum between the links. The
+shoulder stays at its planned location when the player releases early or late.
+The resulting grip pose, velocity and wood rotation initialize the rigid body.
+The crank measurement supplies forward travel, duration and the fraction of the
+swing completed halfway through. Human joint motion is inferred.
+
+The trial uses a 0.30 m upper arm and 0.32 m forearm. Segment values come from
+anthropometric tables, and moment limits come from isometric measurements.
+Neither source measures a kubb throw. [Arm segment model](https://vbn.aau.dk/ws/portalfiles/portal/267406089/MIC_2017_1_2.pdf) · [Shoulder and elbow strength measurements](https://www.mdpi.com/2673-7078/1/1/8)
+
+With the coupled baton and its aim trial enabled, the solver chooses drive
+strength from the predicted centre-of-mass trajectory of a clean release.
+A real stroke still supplies its own timing and angular velocity. In the inkast
+trial the same joints carry the kubb's mass and transverse inertia through its
+longitudinal grip lever. Fingers supply axial spin. The roll setting and lateral
+grip offset set the released pose and velocity. Their three-dimensional dynamics
+during the swing remain unmeasured. The session records both the requested drive
+and the delivered launch. Its throw check reconstructs the movement from the
+recorded stroke. These settings remain experimental.
+
+The separate motor-control trial introduces small per-stroke deviations in
+shoulder and elbow torque, grip angle and the heading of the swing plane.
+Their level-specific spreads are estimates. The player's ordinary release
+variability is measured separately from a model in which the full crank arc
+sets the shoulder's angular travel one for one. Some otherwise ordinary
+computer strokes turn back toward the player under that assumption.
+
+An alternative maps a full backswing on the dial to an assumed shoulder
+extension and preserves the measured stroke duration and midpoint. The trials
+use 45, 65 and 85 degrees. A ten-player pétanque study reported video-measured
+backswing angles of 44–88 degrees for 7 m throws. The conversion between dial
+and body angle, including its variation with distance, remains unmeasured for
+Kubb. [Pétanque throwing measurements, Table 2](https://jurnal.untan.ac.id/index.php/jilo/article/download/105671/75676608802)
+
+An offline client can choose `jointarm` in its first `useTune` call to try
+the complete three-link model with the actual pointer and touch calibration.
+Use a fresh Lua state for a different tune. Actor, verifier and replay must
+all select the same one. For an ordinary Gym match with this hand:
+
+```sh
+node tools/gym.mjs --throwers cpu --levels club,pro --surfaces Grass --n 40 --set jointarm=1
+```
+
+In this prototype the wrist carries each piece until release. The hand's
+position, velocity, grip offset and spin determine the freely released centre
+velocity. The inkast strength and direction are chosen in advance from this
+velocity and the measured ground run-on. Its joint tracking time (60 ms) and
+shoulder travel (65° for the dial's full backswing) are model assumptions.
+The recorded crank or touch movement provides timing and travel at the
+controller. It does not measure a person's elbow, shoulder or wrist angles.

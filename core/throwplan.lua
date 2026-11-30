@@ -34,6 +34,7 @@ import "core/tw"
 import "core/flight"
 import "core/drill"
 import "core/body"
+import "core/armdynamics"
 
 local sqrt, sin, cos, tan, atan, rad, deg = math.sqrt, math.sin, math.cos, math.tan, math.atan, math.rad, math.deg
 local floor, log, pi, abs = math.floor, math.log, math.pi, math.abs
@@ -234,7 +235,27 @@ plan.tune = {
 	-- The wrist checks the arm's rotation to aim for the level's tumbleTurns.
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
-	armR = 0.9,            -- m, shoulder to the centre of the baton
+	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointDrillAim = 0,     -- trial: plan a kubb from its physically released centre and measured run-on
+	jointFollowTime = 0,   -- seconds: optional joint tracking response time
+	jointPace = 0,         -- trial: aim from the player’s usual forward-stroke duration
+	jointBackDeg = 0,      -- trial: shoulder extension at the controller’s full backswing
+	jointInkast = 0,       -- trial: carry the drilled kubb through the same loaded joints
+	jointAim = 0,          -- trial: plan a clean swing from the released centre of the held wood
+	jointDrive = 0,        -- trial: couple shoulder, elbow and held wood under available joint moments
+	wristDynamics = 0,     -- trial: the angular response of the wood and hand
+	batonLever = 0,        -- m from the grip to the centre, signed along the baton
+	wristK = 1.41,         -- Nm/rad; right wrist, fast flexion at 40% MVC
+	wristB = 0.04,         -- Nm s/rad, same experiment
+	handInertia = 0.0019,  -- kg m² about flexion axis, without wood
+	armBowl = 0,        -- trial: the same hand and a checked wrist on short drives
+	armHabit = 0,       -- trial: shared release on the nonsquare human meter
+	armDrill = 0,          -- shared forearm and held grip on an inkast, experimental
+	drillGripRollDeg = 0,   -- technique: sideways roll held through the inkast
+	upperArmM = 0.32,       -- provisional segment length for articulated-release trials
+	elbowFlexDeg = 0,       -- technique at release: elbow flexion, straight at zero
+	elbowRateRatio = 0,     -- elbow flexion velocity / shoulder velocity; negative extends
 	wristShare = 0.75,     -- maximum share the wrist can check or add
 	tumbleMin = 0,         -- rad/s: the drawn rate never goes under this (no backspin)
 	-- Nerves (2026-11-16): before this nothing but the shake put a throw
@@ -712,18 +733,435 @@ function plan.armFor(lv)
 	return lv.arm == 1 and lv.square == 1
 end
 
--- How far (rad) a baton held in line with the arm leans forward from upright as the arm
--- lets it go at rel degrees past 6 o'clock: the arm's own angle, plus the grip's
--- (gripDeg). A rigid baton turns with the arm until it leaves the hand.
-function plan.armTip(rel)
-	return rad(rel + plan.tune.gripDeg)
+-- Sagittal release kinematics. With the upper arm at angle zero the hand velocity
+-- per unit shoulder angular speed is U*(1,0) + F*(1+q)*(cos(e),sin(e)).
+-- The grip is in line with the forearm at e. Turning the whole pose so the
+-- resultant tangent follows the stroke gives the forearm's offset from that
+-- stroke. Its angular speed is (1+q) times the shoulder's. Flexion e and the
+-- relative rate q are thrower technique; the controller cannot measure either.
+local function elbowGeometry()
+	local t = plan.tune
+	local e, ratio = rad(t.elbowFlexDeg), 1 + t.elbowRateRatio
+	local fore = (t.armR - t.upperArmM) * ratio
+	local x, y = t.upperArmM + fore * cos(e), fore * sin(e)
+	local length = sqrt(x * x + y * y)
+	-- At a stationary point this inverse problem has no finite solution for
+	-- a moving hand. Reject such an experimental pose at float32 precision.
+	assert(length > 1.2e-7 * t.armR, "arm pose cannot produce release speed")
+	local direction = atan(y, x)
+	return e - direction, ratio / length, direction, length
 end
 
--- The baton's end-over-end rate (rad/s) as it leaves an arm whose hand sends its centre off
--- at speed (m/s): the arm's angular velocity, speed / armR (a rigid body turning about the
--- shoulder, its centre armR out).
+-- Sideways angular velocities of the shoulder and elbow, expressed as shares
+-- of the planned shoulder speed. The elbow rides on the shoulder, so both
+-- motions reach the hand through the distal segment. Compare that cross-track
+-- velocity with the actual forward stroke, as touch.cantOf does for a finger.
+function plan.armPathCant(shoulderSide, elbowSide, forward, loft)
+	local t = plan.tune
+	local upper, distal = t.upperArmM, t.armR - t.upperArmM
+	local _, _, direction, length = elbowGeometry()
+	-- About a horizontal fore-aft axis the lateral lever is the vertical
+	-- projection of each link. The in-plane velocity points along the loft.
+	local shoulder = rad(loft or 0) - direction
+	local elbow = shoulder + rad(t.elbowFlexDeg)
+	local cross = upper * cos(shoulder) * shoulderSide
+		+ distal * cos(elbow) * (shoulderSide + elbowSide)
+	return deg(atan(cross, forward * length))
+end
+
+function plan.armTip(rel)
+	local tip = rad(rel + plan.tune.gripDeg)
+	if plan.tune.elbowFlexDeg == 0 and plan.tune.elbowRateRatio == 0 then return tip end
+	local offset = elbowGeometry()
+	return tip + offset
+end
+
 function plan.armRate(speed)
-	return speed / plan.tune.armR
+	if plan.tune.elbowFlexDeg == 0 and plan.tune.elbowRateRatio == 0 then return speed / plan.tune.armR end
+	local _, turnPerSpeed = elbowGeometry()
+	return speed * turnPerSpeed
+end
+
+-- A segment of a forward stroke, scaled to unit time and displacement.
+-- The ordinary cubic has a quadratic velocity. Its middle Bernstein
+-- coefficient is 3 - a - b, so all three weights are nonnegative when
+-- the endpoint speeds sum to at most three. Above that, two positive
+-- power functions have the same endpoint speeds and total integral one.
+local function strokeSegment(u, a, b)
+	local v = 1 - u
+	local middle = 3 - a - b
+	if middle >= 0 then
+		local speed = a*v*v + 2*middle*u*v + b*u*u
+		local acceleration = 2*((middle-a)*v + (b-middle)*u)
+		return u*(a + u*(middle-a + u*(a-2*middle+b)/3)), speed, acceleration
+	end
+	local power = a + b - 1
+	local left, right = v^(power-1), u^(power-1)
+	return (a*(1-left*v*v) + b*right*u*u)/(power+1),
+		a*left*v + b*right*u, power*(b*right-a*left)
+end
+
+-- The two cubic half strokes meet at the speed giving equal acceleration
+-- on both sides of the midpoint. Limit it to a monotone segment when the
+-- recorded midpoint lies very close to an endpoint.
+-- The duration, midpoint and endpoints come from the controller; how a
+-- shoulder moves between those samples is a model.
+local function strokeMotion(u, mid, finish)
+	if mid <= 1e-5 or mid >= 1-1e-5 then return strokeSegment(u, 0, finish) end
+	local join = math.max(0, math.min(1.5 - finish/4, 6*mid, 6*(1-mid)))
+	local span, start, a, b
+	if u < 0.5 then
+		span, start, a, b, u = mid, 0, 0, join, 2*u
+	else
+		span, start, a, b, u = 1-mid, mid, join, finish, 2*u-1
+	end
+	local x, v, acc = strokeSegment(u, a/(2*span), b/(2*span))
+	return start+span*x, 2*span*v, 4*span*acc
+end
+
+-- The meter retains up to 512 frames (10.24 s at its 50 Hz design rate).
+-- A positive, resolved interval is needed for the two time derivatives.
+function plan.timedStroke(r, back)
+	return r and type(r.strokeTime) == "number" and r.strokeTime >= 0.001 and r.strokeTime <= 10.24
+		and type(r.strokeBack) == "number" and r.strokeBack >= 0 and r.strokeBack <= back + 1e-6
+		and type(r.strokeMid) == "number" and r.strokeMid >= 0 and r.strokeMid <= 1
+end
+
+-- The session draws the same shoulder stroke that drove the release.
+function plan.strokeFraction(stroke, stop, speed, u)
+	local _, _, _, length = elbowGeometry()
+	local travel = rad(stroke.strokeBack + math.max(0, stop))
+	if travel < 1e-6 then return u*u end
+	return strokeMotion(u, stroke.strokeMid, speed*stroke.strokeTime/(length*travel))
+end
+
+-- Median peak/mean speed and halfway travel from 32 complete crank strokes.
+function plan.typicalStroke(back,stop,peak,out)
+	out.strokeBack, out.strokeTime, out.strokeMid = back, 1.766*(back+stop)/peak, 0.502
+	return out
+end
+
+-- Integrate angular momentum about the translating hand. If theta is the
+-- baton's tip and (vy,vz) the grip velocity, its conjugate momentum is
+-- p = I*omega + m*l*(vy*cos(theta) - vz*sin(theta)). The hand acceleration
+-- cancels from its derivative; measured strokes only need position and speed.
+local function drivenWrist(t, time, sweep, loft, direction, offset, neutral, g, mass, inertia, mid, finish)
+	local lever, ratio = t.batonLever, 1 + t.elbowRateRatio
+	local upper, fore = t.upperArmM, t.armR - t.upperArmM
+	local shoulderEnd, foreEnd = rad(loft) - direction, rad(loft) + offset
+	local ml = mass * lever
+	inertia = inertia + ml * lever
+
+	local function drive(u)
+		local x, v
+		if mid then x, v = strokeMotion(u, mid, finish)
+		else x, v = u*u, 2*u end
+		local left, ws = sweep*(1-x), sweep*v/time
+		local sh, el = shoulderEnd - left, foreEnd - ratio*left
+		local we = ratio*ws
+		return ws*upper*cos(sh) + we*fore*cos(el), ws*upper*sin(sh) + we*fore*sin(el),
+			neutral + ratio*left, -we
+	end
+
+	local function derivative(tip, p, vy, vz, target, targetRate)
+		local sn, cs = sin(tip), cos(tip)
+		local rate = (p - ml*(vy*cs - vz*sn))/inertia
+		local torque = t.wristK*(target-tip) + t.wristB*(targetRate-rate)
+			+ ml*(g*sn - (vy*sn + vz*cs)*rate)
+		return rate, torque
+	end
+
+	-- Both halves of the measured drive end on a step. The endpoint drive
+	-- is shared with the next step, and both middle stages see the same hand.
+	local steps = 2*math.max(8, math.min(128, math.ceil(time*120)))
+	local dt, half = time/steps, time/(2*steps)
+	local tip, p = neutral + sweep*ratio, 0
+	local vy, vz, target, targetRate = drive(0)
+	for i = 1, steps do
+		local k1, m1 = derivative(tip, p, vy, vz, target, targetRate)
+		vy, vz, target, targetRate = drive((i-0.5)/steps)
+		local k2, m2 = derivative(tip + half*k1, p + half*m1, vy, vz, target, targetRate)
+		local k3, m3 = derivative(tip + half*k2, p + half*m2, vy, vz, target, targetRate)
+		vy, vz, target, targetRate = drive(i/steps)
+		local k4, m4 = derivative(tip + dt*k3, p + dt*m3, vy, vz, target, targetRate)
+		tip = tip + dt*(k1+2*k2+2*k3+k4)/6
+		p = p + dt*(m1+2*m2+2*m3+m4)/6
+	end
+	local rate = (p - ml*(vy*cos(tip) - vz*sin(tip)))/inertia
+	return tip, rate
+end
+
+-- Proximal joint trial shared by the launch and its physical audit. Requested
+-- speed and loft set the stroke command. The joint reactions determine the
+-- delivered velocity and the grip displacement from its intended release.
+local function loadedLinks(back, stop, speed, loft, hold, law, stroke, resolution, kubbTip)
+	local t = plan.tune
+	local offset, _, direction, length = elbowGeometry()
+	local s, e = rad(loft)-direction, rad(loft)+offset
+	local function travel(b)
+		if t.jointBackDeg > 0 then
+			-- The dial controls the shot. Its full arc is larger than the
+			-- backswing of an underarm throw. The shoulder starts behind
+			-- vertical and travels to its independently chosen release angle.
+			return math.max(0,s+rad(t.jointBackDeg*math.min(1,math.max(0,b)/180)))
+		end
+		return rad(math.max(0,b) + math.max(0,stop))
+	end
+	local sweep = travel(back)
+	if speed <= 0 or sweep <= 1e-6 then return nil end
+	local duration = 2*sweep*length/speed
+	local function uniform(u) return u*u, 2*u end
+	local motion = uniform
+	if t.strokeDrive == 1 and plan.timedStroke(stroke, back) then
+		sweep = travel(stroke.strokeBack)
+		if sweep <= 1e-6 then return nil end
+		duration = stroke.strokeTime
+		local finish = speed*duration/(length*sweep)
+		motion = function(u) return strokeMotion(u, stroke.strokeMid, finish) end
+	end
+	local U, F = t.upperArmM, t.armR-t.upperArmM
+	local neutral = rad(t.gripDeg)-e+(hold or 0)
+	local kind = kubbTip and "kubb" or "baton"
+	local shape = body.kinds[kind]
+	local m = body.massOf(kind,shape)
+	local lever = t.batonLever
+	if kubbTip then
+		neutral = kubbTip
+		lever = tw.world.tune.drillGripEnd * shape.hz
+	end
+	local model = tw.armDynamics.mechanics(U,F,m,lever,body.inertia(shape,m),t.handInertia,
+		law and law.g or flight.tune.g)
+	model.followTime = t.jointFollowTime
+	local control = stroke and stroke.joints
+	if control then
+		model.shoulderGain, model.elbowGain = control.shoulder, control.elbow
+		neutral = neutral + control.grip
+	end
+	local steps = resolution or 2*math.max(12,math.min(512,math.ceil(duration*240)))
+	local a = tw.armDynamics.swing(model,motion,duration,sweep,s,e,1+t.elbowRateRatio,neutral,t.wristK,t.wristB,steps)
+	a.dy, a.dz = a.y-U*sin(s)-F*sin(e), a.z+U*cos(s)+F*cos(e)
+	return a
+end
+
+function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
+	return loadedLinks(back,stop,speed,loft,hold,law,stroke,resolution)
+end
+
+-- Record both the controller command and what the loaded hand delivered.
+-- The recorded physical launch can then be replayed without fitting the aim.
+function plan.jointRelease(sol, back, stop, speed, loft, stroke, kubbTip)
+	local a = loadedLinks(back,stop,speed,loft,sol.handTip,sol.law,stroke,nil,kubbTip)
+	if not a then return nil end
+	-- The thrower sets their feet and shoulder for the planned swing. A late
+	-- release rotates the arm about that same shoulder, even past vertical.
+	local t = plan.tune
+	local offset, _, direction = elbowGeometry()
+	local upper, fore = t.upperArmM, t.armR-t.upperArmM
+	local s, e = rad(sol.loft)-direction, rad(sol.loft)+offset
+	local shoulderZ = (sol.handZ or flight.tune.handHeight) + upper*cos(s) + fore*cos(e)
+	local shoulderFwd = (sol.handFwd or 0) - upper*sin(s) - fore*sin(e)
+	return { speed=sqrt(a.vy*a.vy+a.vz*a.vz), loft=deg(atan(a.vz,a.vy)),
+		handZ=shoulderZ+a.z, handFwd=shoulderFwd+a.y, tip=a.tip, tumble=a.spin }
+end
+
+-- A player plans the strength of the swing before they throw. Predict the
+-- clean arm once per candidate strength. An actual mistimed stroke is still
+-- delivered by the loaded hand, with its own spin, grip and centre velocity.
+local function fitJointCarry(sol, stop, pace)
+	local lever = plan.tune.batonLever
+	local function predict(speed)
+		local back = plan.backForSpeed(speed)
+		local expected
+		if pace then
+			expected = plan.typicalStroke(back,stop,pace,{})
+		end
+		local release = plan.jointRelease(sol,back,stop,speed,sol.loft,expected)
+		if not release then return nil end
+		local angle = rad(release.loft)
+		local c, s = cos(release.tip), sin(release.tip)
+		local rate = lever*release.tumble
+		local z, time = flight.heightAt(sol.dist-release.handFwd-lever*s,release.handZ+lever*c,
+			release.speed*cos(angle)+rate*c,release.speed*sin(angle)-rate*s,flight.tune.dragK.baton,sol.law)
+		if z then return z-sol.aimZ, time, release end
+	end
+	local speed = sol.speed
+	local oldSpeed, oldError
+	local best, bestError, bestTime, bestRelease
+	local ceiling = plan.speedFor(180)
+	for _ = 1, 9 do
+		local err, time, released = predict(speed)
+		if not err then break end
+		if not bestError or abs(err) < bestError then
+			best, bestError, bestTime, bestRelease = speed, abs(err), time, released
+		end
+		if abs(err) < 0.001 then break end
+		local nextSpeed
+		if oldError and abs(err-oldError) > 1e-7 then
+			nextSpeed = speed - err*(speed-oldSpeed)/(err-oldError)
+		else
+			nextSpeed = speed*(err < 0 and 1.08 or 0.92)
+		end
+		nextSpeed = math.max(0.1,math.min(ceiling,nextSpeed))
+		if abs(nextSpeed-speed) < 1e-6 then break end
+		oldSpeed, oldError, speed = speed, err, nextSpeed
+	end
+	if best then
+		sol.speed, sol.flightT, sol.touchT = best, bestTime, bestTime
+		sol.tumble, sol.arrival = bestRelease.tumble, bestRelease.tip+bestRelease.tumble*bestTime
+	end
+end
+
+-- A constant-acceleration forward stroke from rest. A held, centred baton
+-- and hand rotate together about the wrist. In the body's convention the top
+-- of an upright baton travels forward for positive tip, while the wrist of a
+-- hanging arm travels forward for positive shoulder angle. A fixed hand
+-- therefore contributes the negative of forearm angular velocity.
+--
+-- Let n be the grip-neutral angle, and e = actual tip - n. The absolute
+-- torque is -K*e - B*e', so e'' + B/I*e' + K/I*e = -n''. Integrate the
+-- exact constant forcing, starting with the wrist at neutral and at rest.
+-- No time to target or desired impact orientation enters this calculation.
+-- K, B and hand inertia come from doi:10.3389/fnhum.2021.726841,
+-- tables 4 and 5 and the hand inertia calculation. Applying those small
+-- laboratory perturbations to a whole throw is an experiment.
+function plan.heldBaton(back, stop, speed, loft, hold, law, stroke)
+	local t = plan.tune
+	local offset, perSpeed, direction, length = elbowGeometry()
+	local neutral = rad(t.gripDeg - loft) - offset + (hold or 0)
+	local sweep = rad(math.max(0, back) + math.max(0, stop))
+	if speed <= 0 or sweep == 0 then return neutral, 0 end
+	local time = 2 * sweep * length / speed
+	local rate = -speed * perSpeed
+	local force = -rate / time
+	local k = body.kinds.baton
+	local mass = body.massOf("baton", k)
+	local inertia = t.handInertia + body.inertia(k, mass)
+	if t.strokeDrive == 1 and plan.timedStroke(stroke, back) then
+		local travel = rad(stroke.strokeBack + math.max(0, stop))
+		if travel > 1e-6 then
+			local duration = stroke.strokeTime
+			return drivenWrist(t, duration, travel, loft, direction, offset, neutral,
+				law and law.g or flight.tune.g, mass, inertia, stroke.strokeMid, speed*duration/(length*travel))
+		end
+	end
+	if t.batonLever ~= 0 then
+		return drivenWrist(t, time, sweep, loft, direction, offset, neutral, law and law.g or flight.tune.g, mass, inertia)
+	end
+	local decay, frequency2 = t.wristB / (2 * inertia), t.wristK / inertia
+	local gap, slip
+	if frequency2 == 0 then
+		if decay == 0 then return neutral - rate * time / 2, 0 end
+		slip = force * (1 - math.exp(-2 * decay * time)) / (2 * decay)
+		gap = (force * time - slip) / (2 * decay)
+	else
+		local disc = frequency2 - decay * decay
+		local response, velocity
+		if abs(disc) <= 1e-9 * frequency2 then
+			local envelope = math.exp(-decay * time)
+			response, velocity = (1 + decay * time) * envelope, time * envelope
+		elseif disc > 0 then
+			local w = sqrt(disc)
+			local envelope = math.exp(-decay * time)
+			velocity = envelope * sin(w*time) / w
+			response = envelope * cos(w*time) + decay * velocity
+		else
+			local root = sqrt(-disc)
+			local slow, fast = -frequency2 / (decay + root), -decay - root
+			local u, v = math.exp(slow*time), math.exp(fast*time)
+			velocity = (u-v) / (slow-fast)
+			response = (slow*v-fast*u) / (slow-fast)
+		end
+		slip, gap = force * velocity, force * (1-response) / frequency2
+	end
+	return neutral + gap, rate + slip
+end
+
+-- Haraldsson describes holding the kubb toward one end with the wrist angle set,
+-- pushing the hand forward and using the fingers for the spiral (kn-drill-2012,
+-- p5.6-9). The body supplied by drill.body carries that axial spin. For this
+-- trial the grip follows the forearm's pitch. The planned wrist rate opposes
+-- the forearm's rate so a clean push has no pitch rotation; a quicker or slower
+-- release leaves the difference. That compensation is a technique assumption.
+function plan.drillGrip(sol, speed, loft, smoothness, pull, spin, out, back, stop, stroke)
+	drill.body(smoothness, pull, spin, out, loft)
+	if plan.tune.armDrill == 1 then
+		local offset = elbowGeometry()
+		out.noseDown = out.noseDown - deg(offset)
+		out.rollLand = plan.tune.drillGripRollDeg
+		local joint
+		if back and plan.tune.jointInkast == 1 and plan.tune.jointDrive == 1 then
+			-- The long axis points downfield when the tip angle is pi/2.
+			-- Positive pitch rotation in the world is nose-up about the right.
+			joint = plan.jointRelease(sol,back,stop,speed,loft,stroke,pi/2+rad(out.noseDown))
+		end
+		if joint then
+			out.driveSpeed, out.driveLoft = speed, loft
+			out.speed, out.loft = joint.speed, joint.loft
+			out.handZ, out.handFwd = joint.handZ, joint.handFwd
+			out.noseDown = deg(joint.tip) - 90
+			out.wobble = out.wobble - joint.tumble
+		else
+			out.wobble = out.wobble + plan.armRate(speed - sol.speed)
+		end
+	end
+	return out
+end
+
+-- Forecast a clean inkast in the thrower's frame before the stroke begins.
+-- Use the same eccentric grip, wood velocity and spin as the launch, then use
+-- the surface's measured run-on to estimate where it will lie.
+local drillStrengths={.55,.75,.9,1,1.15,1.35,1.6,2,2.6,4}
+local function fitJointDrill(sol,q,stop)
+	local ft = flight.tune
+	local spin = (q.spin or 0)*plan.tune.spinPerStep
+	local base = sol.speed
+	local ceiling = plan.speedFor(180)
+	local bestError,bestSpeed,bestX,bestY,bestRange,bestTime
+	local function predict(speed)
+		local back=plan.backForSpeed(speed)
+		local stroke=q.armPace and plan.typicalStroke(back,stop,q.armPace,{}) or nil
+		local L=plan.drillGrip(sol,speed,sol.loft,1,1,spin,{},back,stop,stroke)
+		if not L.driveSpeed then return nil end
+		local x,y,z,_,_,_,_,vx,vy,vz = tw.world.drillLaunchState(
+			0,0,0,L.loft,L.speed,L.noseDown,L.rollLand,L.spin,L.wobble,0,0,0,0,L.handZ,L.handFwd)
+		local h=sqrt(vx*vx+vy*vy)
+		if h<=1e-6 or vy<=0 or z<=drill.tune.landZ then return nil end
+		local angle=atan(vz,h)
+		local range,time=flight.carry(sqrt(h*h+vz*vz),angle,z-drill.tune.landZ,ft.dragK.kubb,sol.law)
+		local ahead=range+drill.slideFor(deg(angle),q.surface,spin,range)
+		local right=drill.rollFor(deg(angle),q.surface,spin,range)
+		x,y=x+(vx*ahead+vy*right)/h,y+(vy*ahead-vx*right)/h
+		if y<=0 then return nil end
+		local err=sqrt(x*x+y*y)-sol.dist
+		if not bestError or abs(err)<bestError then
+			bestError,bestSpeed,bestX,bestY,bestRange,bestTime=abs(err),speed,x,y,range,time
+		end
+		return err
+	end
+	-- Torque saturation can make more effort produce a shorter throw. Search
+	-- the valid commands, then refine the first crossing using bounded steps.
+	local last,lastErr
+	for _,scale in ipairs(drillStrengths) do
+		local speed=math.min(ceiling,base*scale)
+		local err=predict(speed)
+		if err and lastErr and err*lastErr<=0 then
+			local lo,hi,loErr=last,speed,lastErr
+			for _=1,7 do
+				local mid=(lo+hi)/2
+				if mid==lo or mid==hi then break end
+				local val=predict(mid)
+				if not val or abs(val)<.005 then break end
+				if val*loErr<=0 then hi=mid else lo,loErr=mid,val end
+			end
+			break
+		end
+		if speed==ceiling then break end
+		last,lastErr=speed,err
+	end
+	if bestSpeed then
+		sol.speed,sol.T,sol.land=bestSpeed,bestTime,bestRange
+		sol.swivel=atan(q.tx-q.px,q.ty-q.py)-atan(bestX,bestY)
+	end
 end
 
 -- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
@@ -1036,12 +1474,22 @@ local function driveTurn(rate, rel)
 	return rate * (1 - driveEase(rel))
 end
 
+-- During a low drive the hand checks the forearm rotation. The ordinary drive
+-- control sets the amount, continuously up to the knee. A wrist can only
+-- cancel as much of the arm rate as it can supply in the other direction.
+local function bowlWrist(armRate, wristRate, release)
+	local limit = plan.tune.wristRateMax
+	local checked = math.max(-limit, math.min(limit, -armRate))
+	return wristRate + (checked - wristRate) * driveEase(release)
+end
+
 -- Solve the plan. q = { projectile = "baton" | "kubb", px, py (the stance),
 -- tx, ty (the target), release (planned degrees, clamped to the plan's
 -- range), level (name or table: the computer's standard, plan.levels) or meter (a
 -- person's: plan.meters, which wins over level; the solution's level is then
 -- plan.meterLevel's table for the throw's distance), surface and spin (a kubb's ground and
 -- planned spin in taps: how far it runs on, drill.slideFor; nil: grass, none),
+-- arm (ask for the articulated release on a square CPU level),
 -- aimZ (a baton: the height its centre is aimed through at the target,
 -- plan.aimZFor; nil: 0, the ground) }. Fills and returns `out`:
 --   swivel     radians, + = right
@@ -1126,7 +1574,13 @@ function plan.solve(q, out)
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
-		if plan.armFor(lv) and near == 0 and T and T > 0 then
+		local bowl = pt.armBowl == 1
+		if pt.wristDynamics == 1 and (near == 0 or bowl) and T and T > 0 and
+			(plan.armFor(lv) or q.arm or (q.meter and pt.armHabit == 1)) then
+			local angle, rate = plan.heldBaton(plan.backForSpeed(speed), rel, speed, loft, tip, law)
+			out.arm, out.tumble, out.flightT = true, rate, T
+			out.touchT, out.arrival = T, angle + rate * T
+		elseif (plan.armFor(lv) or (q.arm and lv.square == 1)) and (near == 0 or bowl) and T and T > 0 then
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
@@ -1138,8 +1592,10 @@ function plan.solve(q, out)
 			local lead = B.hl + B.r + K.hx
 			local Tc = T
 			if z > 0 and R > lead then Tc = T * (R - lead) / R end
-			local tip, r = plan.armTip(rel), plan.armRate(speed)
+			local hold = bowl and out.handTip or 0
+			local tip, r = plan.armTip(rel) + hold, plan.armRate(speed)
 			local wa, wr = plan.wristFor(tip, r, Tc, d)
+			if bowl then wr = bowlWrist(r, wr, rel) end
 			local A = tip + wa + (r + wr) * Tc
 			if z > 0 then
 				local mid = (z - B.hl) / pt.aimHeightShare * pt.squareMidShare
@@ -1152,16 +1608,29 @@ function plan.solve(q, out)
 					z = mid + (z - mid) * c
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
-					tip, r = plan.armTip(rel), plan.armRate(speed)
+					tip, r = plan.armTip(rel) + hold, plan.armRate(speed)
 					wa, wr = plan.wristFor(tip, r, Tc, d)
+					if bowl then wr = bowlWrist(r, wr, rel) end
 					A = tip + wa + (r + wr) * Tc
 					out.loft, out.aimZ, out.speed = loft, z, speed
 				end
 			end
 			out.tumble, out.flightT = r + wr, T
 			out.arm, out.arrival, out.touchT = true, A, Tc
-			out.wristAngle, out.wristRate = wa, wr
+			out.wristAngle, out.wristRate = hold + wa, wr
 			out.squareTip, out.squareTurn = tip + wa, (r + wr) * Tc
+		elseif (near == 0 or bowl) and T and T > 0 and not plan.squareFor(lv)
+			and (q.arm or (q.meter and pt.armHabit == 1)) then
+			-- A novice plans the level's habitual rotation over the flight. The
+			-- wrist can add or subtract only its available angular speed.
+			local r = plan.armRate(speed)
+			local wish = 2 * pi * lv.tumbleTurns / T
+			local wr = math.max(-pt.wristRateMax, math.min(pt.wristRateMax, wish - r))
+			local hold = bowl and out.handTip or 0
+			if bowl then wr = bowlWrist(r, wr, rel) end
+			out.arm, out.wristAngle, out.wristRate = true, hold, wr
+			out.tumble, out.flightT = r + wr, T
+			out.touchT, out.arrival = T, plan.armTip(rel) + hold + out.tumble * T
 		elseif plan.squareFor(lv) and near == 0 and T and T > 0 then
 			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
@@ -1202,7 +1671,7 @@ function plan.solve(q, out)
 		else
 			out.tumble, out.flightT = plan.tumbleFor(speed, loft, T, lv), T
 		end
-		if near > 0 and T > 0 then
+		if near > 0 and T > 0 and not out.arm then
 			-- the turn it arrives with (flight.nearTurn): a share of the way from
 			-- the level's own rate to the one that makes it; flat into the face is
 			-- kept inside the wrist's range (plan.tumbleFor's)
@@ -1240,6 +1709,13 @@ function plan.solve(q, out)
 				out.tumble, out.flightT = driveTurn(plan.tumbleFor(speed, loft, T, lv), rel), T
 			end
 		end
+	end
+	if q.projectile=="kubb" and plan.tune.jointDrillAim==1 and plan.tune.armDrill==1
+		and plan.tune.jointDrive==1 and plan.tune.jointInkast==1 then
+		fitJointDrill(out,q,rel)
+	end
+	if q.projectile ~= "kubb" and out.arm and plan.tune.jointDrive == 1 and plan.tune.jointAim == 1 then
+		fitJointCarry(out,rel,q.armPace)
 	end
 	if q.meter then
 		-- a person's throw: the meter's bars for this distance (plan.meterLevel)
@@ -1432,6 +1908,7 @@ end
 function plan.launch(sol, r, opts, out)
 	local t = plan.tune
 	opts = opts or NO_OPTS
+	out.driveSpeed, out.driveLoft, out.handZ, out.handFwd = nil, nil, nil, nil
 	local lv = levelOf(opts.level or sol.level)
 	local kubb = (opts.projectile or sol.projectile) == "kubb"
 	local shake = r.shake or (1 - (r.smoothness or 1))
@@ -1480,6 +1957,9 @@ function plan.launch(sol, r, opts, out)
 	end
 	local sdSide, sdLen = plan.nervesSd(lv, plan.nervesBack(sol, effBack, kubb), shake, m, kubb)
 	local sideDeg = pull * t.lateralDeg * se + zs * sdSide
+	-- A generated thrower can set the shoulder in a plane slightly off the
+	-- planned heading. This rotates the whole launch about vertical.
+	if r.joints then sideDeg = sideDeg + r.joints.heading end
 	-- a person's throw: the release sets the line off too (plan.releasePull; a baton's
 	-- past its bar since 0.13, inside it and a thrown kubb's since 1.3.0)
 	if lv.pullPerDeg then sideDeg = sideDeg + plan.releasePull(lv, rel - sol.release, sol.dist) end
@@ -1509,8 +1989,9 @@ function plan.launch(sol, r, opts, out)
 		out.tilt = pull * shakeTilt
 		out.legal = true
 		out.tumble = 0
-		drill.body(1 - se, pull, (opts.spin or 0) * t.spinPerStep, out, out.loft)
-		out.scatter = lv.meter and 0 or (lv.drillScatter or 1)
+		plan.drillGrip(sol, out.speed, out.loft, 1 - se, pull, (opts.spin or 0) * t.spinPerStep, out,
+			back,r.releaseAngle or sol.release,r)
+		out.scatter = (t.armDrill == 1 or lv.meter) and 0 or (lv.drillScatter or 1)
 	else
 		-- the hand's own sideways tilt (opts.handTilt, signed degrees: the computer's with its
 		-- tilt apart from the shake, autothrow.tune.tiltApart) in place of the shake's
@@ -1520,9 +2001,13 @@ function plan.launch(sol, r, opts, out)
 		-- (r.cantDeg, session/touch: the finger's sideways path at the release), cants the
 		-- baton too; the line is not moved by it. Nothing forgiven, no bound
 		out.cant = nil
-		if sol.arm and r.cantDeg then
+		if sol.arm then
 			out.cant = r.cantDeg
-			tilt = tilt + r.cantDeg
+			if r.shoulderSide then
+				out.cant = plan.armPathCant(r.shoulderSide, r.elbowSide,
+					r.forwardRate, out.loft)
+			end
+			tilt = tilt + (out.cant or 0)
 		end
 		out.tilt = tilt
 		out.legal = (tilt < 0 and -tilt or tilt) <= t.legalTiltDeg
@@ -1543,7 +2028,19 @@ function plan.launch(sol, r, opts, out)
 		-- hand let go of it, at the release as it counts (plan.releaseTip); else nil, the
 		-- hand's own lean (flight.handAt) as before
 		out.tip = sol.square and plan.releaseTip(effRel) or nil
-		if sol.arm then
+		if sol.arm and t.wristDynamics == 1 then
+			local stop = r.releaseAngle or sol.release
+			local joint = t.jointDrive == 1 and plan.jointRelease(sol,back,stop,out.speed,out.loft,r)
+			if joint then
+				out.driveSpeed, out.driveLoft = out.speed, out.loft
+				out.speed, out.loft = joint.speed, joint.loft
+				out.handZ, out.handFwd = joint.handZ, joint.handFwd
+				out.tip, out.tumble = joint.tip, joint.tumble
+			else
+				out.tip, out.tumble = plan.heldBaton(back, stop, out.speed, out.loft, sol.handTip, sol.law, r)
+			end
+			out.sdTurns = 0
+		elseif sol.arm then
 			-- the arm's release (plan.armFor, 1.8.0): the lean is the arm's angle where the swing
 			-- stopped (the measured stop, before the bars' forgiveness and a sky ball's extra) and
 			-- the turn the arm's rate for the speed the baton leaves with, each plus the wrist's
@@ -1552,7 +2049,13 @@ function plan.launch(sol, r, opts, out)
 			local stop = r.releaseAngle or sol.release
 			if stop < 0 then stop = 0 end
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
-			out.tumble, out.sdTurns = plan.armRate(out.speed) + (sol.wristRate or 0), 0
+			local wrist = sol.wristRate or 0
+			out.sdTurns = 0
+			if opts.wristError and T and T > 0 then
+				wrist = math.max(-t.wristRateMax, math.min(t.wristRateMax, wrist + zt * sdT * 2 * pi / T))
+				out.sdTurns = sdT
+			end
+			out.tumble = plan.armRate(out.speed) + wrist
 		end
 	end
 	if kubb then out.tip = nil end
