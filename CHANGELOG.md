@@ -30,6 +30,10 @@ During a sliced computer turn, `need` and `view` keep showing the match as it
 stood before the first throw until the turn completes. A throw report for an
 opening round includes both batons’ final poses and the verdict.
 
+Light and strong wind on Beach blow inland from the water beyond Team B’s
+baseline. Gusts vary within that onshore direction, and a calm match stays
+calm. A windy Beach match from both ends joins the replay corpus.
+
 ## 1.8.1 (2026-11-29)
 
 - **Throws**: unchanged. The 33-match, 1,334-action corpus remains 1.8.0’s.

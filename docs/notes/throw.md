@@ -266,6 +266,11 @@ strong; `opts.wind`, kept by the save, a resume and a rematch).
 - The Playdate's own throws do not allow for the wind yet. Self-test `match-wind` (a
   strong-wind match: the label, the speed, Team B's turn).
 
+  A Beach match with light or strong wind has a shore past the B baseline.
+  Its mean wind points inland (−y in the pitch frame). The turn and throw
+  each vary by up to 12° either side, a scene-design choice. The view turns
+  that vector with the pieces. Off still gives a calm match.
+
 ## Input provider
 
 Scenes never read `playdate.buttonIsPressed`/`getCrankChange` directly; they read an input
