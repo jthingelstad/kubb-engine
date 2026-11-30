@@ -1312,7 +1312,6 @@ function throw.fire(s, L, how, info)
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
 		if L.tip ~= nil then handTip = L.tip end
 	end
-	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip)
 	-- In practice the six batons stay where they landed. Pick up the oldest
 	-- for the seventh throw, retaining every other body in the solver.
 	if not kubb and not s.projectileId then
@@ -1340,6 +1339,8 @@ function throw.fire(s, L, how, info)
 	else
 		b = phys.launchBaton(w, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, id, handZ, handFwd, handTip)
 	end
+	if not kubb then handZ = b.z end
+	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).
 	local contacts, pairsSeen, batonLanding = {}, {}, nil

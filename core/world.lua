@@ -649,8 +649,20 @@ function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, ti
 end
 
 function world.launchBaton(w, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, id, h, fwd, tip)
-	return world.launch(w, "baton", id or "baton",
+	local b = world.launch(w, "baton", id or "baton",
 		world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip))
+	-- A crouched hand needs room for the wood in its measured release pose.
+	-- Check the ends against this pitch, including a slope under either end.
+	if fwd and fwd > 0 and tw.plan and tw.plan.tune.armBowl == 1 then
+		local clearance = tw.flight.tune.nearLow
+		local bottom = body.lowestZ(b)
+		if bottom < (w.gv and w.gv.top or 0) + clearance then
+			local plannedZ = b.z
+			local restingZ = w.gv and world.restZ(b, w.gv) or plannedZ - bottom
+			b.z = max(plannedZ, restingZ + clearance)
+		end
+	end
+	return b
 end
 
 -- A lobbed kubb (stage 3's simple inkast; drilling and the cut are stage 4):

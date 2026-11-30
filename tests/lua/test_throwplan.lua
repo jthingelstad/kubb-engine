@@ -518,3 +518,35 @@ test("arm: lateral speed uses the vertical lever of each link", function()
 	t.elbowFlexDeg, t.elbowRateRatio = flex, ratio
 	assert(ok, message)
 end)
+
+test("arm: a crouched drive checks the wrist continuously across both short-throw boundaries", function()
+	local t, old = plan.tune, plan.tune.armBowl
+	local ok, message = pcall(function()
+		t.armBowl = 1
+		for _, level in ipairs { "kid", "club" } do
+			for _, boundary in ipairs { flight.tune.nearTurnM, flight.tune.nearM } do
+				local launches = {}
+				for _, side in ipairs { -1, 1 } do
+					local q = { arm = true, projectile = "baton", px = 1, py = 4, tx = 1,
+						ty = 4 + boundary + side * 0.0001, aimZ = plan.aimZFor("kubb"), level = level, release = 0 }
+					local sol = plan.solve(q, {})
+					expect.truthy(sol.arm)
+					local L = plan.launch(sol, cleanSwing(sol), {}, {})
+					expect.near(L.tip, plan.armTip(sol.release) + sol.handTip, 1e-8)
+					expect.truthy(math.abs(sol.wristRate) <= t.wristRateMax + 1e-10)
+					launches[#launches+1] = L
+				end
+				expect.near(launches[1].tip, launches[2].tip, 0.002)
+				expect.near(launches[1].tumble, launches[2].tumble, 0.002)
+			end
+		end
+		-- Deliberately start too low on a flat pitch. The measured orientation
+		-- determines how high the hand needs to be; horizontal velocity is intact.
+		local w = world.new { fixtures = false, stakes = false }
+		local b = world.launchBaton(w, 0, 0, 0, 0, 3, 1, 0, "baton", 0.06, 0.1, 0.2)
+		expect.near(tw.body.lowestZ(b), flight.tune.nearLow, 1e-9)
+		expect.near(b.vy, 3, 1e-9)
+	end)
+	t.armBowl = old
+	assert(ok, message)
+end)

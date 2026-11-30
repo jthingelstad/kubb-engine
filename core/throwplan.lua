@@ -235,6 +235,7 @@ plan.tune = {
 	-- On longer throws the arm speed limits how much of that rotation can be
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
+	armBowl = 0,        -- trial: the same hand and a checked wrist on short drives
 	armHabit = 0,       -- trial: shared release on the nonsquare human meter
 	armDrill = 0,          -- shared forearm and held grip on an inkast, experimental
 	drillGripRollDeg = 0,   -- technique: sideways roll held through the inkast
@@ -1090,6 +1091,15 @@ local function driveTurn(rate, rel)
 	return rate * (1 - driveEase(rel))
 end
 
+-- During a low drive the hand checks the forearm rotation. The ordinary drive
+-- control sets the amount, continuously up to the knee. A wrist can only
+-- cancel as much of the arm rate as it can supply in the other direction.
+local function bowlWrist(armRate, wristRate, release)
+	local limit = plan.tune.wristRateMax
+	local checked = math.max(-limit, math.min(limit, -armRate))
+	return wristRate + (checked - wristRate) * driveEase(release)
+end
+
 -- Solve the plan. q = { projectile = "baton" | "kubb", px, py (the stance),
 -- tx, ty (the target), release (planned degrees, clamped to the plan's
 -- range), level (name or table: the computer's standard, plan.levels) or meter (a
@@ -1181,7 +1191,8 @@ function plan.solve(q, out)
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
-		if (plan.armFor(lv) or (q.arm and lv.square == 1)) and near == 0 and T and T > 0 then
+		local bowl = pt.armBowl == 1
+		if (plan.armFor(lv) or (q.arm and lv.square == 1)) and (near == 0 or bowl) and T and T > 0 then
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
@@ -1193,8 +1204,10 @@ function plan.solve(q, out)
 			local lead = B.hl + B.r + K.hx
 			local Tc = T
 			if z > 0 and R > lead then Tc = T * (R - lead) / R end
-			local tip, r = plan.armTip(rel), plan.armRate(speed)
+			local hold = bowl and out.handTip or 0
+			local tip, r = plan.armTip(rel) + hold, plan.armRate(speed)
 			local wa, wr = plan.wristFor(tip, r, Tc, d)
+			if bowl then wr = bowlWrist(r, wr, rel) end
 			local A = tip + wa + (r + wr) * Tc
 			if z > 0 then
 				local mid = (z - B.hl) / pt.aimHeightShare * pt.squareMidShare
@@ -1207,26 +1220,29 @@ function plan.solve(q, out)
 					z = mid + (z - mid) * c
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
-					tip, r = plan.armTip(rel), plan.armRate(speed)
+					tip, r = plan.armTip(rel) + hold, plan.armRate(speed)
 					wa, wr = plan.wristFor(tip, r, Tc, d)
+					if bowl then wr = bowlWrist(r, wr, rel) end
 					A = tip + wa + (r + wr) * Tc
 					out.loft, out.aimZ, out.speed = loft, z, speed
 				end
 			end
 			out.tumble, out.flightT = r + wr, T
 			out.arm, out.arrival, out.touchT = true, A, Tc
-			out.wristAngle, out.wristRate = wa, wr
+			out.wristAngle, out.wristRate = hold + wa, wr
 			out.squareTip, out.squareTurn = tip + wa, (r + wr) * Tc
-		elseif near == 0 and T and T > 0 and not plan.squareFor(lv)
+		elseif (near == 0 or bowl) and T and T > 0 and not plan.squareFor(lv)
 			and (q.arm or (q.meter and pt.armHabit == 1)) then
 			-- A novice plans the level's habitual rotation over the flight. The
 			-- wrist can add or subtract only its available angular speed.
 			local r = plan.armRate(speed)
 			local wish = 2 * pi * lv.tumbleTurns / T
 			local wr = math.max(-pt.wristRateMax, math.min(pt.wristRateMax, wish - r))
-			out.arm, out.wristAngle, out.wristRate = true, 0, wr
+			local hold = bowl and out.handTip or 0
+			if bowl then wr = bowlWrist(r, wr, rel) end
+			out.arm, out.wristAngle, out.wristRate = true, hold, wr
 			out.tumble, out.flightT = r + wr, T
-			out.touchT, out.arrival = T, plan.armTip(rel) + out.tumble * T
+			out.touchT, out.arrival = T, plan.armTip(rel) + hold + out.tumble * T
 		elseif plan.squareFor(lv) and near == 0 and T and T > 0 then
 			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
@@ -1267,7 +1283,7 @@ function plan.solve(q, out)
 		else
 			out.tumble, out.flightT = plan.tumbleFor(speed, loft, T, lv), T
 		end
-		if near > 0 and T > 0 then
+		if near > 0 and T > 0 and not out.arm then
 			-- the turn it arrives with (flight.nearTurn): a share of the way from
 			-- the level's own rate to the one that makes it; flat into the face is
 			-- kept inside the wrist's range (plan.tumbleFor's)
