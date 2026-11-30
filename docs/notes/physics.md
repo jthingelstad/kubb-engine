@@ -2432,8 +2432,13 @@ and loaded. Contact points inside the wood must surround its centre, with a
 clearance of at least the solver's 0.5 mm positional resolution. There is no
 change to the normal sleep speed, quiet interval or simulation deadline.
 
-On the November 30 engine main, 4,030 of 4,032 sand-grid throws rested at
-240 Hz. Seeds 1000 (55.17 degrees, +22 rad/s, 6.5009 m/s) and 1003 (56.17
-degrees, +66 rad/s, 11.4988 m/s) reached the 12 s deadline. Both rested at
-480 and 960 Hz. A separate contact experiment settled the whole grid at
-240 Hz. It changes throws on other surfaces and is outside this trial.
+An approaching box starts short contact steps when one of its actual moving
+ground contacts can close the gap in the next step. While the loaded box
+settles, at least two short steps resolve the changing support. A stored sand
+impulse can shrink with a shorter step and cannot grow with a longer one.
+Only worlds with the excavated sand use these changes.
+
+On the 4,032-throw sand grid all releases reached natural rest at the ordinary
+240 Hz. The preceding trial left two moving at its 12 s deadline. Both now
+settle at 240, 480 and 960 Hz. The independent full 480 Hz grid still contains
+a different unresolved case, seed 1008 at 46.5 degrees and 3.58624 m/s.

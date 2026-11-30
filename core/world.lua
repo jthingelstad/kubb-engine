@@ -2294,7 +2294,14 @@ local function run(w, t, dt, stamp, P)
 					dig = a.gDig[k]
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					local wf = warmF
-					if ISL then wf = warmF * (w.sandRemainder and min(1, dt / a.dtPrev) or dt / a.dtPrev) end
+					if ISL then
+						if w.sandRemainder then
+							-- A longer step after an impact must not amplify its impulse.
+							wf = warmF * min(1, dt / a.dtPrev)
+						else
+							wf = warmF * dt / a.dtPrev
+						end
+					end
 					ln = a.gN[k] * wf
 					-- its friction, kept as the ground's x and y (the store), put back on this
 					-- step's tangents (its part along z: perpendicular to this step's n)
@@ -2383,7 +2390,14 @@ local function run(w, t, dt, stamp, P)
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
-					if ISL then wf = warmF * (w.sandRemainder and min(1, dt / a.dtPrev) or dt / a.dtPrev) end
+					if ISL then
+						if w.sandRemainder then
+							-- A longer step after an impact must not amplify its impulse.
+							wf = warmF * min(1, dt / a.dtPrev)
+						else
+							wf = warmF * dt / a.dtPrev
+						end
+					end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?

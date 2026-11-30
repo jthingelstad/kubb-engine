@@ -63,6 +63,28 @@ function swingArms(back, stop) {
   return arms;
 }
 
+test("Beach sand supports the two high inkasts that previously reached the deadline", async () => {
+  const engine = await createEngine();
+  try {
+    engine.call("useTune", { name: "beachsand" });
+    await engine.lua.doString(`
+      for _,case in ipairs({
+        {1000,-0.3666666666666667,55.166666666666664,22,6.5009030820981417},
+        {1003,0.23333333333333331,56.166666666666664,66,11.498798805156474}
+      }) do
+        local seed, heading, loft, spin, speed = table.unpack(case)
+        local w = tw.world.new { scene="beach", surface="sand", ground=tw.ground.get(seed,"beach","sand"), stakes=false, fixtures=false }
+        local grip = tw.drill.body(1,1,spin,{},loft)
+        tw.world.launchDrill(w,"k",0,0,heading,loft,speed,grip.noseDown,grip.rollLand,grip.spin,grip.wobble,0)
+        tw.world.run(w)
+        assert(tw.world.completion(w)=="rest" and w.time < tw.world.tune.maxTime)
+      end
+    `);
+  } finally {
+    engine.lua.global.close();
+  }
+});
+
 test("the offline Beach tune exposes the changed pitch after a real practice impact", async () => {
   const trial = await createEngine();
   const ordinary = await createEngine();
