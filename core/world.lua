@@ -3384,20 +3384,27 @@ function world.step(w)
 end
 
 
--- Physical rest, the simulation deadline with a body still awake, or nil while running.
-function world.completion(w)
+local function hasAwakeBody(w)
 	-- the body found awake last time is the likely one (the projectile is
 	-- added last, so the plain scan would walk past every sleeper first)
 	local bodies = w.bodies
 	local h = w.awakeHint
-	if h and bodies[h] and bodies[h].awake then return w.time >= world.tune.maxTime and "deadline" or nil end
+	if h and bodies[h] and bodies[h].awake then return true end
 	for i = 1, w.n do
 		if bodies[i].awake then
 			w.awakeHint = i
-			return w.time >= world.tune.maxTime and "deadline" or nil
+			return true
 		end
 	end
-	return "rest"
+	return false
+end
+
+-- The same tolerance at a partial-run boundary and at the simulation deadline
+-- accounts for the accumulated rounding of the fixed time step.
+local timeEpsilon = 1e-9
+function world.completion(w)
+	if not hasAwakeBody(w) then return "rest" end
+	if w.time >= world.tune.maxTime - timeEpsilon then return "deadline" end
 end
 
 -- Existing callers stop at either terminal condition.
@@ -3408,7 +3415,7 @@ end
 -- Step until at rest or for at most `seconds` more.
 function world.run(w, seconds)
 	local stop = w.time + (seconds or world.tune.maxTime)
-	while not world.isAtRest(w) and w.time < stop - 1e-9 do world.step(w) end
+	while not world.isAtRest(w) and w.time < stop - timeEpsilon do world.step(w) end
 	return w
 end
 
