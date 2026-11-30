@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointPace = 0,         -- trial: aim from the player’s usual forward-stroke duration
 	jointBackDeg = 0,      -- trial: shoulder extension at the controller’s full backswing
 	jointInkast = 0,       -- trial: carry the drilled kubb through the same loaded joints
 	jointAim = 0,          -- trial: plan a clean swing from the released centre of the held wood
@@ -832,6 +833,12 @@ function plan.strokeFraction(stroke, stop, speed, u)
 	return strokeMotion(u, stroke.strokeMid, speed*stroke.strokeTime/(length*travel))
 end
 
+-- Median peak/mean speed and halfway travel from 32 complete crank strokes.
+function plan.typicalStroke(back,stop,peak,out)
+	out.strokeBack, out.strokeTime, out.strokeMid = back, 1.766*(back+stop)/peak, 0.502
+	return out
+end
+
 -- Integrate angular momentum about the translating hand. If theta is the
 -- baton's tip and (vy,vz) the grip velocity, its conjugate momentum is
 -- p = I*omega + m*l*(vy*cos(theta) - vz*sin(theta)). The hand acceleration
@@ -957,10 +964,15 @@ end
 -- A player plans the strength of the swing before they throw. Predict the
 -- clean arm once per candidate strength. An actual mistimed stroke is still
 -- delivered by the loaded hand, with its own spin, grip and centre velocity.
-local function fitJointCarry(sol, stop)
+local function fitJointCarry(sol, stop, pace)
 	local lever = plan.tune.batonLever
 	local function predict(speed)
-		local release = plan.jointRelease(sol,plan.backForSpeed(speed),stop,speed,sol.loft)
+		local back = plan.backForSpeed(speed)
+		local expected
+		if pace then
+			expected = plan.typicalStroke(back,stop,pace,{})
+		end
+		local release = plan.jointRelease(sol,back,stop,speed,sol.loft,expected)
 		if not release then return nil end
 		local angle = rad(release.loft)
 		local c, s = cos(release.tip), sin(release.tip)
@@ -1635,7 +1647,7 @@ function plan.solve(q, out)
 		end
 	end
 	if q.projectile ~= "kubb" and out.arm and plan.tune.jointDrive == 1 and plan.tune.jointAim == 1 then
-		fitJointCarry(out,rel)
+		fitJointCarry(out,rel,q.armPace)
 	end
 	if q.meter then
 		-- a person's throw: the meter's bars for this distance (plan.meterLevel)

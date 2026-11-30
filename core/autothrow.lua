@@ -273,7 +273,7 @@ function autothrow.swing(sol, r, scale, out)
 		-- The 32 complete archived forward strokes had median peak/mean
 		-- speed 1.766 and travelled 50.2% of their sweep at half time.
 		-- The generated player's existing flick supplies the peak speed.
-		out.strokeBack, out.strokeTime, out.strokeMid = back, 1.766*(back+rel)/dps, 0.502
+		plan.typicalStroke(back,rel,dps,out)
 	end
 	return out
 end
@@ -356,6 +356,9 @@ function autothrow.choose(s, r, scale, level)
 	local lvT = autothrow.cpuLevel(lname)
 	if apart then lvT = apartLevel(lvT, apart.nerves[lname] or 1, apart.tumble[lname] or 1) end
 	local q = { level = lvT, surface = s.surface, law = s.law, arm = t.arm[lname] == 1 }
+	if q.arm and plan.tune.jointPace == 1 and plan.tune.strokeDrive == 1 then
+		q.armPace = scale0 == 0 and swing.tune.fullFlickDps or (t.flickDps[1]+t.flickDps[2])/2
+	end
 	local d = cpu.decide(s, r, lname)
 	local it = d.intent
 	local tx, ty = it.tx, it.ty
