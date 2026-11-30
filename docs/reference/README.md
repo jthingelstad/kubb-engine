@@ -175,7 +175,9 @@ words.
 
 1. Run `node tools/watch.mjs <link or id> --kind lesson --transcript` (`--kind talk` for
    an interview or podcast, `match` for match footage). It needs `GEMINI_API_KEY` in the
-   environment. It writes the model's answer, the call's metadata and a transcript to
+   environment. On Otto the key is kept in 1Password and rendered into this repository's
+   ignored `.env` from the committed `.env.tpl`, so prefix the command with
+   `node --env-file=.env` in place of `node`. It writes the model's answer, the call's metadata and a transcript to
    `$KUBB_SOURCES/video`, else `../kubb-sources/video` beside this repository, and
    refuses to write inside it: these are other people's words and a model's account, not
    ours to publish. A video already answered with the same prompt version and model is

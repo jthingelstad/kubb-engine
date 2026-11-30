@@ -214,8 +214,9 @@ Kubb: Pitchside (`pitchside`, record mode).
 - `node tools/watch.mjs <youtube link or id> --kind lesson|match|talk [--transcript]`: a
   video model's account of a public kubb video, saved privately outside the repository
   (`$KUBB_SOURCES/video`), for writing an observation from by hand. It needs
-  `GEMINI_API_KEY` in the environment and never prints or stores it
-  (docs/reference/README.md, "A video").
+  `GEMINI_API_KEY` in the environment and never prints or stores it; on Otto run it as
+  `node --env-file=.env tools/watch.mjs ...`, where `.env` (ignored) is rendered from
+  `.env.tpl` out of 1Password (docs/reference/README.md, "A video").
 - The strength gate (`tests/node/strength.test.mjs`, in `make test`): fixed Gym versus
   seeds that fail if club stops beating beginner, pro club, or a child the Kid computer
   (docs/notes/gym.md "The strength gate"). A change that trips it is re-measured, not
