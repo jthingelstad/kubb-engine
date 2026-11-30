@@ -827,48 +827,53 @@ function plan.strokeFraction(stroke, stop, speed, u)
 	return strokeMotion(u, stroke.strokeMid, speed*stroke.strokeTime/(length*travel))
 end
 
--- A held baton turns under the wrist's spring and damping. An eccentric
--- grip also feels gravity and acceleration of the translating hand. Measure
--- tip from upright, positive downfield. Integrate at the interval midpoint
--- with the parallel-axis inertia of the wood; motion is in the sagittal plane.
+-- Integrate angular momentum about the translating hand. If theta is the
+-- baton's tip and (vy,vz) the grip velocity, its conjugate momentum is
+-- p = I*omega + m*l*(vy*cos(theta) - vz*sin(theta)). The hand acceleration
+-- cancels from its derivative; measured strokes only need position and speed.
 local function drivenWrist(t, time, sweep, loft, direction, offset, neutral, g, mass, inertia, mid, finish)
 	local lever, ratio = t.batonLever, 1 + t.elbowRateRatio
 	local upper, fore = t.upperArmM, t.armR - t.upperArmM
-	local alpha = 2 * sweep / (time * time)
-	local shoulderEnd = rad(loft) - direction
-	local foreEnd = rad(loft) + offset
-	inertia = inertia + mass * lever * lever
-	local steps = math.max(16, math.min(256, math.ceil(time * 240)))
-	if mid and steps % 2 ~= 0 then steps = steps + 1 end
-	local dt = time / steps
-	local tip, rate = neutral + sweep * ratio, 0
-	for i = 1, steps do
-		local at = (i - 0.5) * dt
-		local left, ws = sweep - 0.5 * alpha * at * at, alpha * at
-		if mid then
-			local x, v, acc = strokeMotion(at/time, mid, finish)
-			left, ws, alpha = sweep*(1-x), sweep*v/time, sweep*acc/(time*time)
-		end
-		local sh, el = shoulderEnd - left, foreEnd - ratio * left
-		local we = ratio * ws
-		local ay = upper * (alpha*cos(sh) - ws*ws*sin(sh)) + fore * (ratio*alpha*cos(el) - we*we*sin(el))
-		local az = upper * (alpha*sin(sh) + ws*ws*cos(sh)) + fore * (ratio*alpha*sin(el) + we*we*cos(el))
-		local target, targetRate = neutral + ratio * left, -we
-		local half = dt / 2
-		local midRate = rate
-		for _ = 1, 6 do
-			local angle = tip + half * midRate
-			local sn, cs = sin(angle), cos(angle)
-			local moment = mass * lever * ((g + az)*sn - ay*cs)
-			local slope = mass * lever * ((g + az)*cs + ay*sn)
-			local torque = t.wristK * (target - angle) + t.wristB * (targetRate - midRate) + moment
-			local correction = (inertia * (midRate - rate) - half * torque)
-				/ (inertia + half * t.wristB + half * half * (t.wristK - slope))
-			midRate = midRate - correction
-			if abs(correction) < 1e-7 then break end
-		end
-		tip, rate = tip + dt * midRate, 2 * midRate - rate
+	local shoulderEnd, foreEnd = rad(loft) - direction, rad(loft) + offset
+	local ml = mass * lever
+	inertia = inertia + ml * lever
+
+	local function drive(u)
+		local x, v
+		if mid then x, v = strokeMotion(u, mid, finish)
+		else x, v = u*u, 2*u end
+		local left, ws = sweep*(1-x), sweep*v/time
+		local sh, el = shoulderEnd - left, foreEnd - ratio*left
+		local we = ratio*ws
+		return ws*upper*cos(sh) + we*fore*cos(el), ws*upper*sin(sh) + we*fore*sin(el),
+			neutral + ratio*left, -we
 	end
+
+	local function derivative(tip, p, vy, vz, target, targetRate)
+		local sn, cs = sin(tip), cos(tip)
+		local rate = (p - ml*(vy*cs - vz*sn))/inertia
+		local torque = t.wristK*(target-tip) + t.wristB*(targetRate-rate)
+			+ ml*(g*sn - (vy*sn + vz*cs)*rate)
+		return rate, torque
+	end
+
+	-- Both halves of the measured drive end on a step. The endpoint drive
+	-- is shared with the next step, and both middle stages see the same hand.
+	local steps = 2*math.max(8, math.min(128, math.ceil(time*120)))
+	local dt, half = time/steps, time/(2*steps)
+	local tip, p = neutral + sweep*ratio, 0
+	local vy, vz, target, targetRate = drive(0)
+	for i = 1, steps do
+		local k1, m1 = derivative(tip, p, vy, vz, target, targetRate)
+		vy, vz, target, targetRate = drive((i-0.5)/steps)
+		local k2, m2 = derivative(tip + half*k1, p + half*m1, vy, vz, target, targetRate)
+		local k3, m3 = derivative(tip + half*k2, p + half*m2, vy, vz, target, targetRate)
+		vy, vz, target, targetRate = drive(i/steps)
+		local k4, m4 = derivative(tip + dt*k3, p + dt*m3, vy, vz, target, targetRate)
+		tip = tip + dt*(k1+2*k2+2*k3+k4)/6
+		p = p + dt*(m1+2*m2+2*m3+m4)/6
+	end
+	local rate = (p - ml*(vy*cos(tip) - vz*sin(tip)))/inertia
 	return tip, rate
 end
 
