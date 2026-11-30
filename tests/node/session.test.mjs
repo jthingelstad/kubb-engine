@@ -148,6 +148,104 @@ test("a practice throw gives a sane recording", async () => {
   assert.ok(after.aim.verdicts && after.aim.verdicts.power);
 });
 
+test("sliced cpuPlay keeps the pre-job view and need until both throws commit", async () => {
+  const e = await Engine.create();
+  e.newMatch({ cpu: 'A', seed: 7101, surface: 'grass', wind: 'light', first: 'A', maxTurns: 3,
+    start: { year: 2026, month: 11, day: 28, hour: 9, min: 0 } });
+  const raw = e.call('frameView');
+  const modes = [
+    () => e.call('setView', {}),
+    () => e.call('setView', { side: 'B' }),
+    () => e.call('setWide', { box: { left: 0, top: 0, right: 400, bottom: 240 } }),
+  ];
+  const before = modes.map(setMode => {
+    e.call('setWide', {});
+    setMode();
+    return { view: { ...e.view(), inFlight: true }, need: { ...e.need(), inFlight: true } };
+  });
+  e.call('setWide', {});
+  e.call('setView', {});
+  assert.equal(raw.need.throws, 0);
+  const slice = { steps: 20 };
+  let result = e.call('cpuPlay', { slice });
+  let reads = 0;
+  let sawSecondThrow = false;
+  while (result.inFlight) {
+    assert.ok(reads < 1000, 'the job completes');
+    const mode = reads++ % modes.length;
+    e.call('setWide', {});
+    modes[mode]();
+    assert.deepEqual(e.need(), before[mode].need);
+    assert.deepEqual(e.view(), before[mode].view);
+    assert.deepEqual(e.call('frameView'), raw);
+    if (e.call('reasons').seq === 1) sawSecondThrow = true;
+    result = e.call('advance', slice);
+  }
+  assert.ok(sawSecondThrow, 'checked the committed view after the first throw finished');
+  assert.equal(result.flight.done, true);
+  assert.equal(result.steps.length, 2);
+  assert.equal(result.need.throws, 2);
+  assert.deepEqual(e.need(), result.need);
+  assert.deepEqual(e.view(), result.view);
+});
+
+test("reportThrow uses the completed recording for ordinary and opening throws", async () => {
+  const e = await Engine.create();
+  const start = { year: 2026, month: 11, day: 26, hour: 12, min: 0 };
+  const touch = [{ phase: 'down', t: 0, x: 0, y: 1 }, { t: 0.3, x: 0, y: 1.2 }, { t: 0.5, x: 0, y: 0.65 }];
+
+  function checkReport(rec) {
+    const report = e.call('reportThrow');
+    assert.equal(report.seq, rec.seq);
+    assert.deepEqual(report.result, rec.result);
+    const pieces = new Map(report.items.map(it => [it.id, it]));
+    assert.equal(pieces.size, report.items.length, 'each piece occurs once');
+    assert.deepEqual(new Set(pieces.keys()), new Set([...rec.items, ...rec.bodies].map(it => it.id)));
+    // A body's last recorded position and orientation, to the recording's precision.
+    for (const body of rec.bodies) {
+      if (!body.frames) continue; // an opening king may have stayed in place
+      const it = pieces.get(body.id);
+      const final = body.poses.slice(-7);
+      for (const [i, key] of ['x', 'y', 'z', 'qw', 'qx', 'qy', 'qz'].entries()) {
+        assert.ok(Math.abs(it[key] * rec.poseScale - final[i]) <= 0.500001, body.id + '.' + key);
+      }
+    }
+    if (rec.kind === 'togo') {
+      for (const side of ['A', 'B']) {
+        const baton = pieces.get(rec.projectiles[side].id);
+        assert.equal(baton.x, rec.result[side].restX);
+        assert.equal(baton.y, rec.result[side].restY);
+      }
+    }
+    return report;
+  }
+
+  e.newPractice({ surface: 'grass' });
+  assert.deepEqual(e.call('reportThrow'), {});
+  assert.ok(checkReport(e.call('frame', { touch }).recording).practiceBefore);
+
+  e.newMatch({ cpu: 'B', togo: true, seed: 11, first: 'A', start });
+  const decided = e.call('frame', { touch });
+  assert.equal(decided.need.kind, 'throw');
+  assert.equal(decided.recording.result.how, 'closer');
+  checkReport(decided.recording);
+  const cpu = e.call('cpuPlay', { recordings: true });
+  const ordinary = cpu.steps.at(-1).recording;
+  assert.equal(checkReport(ordinary).seq, cpu.need.throws - 1);
+  e.restore(e.snapshot());
+  assert.deepEqual(e.call('reportThrow'), {});
+
+  // Matching releases on the flat Court tie. Watch from B to exercise the other frame.
+  e.call('setView', { side: 'B' });
+  e.newMatch({ togo: true, seed: 11, first: 'A', start, scene: 'court' });
+  const first = e.call('frame', { touch });
+  assert.deepEqual(e.call('reportThrow'), {});
+  const tied = e.apply({ ...first.action, side: 'B' });
+  assert.equal(tied.need.round, 2);
+  assert.equal(tied.recording.result.why, 'tie');
+  checkReport(tied.recording);
+});
+
 test("two browsers play a whole match in step; a third joins mid-match", async () => {
   const actor = await Engine.create();
   const watcher = await Engine.create();

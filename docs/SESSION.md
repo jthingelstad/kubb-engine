@@ -2002,7 +2002,9 @@ the sequential random generators.
   rebuild and the blind throw to go.
 
 For private throw reports, `reportThrow` returns the last action sequence, result and
-settled piece poses in the thrower’s frame. For practice it also returns
+settled piece poses in the thrower’s frame. After an opening throw to go, the report
+includes both batons and the king in the recording’s frame, including when both sides
+must throw again. An opening round has no action sequence. For practice it also returns
 `practiceBefore`, opaque engine JSON for the pitch immediately before that throw.
 Pass it to `restorePractice { checkpoint }` and then `apply` the recorded throw
 action to reproduce its contacts even when the full practice history is unavailable.
