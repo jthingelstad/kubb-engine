@@ -16,6 +16,16 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.9.0 (2026-11-29)
+
+- **Throws**: changed. A slow box on terrain goes to sleep with its centre of
+  mass over the contacts that support it. A kubb can rock over the edge
+  between its broad face and its chamfer while a nearby vertex is still clear
+  of the ground. The Wasmoon corpus covers 33 matches and 1,339 actions.
+- **Shares a match with**: 1.9.x.
+- **For clients**: Sync the tagged engine. Web and iPhone use the same
+  recording and pose APIs. See the [client checklist](docs/CLIENTS.md#190).
+
 ## 1.8.1 (2026-11-29)
 
 - **Throws**: unchanged. The 33-match, 1,334-action corpus remains 1.8.0’s.

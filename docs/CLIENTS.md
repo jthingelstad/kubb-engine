@@ -40,7 +40,19 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.8.1)
+## Taking the newest release (v1.9.0)
+
+Web and iPhone can adopt the tag through their usual vendor sync. The session
+and rendering APIs are the same. Keep 1.8 available for supported builds and
+for 1.8 matches as described above. The Playdate uses the flat-ground path.
+Pitchside may retain its current tag for record mode.
+
+## 1.9.0
+
+A kubb near a long edge can keep rocking a little longer before it settles.
+Use the recording's final pose and the duration the engine returns.
+
+## 1.8.1
 
 1.8.1 shares matches, recordings and the 33-match golden corpus with 1.8.0.
 For an automatic raise or punishment placement, use the settled entry’s

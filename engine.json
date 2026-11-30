@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "extractedFrom": {
     "repository": "jthingelstad/playdate-kubb",
     "path": "source/core",
@@ -66,7 +66,7 @@
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/vec.lua": "16ed8c29ccd68dcc7cff60892b5b2e767aaf01635e7fad30e593f09247326393",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
-    "core/world.lua": "b2bca298eb9749609fd55910e9b75d15f85f247275cf793a84359faf7dbc2f0c",
+    "core/world.lua": "905cefbc013dd49a0a24c4be3980cfc9d2223b099c3e3676177a3d8e45f5e23e",
     "pitch/api.lua": "717367406d3749aefc2af65435a0cb4d724999dd83ea32f409a8489ae774a0a5",
     "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -94,9 +94,9 @@
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
     "tune/pointer.lua": "fe1a75e087b19468be814fd60983e59bc77f5af75247e47b7447e42f2b24d987",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
-    "version.lua": "a8656d44d49951f96eb06fb1bea79493db87bce0e6d9da5547843eb2bf545e1c"
+    "version.lua": "18d6f7673d669f97ab3fcabad0939536de71936135495e6ff8332c928c847851"
   },
   "bundle": {
-    "sha256": "81d93fb91b37bf98ae709afd91ab999c0539409c07e8f065af48259cdb33dc11"
+    "sha256": "fba9e8e384acb988225c62b43afb870258b1a7a0e1b4d498a9f18a3d7b3b3095"
   }
 }
