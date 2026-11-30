@@ -3335,7 +3335,7 @@ local function islandStep(w, t, P)
 			SPD[i] = 0
 		end
 	end
-	local island, rest = false, false
+	local island, rest, loadedSand = false, false, false
 	local fast = 0
 	for i = 1, nb do
 		local b = bodies[i]
@@ -3350,6 +3350,11 @@ local function islandStep(w, t, P)
 					if dx * dx + dy * dy + dz * dz < reach * reach
 						and (not c.fixture or nearFixture(c, dx, dy, dz, r + tm + s * dt)) then near = true break end
 				end
+			end
+			-- Once a slow box is loading the excavated sand, resolve the
+			-- changing support at two half steps before certifying its rest.
+			if w.sandRemainder and b.shape == 1 and b.sleepTime > 0 then
+				near, loadedSand = true, true
 			end
 			if near then
 				b.isle = ISLE; island = true
@@ -3371,6 +3376,7 @@ local function islandStep(w, t, P)
 			if m < n then n = m end
 			if n < 1 then n = 1 end
 		end
+		if loadedSand then n = max(n, 2) end
 		local h = dt / n
 		SEL = 1
 		collide.dt = h
