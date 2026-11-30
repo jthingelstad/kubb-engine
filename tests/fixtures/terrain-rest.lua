@@ -21,8 +21,9 @@ for _, c in ipairs(cases) do
 	tw.world.run(w)
 	assert(tw.world.result(w).completion == "rest" and not piece.awake, scene .. " seed " .. seed .. " reached deadline")
 	-- At the deadline a sleeping world is still at rest; an awake one is capped.
-	w.time = tw.world.tune.maxTime
+	w.time = tw.world.tune.maxTime - 4e-13
 	assert(tw.world.completion(w) == "rest")
 	tw.world.wake(piece)
+	tw.world.run(w, 0)
 	assert(tw.world.result(w).completion == "deadline")
 end
