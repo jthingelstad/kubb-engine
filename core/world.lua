@@ -2294,7 +2294,7 @@ local function run(w, t, dt, stamp, P)
 					dig = a.gDig[k]
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					local wf = warmF
-					if ISL then wf = warmF * dt / a.dtPrev end
+					if ISL then wf = warmF * (w.sandRemainder and min(1, dt / a.dtPrev) or dt / a.dtPrev) end
 					ln = a.gN[k] * wf
 					-- its friction, kept as the ground's x and y (the store), put back on this
 					-- step's tangents (its part along z: perpendicular to this step's n)
@@ -2383,7 +2383,7 @@ local function run(w, t, dt, stamp, P)
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
-					if ISL then wf = warmF * dt / a.dtPrev end
+					if ISL then wf = warmF * (w.sandRemainder and min(1, dt / a.dtPrev) or dt / a.dtPrev) end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
@@ -3351,6 +3351,26 @@ local function islandStep(w, t, P)
 						and (not c.fixture or nearFixture(c, dx, dy, dz, r + tm + s * dt)) then near = true break end
 				end
 			end
+			-- A fast landing can reach several corners in the outer step. Resolve
+			-- their order with the same short steps as a collision between pieces.
+			-- Previous ground load excludes a box already supported by the pitch.
+			if w.sandRemainder and not near and b.shape == 1 and b.groundImpulse == 0 and w.gv and s * dt > tm then
+				local reach = tm + s * dt
+				if body.lowestZ(b) <= w.gTop + reach then
+					local previous = C.n
+					groundField(b, reach, w.gv)
+					for k = previous + 1, C.n do
+						local rx, ry, rz = cPx[k] - x, cPy[k] - y, cPz[k] - z
+						local vx = b.vx + b.wy * rz - b.wz * ry
+						local vy = b.vy + b.wz * rx - b.wx * rz
+						local vz = b.vz - g * dt + b.wx * ry - b.wy * rx
+						local closing = -(vx * cNx[k] + vy * cNy[k] + vz * cNz[k])
+						if closing * dt > tm and cSep[k] < tm + closing * dt then near = true; break end
+					end
+					C.n = previous
+				end
+			end
+
 			-- Once a slow box is loading the excavated sand, resolve the
 			-- changing support at two half steps before certifying its rest.
 			if w.sandRemainder and b.shape == 1 and b.sleepTime > 0 then
