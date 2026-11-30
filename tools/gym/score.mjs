@@ -99,8 +99,11 @@ export function addGameText(o, analyze, text, side) {
         hit(o['g.punish'], i < (r.ink.P || 0));
       }
     }
-    let field = r.startField, base = r.startBase;
+    let field = r.startField, base = r.startBase, left = 0;
     for (const b of r.batons) {
+      // After clearing, X is a spare baton even though the analyzer marks it void.
+      if (field === 0 && base === 0 && (b.kind === 'unthrown' ||
+          (!b.void && b.kind !== 'resign' && b.kind !== 'win'))) left++;
       if (b.void || b.kind === 'unthrown' || b.kind === 'resign' || b.kind === 'win') continue;
       hit(o['g.illegal'], b.kind === 'illegal');
       // a baton with the field and the base cleared is thrown at the king (2026-11-28)
@@ -123,14 +126,6 @@ export function addGameText(o, analyze, text, side) {
     // the field and base cleared (king.spare): how many batons were left for the king (the
     // king shots and the batons left unthrown, X, after the baton that cleared them)
     if (r.startField + r.startBase > 0 && field === 0 && base === 0) {
-      let f2 = r.startField, b2 = r.startBase, left = 0, clear = false;
-      for (const b of r.batons) {
-        if (b.void || b.kind === 'resign') continue;
-        if (clear) { if (b.kind !== 'win') left++; continue; }
-        if (b.kind === 'unthrown') continue;
-        f2 = Math.max(0, f2 - (b.f || 0)); b2 = Math.max(0, b2 - (b.b || 0));
-        if (f2 === 0 && b2 === 0) clear = true;
-      }
       hit(o['g.kingReach'], left > 0);
       if (left > 0) hit(o['g.kingTwo'], left > 1);
     }

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareCards, reproOf, refEngineDir } from '../../tools/gym.mjs';
-import { anomaliesOf } from '../../tools/gym/score.mjs';
+import { readFileSync } from 'node:fs';
+import { addGameText, analyzer, anomaliesOf, blankGames } from '../../tools/gym/score.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -51,4 +52,16 @@ test('a throw is unsettled only when its own engine ran out of time', () => {
   const kinds = f => anomaliesOf({ k: 'baton', f: { hits: [], rest: 15, ...f } }).map(a => a.kind);
   assert.ok(!kinds({}).includes('unsettled'));
   assert.ok(kinds({ timedOut: true }).includes('unsettled'));
+});
+
+test('a winning king shot and an unthrown X are two batons available after clearing', async () => {
+  const analyze = await analyzer();
+  const text = readFileSync(path.join(root, 'tests/fixtures/games/2026-11-20-1942-jamie-v-playdate.txt'), 'utf8');
+  for (const [last, count] of [['X', 1], ['j:-', 0]]) {
+    const score = blankGames();
+    addGameText(score, analyze, text.trimEnd().replace(/ X$/, ' ' + last));
+    assert.equal(score['g.kingReach'].k, 1);
+    assert.equal(score['g.kingTwo'].n, 1);
+    assert.equal(score['g.kingTwo'].k, count);
+  }
 });
