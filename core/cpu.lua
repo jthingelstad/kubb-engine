@@ -231,13 +231,22 @@ local function depthFree(s, x, y, short, t)
 	return true
 end
 
+-- A practiced inkast arc belongs to the computer's choice. The hand and
+-- the surface still determine the flight, impact and final resting point.
+local function inkastArc(s, ik)
+	if ik and ik.grassArc and ik.grassArc > 0 and string.lower(s.surface or "grass") == "grass" then
+		return ik.grassArc
+	end
+	return plan.arcFor("drill")
+end
+
 local function depthSpot(s, side, ik, t)
 	local dt = cpu.tune.depth
 	local bx = side * ((dt.x ~= 0) and dt.x or t.basketX)
 	local by = s.lineY + (ik.basketY or t.basketY) + dt.back
 	-- where a drill comes down in front of its rest: its run on at this spin, at least
 	-- spotShortLying (a kubb lying there is in its way)
-	local short = tw.drill.slideFor(plan.loftFor(plan.arcFor("drill")), s.surface, ik.spin * plan.tune.spinPerStep)
+	local short = tw.drill.slideFor(plan.loftFor(inkastArc(s, ik)), s.surface, ik.spin * plan.tune.spinPerStep)
 	if short < t.spotShortLying then short = t.spotShortLying end
 	-- the turn's kubbs lying near the basket (within half a metre across, a metre along)
 	local best, bestX, bestY, bestP
@@ -323,7 +332,7 @@ function cpu.spot(s, side, ik, lname)
 	end
 	local best, bestX, bestY
 	local costY = ((s.of or 0) >= t.clusterFrom) and t.spotCostYCluster or t.spotCostY
-	local shortLying = tw.drill.slideFor(plan.loftFor(plan.arcFor("drill")), s.surface)
+	local shortLying = tw.drill.slideFor(plan.loftFor(inkastArc(s, ik)), s.surface)
 	if shortLying < t.spotShortLying then shortLying = t.spotShortLying end
 	if t.into ~= 0 then
 		local ix, iy, ip = intoSpot(s, t, bx, by, shortLying)
@@ -352,7 +361,7 @@ local function decideToss(s, r, lname, t)
 	local spin = ik and ik.spin * side or t.drillSpin
 	-- from the line a kubb is thrown from: the baseline, or in a Kid match (s.kid, 0.15.0)
 	-- the Kid line, which its setup's forwardY is
-	local intent = { tx = tx, ty = ty, basket = side, spin = spin, arc = plan.arcFor("drill"),
+	local intent = { tx = tx, ty = ty, basket = side, spin = spin, arc = inkastArc(s, ik),
 		standY = (s.kid and s.forwardY) or s.lineY }
 	-- a kubb aimed beside one already down carries out inkast.roll; one aimed at the
 	-- basket or the clear spot nearest it, inkast.corner
