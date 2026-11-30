@@ -19,7 +19,7 @@ const repo = path.resolve(here, '..', '..');
 // The sample: a computer match, a person's short batons, the throw to go (a tie, then
 // against the computer with cpuPlay and raising by hand), and the checked and rebuilt match.
 export const SAMPLE = ['m01-grass-off-A', 'm13-grass-off-A-near', 'm22-grid-off-togo-tie',
-  'm23-sand-light-togo-cpuplay-anyorder', 'm28-grass-light-A-checked-rebuilt'];
+  'm23-sand-light-togo-cpuplay-anyorder', 'm28-grass-light-A-checked-rebuilt', 'm32-night'];
 const MODES = ['one', 'zero', 'random'];
 
 async function play(mode, names) {

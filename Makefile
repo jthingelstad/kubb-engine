@@ -59,7 +59,7 @@ golden:
 # call that computes a throw sliced, under one step a slice, a zero budget and random
 # budgets, each against the unsliced run action by action (hashes and recordings) and the
 # unsliced run against the golden corpus. `make slices` (in `make test`) plays a sample of
-# five matches (about 40 s); `make slices-all` every match (several minutes).
+# six matches, including Camping with grass wear; `make slices-all` every match (several minutes).
 slices:
 	"$(NODE)" tests/slices/equivalence.mjs
 

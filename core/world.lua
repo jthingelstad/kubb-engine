@@ -3384,21 +3384,25 @@ function world.step(w)
 end
 
 
--- Everything asleep (or the throw ran past tune.maxTime).
-function world.isAtRest(w)
-	if w.time >= world.tune.maxTime then return true end
+-- Physical rest, the simulation deadline with a body still awake, or nil while running.
+function world.completion(w)
 	-- the body found awake last time is the likely one (the projectile is
 	-- added last, so the plain scan would walk past every sleeper first)
 	local bodies = w.bodies
 	local h = w.awakeHint
-	if h and bodies[h] and bodies[h].awake then return false end
+	if h and bodies[h] and bodies[h].awake then return w.time >= world.tune.maxTime and "deadline" or nil end
 	for i = 1, w.n do
 		if bodies[i].awake then
 			w.awakeHint = i
-			return false
+			return w.time >= world.tune.maxTime and "deadline" or nil
 		end
 	end
-	return true
+	return "rest"
+end
+
+-- Existing callers stop at either terminal condition.
+function world.isAtRest(w)
+	return world.completion(w) ~= nil
 end
 
 -- Step until at rest or for at most `seconds` more.
@@ -3415,6 +3419,7 @@ function world.outside(x, y)
 end
 
 -- The outcome of the throw:
+--   completion            "rest" or "deadline" when finished, nil during flight
 --   time, steps           simulated time and steps
 --   touched               ids of bodies something touched (the projectile included)
 --   stakesTouched         ids of stakes something touched (stake1 .. stake6, core/pitch order)
@@ -3425,7 +3430,7 @@ end
 --   firstContact, firstHit  the projectile's first contact (any) and first body hit
 function world.result(w)
 	local r = {
-		time = w.time, steps = w.steps,
+		time = w.time, steps = w.steps, completion = world.completion(w),
 		touched = {}, toppled = {}, outNotToppled = {}, kingToppled = false,
 		stakesTouched = {},
 		bodies = {},
