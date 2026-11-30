@@ -652,3 +652,25 @@ test("a timed forward stroke matches its midpoint, release speed and loaded wris
 	t.strokeDrive, t.batonLever, t.elbowFlexDeg, t.elbowRateRatio = drive, lever, flex, ratio
 	if not ok then error(err) end
 end)
+
+test("the clean loaded arm puts the centre of the released baton through the intended plane", function()
+	local t = plan.tune
+	local trial = { armR=.62, upperArmM=.30, elbowFlexDeg=15, elbowRateRatio=-.3,
+		batonLever=.045, armBowl=1, wristDynamics=1, jointDrive=1, jointAim=1 }
+	local old = {}
+	for k,v in pairs(trial) do old[k], t[k] = t[k], v end
+	local ok, message = pcall(function()
+		for _, dist in ipairs { 4, 6, 8 } do
+			local w = world.new { fixtures=false, stakes=false }
+			local sol = plan.solve({ arm=true, projectile="baton", tx=0, ty=dist, px=0, py=0,
+				release=45, level="club", aimZ=plan.aimZFor("kubb"), law=w.law }, {})
+			local launch = plan.launch(sol, cleanSwing(sol), {}, {})
+			local b = world.launchBaton(w, 0,0,launch.swivel,launch.loft,launch.speed,launch.tumble,
+				launch.tilt,"test",launch.handZ,launch.handFwd,launch.tip)
+			local z = flight.heightAt(dist-b.y,b.z,b.vy,b.vz,flight.tune.dragK.baton,w.law)
+			expect.near(z,sol.aimZ,0.002)
+		end
+	end)
+	for k,v in pairs(old) do t[k]=v end
+	assert(ok,message)
+end)

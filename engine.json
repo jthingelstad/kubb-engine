@@ -31,7 +31,7 @@
     "core/debris.lua": "ccc8553bd70a231cc939adea8e511e842b5ab6ddd21b9afc45a904cce698fa17",
     "core/drill.lua": "af3e43fe453409987a12ecea4d9b5ccfc111127ba95c0af0b7c8c1ff63576b80",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
-    "core/flight.lua": "d7defbff952bc419a49c80d506a46c5ce332bb4ebe548d58238a859afca339d7",
+    "core/flight.lua": "36b9b134586b151a74d67a8bffa5365ba234588bb88bdae9434d939b049b3777",
     "core/frame.lua": "3f9e4493c4b0663e90fb12ddd29a94b686d5f724f6d4c67cf2c886221dde8487",
     "core/gamefile.lua": "3a8d69a88db443f8de0a72dfca116dad1690efb0f11a5f5460ca8ce6fdd8b1e8",
     "core/ground.lua": "311208278b48aa37db4e0f97edae2e6a10d0b42e83448d68a1c8451d9b9f3c7f",
@@ -61,7 +61,7 @@
     "core/scenes.lua": "bb6f876c480da5bfe6ba831435cc6827b3208fe5f9af0978929709c5bddd0d13",
     "core/swing.lua": "ca144e60a2bdb1d68cfd488a068ee0c80185e147c3d199edadcd5373aa228d60",
     "core/terrainsupport.lua": "648d7578fc7be53ae42612fa613d8fb39f05bf11dbc463e94e70da88e0ac045a",
-    "core/throwplan.lua": "6160d90a68f3b7ab969236439e9043f5aff1c33b6fee7ab1aaf7a44d091fa2f3",
+    "core/throwplan.lua": "aac08ab7f5bf464d3b034cb85c785ccc353cc649d83c4c753ac5801d3f05db44",
     "core/togo.lua": "a9ca4d4ca7e0063a86f342cc3d0d34d65c0112815bae794763e9466aa391c548",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
@@ -98,6 +98,6 @@
     "version.lua": "18d6f7673d669f97ab3fcabad0939536de71936135495e6ff8332c928c847851"
   },
   "bundle": {
-    "sha256": "5fc3b28864ecddbf226090dc42a6c6d76a5a949c85eda2550138a0177c76caa4"
+    "sha256": "26c8348a2afc010095c069a101ce5d28d1c656822b00b7836f1a454af5ac95b8"
   }
 }

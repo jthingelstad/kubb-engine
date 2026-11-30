@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointAim = 0,          -- trial: plan a clean swing from the released centre of the held wood
 	jointDrive = 0,        -- trial: couple shoulder, elbow and held wood under available joint moments
 	wristDynamics = 0,     -- trial: the angular response of the wood and hand
 	batonLever = 0,        -- m from the grip to the centre, signed along the baton
@@ -927,6 +928,48 @@ function plan.jointRelease(sol, back, stop, speed, loft, stroke)
 		handZ=shoulderZ+a.z, handFwd=shoulderFwd+a.y, tip=a.tip, tumble=a.spin }
 end
 
+-- A player plans the strength of the swing before they throw. Predict the
+-- clean arm once per candidate strength. An actual mistimed stroke is still
+-- delivered by the loaded hand, with its own spin, grip and centre velocity.
+local function fitJointCarry(sol, stop)
+	local lever = plan.tune.batonLever
+	local function predict(speed)
+		local release = plan.jointRelease(sol,plan.backForSpeed(speed),stop,speed,sol.loft)
+		if not release then return nil end
+		local angle = rad(release.loft)
+		local c, s = cos(release.tip), sin(release.tip)
+		local rate = lever*release.tumble
+		local z, time = flight.heightAt(sol.dist-release.handFwd-lever*s,release.handZ+lever*c,
+			release.speed*cos(angle)+rate*c,release.speed*sin(angle)-rate*s,flight.tune.dragK.baton,sol.law)
+		if z then return z-sol.aimZ, time, release end
+	end
+	local speed = sol.speed
+	local oldSpeed, oldError
+	local best, bestError, bestTime, bestRelease
+	local ceiling = plan.speedFor(180)
+	for _ = 1, 9 do
+		local err, time, released = predict(speed)
+		if not err then break end
+		if not bestError or abs(err) < bestError then
+			best, bestError, bestTime, bestRelease = speed, abs(err), time, released
+		end
+		if abs(err) < 0.001 then break end
+		local nextSpeed
+		if oldError and abs(err-oldError) > 1e-7 then
+			nextSpeed = speed - err*(speed-oldSpeed)/(err-oldError)
+		else
+			nextSpeed = speed*(err < 0 and 1.08 or 0.92)
+		end
+		nextSpeed = math.max(0.1,math.min(ceiling,nextSpeed))
+		if abs(nextSpeed-speed) < 1e-6 then break end
+		oldSpeed, oldError, speed = speed, err, nextSpeed
+	end
+	if best then
+		sol.speed, sol.flightT, sol.touchT = best, bestTime, bestTime
+		sol.tumble, sol.arrival = bestRelease.tumble, bestRelease.tip+bestRelease.tumble*bestTime
+	end
+end
+
 -- A constant-acceleration forward stroke from rest. A held, centred baton
 -- and hand rotate together about the wrist. In the body's convention the top
 -- of an upright baton travels forward for positive tip, while the wrist of a
@@ -1550,6 +1593,9 @@ function plan.solve(q, out)
 				out.tumble, out.flightT = driveTurn(plan.tumbleFor(speed, loft, T, lv), rel), T
 			end
 		end
+	end
+	if q.projectile ~= "kubb" and out.arm and plan.tune.jointDrive == 1 and plan.tune.jointAim == 1 then
+		fitJointCarry(out,rel)
 	end
 	if q.meter then
 		-- a person's throw: the meter's bars for this distance (plan.meterLevel)
