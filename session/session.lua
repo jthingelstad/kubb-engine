@@ -303,7 +303,8 @@ local function throwProblem(a)
 	local tg = a.target
 	if type(tg) == "table" and tg.on ~= nil and type(tg.on) ~= "string" then return "target.on is not a piece" end
 	if l.driveSpeed ~= nil or l.driveLoft ~= nil or l.handZ ~= nil or l.handFwd ~= nil then
-		if plan.tune.jointDrive ~= 1 or a.how ~= "baton" or not (l.driveSpeed and l.driveLoft and l.handZ and l.handFwd) then
+		local permitted = a.how == "baton" or (a.how == "drill" and plan.tune.jointInkast == 1 and plan.tune.armDrill == 1)
+		if plan.tune.jointDrive ~= 1 or not permitted or not (l.driveSpeed and l.driveLoft and l.handZ and l.handFwd) then
 			return "a coupled arm requires its complete drive and grip pose"
 		end
 	end
@@ -1378,7 +1379,7 @@ function Session:throwAction(L, how, info)
 		-- baton's tilt carries beside the shake's; only a throw whose launch took one has it
 		a.swing = { back = info.back, stop = info.stop, cant = info.cant }
 		local r = info.stroke
-		if plan.tune.strokeDrive == 1 and how == "baton" and plan.timedStroke(r, info.back) then
+		if plan.tune.strokeDrive == 1 and (how == "baton" or L.driveSpeed) and plan.timedStroke(r, info.back) then
 			a.swing.strokeBack, a.swing.strokeTime, a.swing.strokeMid = r.strokeBack, r.strokeTime, r.strokeMid
 		end
 	end

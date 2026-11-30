@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointInkast = 0,       -- trial: carry the drilled kubb through the same loaded joints
 	jointAim = 0,          -- trial: plan a clean swing from the released centre of the held wood
 	jointDrive = 0,        -- trial: couple shoulder, elbow and held wood under available joint moments
 	wristDynamics = 0,     -- trial: the angular response of the wood and hand
@@ -883,7 +884,7 @@ end
 -- Proximal joint trial shared by the launch and its physical audit. Requested
 -- speed and loft set the stroke command. The joint reactions determine the
 -- delivered velocity and the grip displacement from its intended release.
-function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
+local function loadedLinks(back, stop, speed, loft, hold, law, stroke, resolution, kubbTip)
 	local t = plan.tune
 	local offset, _, direction, length = elbowGeometry()
 	local sweep = rad(math.max(0,back) + math.max(0,stop))
@@ -901,9 +902,15 @@ function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
 	local U, F = t.upperArmM, t.armR-t.upperArmM
 	local s, e = rad(loft)-direction, rad(loft)+offset
 	local neutral = rad(t.gripDeg)-e+(hold or 0)
-	local baton = body.kinds.baton
-	local m = body.massOf("baton",baton)
-	local model = tw.armDynamics.mechanics(U,F,m,t.batonLever,body.inertia(baton,m),t.handInertia,
+	local kind = kubbTip and "kubb" or "baton"
+	local shape = body.kinds[kind]
+	local m = body.massOf(kind,shape)
+	local lever = t.batonLever
+	if kubbTip then
+		neutral = kubbTip
+		lever = tw.world.tune.drillGripEnd * shape.hz
+	end
+	local model = tw.armDynamics.mechanics(U,F,m,lever,body.inertia(shape,m),t.handInertia,
 		law and law.g or flight.tune.g)
 	local steps = resolution or 2*math.max(12,math.min(512,math.ceil(duration*240)))
 	local a = tw.armDynamics.swing(model,motion,duration,sweep,s,e,1+t.elbowRateRatio,neutral,t.wristK,t.wristB,steps)
@@ -911,10 +918,14 @@ function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
 	return a
 end
 
+function plan.loadedArm(back, stop, speed, loft, hold, law, stroke, resolution)
+	return loadedLinks(back,stop,speed,loft,hold,law,stroke,resolution)
+end
+
 -- Record both the controller command and what the loaded hand delivered.
 -- The recorded physical launch can then be replayed without fitting the aim.
-function plan.jointRelease(sol, back, stop, speed, loft, stroke)
-	local a = plan.loadedArm(back,stop,speed,loft,sol.handTip,sol.law,stroke)
+function plan.jointRelease(sol, back, stop, speed, loft, stroke, kubbTip)
+	local a = loadedLinks(back,stop,speed,loft,sol.handTip,sol.law,stroke,nil,kubbTip)
 	if not a then return nil end
 	-- The thrower sets their feet and shoulder for the planned swing. A late
 	-- release rotates the arm about that same shoulder, even past vertical.
@@ -922,8 +933,8 @@ function plan.jointRelease(sol, back, stop, speed, loft, stroke)
 	local offset, _, direction = elbowGeometry()
 	local upper, fore = t.upperArmM, t.armR-t.upperArmM
 	local s, e = rad(sol.loft)-direction, rad(sol.loft)+offset
-	local shoulderZ = sol.handZ + upper*cos(s) + fore*cos(e)
-	local shoulderFwd = sol.handFwd - upper*sin(s) - fore*sin(e)
+	local shoulderZ = (sol.handZ or flight.tune.handHeight) + upper*cos(s) + fore*cos(e)
+	local shoulderFwd = (sol.handFwd or 0) - upper*sin(s) - fore*sin(e)
 	return { speed=sqrt(a.vy*a.vy+a.vz*a.vz), loft=deg(atan(a.vz,a.vy)),
 		handZ=shoulderZ+a.z, handFwd=shoulderFwd+a.y, tip=a.tip, tumble=a.spin }
 end
@@ -1041,13 +1052,27 @@ end
 -- trial the grip follows the forearm's pitch. The planned wrist rate opposes
 -- the forearm's rate so a clean push has no pitch rotation; a quicker or slower
 -- release leaves the difference. That compensation is a technique assumption.
-function plan.drillGrip(sol, speed, loft, smoothness, pull, spin, out)
+function plan.drillGrip(sol, speed, loft, smoothness, pull, spin, out, back, stop, stroke)
 	drill.body(smoothness, pull, spin, out, loft)
 	if plan.tune.armDrill == 1 then
 		local offset = elbowGeometry()
 		out.noseDown = out.noseDown - deg(offset)
 		out.rollLand = plan.tune.drillGripRollDeg
-		out.wobble = out.wobble + plan.armRate(speed - sol.speed)
+		local joint
+		if back and plan.tune.jointInkast == 1 and plan.tune.jointDrive == 1 then
+			-- The long axis points downfield when the tip angle is pi/2.
+			-- Positive pitch rotation in the world is nose-up about the right.
+			joint = plan.jointRelease(sol,back,stop,speed,loft,stroke,pi/2+rad(out.noseDown))
+		end
+		if joint then
+			out.driveSpeed, out.driveLoft = speed, loft
+			out.speed, out.loft = joint.speed, joint.loft
+			out.handZ, out.handFwd = joint.handZ, joint.handFwd
+			out.noseDown = deg(joint.tip) - 90
+			out.wobble = out.wobble - joint.tumble
+		else
+			out.wobble = out.wobble + plan.armRate(speed - sol.speed)
+		end
 	end
 	return out
 end
@@ -1866,7 +1891,8 @@ function plan.launch(sol, r, opts, out)
 		out.tilt = pull * shakeTilt
 		out.legal = true
 		out.tumble = 0
-		plan.drillGrip(sol, out.speed, out.loft, 1 - se, pull, (opts.spin or 0) * t.spinPerStep, out)
+		plan.drillGrip(sol, out.speed, out.loft, 1 - se, pull, (opts.spin or 0) * t.spinPerStep, out,
+			back,r.releaseAngle or sol.release,r)
 		out.scatter = (t.armDrill == 1 or lv.meter) and 0 or (lv.drillScatter or 1)
 	else
 		-- the hand's own sideways tilt (opts.handTilt, signed degrees: the computer's with its

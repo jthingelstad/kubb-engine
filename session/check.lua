@@ -230,7 +230,18 @@ local function tryTilt(ctx, sol, ptilt, taps)
 	end
 	-- a kubb's body
 	if kubb then
-		local body = plan.drillGrip(sol, L.speed, loft, 1 - se, pull, (taps or 0) * t.spinPerStep, {})
+		local body = plan.drillGrip(sol, L.speed, loft, 1 - se, pull, (taps or 0) * t.spinPerStep, {}, back,ctx.stop,ctx.a.swing)
+		if body.driveSpeed or ctx.physical.driveSpeed then
+			if not (body.driveSpeed and ctx.physical.driveSpeed) then
+				return false, 5, "the inkast is missing its loaded grip or drive"
+			end
+			for _, k in ipairs({"speed","loft","handZ","handFwd"}) do
+				local actual = ctx.physical[k]
+				if not num(actual) or abs(actual-body[k]) > TOL*max(1,abs(actual)) then
+					return false, 5, "the loaded kubb does not give launch." .. k
+				end
+			end
+		end
 		if abs(body.noseDown - L.noseDown) > TOL or abs(body.spin - L.spin) > TOL or abs(L.rollLand - body.rollLand) > TOL
 			or abs(body.wobble - L.wobble) > TOL then
 			return false, 5, "the kubb's nose, spin, roll or wobble is not what the drill gives"
@@ -354,7 +365,7 @@ local function tryPlan(ctx, rel, tilts, taps)
 		elseif ctx.physical.driveSpeed ~= nil then
 			return false, 2, "the stroke has no coupled release"
 		end
-	elseif ctx.physical.driveSpeed then return false, 2, "the plan does not use a coupled arm" end
+	elseif not kubb and ctx.physical.driveSpeed then return false, 2, "the plan does not use a coupled arm" end
 	-- the release's lean (the square arrival on for the thrower, plan.squareFor): exactly plan.releaseTip of the release as it
 	-- counts when the plan is square, and none otherwise
 	if not kubb and sol.arm then
@@ -537,7 +548,7 @@ local function personThrow(s, a)
 	end
 	local physical = L
 	if L.driveSpeed ~= nil or L.driveLoft ~= nil or L.handZ ~= nil or L.handFwd ~= nil then
-		if not (t.jointDrive == 1 and not kubb and num(L.driveSpeed) and num(L.driveLoft) and num(L.handZ) and num(L.handFwd)) then
+		if not (t.jointDrive == 1 and (not kubb or t.jointInkast == 1 and t.armDrill == 1) and num(L.driveSpeed) and num(L.driveLoft) and num(L.handZ) and num(L.handFwd)) then
 			return fail("a coupled arm requires its drive and grip pose")
 		end
 		L = {}

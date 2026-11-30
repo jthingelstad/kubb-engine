@@ -1156,6 +1156,10 @@ function throw.cpuLaunch(s, a)
 			L.speed, L.loft, L.swivel, L.tilt, L.tumble, L.legal = a.speed, a.loftDeg, a.swivel, 0, 0, true
 			L.noseDown, L.rollLand, L.spin, L.wobble = d.noseDown, d.rollLand, d.spin, d.wobble
 			L.scatter = d.scatter
+			if a.launch then
+				L.driveSpeed, L.driveLoft = a.launch.driveSpeed, a.launch.driveLoft
+				L.handZ, L.handFwd = a.launch.handZ, a.launch.handFwd
+			end
 		else
 			s.stanceSet, s.arcSet, s.tilt, s.spin = false, false, 0, 0
 			s.projectile, s.drill = "kubb", true
@@ -1342,7 +1346,7 @@ function throw.fire(s, L, how, info)
 	if kubb then
 		if drilling then
 			b = phys.launchDrill(w, id, s.playerX, s.playerY, L.swivel, L.loft, L.speed, L.noseDown, L.rollLand,
-				L.spin, L.wobble, L.scatter)
+				L.spin, L.wobble, L.scatter, L.handZ, L.handFwd)
 		else
 			b = phys.launchKubb(w, id, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble)
 		end
@@ -1350,7 +1354,7 @@ function throw.fire(s, L, how, info)
 		b = phys.launchBaton(w, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, id, handZ, handFwd, handTip)
 	end
 	if not kubb then handZ = b.z end
-	local eccentric = not kubb and plan.tune.wristDynamics == 1 and plan.tune.batonLever ~= 0
+	local eccentric = (drilling and L.handZ ~= nil) or not kubb and plan.tune.wristDynamics == 1 and plan.tune.batonLever ~= 0
 	flight.launch(fl, s.playerX, s.playerY, L.swivel, L.loft, L.speed, tumble, tilt, handZ, handFwd, handTip, eccentric and b)
 	-- Listen after the solver. Keep one strike per unordered pair, taking
 	-- the strongest contact point of its first pressing step (N s).

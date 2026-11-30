@@ -511,10 +511,13 @@ test("drill: the grasp point follows the same hand for end and side grips", func
 		for _, hand in ipairs { { 1, 0 }, { 0.5, 0.25 }, { 1, -0.25 } } do
 			for _, spin in ipairs { -44, 0, 44 } do
 				local function release()
-					return { world.drillLaunchState(0.3, 1.2, 0.4, 29, 8.1, 36, 12, spin, 2.4, 0, -0.2, 0, 0) }
+					return { world.drillLaunchState(0.3, 1.2, 0.4, 29, 8.1, 36, 12, spin, 2.4, 0, -0.2, 0, 0, 0.82, -0.19) }
 				end
 				t.drillGripEnd, t.drillGripSide = 0, 0
 				local ref = release()
+				expect.near(ref[1], 0.3-0.19*math.sin(0.4), 1e-12)
+				expect.near(ref[2], 1.2-0.19*math.cos(0.4), 1e-12)
+				expect.near(ref[3], 0.82, 1e-12)
 				t.drillGripEnd, t.drillGripSide = hand[1], hand[2]
 				local a = release()
 				local m11, _, m13, m21, _, m23, m31, _, m33 = tw.quat.toMatrix(a[4],a[5],a[6],a[7])

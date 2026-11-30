@@ -700,7 +700,7 @@ end
 -- dSpin (rad/s) are the swing's own scatter of the release turn, and
 -- dNoseDeg of its attitude. Returns the pose and velocities as 13 numbers.
 function world.drillLaunchState(x, lineY, swivel, loftDeg, speed, noseDownDeg, rollDeg, spinRate, wobbleRate,
-		dPitch, dYaw, dSpin, dNoseDeg)
+		dPitch, dYaw, dSpin, dNoseDeg, handZ, handFwd)
 	dPitch, dYaw, dSpin = dPitch or 0, dYaw or 0, dSpin or 0
 	local dx, dy = sin(swivel), cos(swivel)
 	local lx, ly, lz = launchDir(swivel, loftDeg)
@@ -720,7 +720,8 @@ function world.drillLaunchState(x, lineY, swivel, loftDeg, speed, noseDownDeg, r
 	local sp, pr = spinRate + dSpin, wobbleRate + dPitch
 	local wx, wy, wz = sp * zx + pr * rx + dYaw * yx, sp * zy + pr * ry + dYaw * yy, sp * zz + pr * rz + dYaw * yz
 	local vx, vy, vz = speed * lx, speed * ly, speed * lz
-	local height = tw.flight.tune.handHeight
+	local height = handZ or tw.flight.tune.handHeight
+	if handFwd then x, lineY = x + dx*handFwd, lineY + dy*handFwd end
 	local gripEnd, gripSide = world.tune.drillGripEnd, world.tune.drillGripSide
 	if gripEnd ~= 0 or gripSide ~= 0 then
 		-- The player moves the grip. The wood's centre is displaced from
@@ -761,7 +762,7 @@ end
 -- 1 + scatterJerk x the jerk read from wobbleRate against drill.tune.wobbleRate).
 -- On the ground it is a plain kubb, like any other piece.
 function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg, rollDeg, spinRate,
-		wobbleRate, scatter)
+		wobbleRate, scatter, handZ, handFwd)
 	local dt = tw.drill.tune
 	wobbleRate = wobbleRate or 0
 	local dp, dy, ds, dn = 0, 0, 0, 0
@@ -774,7 +775,7 @@ function world.launchDrill(w, id, x, lineY, swivel, loftDeg, speed, noseDownDeg,
 	end
 	local b = world.launch(w, "kubb", id, world.drillLaunchState(x, lineY, swivel, loftDeg, speed,
 		noseDownDeg, rollDeg, spinRate, wobbleRate,
-		dp, dy, ds, dn))
+		dp, dy, ds, dn, handZ, handFwd))
 	b.aeroK = world.tune.aeroK
 	if w.law then b.aeroK = b.aeroK * w.law.drag end
 	return b

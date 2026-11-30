@@ -258,7 +258,9 @@ function autothrow.swing(sol, r, scale, out)
 	out.pull = (r.next() < 0.5) and -1 or 1
 	out.how = "stopped"
 	out.strokeBack, out.strokeTime, out.strokeMid = nil, nil, nil
-	if sol.arm and plan.tune.wristDynamics == 1 and plan.tune.strokeDrive == 1 and back > 0 then
+	local loadedDrill = sol.projectile == "kubb" and plan.tune.armDrill == 1
+		and plan.tune.jointDrive == 1 and plan.tune.jointInkast == 1
+	if (sol.arm or loadedDrill) and plan.tune.wristDynamics == 1 and plan.tune.strokeDrive == 1 and back > 0 then
 		-- The 32 complete archived forward strokes had median peak/mean
 		-- speed 1.766 and travelled 50.2% of their sweep at half time.
 		-- The generated player's existing flick supplies the peak speed.
@@ -408,7 +410,7 @@ function autothrow.launch(w, s, a)
 	local d = a.drill
 	if d then
 		return world.launchDrill(w, s.kubb, a.x, a.y, a.swivel, a.loftDeg, a.speed, d.noseDown, d.rollLand,
-			d.spin, d.wobble, d.scatter)
+			d.spin, d.wobble, d.scatter, a.launch and a.launch.handZ, a.launch and a.launch.handFwd)
 	end
 	-- from the hand the plan was solved for, as the session throws (flight.handAt:
 	-- low and ahead of the feet under flight.tune.nearM, upright over them beyond), leaning
