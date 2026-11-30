@@ -3,6 +3,31 @@
 Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
 `AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
 
+## Terrain support at rest (1.9.0)
+
+A 7 mm chamfer on a kubb's long edge makes a 9.90 mm face. On level ground
+the centre of mass passes over the edge between the broad face and the chamfer
+at atan(28/35), or 38.66 degrees of roll. At 38.8 degrees the contact solver's
+2 mm speculative margin could see all four chamfer vertices while the two
+furthest from the ground carried no load. The 1.8 solver then stopped the
+kubb partway through its roll.
+
+On terrain the slow-body timer now measures how long the motion has been
+quiet. Once it expires the solver checks support on each step. It uses the
+existing ground contact manifold, including the refined Beach features. A
+contact qualifies when it carried a positive normal impulse or when its gap
+is within the solver's 0.5 mm positional resolution. The latter admits a
+nearly coincident support as the load shifts between points on rough ground.
+The projected centre must lie over a triangle of these contacts.
+
+Run `lua5.4 tests/lua/run.lua tests/lua/session/test_pitchground.lua`. The
+level grass control (patch seed 7) places the same kubb either side of
+38.66 degrees and releases it from rest in both pitch frames. Under Wasmoon,
+38.6 degrees reached the broad face in 1.21 s in both versions. At 38.8
+degrees 1.8 slept at 39.31 degrees in 0.25 s. The new solver reached 44.78
+degrees on the chamfer in 0.825 s. Full-match cap checks use
+`node tools/terrainrest.mjs 1038 A beach` and `1038 B beach`.
+
 ## Open after 1.0.0
 
 Found while the clients moved to 1.0.0 (2026-11-22), none fixed in it. Each needs a minor

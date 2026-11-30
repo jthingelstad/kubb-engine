@@ -1485,20 +1485,20 @@ local function flatOn(b, tol, a1, a2, a3)
 	return hx2 * a1 <= tol and hz2 * a3 <= tol
 end
 local function boxFlat(b, tol) return flatOn(b, tol, b.r31, b.r32, b.r33) end
--- (tune.ground) Is box b held up by the pitch V: at least three of its points within tol of
--- the ground (core/collide's groundField, appended past the step's contacts and dropped
--- again) with its centre over a triangle of them? Scratch arrays, no tables a call.
+-- The projected centre must lie over the ground contacts that can carry the
+-- box. A speculative vertex up to margin above the turf does not support its
+-- weight. Include contacts within the solver's positional resolution as well
+-- as those carrying a load: on a rough ridge the load can alternate between
+-- nearly coincident supports from one step to the next.
 local SUPX, SUPY = {}, {}
-local function supported(b, tol, V)
-	local C = collide.C
-	local n0 = C.n
-	collide.groundField(b, tol, V)
+local function supported(b, nPair, slop)
 	local k = 0
-	for i = n0 + 1, C.n do
-		k = k + 1
-		SUPX[k], SUPY[k] = C.px[i], C.py[i]
+	for i = nPair + 1, C.n do
+		if cA[i] == b and (b.gN[cSlot[i]] > 0 or cSep[i] <= slop) then
+			k = k + 1
+			SUPX[k], SUPY[k] = cPx[i], cPy[i]
+		end
 	end
-	C.n = n0
 	if k < 3 then return false end
 	local x, y = b.x, b.y
 	for i = 1, k - 2 do
@@ -3238,25 +3238,8 @@ local function run(w, t, dt, stamp, P)
 				held = not p.awake or p.groundImpulse > 0 or p.restStep == stamp
 			end
 			local slow = vx * vx + vy * vy + vz * vz < sleepLin2 and wx * wx + wy * wy + wz * wz < sleepAng2
-			if slow and held and b.shape == 1 and b.restStep ~= stamp and b.propStep ~= stamp then
-				-- a box held by the ground alone rests only on a face: its support
-				-- is the corners on the ground, and on flat ground the centre is
-				-- over them only when a whole face is down. On an edge or a corner
-				-- the plumb line can at best meet a line or a point, a balance
-				-- nothing holds, so it may not sleep there (a play-test match: a
-				-- drilled kubb came to rest free on a long edge). A box propped on
-				-- another piece is the leaner rule's (below)
-				if GV then
-					-- (tune.ground) on the pitch a face does not lie level, nor even along the
-					-- ground under its centre (a bump's curve turns the ground by more than
-					-- flatTol across a lying kubb), so the test is what holds a box up: its points
-					-- within flatTol of the ground under them, and its centre of mass over their
-					-- support (inside a triangle of them). On an edge or a corner, no
-					slow = supported(b, t.flatTol, GV)
-				else
-					slow = boxFlat(b, t.flatTol)
-				end
-			end
+			local groundBox = b.shape == 1 and b.restStep ~= stamp and b.propStep ~= stamp
+			if not GV and slow and held and groundBox then slow = boxFlat(b, t.flatTol) end
 			if slow and held then
 				local st = b.sleepTime + dt
 				b.sleepTime = st
@@ -3266,6 +3249,9 @@ local function run(w, t, dt, stamp, P)
 				-- started push from the ground, which kicked it and woke the
 				-- sleeper again (a leaner woke 20 times, 1:14364)
 				local ready = st >= sleepTime
+				-- Recheck support every step once slow long enough. A momentary
+				-- shift in load does not restart a resting box's quiet interval.
+				if ready and GV and groundBox then ready = supported(b, nPair, slop) end
 				if ready and b.mateStep == stamp and b.mateMin > 0
 					and b.mateMin + dt < sleepTime then ready = false end
 				if ready then

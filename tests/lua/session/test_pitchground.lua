@@ -154,3 +154,29 @@ test("practice: a new surface's pitch, and the pieces set on it", function()
 		expect.near(it.z, tw.world.restZ(b, gv), 1e-9, it.id .. " on the new ground")
 	end
 end)
+
+test("a rocking kubb settles on the side of its edge that carries its centre of mass", function()
+	local world, quat = tw.world, tw.quat
+	-- Level geometry with a patch of grass, so the height-field contact path is active.
+	local G = tw.ground.build(7, { patch = 0.1 }, world.surfaces.grass.field)
+	local ow, ox, oy, oz = quat.fromAxisAngle(0, 1, 0, math.pi / 2)
+	for _, side in ipairs { "A", "B" } do
+		-- The long edge between the broad face and the chamfer is under the
+		-- centre at atan((35 - 7) / 35) = 38.66 degrees. Release either side.
+		for _, angle in ipairs { 38.6, 38.8 } do
+			local w = world.new { surface = "grass", side = side, ground = G, stakes = false }
+			local rw, rx, ry, rz = quat.fromAxisAngle(1, 0, 0, math.rad(angle))
+			local qw, qx, qy, qz = quat.mul(rw, rx, ry, rz, ow, ox, oy, oz)
+			local x, y = tw.frame.point(side, 0.1, 4.2)
+			qw, qx, qy, qz = tw.frame.quat(side, qw, qx, qy, qz)
+			local b = world.addPiece(w, { kind = "kubb", id = "edge", x = x, y = y,
+				qw = qw, qx = qx, qy = qy, qz = qz })
+			world.wake(b)
+			world.run(w)
+			expect.truthy(not b.awake, "comes to rest before the time limit")
+			local a, e = math.abs(b.r31), math.abs(b.r32)
+			local roll = math.deg(math.atan(math.min(a, e), math.max(a, e)))
+			expect.near(roll, angle < 38.66 and 0 or 45, 0.6, "settled on the supporting face")
+		end
+	end
+end)
