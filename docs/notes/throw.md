@@ -2011,3 +2011,11 @@ velocity and the measured ground run-on. Its joint tracking time (60 ms) and
 shoulder travel (65° for the dial's full backswing) are model assumptions.
 The recorded crank or touch movement provides timing and travel at the
 controller. It does not measure a person's elbow, shoulder or wrist angles.
+
+
+The computer's inkast uses its level's hand spread for cadence and joint
+execution. The occasional soft flick still follows its own sampled speed.
+In 80 new Grass match seeds played in both directions, this change reduced
+rethrows from 39.5% to 11.8% at Pro, 40.2% to 16.8% at Club, 38.2% to
+31.9% at Beginner and 44.8% to 36.0% at Kid. The comparison was between
+two experimental joint arms using the same pointer input calibration.

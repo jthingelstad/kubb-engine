@@ -16,6 +16,7 @@ function jointarm.apply()
 	p.jointBackDeg, p.jointPace, p.jointFollowTime = 65, 1, .06
 	w.drillGripEnd, w.drillGripSide = 1, .25
 	a.armCant, a.armWrist, a.jointControl = 1, 1, 1
+	a.jointDrillPace, a.jointDrillTorque = 1, 1
 	for _,level in ipairs({"kid","beginner","club","pro"}) do a.arm[level] = 1 end
 end
 

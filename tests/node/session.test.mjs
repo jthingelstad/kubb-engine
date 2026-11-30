@@ -136,6 +136,41 @@ test("the offline joint arm takes a touch throw and replays it in a second host"
   }
 });
 
+test("the CPU's inkast hand controls cadence and joint errors before release", async () => {
+  const e = await Engine.create({ tune: 'jointarm' });
+  try {
+    await e.lua.doString(`
+      local A = tw.autothrow
+      local toss = {kind="toss",side="A",pieces={},lineY=0,forwardY=0,kubb="field1"}
+      local target = {id="base1", role="base", kind="kubb", half="B", x=1, y=8}
+      local baton = {kind="baton",side="A",lineY=0,forwardY=0,pieces={target},targets={"base1"}}
+      assert(A.tune.jointDrillPace == 1 and A.tune.jointDrillTorque == 1)
+      for _,level in ipairs({"kid","beginner","club","pro"}) do
+        for seed=11,20 do
+          local function choose(s) return A.choose(s,A.rng(seed),1,level) end
+          A.tune.jointDrillPace,A.tune.jointDrillTorque=0,0
+          local before,oldBaton=choose(toss),choose(baton)
+          A.tune.jointDrillPace,A.tune.jointDrillTorque=1,1
+          local after,newBaton=choose(toss),choose(baton)
+          local hand=A.tune.inkast[level].hand
+          assert(math.abs((before.swing.joints.shoulder-1)*hand-(after.swing.joints.shoulder-1)) < 1e-10)
+          assert(math.abs(before.swing.joints.heading*hand-after.swing.joints.heading) < 1e-10)
+          local pace=(A.tune.flickDps[1]+A.tune.flickDps[2])/2
+          if before.swing.flickDps >= A.tune.flickDps[1] then
+            assert(math.abs((before.swing.flickDps-pace)*hand-(after.swing.flickDps-pace)) < 1e-8)
+          else
+            assert(after.swing.flickDps == before.swing.flickDps)
+          end
+          assert(after.launch.driveSpeed and after.launch.handZ)
+          assert(newBaton.swing.flickDps == oldBaton.swing.flickDps)
+          assert(newBaton.launch.speed == oldBaton.launch.speed and newBaton.launch.loft == oldBaton.launch.loft)
+        end
+      end`);
+  } finally {
+    e.lua.global.close();
+  }
+});
+
 test("a practice throw gives a sane recording", async () => {
   const e = await Engine.create();
   const v = e.newPractice({ surface: "grass" });
