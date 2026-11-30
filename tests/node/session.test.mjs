@@ -63,6 +63,60 @@ function swingArms(back, stop) {
   return arms;
 }
 
+test("Beach inkasts settle naturally at 240, 480 and 960 Hz", async () => {
+  const engine = await createEngine();
+  try {
+    engine.call("useTune", { name: "pointer" });
+    await engine.lua.doString(`
+      local cases = {
+        {1000,-0.3666666666666667,55.166666666666664,22,6.5009030820981417},
+        {1003,0.23333333333333331,56.166666666666664,66,11.498798805156474},
+        {1008,0.16666666666666671,46.5,0,3.5862376238591396},
+        {1004,-0.10000000000000001,47.833333333333336,-66,3.2364912237800372},
+        {1009,-0.16666666666666666,48.166666666666664,-66,9.9375065817336772},
+      }
+      for _, hz in ipairs({240,480,960}) do
+        tw.world.tune.dt = 1/hz
+        for _, case in ipairs(cases) do
+          local seed, heading, loft, spin, speed = table.unpack(case)
+          for _, side in ipairs({"A","B"}) do
+            local w = tw.world.new { scene="beach", surface="sand", ground=tw.ground.get(seed,"beach","sand"),
+              side=side, stakes=false, fixtures=false }
+            local grip = tw.drill.body(1,1,spin,{},loft)
+            tw.world.launchDrill(w,"k",0,0,heading,loft,speed,grip.noseDown,grip.rollLand,grip.spin,grip.wobble,0)
+            tw.world.run(w)
+            assert(tw.world.completion(w)=="rest" and w.time < tw.world.tune.maxTime,
+              ("seed %d at %d Hz from side %s: %s"):format(seed,hz,side,tw.world.completion(w)))
+          end
+        end
+      end
+    `);
+  } finally {
+    engine.lua.global.close();
+  }
+});
+
+test("pointer and touch both expose persistent Beach sand after a practice impact", async () => {
+  const heights = [];
+  for (const tune of ["pointer", "touch"]) {
+    const engine = await createEngine();
+    try {
+      engine.call("useTune", { name: tune });
+      engine.call("new", { mode: "practice", scene: "beach", surface: "sand", seed: 77 });
+      const before = engine.call("ground", { step: 0.5 }).pitch;
+      const action = { type: "throw", how: "baton", seq: 0, stance: { x: 0, y: 0 },
+        target: { x: 1, y: 6 }, launch: { speed: 5, loft: 0.5, swivel: 0.05, tilt: 0, tumble: 2 } };
+      assert.equal(engine.call("apply", action).ok, true);
+      const after = engine.call("ground", { step: 0.5 }).pitch;
+      assert.ok(after.detail.length > before.detail.length);
+      heights.push(after);
+    } finally {
+      engine.lua.global.close();
+    }
+  }
+  assert.deepEqual(heights[1], heights[0]);
+});
+
 test("the host's start-up calls: version, tune, client label", async () => {
   const bare = await Engine.create({ tune: null });
   const engineJson = JSON.parse(fs.readFileSync(new URL('../../engine.json', import.meta.url), 'utf8'));

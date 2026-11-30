@@ -1,5 +1,6 @@
 -- Inkast aim on each measured surface. Measure the simulated rest, in the
 -- frame of the launch, with the same pieces and air as the pointer session.
+-- Pass --hz=480 to repeat at a finer outer step.
 -- Run twice: `lua5.4 tools/courtaim.lua` prints the data for tune/drillaim;
 -- `lua5.4 tools/courtaim.lua check` checks markers between the table nodes.
 -- Append a scene id (court, mars, beach, snow or neon) to either command.
@@ -22,7 +23,11 @@ local t, axes = drill.tune, tw.tune.drillaim
 local check, repeatThrow, scene = false, false, "court"
 local grassScenes = { "day", "night", "tournament" }
 for _, a in ipairs(arg) do
-	if a == "check" then check = true
+	if a:match("^%-%-hz=") then
+		local hz = tonumber(a:sub(6))
+		assert(hz and hz > 0 and hz % 1 == 0, "expected a positive integer step rate")
+		world.tune.dt = 1 / hz
+	elseif a == "check" then check = true
 	elseif a == "repeat" then repeatThrow = true
 	elseif a == "grass" or (tw.scenes.known(a) and a ~= "bw") then scene = a
 	else error("expected check, repeat or a measured scene id") end
@@ -55,7 +60,11 @@ local function rest(x, heading, loft, spin, speed, i, sceneId, worn)
 	end
 	local b = world.launchDrill(w, "k", x, 0, heading, loft, speed, l.noseDown, l.rollLand, l.spin, l.wobble, 0)
 	world.run(w)
-	if b.awake then unsettled = unsettled + 1 end
+	if world.completion(w) ~= "rest" then
+		unsettled = unsettled + 1
+		print(string.format("DEADLINE %s %d %.17g %.17g %.17g %.17g",
+			sceneId, (check and 1100 or 1000) + i, heading, loft, spin, speed))
+	end
 	return b.x - x, b.y, w.gv and w.gv.G, w.firstContact
 end
 

@@ -43,11 +43,19 @@ is new and optional.
 ## Taking the newest release (v1.9.0)
 
 Web and iPhone can adopt the tag through their usual vendor sync. The session
-and rendering APIs are the same. Keep 1.8 available for supported builds and
+and rendering APIs are the same. Fetch the Beach field when the committed
+`groundRevision` changes, on the same path as worn grass. Keep 1.8 available for supported builds and
 for 1.8 matches as described above. The Playdate uses the flat-ground path.
 Pitchside may retain its current tag for record mode.
 
 ## 1.9.0
+
+Beach impacts move sand into craters and rims. A match's snapshot carries the
+amount excavated at each changed sample in its existing `wear` field. On Beach
+the 10 cm detail rectangles include the new rim as well as the crater. The
+existing 2 cm footprint grids sample the fully deformed surface and take
+precedence where they overlap the new rectangles. Keep the field from release
+through that throw's playback. Rebuild it from the next committed view.
 
 A kubb near a long edge can keep rocking a little longer before it settles.
 Use the recording's final pose and the duration the engine returns. A finished core

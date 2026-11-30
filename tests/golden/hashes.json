@@ -1490,37 +1490,39 @@
       ]
     },
     {
-      "name":"m33-beach","start":"db3bf5a9","turns":4,"winner":{"hits":0,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
+      "name":"m33-beach","start":"db3bf5a9","turns":4,"winner":{"hits":2,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
       "actions": [
-        {"hash":"e0b20e24","type":"throw"},
-        {"hash":"6a7f53a3","type":"throw"},
-        {"hash":"51ca2e89","type":"throw"},
-        {"hash":"ab0b6400","type":"throw"},
-        {"hash":"1d728ab8","type":"throw"},
-        {"hash":"836874f9","type":"throw"},
-        {"hash":"eb0a99b5","type":"throw"},
-        {"hash":"2f0ad5d1","type":"throw"},
-        {"hash":"66b77aba","type":"throw"},
-        {"hash":"72ef1124","type":"throw"},
-        {"hash":"b3475f2d","type":"throw"},
-        {"hash":"d08bfd37","type":"throw"}
+        {"hash":"ea6e8f98","type":"throw"},
+        {"hash":"7f162755","type":"throw"},
+        {"hash":"a80326a0","type":"throw"},
+        {"hash":"6c92d196","type":"throw"},
+        {"hash":"79983642","type":"throw"},
+        {"hash":"88897705","type":"throw"},
+        {"hash":"ce25a346","type":"throw"},
+        {"hash":"f47fb796","type":"throw"},
+        {"hash":"46ca8603","type":"throw"},
+        {"hash":"c773cc01","type":"throw"},
+        {"hash":"c8eec95c","type":"throw"},
+        {"hash":"2bbeb3db","type":"throw"},
+        {"hash":"b03b3d61","type":"throw"},
+        {"hash":"753134f7","type":"throw"}
       ]
     },
     {
       "name":"m34-beach","start":"40d66b92","turns":4,"winner":{"hits":1,"thrown":8,"turns":4,"winner":"A","winnerName":"Team A"},
       "actions": [
-        {"hash":"d29b8fb2","type":"throw"},
-        {"hash":"e3800b5a","type":"throw"},
-        {"hash":"c0aa677e","type":"throw"},
-        {"hash":"3f69cf3d","type":"throw"},
-        {"hash":"76702901","type":"throw"},
-        {"hash":"33335acb","type":"throw"},
-        {"hash":"c7e02594","type":"throw"},
-        {"hash":"cd4834f1","type":"throw"},
-        {"hash":"a3a26879","type":"throw"},
-        {"hash":"03996bd8","type":"throw"},
-        {"hash":"64363cee","type":"throw"},
-        {"hash":"8730461a","type":"throw"}
+        {"hash":"4b4ed9f7","type":"throw"},
+        {"hash":"da071b74","type":"throw"},
+        {"hash":"b5c22df1","type":"throw"},
+        {"hash":"5b859a34","type":"throw"},
+        {"hash":"56f2805c","type":"throw"},
+        {"hash":"d6483fe8","type":"throw"},
+        {"hash":"054ddebb","type":"throw"},
+        {"hash":"e7e0c6d8","type":"throw"},
+        {"hash":"3a74a989","type":"throw"},
+        {"hash":"023c0cf1","type":"throw"},
+        {"hash":"434109b9","type":"throw"},
+        {"hash":"5355beee","type":"throw"}
       ]
     }
   ]

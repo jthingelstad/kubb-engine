@@ -108,7 +108,7 @@ test("a client draws it: the feature and the ground call", function()
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
 end)
 
-test("Beach detail survives throws, a cold rebuild and restore", function()
+test("Beach wear and footprint detail survive a cold rebuild and restore", function()
 	local opts = { mode = "match", seed = 77, cpu = "both", start = START, raising = "auto", maxTurns = 3, scene = "beach" }
 	call("new", opts)
 	local d = call("ground").pitch
@@ -116,19 +116,25 @@ test("Beach detail survives throws, a cold rebuild and restore", function()
 	expect.eq(#d.detail, 6)
 	local s = watch(session.sceneOptions(opts))
 	local G = s:groundOf()
-	local original = json.encode(d)
 	local sides = {}
 	playOut(s, function(_, w)
 		expect.eq(w.gv.G, G)
 		sides[w.gv.flip and "B" or "A"] = true
 	end)
 	expect.truthy(sides.A and sides.B)
-	expect.truthy(json.encode(tw.ground.describe(s:groundOf())) == original, "throws leave the geometry intact")
+	local worn = tw.ground.describe(G)
+	expect.truthy(#worn.detail > #d.detail, "impacts add sand detail after the footprint grids")
+	for i, pristine in ipairs(d.detail) do
+		local print = worn.detail[i]
+		expect.eq(print.step, pristine.step)
+		expect.eq(print.x0, pristine.x0)
+		expect.eq(print.y0, pristine.y0)
+	end
 	-- Evict this pitch so restoring has to derive the geometry from its seed again.
 	for i = 1, 8 do tw.ground.get(i, "day", "grass") end
 	local restored = session.restore(s:snapshot())
 	expect.truthy(restored:groundOf() ~= G)
-	expect.truthy(json.encode(tw.ground.describe(restored:groundOf())) == original, "restore derives the same geometry")
+	expect.eq(json.encode(tw.ground.describe(restored:groundOf())), json.encode(worn), "restore derives the same geometry")
 end)
 
 test("Beach practice reset retains the pristine seed and geometry", function()
