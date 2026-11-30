@@ -180,6 +180,15 @@ autothrow.tune = {
 	tiltApart = 1,
 	arm = { kid = 0, beginner = 0, club = 0, pro = 0 },
 	armWrist = 0,             -- experiment: apply the level’s rotation error at the wrist
+	jointControl = 0,        -- trial: apply execution error at the joints before release
+	-- Provisional motor spreads. Gains are fractional torque deviations, grip
+	-- and heading are degrees. Calibrate to held-out throw outcomes by level.
+	jointSd = {
+		kid={shoulder=.019,elbow=.024,grip=5,heading=2.5},
+		beginner={shoulder=.015,elbow=.020,grip=4,heading=2},
+		club={shoulder=.010,elbow=.013,grip=2.5,heading=1.3},
+		pro={shoulder=.006,elbow=.008,grip=1.5,heading=.8},
+	},
 	armCant = 0,              -- experiment: move the synthetic hand sideways at its joints
 	apart = {
 		swingScale = { kid = 1.5, beginner = 2.55, club = 1.6, pro = 1 },
@@ -376,8 +385,20 @@ function autothrow.choose(s, r, scale, level)
 	end
 	local sw = autothrow.swing(sol, r, scale, {})
 	-- the tilt apart from the shake (a baton; none on the clean throw), drawn before the nerves
+	local controlled = t.jointControl == 1 and plan.tune.jointDrive == 1
+		and (sol.arm or (q.projectile == "kubb" and plan.tune.jointInkast == 1 and plan.tune.armDrill == 1))
+	if controlled then
+		local sd = t.jointSd[lname]
+		local motor = r.fork and r.fork(1973) or r
+		sw.joints = {
+			shoulder=1+motor.normal(sd.shoulder)*scale0,
+			elbow=1+motor.normal(sd.elbow)*scale0,
+			grip=math.rad(motor.normal(sd.grip)*scale0),
+			heading=motor.normal(sd.heading)*scale0,
+		}
+	end
 	local handTilt = nil
-	if sol.arm and t.armCant == 1 and q.projectile == "baton" then
+	if sol.arm and (t.armCant == 1 or controlled) and q.projectile == "baton" then
 		-- The old hand's ordinary spread supplies a motor-error scale for this
 		-- experiment. Joint rates are simulated, not measured from people's strokes.
 		local spread = math.tan(math.rad(t.apart.tiltSd[lname] or 0)) * scale0
@@ -391,7 +412,7 @@ function autothrow.choose(s, r, scale, level)
 	-- the nerves are the player's (tw.plan.launch), drawn from this stream;
 	-- scale 0 is the clean throw, no nerves either
 	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
-		nerves = scale > 0 and r or nil, handTilt = handTilt, wristError = sol.arm and t.armWrist == 1 }, {})
+		nerves = scale > 0 and not controlled and r or nil, handTilt = handTilt, wristError = sol.arm and t.armWrist == 1 }, {})
 	if sw.shoulderSide then sw.cantDeg = L.cant end
 	local a = { x = st.x, y = st.y, swivel = L.swivel, loftDeg = L.loft, speed = L.speed,
 		tumbleRate = L.tumble, tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = it.on,

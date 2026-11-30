@@ -1975,3 +1975,17 @@ grip offset set the released pose and velocity. Their three-dimensional dynamics
 during the swing remain unmeasured. The session records both the requested drive
 and the delivered launch. Its throw check reconstructs the movement from the
 recorded stroke. These settings remain experimental.
+
+The separate motor-control trial introduces small per-stroke deviations in
+shoulder and elbow torque, grip angle and the heading of the swing plane.
+Their level-specific spreads are estimates. The player's ordinary release
+variability is measured separately from a model in which the full crank arc
+sets the shoulder's angular travel one for one. Some otherwise ordinary
+computer strokes turn back toward the player under that assumption.
+
+An alternative maps a full backswing on the dial to an assumed shoulder
+extension and preserves the measured stroke duration and midpoint. The trials
+use 45, 65 and 85 degrees. A ten-player pétanque study reported video-measured
+backswing angles of 44–88 degrees for 7 m throws. The conversion between dial
+and body angle, including its variation with distance, remains unmeasured for
+Kubb. [Pétanque throwing measurements, Table 2](https://jurnal.untan.ac.id/index.php/jilo/article/download/105671/75676608802)

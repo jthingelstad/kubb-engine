@@ -24,9 +24,13 @@ test("coupled arm torques do the work measured on the three moving links", funct
 		local s, e, p = math.sin(i), math.cos(i), i/5
 		local vs, ve, vp = i/2, -i/3, i/7
 		local desiredS, desiredE, wrist = 32*i*math.sin(i), 25*i*math.cos(i), 1.4*math.cos(i/4)
+		-- Vary the executed moments in half the trials. The contact-free
+		-- system must receive exactly the work of those actual torques.
+		m.shoulderGain = i%2 == 0 and 0.96 or nil
+		m.elbowGain = i%2 == 0 and 1.02 or nil
 		local as, ae, ap, requestedS, requestedE = arm.accelerations(m,s,e,p,vs,ve,vp,desiredS,desiredE,wrist)
-		local ts = math.max(-t.shoulderExtend,math.min(t.shoulderFlex,requestedS))
-		local te = math.max(-t.elbowExtend,math.min(t.elbowFlex,requestedE))
+		local ts = math.max(-t.shoulderExtend,math.min(t.shoulderFlex,requestedS*(m.shoulderGain or 1)))
+		local te = math.max(-t.elbowExtend,math.min(t.elbowFlex,requestedE*(m.elbowGain or 1)))
 		local h = 1e-6
 		local before = energy(s-h*vs,e-h*ve,p-h*vp,vs-h*as,ve-h*ae,vp-h*ap)
 		local after = energy(s+h*vs,e+h*ve,p+h*vp,vs+h*as,ve+h*ae,vp+h*ap)

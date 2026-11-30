@@ -51,8 +51,8 @@ function arm.accelerations(m, s, e, p, vs, ve, vp, wantS, wantE, wrist)
 	local elbow = ab*wantS + m.b*wantE + bc*freeTip - fe - wrist
 	local shoulder = m.a*wantS + ab*wantE + ac*freeTip - fs + elbow
 	local t = arm.tune
-	local ts = max(-t.shoulderExtend, min(t.shoulderFlex, shoulder))
-	local te = max(-t.elbowExtend, min(t.elbowFlex, elbow))
+	local ts = max(-t.shoulderExtend, min(t.shoulderFlex, shoulder*(m.shoulderGain or 1)))
+	local te = max(-t.elbowExtend, min(t.elbowFlex, elbow*(m.elbowGain or 1)))
 	if ts == shoulder and te == elbow then return wantS, wantE, freeTip, shoulder, elbow end
 	-- Eliminate the unconstrained tip row, then solve the symmetric 2x2
 	-- shoulder/forearm system. Joint torque at the elbow reacts at the shoulder.

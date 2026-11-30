@@ -237,6 +237,7 @@ plan.tune = {
 	-- checked. A rough release adds seeded variation in turns (tumbleSd).
 	armR = 0.9,            -- m, shoulder to the centre of the baton with a straight elbow
 	strokeDrive = 0,       -- trial: drive the wrist with the timing of the forward flick
+	jointBackDeg = 0,      -- trial: shoulder extension at the controller’s full backswing
 	jointInkast = 0,       -- trial: carry the drilled kubb through the same loaded joints
 	jointAim = 0,          -- trial: plan a clean swing from the released centre of the held wood
 	jointDrive = 0,        -- trial: couple shoulder, elbow and held wood under available joint moments
@@ -887,20 +888,29 @@ end
 local function loadedLinks(back, stop, speed, loft, hold, law, stroke, resolution, kubbTip)
 	local t = plan.tune
 	local offset, _, direction, length = elbowGeometry()
-	local sweep = rad(math.max(0,back) + math.max(0,stop))
+	local s, e = rad(loft)-direction, rad(loft)+offset
+	local function travel(b)
+		if t.jointBackDeg > 0 then
+			-- The dial controls the shot. Its full arc is larger than the
+			-- backswing of an underarm throw. The shoulder starts behind
+			-- vertical and travels to its independently chosen release angle.
+			return math.max(0,s+rad(t.jointBackDeg*math.min(1,math.max(0,b)/180)))
+		end
+		return rad(math.max(0,b) + math.max(0,stop))
+	end
+	local sweep = travel(back)
 	if speed <= 0 or sweep <= 1e-6 then return nil end
 	local duration = 2*sweep*length/speed
 	local function uniform(u) return u*u, 2*u end
 	local motion = uniform
 	if t.strokeDrive == 1 and plan.timedStroke(stroke, back) then
-		sweep = rad(stroke.strokeBack + math.max(0,stop))
+		sweep = travel(stroke.strokeBack)
 		if sweep <= 1e-6 then return nil end
 		duration = stroke.strokeTime
 		local finish = speed*duration/(length*sweep)
 		motion = function(u) return strokeMotion(u, stroke.strokeMid, finish) end
 	end
 	local U, F = t.upperArmM, t.armR-t.upperArmM
-	local s, e = rad(loft)-direction, rad(loft)+offset
 	local neutral = rad(t.gripDeg)-e+(hold or 0)
 	local kind = kubbTip and "kubb" or "baton"
 	local shape = body.kinds[kind]
@@ -912,6 +922,11 @@ local function loadedLinks(back, stop, speed, loft, hold, law, stroke, resolutio
 	end
 	local model = tw.armDynamics.mechanics(U,F,m,lever,body.inertia(shape,m),t.handInertia,
 		law and law.g or flight.tune.g)
+	local control = stroke and stroke.joints
+	if control then
+		model.shoulderGain, model.elbowGain = control.shoulder, control.elbow
+		neutral = neutral + control.grip
+	end
 	local steps = resolution or 2*math.max(12,math.min(512,math.ceil(duration*240)))
 	local a = tw.armDynamics.swing(model,motion,duration,sweep,s,e,1+t.elbowRateRatio,neutral,t.wristK,t.wristB,steps)
 	a.dy, a.dz = a.y-U*sin(s)-F*sin(e), a.z+U*cos(s)+F*cos(e)
@@ -1862,6 +1877,9 @@ function plan.launch(sol, r, opts, out)
 	end
 	local sdSide, sdLen = plan.nervesSd(lv, plan.nervesBack(sol, effBack, kubb), shake, m, kubb)
 	local sideDeg = pull * t.lateralDeg * se + zs * sdSide
+	-- A generated thrower can set the shoulder in a plane slightly off the
+	-- planned heading. This rotates the whole launch about vertical.
+	if r.joints then sideDeg = sideDeg + r.joints.heading end
 	-- a person's throw: the release sets the line off too (plan.releasePull; a baton's
 	-- past its bar since 0.13, inside it and a thrown kubb's since 1.3.0)
 	if lv.pullPerDeg then sideDeg = sideDeg + plan.releasePull(lv, rel - sol.release, sol.dist) end
