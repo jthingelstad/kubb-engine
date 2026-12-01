@@ -40,13 +40,20 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.9.0)
+## Taking the newest release (v1.9.1)
 
 Web and iPhone can adopt the tag through their usual vendor sync. The session
 and rendering APIs are the same. Fetch the Beach field when the committed
 `groundRevision` changes, on the same path as worn grass. Keep 1.8 available for supported builds and
 for 1.8 matches as described above. The Playdate uses the flat-ground path.
 Pitchside may retain its current tag for record mode.
+
+## 1.9.1
+
+Clients that draw live terrain can use the optional `groundDelta` at the default
+spacing. Keep its token with the reconstructed pitch and discard them together
+when installing a pitch, restoring a save or seeking a replay. Clients using
+`ground` can continue to fetch the complete description.
 
 ## 1.9.0
 

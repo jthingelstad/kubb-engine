@@ -78,3 +78,69 @@ test("a practice report remembers the turf before its throw and reset makes fres
 	s:reset()
 	expect.eq(ground.pack(s:groundOf()), nil)
 end)
+
+test("Beach ground deltas reconstruct the complete grid through landings and restore", function()
+	local function call(method, args)
+		local text = kubbCall(method, args and json.encode(args) or "")
+		local result = json.decode(text)
+		assert(not result.error, result.error)
+		return result, #text
+	end
+	local function read(previous)
+		local reply, bytes = call("groundDelta", previous and { token = previous.token })
+		local full, fullBytes = call("ground")
+		if reply.delta then
+			local delta = reply.delta
+			local pitch = {}
+			for key, value in pairs(previous.pitch) do pitch[key] = value end
+			pitch.top, pitch.bottom, pitch.detail = delta.top, delta.bottom, nil
+			if delta.detail then
+				pitch.detail = {}
+				for i, rect in ipairs(delta.detail) do
+					pitch.detail[i] = rect.sample or previous.pitch.detail[rect.from]
+				end
+			end
+			reply.pitch = pitch
+		end
+		expect.eq(json.encode(reply.pitch), json.encode(full.pitch))
+		return reply, bytes, fullBytes
+	end
+	local s = session.new { mode = "match", scene = "beach", surface = "sand", seed = 31,
+		start = { year = 2026, month = 11, day = 30, hour = 12, min = 0 } }
+	local start = s:snapshot()
+	call("restore", { snap = start })
+	local fresh = read()
+	local previous, reductions, changes = fresh, 0, 0
+	local rng = tw.autothrow.rng(912)
+	for _ = 1, 12 do
+		local n = s:need()
+		local action
+		if n.kind == "throw" then
+			action = scriptedAction(s, rng, 1)
+		elseif n.kind == "raise" then
+			action = { type = "raise", choice = n.default }
+		elseif n.kind == "punish" then
+			action = { type = "punish", x = n.cursor.x, y = n.cursor.y }
+		else
+			break
+		end
+		assert(s:apply(action).ok)
+		assert(call("apply", action).ok)
+		local reply, bytes, fullBytes = read(previous)
+		expect.truthy(reply.delta)
+		if bytes < fullBytes / 2 then reductions = reductions + 1 end
+		if json.encode(reply.pitch.detail) ~= json.encode(previous.pitch.detail) then changes = changes + 1 end
+		previous = reply
+	end
+	expect.truthy(changes >= 2, "checks multiple changed landings")
+	expect.truthy(reductions >= 2, "successive landings transmit substantially smaller replies")
+	expect.eq(kubbCall("snapshot", ""), s:snapshot())
+	call("restore", { snap = s:snapshot() })
+	local restored = read(previous)
+	expect.eq(restored.delta, nil, "restore installs a new owner")
+	local stale = read(previous)
+	expect.eq(stale.delta, nil, "stale token receives a full grid")
+	call("restore", { snap = start })
+	local new = read(restored)
+	expect.eq(json.encode(new.pitch), json.encode(fresh.pitch))
+end)

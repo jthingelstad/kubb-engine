@@ -16,6 +16,13 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.9.1 (2026-12-01)
+
+- **Throws**: unchanged. Retains 1.9.0’s 34 matches and 1,353 golden actions.
+- **Shares a match with**: all 1.9.x releases.
+- **For clients**: Feature-detect `groundDelta` to transfer only the terrain detail
+  rectangles that changed since the preceding read. The complete `ground` API is unchanged.
+
 ## 1.9.0 (2026-11-30)
 
 - **Throws**: changed. A slow box on terrain goes to sleep with its centre of

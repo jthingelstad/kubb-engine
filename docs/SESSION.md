@@ -1879,6 +1879,17 @@ defaults keep the plane, so the Playdate plays as before.
   B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
   the items and the recording) are on this ground: draw the ground at these heights, or the
   pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
+- **Drawing updates (1.9.1).** Feature `"groundDelta"`. Call `groundDelta({ token? })`
+  at the default 0.25 m spacing. The first call, a missing or stale token, or a
+  different ground owner returns the usual complete description and an opaque
+  `token` when `on` is true. A matching token returns
+  `{ on = true, token, delta = { top, bottom, detail? } }`. Replace the bounds and
+  the whole ordered list of detail rectangles. Each entry is either `{ sample }`
+  with a complete detail rectangle or `{ from }` with its one-based index in the
+  preceding description. Missing `detail` means the updated pitch has no detail
+  list. All other pitch fields are unchanged. Keep the returned token with the
+  reconstructed pitch and pass that token on the next read. The baseline is per
+  Lua state and drawing calls do not affect saves or match hashes.
 - **Worn grass and sand.** After a permanent mark forms, committed views include an integer
   `groundRevision`. Missing means pristine or static. Compare it only within the same
   installed, forward-playing pitch. It can match a different field after restore,
