@@ -38,7 +38,21 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.11.0)
+## Taking the newest release (v1.12.0)
+
+Sync the tag. 1.12 is a new minor whose throws changed (the computer's baton to go), and it
+neither loads nor replays a 1.11 or older match, save, pitch document or recording: drop 1.11
+(every client carries the newest alone) and say a kept match from 1.11 was made on an older
+version. Nothing else changes for a client written for 1.11. A client still on 1.10 or older
+reads "1.11.0" too. The Playdate syncs the core (`core/togo.lua`, `core/autothrow.lua` and
+`core/cpu.lua` changed). Pitchside may keep its tag for record mode.
+
+## 1.12.0
+
+The computer's baton to go throws with the computer's current hand. No call, field or format
+changes.
+
+## Taking v1.11.0
 
 Sync the tag. 1.11 is a new minor whose throws changed, and it neither loads nor replays
 a 1.10 or older match, save, pitch document or recording: drop 1.10 (every client carries

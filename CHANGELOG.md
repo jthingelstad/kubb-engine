@@ -16,6 +16,30 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.12.0 (unreleased)
+
+- **Throws**: changed. Every golden match's hashes moved (the engine tag); the computer's
+  baton to go now throws with the hand its other batons have had since 1.7.0.
+- **Shares a match with**: 1.12.x only. 1.12.0 neither loads, migrates nor replays a 1.11 or
+  older match, save, pitch document or recording: the snapshot's engine tag refuses it.
+- **For clients**: sync the tag; nothing else changes ([client checklist](docs/CLIENTS.md#1120)).
+
+The computer's baton to go (`togo.cpuThrow`) kept the hand from before 1.7.0: the core's
+`swingScale` (beginner 2.2, club 1.5) and the swing's shake as its sideways tilt, which 1.7.0
+took out of every other computer baton because it threw helicopters. A beginner computer's
+baton to go was a helicopter 35.9% of the time (1,000 batons on grass, the web's pieces;
+kid 3.4%, club 1.8%, pro 0.7%). It now takes the hand `autothrow.choose` uses
+(`autothrow.batonHand`: `tune.apart`'s swing scale, nerves and tumble, and
+`autothrow.handTilt`), switched with it by `autothrow.tune.tiltApart`: 0.8% at beginner
+(2.5% kid, 0.7% club, 0% pro). With the steadier tilt the beginner's longer batons reached the
+king more often (1.8% of batons toppled it at its old aim 1.25 m short, against 0.4%), so the
+beginner computer aims 1.8 m short of the king (`togo.tune.short`), the nearest of the aims tried
+(1.3, 1.35, 1.4, 1.6 and 1.8 m) at which it topples the king no more often than a newcomer does (`tests/lua/session/test_togo.lua`): 0.1% of
+1,000. Its median rest is now 1.41 m from the king (0.85 m before, when a third of its batons
+were helicopters). `cpu.lua`'s lane estimate (`field.line`) reads the same hand; at pro, the
+level that plays it, the scale is 1 either way. Measured with the QA probes of 2026-12-02
+(`togoprobe.lua`, `linehit.lua`).
+
 ## 1.11.0 (2026-12-02)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
