@@ -35,7 +35,7 @@ Four clients run this engine unchanged:
 
 - the Playdate game (`playdate-kubb`),
 - the browser version at throwingwood.com (`kubb.thingelstad.xyz`),
-- the iPhone and iPad app (`throwingwood-ios`),
+- the iPhone and iPad app (`throwingwood-ios`), with its Apple TV and Vision Pro apps,
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
 Each vendors a tagged release (`vX.Y.Z`) byte for byte and never edits its copy: the

@@ -180,7 +180,7 @@ only, every pitch being flat). Techno has a uniform floor.
 
 `lua5.4 tools/courtaim.lua check beach` (likewise for `snow` and `neon`) compares
 the previous plan with the measured plan on the same 160 held-out markers.
-Beach and Snow use terrain seeds 1100–1119. Errors are in metres from the marker.
+Beach and Snow use pitch seeds 1100–1119. Errors are in metres from the marker.
 
 | Scene | Median, previous → measured | 90th percentile, previous → measured | Mean forward error, previous → measured |
 | --- | ---: | ---: | ---: |
@@ -216,7 +216,7 @@ Every difference is within a few centimetres, the size of the sampling between o
 the next; a table describes the physics it was measured on, so 1.11.0 ships the re-measured
 ones.
 
-These curves describe the materials and terrain in this version. Remeasure a
+These curves describe the materials in this version. Remeasure a
 surface when its mechanics change.
 
 ### Aiming on grass
@@ -228,9 +228,9 @@ A crowded group, course wind or a different release can change where the kubb
 ends up.
 
 `lua5.4 tools/courtaim.lua grass` produces the two `grass` entries in
-`tune/drillaim.lua`. Its 4,032 releases use the ordinary kubb and 12 terrain seeds
+`tune/drillaim.lua`. Its 4,032 releases use the ordinary kubb and 12 pitch seeds
 (1000–1011). At every combination of spin, loft and carry, four of the 12 trials use
-each scene. Both signs of a nonzero spin see the same terrain. Each release runs to
+each scene. Both signs of a nonzero spin see the same pitch. Each release runs to
 sleep. At each interior carry the table averages the measured centroid and the linear
 prediction from its neighbouring carries, a single smoothing pass that keeps the range
 trend while reducing sensitivity to the few contact attitudes sampled per pitch.
@@ -328,7 +328,7 @@ intercept the throw.
 `lua5.4 tools/courtaim.lua mars` measures 4,032 clean, fixed launches without
 fixtures on the faithful set, over regolith pitch seeds 1000–1011. All reached
 rest within the 12 s limit. `lua5.4 tools/courtaim.lua check mars` checks 160
-other markers on terrain seeds 1100–1119. On desktop Lua, aiming first contact
+other markers on pitch seeds 1100–1119. On desktop Lua, aiming first contact
 at the marker finished a median 2.13 m away, with a mean overshoot of 2.10 m.
 The measured aim finished a median 0.75 m away (90th percentile 1.49 m), with a
 mean forward error within 1 cm of zero. On 1.11.0's flat pitch, re-measured: 2.02 m

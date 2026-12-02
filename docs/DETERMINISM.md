@@ -49,9 +49,9 @@ and wasm, and never regenerate the corpus anywhere but under wasmoon (`make gold
 
 ## The gate
 
-`make golden-check` (in `make test` and CI) plays `tests/golden/drive.lua`'s twenty-one
+`make golden-check` (in `make test` and CI) plays `tests/golden/drive.lua`'s thirty-four
 matches through `kubbCall`, under wasmoon, and compares the hash after every action with
-the corpus. Twelve are computer against computer at club, across the three surfaces,
+the corpus. Twelve are computer against computer at club, on grass, sand and snow, across
 three winds and both first teams, with the pointer tune and at most six turns each. The thirteenth
 (since 0.8.0) is a person against the computer, ten turns on grass: the person's batons
 at field kubbs are scripted actions from 0.35, 0.75, 1.25, 1.9 and 2.0 m, on the power
@@ -63,6 +63,10 @@ raising by side (`match.raisePolicy`): a person whose kubbs the engine raises
 (RAISING: AUTOMATIC, so by par) throwing as the thirteenth's does, against the computer
 at pro, and the computer at beginner both sides. The sixteenth and seventeenth (since
 0.14.0) are on the grid, the eighteenth and nineteenth (since 0.15.0) Kid matches, and the
-twentieth and twenty-first (since 0.17.0) have computer players in teams. It passing is what
+twentieth and twenty-first (since 0.17.0) have computer players in teams. The twenty-second
+to the twenty-ninth (since 1.5.0) cover the throw to go, resignations, the king in the field,
+a record-mode game (the game file's hash after each event), a checked and rebuilt match and
+the blind throw to go; the last five are computer matches on scene pitches: Court, Mars,
+Camping and two on Beach. It passing is what
 "hash-neutral" means in docs/VERSIONING.md. The hashes do not depend on the frame time
 the host feeds `frame` (1/60 s and 1/4 s give the same corpus).
