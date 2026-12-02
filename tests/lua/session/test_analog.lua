@@ -118,7 +118,12 @@ test("a kubb's spin is continuous in the physics: no step at a former tap", func
 		end
 		local q2 = { projectile = "kubb", px = 0, py = 0, tx = 0.3, ty = 6, release = 135, level = "club",
 			surface = "grass", spin = -q.spin }
-		expect.near(plan.solve(q2, {}).speed, sol.speed, 1e-12, "the same aim for a spin either way")
+		-- a table measured each way round (1.12.0, tune/drillaim's `signed`: the solver is not
+		-- exactly mirror-symmetric) aims the two ways by what each does, a little apart; the
+		-- core's (one row for both ways) the same
+		local am = tw.drill.tune.measuredAim
+		local tol = (am and am.signed and am.slide[q.surface]) and 0.25 or 1e-12
+		expect.near(plan.solve(q2, {}).speed, sol.speed, tol, "the same aim, or nearly, for a spin either way")
 		prev = { speed = sol.speed }
 	end
 end)

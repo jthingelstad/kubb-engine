@@ -16,6 +16,27 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.12.0 (unreleased)
+
+- **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
+  1,287 actions): a person's and the computer's inkasts are aimed by new tables.
+- **Shares a match with**: 1.12.x only. 1.12.0 neither loads, migrates nor replays a 1.11 or
+  older match, save, pitch document or recording: the snapshot's engine tag refuses it.
+- **For clients**: sync the tag; nothing else changes ([client checklist](docs/CLIENTS.md#1120)).
+
+The inkast's aim matches what a spun drill does. The measured aim tables (`tune/drillaim.lua`,
+the web's and the iPhone's plan) averaged each spin with its mirror image and gave the roll
+the spin's sign, but the solver is not exactly mirror-symmetric: a spun drill and its mirror
+image rest a mean 3 to 8 cm apart from mirrored, so every clean right-spun drill rested 6 to
+12 cm left of its mark on grass (8 to 15 on the Court). Mars's table, at 12 launches a cell
+against a metre of scatter, was mostly noise and aimed a one- or two-tap drill 50 to 60 cm
+aside. The tables are now `signed` (each spin measured that way round) and measured from 48
+launches a cell. Held out, the clean person's drill now rests on average within 6 cm of its
+mark sideways on every Earth scene and spin but the Court's no-spin drill (7 cm), against up to
+15 cm before, and within 10 cm on Mars (3 to 6 cm standard error) against up to 53: docs/notes/scenes.md
+"Aiming on Beach, Snow and Techno". The core's own tables (the
+Playdate's) and the physics are unchanged (`tools/physdump.lua` bit-identical).
+
 ## 1.11.0 (2026-12-02)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
