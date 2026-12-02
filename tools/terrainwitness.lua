@@ -66,23 +66,13 @@ local function clip(poly, axis, bound, keepGreater)
 	return out
 end
 
--- Fine nodes align to the coarse lattice. If a projected face intersects the extent
--- of any print, subdivide its whole bounding box to 2 cm. Extra grid cuts in
--- unaffected cells preserve bilinearity, including the clamped continuation outside.
-local function stepFor(view,x0,y0,x1,y1)
-	local coarse = ground.H_STEP
-	if view.flip then x0,x1,y0,y1 = -x1,-x0,8-y1,8-y0 end
-	for _,p in ipairs(view.G.footprints or {}) do
-		local fine = coarse/5
-		if x1 >= p.x0 and x0 <= p.x0+(p.nx-1)*fine and y1 >= p.y0 and y0 <= p.y0+(p.ny-1)*fine then
-			return fine
-		end
-	end
-	return coarse
+-- The terrain is bilinear on the 10 cm height grid; clip each face to those cells.
+local function stepFor()
+	return ground.H_STEP
 end
 
 local function witness(b,view)
-	local best = {depth=-math.huge, vertices=-math.huge, cells=0, fine=0, faces=0}
+	local best = {depth=-math.huge, vertices=-math.huge, cells=0, faces=0}
 	local function sample(p)
 		return ground.at(view,p[1],p[2])-p[3]
 	end
@@ -108,7 +98,6 @@ local function witness(b,view)
 					local poly = clip(clip(strip,2,lower,true),2,lower+step,false)
 					if #poly > 0 then
 						best.cells = best.cells + 1
-						if step < ground.H_STEP then best.fine=best.fine+1 end
 						-- A bilinear height minus a plane has a saddle or is affine.
 						-- Its maximum on this clipped cell lies on its boundary. Each
 						-- edge gives a quadratic with at most one interior maximum.
@@ -179,8 +168,8 @@ local function check(label,b,V)
 	assert(delta >= -1e-11 and delta <= 0.0001*128/subdivisions,label.." dense error "..delta)
 	local reference=timing(function() tw.collide.reset(); tw.collide.groundField(b,0.001,V) end)
 	local exact=timing(function() witness(b,V) end)
-	print(string.format("%-19s %s %7s %2d %3d %3d %10.5f %9.5f %9.5f %8.1f %7.2f",
-		label,V.flip and "B" or "A",hit.face,hit.faces,hit.cells,hit.fine,hit.depth*1e3,
+	print(string.format("%-19s %s %7s %2d %3d %10.5f %9.5f %9.5f %8.1f %7.2f",
+		label,V.flip and "B" or "A",hit.face,hit.faces,hit.cells,hit.depth*1e3,
 		(hit.depth-hit.vertices)*1e3,delta*1e3,exact,reference))
 	return hit
 end
@@ -190,14 +179,14 @@ local function sceneWorld(side)
 	local s=session.new(session.sceneOptions{mode="match",scene="beach",seed=1038,first=side,start=start})
 	return tw.world.new{surface=s.ts.surface,ground=s.m.ground,scene="beach",side=side,pieces=s.ts.items}
 end
-print("case                side    face  n cell 2cm    lift_mm vertex_mm  dense_mm exact_us core_us")
+print("case                side    face  n cell    lift_mm vertex_mm  dense_mm exact_us core_us")
 local world=sceneWorld("A")
 local A,B=world.gv.G.views.A,world.gv.G.views.B
 local a=check("match1038-b4",world.byId.b4,A)
 local wB=sceneWorld("B")
 local b=check("match1038-b4",wB.byId.b4,wB.gv)
 assert(a.depth-a.vertices>0.00013 and abs(a.depth-b.depth)<1e-12,"original crest in both frames")
-local function paired(label,x,y,z,rotation,expectedFace,expectedFine)
+local function paired(label,x,y,z,rotation,expectedFace)
 	local box=body.new("kubb","probe")
 	body.setPose(box,x,y,z,table.unpack(rotation))
 	z=tw.world.restZ(box,A)
@@ -206,23 +195,12 @@ local function paired(label,x,y,z,rotation,expectedFace,expectedFine)
 	local mirrored=check(label,box,B)
 	assert(abs(original.depth-mirrored.depth)<1e-12,"half turn changed overlap")
 	if expectedFace then assert(original.face==expectedFace,label.." face: "..original.face) end
-	if expectedFine then assert(original.fine>0 and mirrored.fine>0) end
 	return original
 end
-local p=A.G.footprints[3]
-local heelX,heelY=p.x-0.060*p.fx,p.y-0.060*p.fy
-local z=ground.at(A,heelX,heelY)
--- The trailing lip of print three passes between the vertices. One pose loads
--- the local bottom, one the top, one the broad side; identical geometry in B.
-local rimX,rimY=heelX-0.060,heelY-0.012
-local upright=paired("print-lip-upright",rimX,rimY,z,{1,0,0,0},"bottom",true)
-local inverted=paired("print-lip-inverted",rimX,rimY,z,{0,1,0,0},"top",true)
-local side=paired("print-lip-side",heelX-0.072,heelY,z,{0.5,0.5,0.5,0.5},"side6",true)
-assert(upright.depth-upright.vertices>0.001 and abs(inverted.depth-upright.depth)<1e-12)
-assert(side.depth-side.vertices>0.0025)
-paired("heel-oblique",heelX,heelY,z,{quat.fromAxisAngle(0.6,0.8,0,1.27)},nil,true)
-paired("heel-on-chamfer",heelX,heelY,z,{math.sqrt(0.5),-0.5,0.5,0},"side1",true)
-paired("almost-side",heelX,heelY,z,{quat.fromAxisAngle(0,1,0,math.pi/2-1e-10)},nil,true)
+local z=ground.at(A,0.8,2.3)
+paired("oblique",0.8,2.3,z,{quat.fromAxisAngle(0.6,0.8,0,1.27)})
+paired("on-chamfer",0.8,2.3,z,{math.sqrt(0.5),-0.5,0.5,0},"side1")
+paired("almost-side",0.8,2.3,z,{quat.fromAxisAngle(0,1,0,math.pi/2-1e-10)})
 paired("grid-perimeter",bounds.x1,bounds.y0,z,{quat.fromAxisAngle(0,1,0,0.31)})
 
 -- Positive X/Y gradients on the base, with a strict quadratic maximum halfway
@@ -263,9 +241,8 @@ if count>0 then
 		elseif phase==2 then angle=math.pi/2
 		else angle=math.random()*math.pi end
 		if phase==3 then angle=0.02*math.random() end
-		local print=G.footprints[1+i%6]
-		local x=print.x+(math.random()-0.5)*0.4
-		local y=print.y+(math.random()-0.5)*0.4
+		local x=(math.random()-0.5)*5
+		local y=math.random()*8
 		local V=i%2==0 and G.views.A or G.views.B
 		if V.flip then x,y=-x,8-y end
 		local yaw=math.random()*2*math.pi

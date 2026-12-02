@@ -6,7 +6,6 @@
 -- Append a scene id (court, mars, beach, snow or neon) to either command.
 -- "grass" measures one shared table on Park, Camping and Tournament. Verify
 -- each independently with "check day", "check night" and "check tournament".
--- "repeat <grass scene>" rethrows one identical release into its own marks.
 -- All launches are fixed. The extra angles and carries in a cell sample the
 -- range of rebounds a small change of contact pose can produce on a hard floor.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
@@ -20,7 +19,7 @@ import "core/world"
 dofile(here .. "/pieces.lua")({})
 local drill, world, flight = tw.drill, tw.world, tw.flight
 local t, axes = drill.tune, tw.tune.drillaim
-local check, repeatThrow, scene = false, false, "court"
+local check, scene = false, "court"
 local grassScenes = { "day", "night", "tournament" }
 for _, a in ipairs(arg) do
 	if a:match("^%-%-hz=") then
@@ -28,15 +27,13 @@ for _, a in ipairs(arg) do
 		assert(hz and hz > 0 and hz % 1 == 0, "expected a positive integer step rate")
 		world.tune.dt = 1 / hz
 	elseif a == "check" then check = true
-	elseif a == "repeat" then repeatThrow = true
 	elseif a == "grass" or (tw.scenes.known(a) and a ~= "bw") then scene = a
-	else error("expected check, repeat or a measured scene id") end
+	else error("expected check or a measured scene id") end
 end
 local entry = tw.scenes.get(scene == "grass" and "day" or scene)
 local surface, law = entry.surface, entry.law
 if surface == "grass" then
-	assert(world.tune.grassStiffness > 0, "grass calibration needs the candidate's grass response")
-	if check or repeatThrow then
+	if check then
 		assert(scene ~= "grass", "choose day, night or tournament for a grass check")
 	else
 		assert(scene == "grass", "generate the shared grass table with grass")
@@ -51,13 +48,10 @@ local function basePitch(sceneId, seed)
 	return terrain[seed]
 end
 local unsettled = 0
-local function rest(x, heading, loft, spin, speed, i, sceneId, worn)
+local function rest(x, heading, loft, spin, speed, i, sceneId)
 	local l = drill.body(1, 1, spin, {}, loft)
 	local base = basePitch(sceneId, (check and 1100 or 1000) + i)
-	local w = world.new { scene = sceneId, surface = surface, ground = worn or base, stakes = false, fixtures = false }
-	if surface == "grass" and world.tune.grassStiffness > 0 then
-		assert(w.gv.G.wear and w.gv.G ~= base and (worn or w.gv.G.wearLast == 0), "expected private wear")
-	end
+	local w = world.new { scene = sceneId, surface = surface, ground = base, stakes = false, fixtures = false }
 	local b = world.launchDrill(w, "k", x, 0, heading, loft, speed, l.noseDown, l.rollLand, l.spin, l.wobble, 0)
 	world.run(w)
 	if world.completion(w) ~= "rest" then
@@ -105,25 +99,7 @@ local function rangeRow(values)
 	return "{ " .. table.concat(row, ", ") .. " }"
 end
 
-if repeatThrow then
-	assert(surface == "grass" and scene ~= "grass" and not check, "repeat needs one grass scene")
-	-- A fixed hand, independent of the fitted table. Each fresh arm starts at
-	-- the same pristine seed-1019 terrain; the last uses the first arm's wear.
-	local loft, spin, carry = 40, 22, 5
-	local speed = flight.speedForCarry(carry, math.rad(loft), flight.tune.handHeight - t.landZ, flight.tune.dragK.kubb, law)
-	local function throw(worn)
-		return rest(0, 0, loft, spin, speed, 19, scene, worn)
-	end
-	local stiffness = world.tune.grassStiffness
-	world.tune.grassStiffness = 0
-	local rx, ry, _, rc = throw()
-	world.tune.grassStiffness = stiffness
-	local x, y, worn, contact = throw()
-	assert(tw.ground.pack(worn), "first impact must mark the pitch")
-	local xx, yy, _, cc = throw(worn)
-	print(string.format("%s rigid/fresh/second: first contact %.6f/%.6f/%.6f s; rests (%.5f,%.5f) (%.5f,%.5f) (%.5f,%.5f) m",
-		scene, rc.t, contact.t, cc.t, rx, ry, x, y, xx, yy))
-elseif check then
+if check then
 	-- A held-out grid of marker ranges, handedness and pointing directions.
 	-- Compare where the two aims put exactly the same clean hand on this surface.
 	for _, calibrated in ipairs { false, true } do

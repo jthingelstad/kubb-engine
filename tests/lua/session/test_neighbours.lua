@@ -140,7 +140,7 @@ test("neighbours.open: the Tournament's grass and USA set, a ring of pitches, ge
 	expect.eq(b.pitches[3].offset.x, -16)
 	expect.eq(b.pitches[4].offset.y, 0)
 	local bw = call("neighbours.open", { seed = 3, scene = "bw", surface = "snow" })
-	expect.eq(bw.surface, "snow")
+	expect.eq(bw.surface, "grass", "Black & White is grass alone (1.10.0)")
 	expect.eq(call("neighbours.open", { seed = 3, level = "pro" }).pitches[5].teams.B.level, "pro")
 	expect.truthy(refused("neighbours.open", { level = "kid" }), "kid is no neighbour")
 	expect.truthy(refused("neighbours.open", { count = 0 }))
@@ -302,8 +302,8 @@ test("deterministic: two runs agree, and slices of any size give the same events
 end)
 
 test("a crowded corner's raise, searched in slices, comes out as searched whole", function()
-	-- On the measured grass plan, four ordinary neighbours on seed 4 first
-	-- search near 449 s and on seed 14 near 272 s. Run past the raise so
+	-- On 1.10.0's measured grass plan, four ordinary neighbours on seed 12 first
+	-- search near 110 s and on seed 25 near 148 s. Run past the raise so
 	-- its displayed result and the following throw are in the comparison.
 	local function byPitch(seed, untilTime, budget)
 		local nc, searched = tw.raising.nearestClear, 0
@@ -329,7 +329,7 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 		return out, searched
 	end
 	local searches = 0
-	for _, sample in ipairs { { 4, 500 }, { 14, 320 } } do
+	for _, sample in ipairs { { 12, 170 }, { 25, 200 } } do
 		local seed, untilTime = sample[1], sample[2]
 		local whole, n = byPitch(seed, untilTime, { steps = 1000000 })
 		local sliced, m = byPitch(seed, untilTime, { steps = 8 })

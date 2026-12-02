@@ -4,12 +4,12 @@ import "core/world"
 local world, ground = tw.world, tw.ground
 
 test("Court: drawn fixtures and contact bodies occupy the same place in either frame", function()
-	local G = ground.get(41, "court", "acrylic")
+	local G = ground.get(41, "court", "foam")
 	local d = ground.describe(G, 1)
 	expect.eq(d.flat, true)
 	expect.eq(#d.obstacles, 4)
 	for _, seed in ipairs { 0, 41, 12345 } do
-		local g = ground.get(seed, "court", "acrylic")
+		local g = ground.get(seed, "court", "foam")
 		local V = ground.view(g, "A")
 		for _, p in ipairs { { -3.5, -3 }, { 0, 4 }, { 2.43, 7.87 } } do
 			local z, sx, sy = ground.at(V, p[1], p[2])
@@ -19,7 +19,7 @@ test("Court: drawn fixtures and contact bodies occupy the same place in either f
 		end
 	end
 	for _, side in ipairs { "A", "B" } do
-		local w = world.new { surface = "acrylic", ground = G, side = side }
+		local w = world.new { surface = "foam", ground = G, side = side }
 		expect.eq(w.n, 10, "six pins and four boards")
 		for _, f in ipairs(d.obstacles) do
 			local b = w.byId[f.id]
@@ -35,7 +35,7 @@ end)
 test("Court: a low kubb and baton hit the board and a high throw clears it", function()
 	for _, kind in ipairs { "kubb", "baton" } do
 		for _, high in ipairs { false, true } do
-			local w = world.new { surface = "acrylic", stakes = false }
+			local w = world.new { surface = "foam", stakes = false }
 			local b = world.launch(w, kind, "probe", 3.1, 4, high and 0.8 or 0.17,
 				1, 0, 0, 0, 6, 0, 0, 0, 0, 0)
 			local board = w.byId.board2
@@ -55,12 +55,14 @@ test("Court: a low kubb and baton hit the board and a high throw clears it", fun
 	end
 end)
 
-test("Court: a normal incident baton rebounds from the acrylic slab", function()
-	local surf = world.surfaces.acrylic
+-- The foam mat (1.10.0): the layer's work is spent first, the slab returns e of what is
+-- left (the regolith's mechanism), and a slow landing does not bounce at all.
+local function drop(vz0, z0)
+	local surf = world.surfaces.foam
 	local w = world.new { surface = surf }
-	local b = world.launch(w, "baton", "probe", 0, 2, 0.35, 1, 0, 0, 0, 0, 0, -2, 0, 0, 0)
+	local b = world.launch(w, "baton", "probe", 0, 2, z0, 1, 0, 0, 0, 0, 0, vz0, 0, 0, 0)
 	local before
-	for _ = 1, 60 do
+	for _ = 1, 120 do
 		before = b.vz
 		world.step(w)
 		if w.firstContact then break end
@@ -68,5 +70,21 @@ test("Court: a normal incident baton rebounds from the acrylic slab", function()
 	expect.truthy(w.firstContact)
 	-- The pre-solve approach includes one step's gravity; the solver detects
 	-- speculative contacts up to its margin ahead of the geometric touch.
-	expect.near(b.vz / -(before - world.tune.g * world.tune.dt), surf.e, 0.03)
+	local v = before - world.tune.g * world.tune.dt
+	return b.vz / -v, -v, surf
+end
+
+test("Court: a fast landing on the foam keeps e of the energy the mat leaves", function()
+	local ratio, v, surf = drop(-4, 0.35)
+	local expected = surf.e * math.sqrt(1 - 2 * surf.dustWork / (v * v))
+	expect.truthy(expected > 0.2 and expected < surf.e)
+	expect.near(ratio, expected, 0.03)
+end)
+
+test("Court: a slow landing on the foam does not bounce, and the mat keeps no mark", function()
+	local ratio, v, surf = drop(-1, 0.1)
+	expect.truthy(v * v < 2 * surf.dustWork, "slower than the mat's work: " .. v)
+	expect.near(ratio, 0, 0.01)
+	local G = ground.get(41, "court", "foam")
+	expect.eq(G.top, 0); expect.eq(G.bottom, 0)
 end)

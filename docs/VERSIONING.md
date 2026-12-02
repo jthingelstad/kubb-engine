@@ -52,6 +52,12 @@ match runs on the pitch's engine, the newest that the host and every player carr
 that carries one agrees. Records of a match name the engine it was played on
 (`replayOf` carries `engine`), so a replay knows which engine reproduces it.
 
+Old matches are not carried forward (the owner, 2026-12-01: "Just drop backward
+compatibility and playing saved games as a requirement until we get further along"). From
+1.10.0 an engine need not load, migrate or replay a match, save, pitch document or
+recording from an earlier minor; it refuses one cleanly (the snapshot's engine tag, `mayPlay`,
+`engineFor`), and code that served only older minors' state is removed.
+
 ## Carrying several engines
 
 A client carries an engine only while we have decided it is supported, never because it

@@ -62,20 +62,30 @@ Found while the clients moved to 1.0.0 (2026-11-22), none fixed in it. Each need
 
 ## Physics
 
-### Grass that stays pressed down
+### The ground does not change during a match (1.10.0)
 
-On the faithful grass pitch, a closing wood contact that transmits a normal impulse leaves a local permanent depression. Both sides subsequently collide with the same lowered height and its slope. The existing normal impulse resolves the short compression and rebound together. There is no separate spring or extra impulse. The core tune keeps its rigid ground.
+The owner (Jamie, 2026-12-01): "I really want real pitch to not try to be like some physics
+surface that is like overly detailed. What I'm trying to get is that the surface isn't
+entirely flat. There's undulations. The undulations and differences in the surface are much
+more meaningful than impacting of cubes or like depressions as a result of footsteps." So
+the pitch is its seeded shape alone: the fall, the relief, Camping's roots, Mars's rocks
+and the Court's boards and pins, with each surface's own contact (how sand, grass, snow,
+foam, grid and regolith stop, grip and return wood). Nothing a throw does changes it. 1.8.0's
+retained grass depressions, 1.8.0's Beach footprint trail and its 2 cm grids, and 1.9.0's
+Beach craters and rims are gone, with the snapshot's `wear`, the views' `groundRevision` and
+1.9.1's `groundDelta`. Drawing, placement and contact read one height field, the same from
+both ends, at the first throw and the last.
 
-Crum, Wolff and Becker report 0.28 inches of peak compression at 17 psi under their field plunger and 0.20 inches of remaining depression after unloading. The scene takes one effective loading stiffness, 16.5 MPa/m, and retains 5/7 of the peak travel. This linear approximation uses the same material for a baton's round end and a kubb's chamfered foot. Each active contact receives an equal share of that piece's nominal end area. Side-on wood uses the same areas, so the model does not resolve an actual side footprint. [Field plunger, Fig. 6](https://archive.lib.msu.edu/tic/rpr/1999/72275,%20Michigan%20State,%20Crum.PDF)
-
-For a closing normal speed v, Newton restitution e and delivered normal impulse J, the estimated compression work at a point is Jv/(2(1+e)). With virgin stiffness k equal to pressure stiffness times contact area, a peak depth d stores k d²/2 on first loading. On a previous mark p, unloading over the elastic fraction 1−f gives work k(d²−p²/f)/2 to reach a deeper peak, with f = 5/7. A press that stays within that reload work leaves the old mark in place. This estimate partitions a multi-point impact using its solved impulses. It does not resolve forces over the contact cycle or predict static creep.
-
-The assumed deformable layer is 30 mm thick. A field study measured combined thatch and mat averages of 29.9–31.8 mm across cool-season grasses. The model stops increasing peak travel once that layer is exhausted. Its largest retained displacement is 5/7 of 30 mm, rounded to 22 mm. The ordinary unilateral contact continues to carry the full load on the compacted pitch. The measured thickness establishes the scale. Complete layer compaction and a firm underlying support are scene assumptions. [Thatch and mat, Fig. 2](https://doi.org/10.1002/agj2.20231)
-
-The pitch keeps the maximum local set on its existing 10 cm height grid, in steps of 2 mm. A contact between grid nodes makes a broader, shallower mark. The pitch's original seed, geometry and other matches stay independent. Tests drop wood twice from opposite ends onto one mark and drop it onto a fully compacted patch.
-
-Run the real Wasmoon dial and action replay with `node tools/groundgivebench.mjs on day baton`, then repeat with `off`, `inkast`, or `beach`. The inkast follows the opening of the same seed-77 match. Across three local runs, the median Park baton took 16.83 ms with wear and 14.01 ms rigid (2.479 s and 2.108 s to natural rest). The corresponding inkast took 10.90 ms and 8.78 ms (2.467 s and 2.221 s). The baton and inkast left peak node depths of 16 and 20 mm. Beach retained the same hash. The 300 seed-1 grass fuzz throws reported zero energy, penetration, rest and finite failures.
-
+What it saves, measured on 2026-12-01 under wasmoon (`node tools/releasecost.mjs day
+baton|king|inkast`, match seed 77, the median of nine fresh engines a throw, 1.9.1 and
+1.10.0 interleaved on one busy machine, so the milliseconds are rough; the steps are exact):
+the opening Park baton 16.96 ms and 595 steps on 1.9.1, 14.11 ms and 506 steps on 1.10.0; an
+opening baton at the king 14.74 ms and 334 steps, 13.26 ms and 306; the first inkast
+10.22 ms and 582 steps, 6.04 ms and 425. Per step the baton and the king shot cost about the
+same (0.028 and 0.044 ms); most of the saving is pieces reaching rest sooner, and the inkast
+is also about a fifth cheaper a step (0.018 to 0.014 ms). A whole computer match's snapshot
+carried 4.8 to 6.3 kB of `wear` on Park (a fifth to a quarter of it: seed 5, 242 actions,
+28.6 kB) and 0.6 to 1.4 kB on Beach; 1.10.0's carries none.
 
 DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
 `playback`, `bench`.
@@ -2205,7 +2215,10 @@ tune/faithful.lua, so the web and the iPhone stand on the pitch) and `world.tune
   pitches of the Tournament play on the plane.
 - **Cost of building one:** 10,721 height nodes (71 by 151) and 1,769 material nodes (29 by 61), built once a match (cached).
 
-Beach also searches the downward faces of a kubb or king. The remaining possible
+Beach also searches the downward faces of a kubb or king (1.8.0; core/terrainsupport). It
+serves the static height field, not any deformation: Beach's relief is the roughest at the
+size of a kubb (0.9 m bumps, a 0.3 m fine octave), and a box lying across it can rest on
+terrain between its vertices. The remaining possible
 supports of a convex face on bilinear terrain are local maxima along the wood's edges and
 terrain knots inside the projected face. The solver keeps distinct peaks and ridge ends.
 At a crease the solver prefers a normal shared by the terrain and wood. A secondary wood
@@ -2216,35 +2229,45 @@ Where two grid lines meet a wood edge, adjoining cells can separate in different
 The solver retains an edge row there only if it has a common supporting normal.
 Previous impulses follow the same wood and terrain features. Placement uses the greatest vertical
 overlap from this same manifold. Coarse tile bounds skip faces and edges that cannot
-have an extremum, and the solver reads the 2 cm cells only in the trail area.
+have an extremum, on the 10 cm height grid.
 
 Run `lua5.4 tools/terrainwitness.lua 256 200 25000` for an independent comparison.
 On Beach match seed 1038 the whole base seats b4 0.13350 mm higher than a vertex
-check. At the third print's lip the difference reaches 2.60631 mm for a kubb on its side.
-The final argument compares seated pieces to an exhaustive polygon-clipping search on
-terrain seed 1038, pose seed 2127, in both frames. Of 25,000 placements, 4,328 needed a
-point between the vertices. The largest residual was below 3e-16 m on desktop Lua.
+check. The final argument compares seated pieces to an exhaustive polygon-clipping search on
+terrain seed 1038, pose seed 2127, in both frames, at poses spread over the pitch. Of 25,000
+placements (1.10.0), 3,088 needed a point between the vertices. The largest residual was
+1.1e-16 m on desktop Lua.
 `tests/lua/session/test_beachsupport.lua` checks the load carried at the crest,
 ridge endpoints, cache ownership and moving boxes through their final rest. For a complete
 Wasmoon match, run `node tools/terrainrest.mjs 1038 A`; it verifies one recording per accepted
-throw and reports any bodies still awake when a throw reaches the time cap. Seeds 91 and 1038
-exercise the footprint lip and the long match with either first side.
+throw and reports any bodies still awake when a throw reaches the time cap.
+
+A box resting on the whole-box terrain may be held by a line of two loaded sites that span
+its centre along a ridge, or by terrain inside its face that the reduced manifold leaves out.
+Once a slow box has been quiet for the sleep interval the solver accepts a line of support
+within its 0.5 mm positional resolution when the box moves under 1 mm/s and about 0.032
+rad/s, or terrain points inside the wood that enclose its centre (`terrainSupport.straddles`
+and `encloses`). These came in 1.9.0 with the Beach craters; 1.10.0 keeps them for every
+pitch with whole-box support, because without them three of the 4,032 fixed launches of
+`lua5.4 tools/courtaim.lua beach` (pitch seeds 1005, 1009 and 1011) ended on their side,
+creeping under 2.5 mm/s, at the 12 s deadline. With them every launch slept within 2.4 s.
 
 ### The numbers and their basis
 
 | scene | fall (slope) | relief (m) | bump scale (m) | patch share | patch scale (m) |
 | --- | --- | --- | --- | --- | --- |
-| Tournament (grass) | 0.005 (1 in 200) | 0.005 | 1.5 | 0.5 | 2 |
+| Tournament (grass) | 0 (1.10.0; 1 in 200 before) | 0 (0.005 before) | | 0.5 | 2 |
 | Park (grass) | 0.01 (1 in 100) | 0.012 | 1.2 | 1 | 1.5 |
 | Camping (grass) | 0.02 (1 in 50) | 0.025 | 1.0 | 1.3 | 1.2 |
-| Beach (sand) | 0.015 | 0.015 | 0.9 | 1 | 1.2 |
+| Beach (sand) | 0.015 | 0.015 | 0.9 | 0 (1.10.0; 1 before) | |
 | Minnesota (snow) | 0.01 | 0.012 | 1.0 | 1 | 1.2 |
 | Techno (grid) | 0 | 0 | | 0 | |
+| Court (foam; acrylic before 1.10.0) | 0 | 0 | | 0 | |
 
 | surface | muVar | eVar | digVar | dragVar |
 | --- | --- | --- | --- | --- |
 | grass | 0.15 | 0.3 | 0.4 | 0.4 |
-| sand | 0.1 | 0.3 | 0.5 | 0.3 |
+| sand | 0 (1.10.0: loose sand the same everywhere; 0.1 before) | 0 (0.3) | 0 (0.5) | 0 (0.3) |
 | snow | 0.3 | 0.3 | 0.5 | 0.3 |
 | grid | 0 | 0 | 0 | 0 |
 
@@ -2299,7 +2322,9 @@ replace it (none is new):
   surface pushed down under a contact whose pressure passes the soil's bearing strength (a
   crater that stays), the embedded part held sideways by the soil in front of it (passive
   earth pressure). That is the mechanism that holds a drilled kubb's nose; without it a rigid
-  kubb on rigid ground skids on (below).
+  kubb on rigid ground skids on (below). Since 1.10.0 a ground that keeps the crater is ruled
+  out by the owner (2026-12-01; "The ground does not change during a match" above), so the dig
+  stays as the contact's own, stateless behaviour.
 - **The bite** (surf.bite, biteTime): an edge's extra friction while it is down. The same
   replacement as the dig.
 - **The blades' drag and grip** (texture drag, grip below gripSpeed): a lying piece loses a
@@ -2401,48 +2426,3 @@ throws; the session's unsliced release call median 11.6 ms, worst 44.4 (12.4 and
 over each version's own 2 computer matches). Building a pitch: about 10 ms natively, once a
 match (cached). A whole-throw computation (a client that does not slice, or a check) roughly
 doubles where pieces touch; not reduced here.
-
-## Turf instrument comparisons
-
-The rooted-turf field measurements, guided impact controls and reproduction commands are in [Measuring the give of rooted turf](turf-instruments.md).
-
-### Beach craters and rims
-
-The shared pointer and touch physics enable `sandCraters` on Beach. The
-normal impulse and incident speed estimate how much work an impact loses.
-Contacts below the bounce threshold support the wood without excavating
-the rim as it settles. The granular resistance uses
-Katsuragi and Durian's measured scaling and their dry beach sand's bulk
-density and angle of repose (1,510 kg/m³ and 36°, Table II and Eq. 8).
-The square kubb, the area attributed to each support point and the mean
-squared penetration speed are approximations. [Drag force scaling for
-penetration into granular media](https://doi.org/10.1103/PhysRevE.87.052208)
-
-The contact excavates a volume from the pitch's 10 cm grid. Four adjoining
-samples receive the same volume in a rim. Each sample can surrender up to
-22 mm of loose sand. The available layer and the rim shape
-are assumptions. Repeated excavation cannot draw more from an exhausted
-sample. A match snapshot stores only the excavated quantities. The renderer
-and the wood both read the resulting height. The impact solver handles the immediate
-bounce and tangential impulse.
-
-The sand support test runs after a box is slow and loaded. It checks that the
-terrain supports the centre of mass within the solver's 0.5 mm positional
-resolution. Two opposite sites can support a nearly motionless box balanced
-along a ridge. After the impact plug fades, the loaded sand applies a rolling
-resistance with a 2 mm lever, the vertical resolution of its permanent marks.
-The ordinary sleep limits, quiet interval and deadline still apply.
-
-While the loaded box settles, at least two short steps resolve the changing
-support. A stored sand
-impulse can shrink with a shorter step and cannot grow with a longer one.
-Only worlds with the excavated sand use these changes.
-
-The targeted regressions in `tests/node/session.test.mjs` follow five named
-inkasts to natural rest in both pitch frames at 240, 480 and 960 Hz.
-The 4,032-launch reference grid reaches natural rest at 240 and 480 Hz.
-Run `node tools/courtaim.mjs beach` and `node tools/courtaim.mjs beach --hz=480`.
-In 160 held-out marker throws on pitch seeds 1100–1119,
-`node tools/courtaim.mjs check beach` measures 0.19 m median and 0.46 m p90
-after the existing aim adjustment. Before persistent sand those figures
-were 0.20 m and 0.48 m under Wasmoon.

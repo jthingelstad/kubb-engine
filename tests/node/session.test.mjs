@@ -96,7 +96,7 @@ test("Beach inkasts settle naturally at 240, 480 and 960 Hz", async () => {
   }
 });
 
-test("pointer and touch both expose persistent Beach sand after a practice impact", async () => {
+test("pointer and touch both keep the Beach pitch unchanged after a practice impact", async () => {
   const heights = [];
   for (const tune of ["pointer", "touch"]) {
     const engine = await createEngine();
@@ -108,7 +108,8 @@ test("pointer and touch both expose persistent Beach sand after a practice impac
         target: { x: 1, y: 6 }, launch: { speed: 5, loft: 0.5, swivel: 0.05, tilt: 0, tumble: 2 } };
       assert.equal(engine.call("apply", action).ok, true);
       const after = engine.call("ground", { step: 0.5 }).pitch;
-      assert.ok(after.detail.length > before.detail.length);
+      assert.deepEqual(after, before);
+      assert.equal(after.detail, undefined);
       heights.push(after);
     } finally {
       engine.lua.global.close();

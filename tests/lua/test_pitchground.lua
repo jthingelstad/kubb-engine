@@ -51,7 +51,6 @@ test("the background shapes stay modest: a scene's heights and slopes", function
 	for _, id in ipairs { "tournament", "day", "night", "beach", "snow" } do
 		local e = scenes.byId[id]
 		local G = ground.get(5, id, e.surface)
-		if id == "beach" then G = ground.build(G.seed, G.shape, G.material) end
 		local most = 0
 		local step, bounds = ground.H_STEP, ground.BOUNDS
 		for y = bounds.y0, bounds.y1 - step / 2, step do
@@ -75,112 +74,64 @@ test("the background shapes stay modest: a scene's heights and slopes", function
 	end
 end)
 
-test("Beach has a sparse seeded trail in the geometry clients draw", function()
-	local previous
+test("Beach is its seeded fall and relief alone, the same pitch as Black & White's sand used to be", function()
 	for _, seed in ipairs { 77, 78 } do
 		local G = ground.get(seed, "beach", "sand")
-		local bare = ground.get(seed, "bw", "sand")
-		expect.eq(ground.get(seed, nil, "sand").footprints, nil)
-		expect.eq(ground.describe(bare).detail, nil)
-		for i, h in ipairs(bare.H) do expect.eq(G.H[i], h, "background height") end
-		for i, h in ipairs(bare.HARD) do
-			expect.eq(G.HARD[i], h)
-			expect.eq(G.THICK[i], bare.THICK[i])
-		end
+		local built = ground.build(seed, scenes.groundOf("beach", "sand"), world.surfaces.sand.field)
+		for i, h in ipairs(built.H) do expect.eq(G.H[i], h, "height " .. i) end
 		local d = ground.describe(G)
-		expect.eq(#d.detail, 6)
-		expect.truthy(d.top >= G.top * 1000 and d.bottom <= G.bottom * 1000)
-		for i, p in ipairs(d.detail) do
-			expect.eq(p.step, 0.02)
-			expect.eq(#p.h, p.nx * p.ny)
-			local depth = 0
-			for k, h in ipairs(p.h) do
-				local ix, iy = (k - 1) % p.nx, (k - 1) // p.nx
-				local x, y = p.x0 + ix * p.step, p.y0 + iy * p.step
-				expect.truthy(tw.pitch.onPitch(x, y))
-				local a, sx, sy = ground.at(G.views.A, x, y)
-				local b = ground.at(bare.views.A, x, y)
-				depth = math.max(depth, b - a)
-				expect.eq(h, math.floor(1000 * a + 0.5))
-				expect.eq(p.slopeX[k], math.floor(1000 * sx + 0.5))
-				expect.eq(p.slopeY[k], math.floor(1000 * sy + 0.5))
-				expect.truthy(a <= b and a >= G.bottom and sx * sx + sy * sy < 0.57 ^ 2)
-				if ix == 0 or iy == 0 or ix == p.nx - 1 or iy == p.ny - 1 then
-					expect.eq(a, b, "the print joins the background at the detail perimeter")
-				end
-			end
-			expect.truthy(depth > 0.007 and depth < 0.013, "heel depth in print " .. i)
-			if i > 1 then
-				local dx, dy = p.x0 - d.detail[i - 1].x0, p.y0 - d.detail[i - 1].y0
-				local spacing = math.sqrt(dx * dx + dy * dy)
-				expect.truthy(spacing > 0.49 and spacing < 0.72, "walking pace")
-			end
-		end
-		if previous then
-			expect.truthy(previous.x0 ~= d.detail[1].x0 or previous.y0 ~= d.detail[1].y0)
-		end
-		previous = d.detail[1]
+		expect.eq(d.detail, nil, "no finer grids: nothing lies on top of the relief")
+		expect.eq(d.top, math.floor(G.top * 1000 + 0.5))
 	end
 end)
 
-test("Beach detail reproduces the physical cells and their slopes in both frames", function()
+test("Beach slopes match finite differences of its height in both frames", function()
 	local delta = 1e-6
-	for _, seed in ipairs { 77, 78 } do
-		local G = ground.get(seed, "beach", "sand")
-		for _, p in ipairs(ground.describe(G, 0.5).detail) do
-			for j = 0, p.ny - 2 do
-				for i = 0, p.nx - 2 do
-					local k = 1 + i + j * p.nx
-					local x0, y0 = p.x0 + i * p.step, p.y0 + j * p.step
-					-- At a knot the slope is one-sided. Both views select
-					-- the same physical side, including a 10 cm grid line.
-					local _, ax, ay = ground.at(G.views.A, x0, y0)
-					local _, bx, by = ground.at(G.views.B, -x0, 8 - y0)
-					expect.near(ax, -bx, 1e-12)
-					expect.near(ay, -by, 1e-12)
-					for _, u in ipairs { 0.001, 0.53, 0.999 } do
-						local v = 1 - u
-						local x, y = x0 + u * p.step, y0 + v * p.step
-						local lo = (1-u)*p.h[k] + u*p.h[k+1]
-						local hi = (1-u)*p.h[k+p.nx] + u*p.h[k+p.nx+1]
-						local published = ((1-v)*lo + v*hi) / 1000
-						for _, view in ipairs { G.views.A, G.views.B } do
-							local xx, yy = x, y
-							if view.flip then xx, yy = -x, 8-y end
-							local h, sx, sy = ground.at(view, xx, yy)
-							expect.near(h, published, 0.000500001, "only the published mm rounding")
-							expect.near(sx, (ground.at(view, xx+delta, yy)-ground.at(view, xx-delta, yy))/(2*delta), 1e-7)
-							expect.near(sy, (ground.at(view, xx, yy+delta)-ground.at(view, xx, yy-delta))/(2*delta), 1e-7)
-						end
-					end
-				end
+	local G = ground.get(77, "beach", "sand")
+	for _, p in ipairs { { 0.33, 1.27 }, { -1.91, 4.05 }, { 2.04, 6.71 }, { 0.05, 7.93 } } do
+		for _, view in ipairs { G.views.A, G.views.B } do
+			local x, y = p[1], p[2]
+			if view.flip then x, y = -x, 8 - y end
+			local h, sx, sy = ground.at(view, x, y)
+			local hA = ground.at(G.views.A, p[1], p[2])
+			expect.near(h, hA, 1e-12, "one height from either end")
+			expect.near(sx, (ground.at(view, x + delta, y) - ground.at(view, x - delta, y)) / (2 * delta), 1e-7)
+			expect.near(sy, (ground.at(view, x, y + delta) - ground.at(view, x, y - delta)) / (2 * delta), 1e-7)
+		end
+	end
+end)
+
+test("Court, Techno and the Tournament are exactly flat: no fall, no relief", function()
+	for _, id in ipairs { "court", "neon", "tournament" } do
+		local e = scenes.byId[id]
+		local shape = scenes.groundOf(id, e.surface)
+		expect.eq(shape.slope, 0); expect.eq(shape.relief, 0)
+		expect.eq(shape.roots, nil)
+		for _, seed in ipairs { 0, 41, 1038 } do
+			local G = ground.get(seed, id, e.surface)
+			expect.truthy(G.flat, id .. " flat")
+			expect.eq(G.top, 0); expect.eq(G.bottom, 0)
+			for i = 1, #G.H do expect.eq(G.H[i], 0) end
+			if id ~= "tournament" then
+				-- Court and Techno are one material; the Tournament's turf keeps its patches
+				expect.eq(shape.patch, 0)
+				for i = 1, #G.HARD do expect.eq(G.HARD[i], 0); expect.eq(G.THICK[i], 0) end
+			end
+			local d = ground.describe(G)
+			for i = 1, #d.h do
+				expect.eq(d.h[i], 0); expect.eq(d.slopeX[i], 0); expect.eq(d.slopeY[i], 0)
 			end
 		end
 	end
 end)
 
-test("a drop into a Beach heel reaches the ground later in either frame", on(function()
-	local G = ground.get(77, "beach", "sand")
-	local bare = ground.get(77, "bw", "sand")
-	local p = G.footprints[4]
-	local x, y = p.x - 0.060 * p.fx, p.y - 0.060 * p.fy
-	local z = ground.at(bare.views.A, x, y) + 0.4
-	local q = math.sqrt(0.5)
-	for _, side in ipairs { "A", "B" } do
-		local xx, yy = x, y
-		if side == "B" then xx, yy = -x, 8 - y end
-		local function impact(field)
-			local w = world.new { ground = field, side = side, surface = "sand", stakes = false }
-			world.launch(w, "baton", "drop", xx, yy, z, q, q, 0, 0, 0, 0, -0.2, 0, 0, 0)
-			while not w.firstContact and w.time < 1 do world.step(w) end
-			return assert(w.firstContact).t
-		end
-		local t, t0 = impact(G), impact(bare)
-		expect.truthy(t > t0, "side " .. side)
-		print(string.format("      Beach pitch seed 77, side %s, heel at %.3f, %.3f; first contact %.5f s, bare %.5f s",
-			side, xx, yy, t, t0))
-	end
-end))
+test("Black & White plays grass alone, on Park's pitch", function()
+	local e = scenes.byId.bw
+	expect.eq(table.concat(e.surfaces, ","), "grass")
+	expect.eq(select(2, scenes.resolve("bw", "sand")), "grass")
+	expect.eq(select(2, scenes.resolve("bw", "snow")), "grass")
+	expect.eq(scenes.groundOf("bw", "grass"), scenes.groundOf("day", "grass"))
+end)
 
 test("core defaults keep Beach on the sand plane", function()
 	local G = ground.get(77, "beach", "sand")
@@ -336,59 +287,4 @@ test("only ground crossing the wood around its centre certifies broad support", 
 	b.z = b.z+h-body.lowestZ(b)-0.0001
 	expect.truthy(not support.straddles(b, V))
 	expect.truthy(not support.encloses(b, V, world.tune.slop, true), "a loaded tilted edge cannot support its centre")
-end))
-
-test("Beach excavation moves an equal volume into the rim in either pitch frame", on(function()
-	local old = world.tune.sandCraters
-	world.tune.sandCraters = 1
-	local ok,err=pcall(function()
-		local base = ground.get(501,"beach","sand")
-		local a,b = ground.owned(base),ground.owned(base)
-		local x,y = .4,3.8
-		ground.displaceSand(a.views.A,x,y,0.00013,{})
-		ground.displaceSand(b.views.B,-x,8-y,0.00013,{})
-		local wear = ground.pack(a)
-		expect.truthy(wear)
-		expect.eq(ground.pack(b), wear)
-		expect.eq(ground.pack(base), nil)
-		for _, V in pairs(a.views) do
-			local dx, dy, eps = x + 0.017, y + 0.023, 1e-6
-			if V.flip then dx, dy = -dx, 8 - dy end
-			local _, gx, gy = ground.at(V, dx, dy)
-			local left, right = ground.at(V, dx - eps, dy), ground.at(V, dx + eps, dy)
-			local below, above = ground.at(V, dx, dy - eps), ground.at(V, dx, dy + eps)
-			expect.near(gx, (right - left) / (2 * eps), 1e-8)
-			expect.near(gy, (above - below) / (2 * eps), 1e-8)
-		end
-		expect.truthy(a.support ~= b.support and a.support ~= base.support)
-		local restored = ground.owned(base,wear)
-		local before, drawn = ground.describe(base), ground.describe(a)
-		expect.truthy(before.detail and #before.detail > 0)
-		expect.truthy(#drawn.detail > #before.detail, "draw both the Beach tracks and the new crater")
-		local seen = false
-		for j = #before.detail+1, #drawn.detail do
-			local patch = drawn.detail[j]
-			for iy = 0, patch.ny-1 do
-				for ix = 0, patch.nx-1 do
-					local xx, yy = patch.x0+ix*patch.step, patch.y0+iy*patch.step
-					local height = ground.at(a.views.A, xx, yy)
-					expect.near(patch.h[iy*patch.nx+ix+1]*0.001, height, 0.000501)
-					if height > ground.at(base.views.A, xx, yy)+0.0005 then seen = true end
-				end
-			end
-		end
-		expect.truthy(seen, "raised rim in the client grid")
-		local removed, raised = 0,0
-		for i=1,#base.H do
-			expect.eq(a.H[i], restored.H[i])
-			local change = (a.H[i]-base.H[i])*ground.H_STEP^2
-			if change>0 then raised=raised+change else removed=removed-change end
-		end
-		expect.truthy(removed>0 and math.abs(raised-removed)<1e-12)
-		local bw = ground.get(501,"bw","sand")
-		expect.eq(ground.owned(bw),bw)
-		expect.eq(ground.owned(bw,wear),nil)
-	end)
-	world.tune.sandCraters = old
-	if not ok then error(err,0) end
 end))

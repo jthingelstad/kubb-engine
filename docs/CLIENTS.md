@@ -40,13 +40,31 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.9.1)
+## Taking the newest release (v1.10.0)
 
-Web and iPhone can adopt the tag through their usual vendor sync. The session
-and rendering APIs are the same. Fetch the Beach field when the committed
-`groundRevision` changes, on the same path as worn grass. Keep 1.8 available for supported builds and
-for 1.8 matches as described above. The Playdate uses the flat-ground path.
-Pitchside may retain its current tag for record mode.
+Sync the tag. 1.10 is a new minor whose throws changed, and it neither loads nor replays
+a 1.9 or older match, save, pitch document or recording: carry 1.9 beside it while builds
+on 1.9 are out, as with every new minor, and say a kept match from 1.9 was made on an
+older version. Then make the changes in "1.10.0". The Playdate syncs the core. Pitchside
+may keep its tag for record mode.
+
+## 1.10.0
+
+- **Must, web and iPhone: the pitch is fixed for the match.** Fetch `ground()` when
+  installing a match, practice, restore or replay, and draw it until the next of those.
+  `groundRevision` is no longer in any view and `groundDelta` is gone with its feature
+  (feature-detect it, as 1.9.1 asked: on 1.10 fall back to `ground`). `pitch.detail` is
+  never present: there are no footprint grids and no worn rectangles. The snapshot has no
+  `wear`.
+- **Must, web and iPhone: the Court is Foam.** The Court's surface id is `foam`, name
+  "Foam"; `acrylic` is gone. Draw a mat. The game file's Surface line reads `Foam`.
+- **Must, every client with a scene card: Black & White is grass alone.** No scene leaves a
+  surface choice (`choices` is empty everywhere), so no Surface row shows. The Playdate's
+  Surface row has one value, Grass.
+- **The Tournament** is flat (`flat = true`, every height 0); its patches remain to draw.
+- **Beach** has no sand patches to draw (its `hard` and `thick` are 0 everywhere) and its
+  wind can come from any direction.
+- `snapshotTransfer` and `snapshotExpand` stay as in 1.9.0.
 
 ## 1.9.1
 
