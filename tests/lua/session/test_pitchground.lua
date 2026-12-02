@@ -1,7 +1,7 @@
 -- The pitch a match plays on (1.8.0; docs/SESSION.md "The pitch", core/ground): under the
 -- pointer tune one pitch a match from the match's seed (session.GROUND_PURPOSE), the same
 -- for every throw of it, for a restored or replayed copy and for a client that asks for it
--- (kubbCall "ground", feature "ground"); another seed, another pitch.
+-- (kubbCall "ground", feature "ground"); another seed, other patches. Flat since 1.11.0.
 import "session/session"
 import "session/json"
 import "session/api"
@@ -56,9 +56,9 @@ test("one pitch a match: every throw's world stands on the match's pitch, in its
 		"the seeded pitch itself: nothing of the match's is kept on it")
 	local worlds, sides = 0, {}
 	playOut(s, function(s2, w)
-		expect.truthy(w.gv and w.gv.G == G, "the match's pitch")
+		expect.truthy(w.pitch and w.patches and w.patches.G == G, "the match's pitch")
 		worlds = worlds + 1
-		sides[w.gv.flip and "B" or "A"] = true
+		sides[w.patches.flip and "B" or "A"] = true
 	end)
 	expect.truthy(worlds > 0, "throws watched: " .. worlds)
 	expect.truthy(sides.A and sides.B, "both sides' frames")
@@ -105,26 +105,25 @@ test("a client draws it: the feature and the ground call", function()
 	call("new", { mode = "match", seed = 12, cpu = "both", start = START, raising = "auto", scene = "neon" })
 	local t = call("ground")
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
+	-- (1.11.0) every pitch is flat: what a 1.10 client reads is all there, as zeros
+	for _, k in ipairs { "h", "slopeX", "slopeY", "hard", "thick" } do expect.eq(#p[k], p.nx * p.ny, k) end
+	expect.eq(p.flat, true); expect.eq(p.top, 0); expect.eq(p.bottom, 0)
+	for i = 1, #p.h do expect.eq(p.h[i], 0); expect.eq(p.slopeX[i], 0); expect.eq(p.slopeY[i], 0) end
 end)
 
-test("the ground at the last throw is the ground at the first, on every scene with a shape", function()
-	for _, scene in ipairs { "day", "beach", "night", "snow", "mars" } do
+test("the ground at the last throw is the ground at the first, on every scene with patches", function()
+	for _, scene in ipairs { "day", "night", "snow", "mars" } do
 		local opts = { mode = "match", seed = 77, cpu = "both", start = START, raising = "auto", maxTurns = 3, scene = scene }
 		local s = watch(session.sceneOptions(opts))
 		local G = s:groundOf()
 		local before = json.encode(tw.ground.describe(G, 0.1))
-		local H = {}
-		for i, h in ipairs(G.H) do H[i] = h end
 		local sides, throws = {}, 0
 		playOut(s, function(_, w)
-			expect.eq(w.gv.G, G)
-			sides[w.gv.flip and "B" or "A"] = true
+			expect.eq(w.patches.G, G)
+			sides[w.patches.flip and "B" or "A"] = true
 			throws = throws + 1
 		end)
 		expect.truthy(throws > 4 and sides.A and sides.B, scene .. ": throws from both ends")
-		for i, h in ipairs(H) do
-			if G.H[i] ~= h then error(scene .. ": height " .. i .. " changed during the match", 0) end
-		end
 		expect.eq(json.encode(tw.ground.describe(G, 0.1)), before, scene .. ": what a client draws")
 		expect.eq(tw.ground.describe(G).detail, nil)
 		-- Evict the cache so restoring derives the geometry from its seed again.
@@ -162,21 +161,24 @@ test("Beach practice reset keeps the seeded pitch; Black & White is grass alone"
 	expect.eq(call("ground").pitch.surface, "grass")
 end)
 
-test("practice: a new surface's pitch, and the pieces set on it", function()
+test("practice: a new surface's pitch, and the pieces set on it plumb on the flat ground", function()
 	local s = session.new { mode = "practice", surface = "grass" }
 	s:setSurface("sand")
-	local gv = throw.groundView(s.ts)
-	expect.truthy(gv and gv.G.surface == "sand", "sand's own pitch")
+	expect.eq(throw.onPitch(s.ts), true)
+	expect.eq(s.ts.ground.surface, "sand", "sand's own pitch")
 	for _, it in ipairs(s.ts.items) do
 		local b = tw.body.new(it.kind, it.id)
 		tw.body.setPose(b, it.x, it.y, 0, it.qw, it.qx, it.qy, it.qz)
-		expect.near(it.z, tw.world.restZ(b, gv), 1e-9, it.id .. " on the new ground")
+		expect.near(it.z, -tw.body.lowestZ(b), 1e-12, it.id .. " on the ground")
+		if it.kind == "kubb" or it.kind == "king" then
+			expect.near(it.qx, 0, 1e-15, it.id .. " plumb"); expect.near(it.qy, 0, 1e-15, it.id .. " plumb")
+		end
 	end
 end)
 
 test("a rocking kubb settles on the side of its edge that carries its centre of mass", function()
 	local world, quat = tw.world, tw.quat
-	-- Level geometry with a patch of grass, so the height-field contact path is active.
+	-- A pitch with patches of grass, so the material's contact path is active.
 	local G = tw.ground.build(7, { patch = 0.1 }, world.surfaces.grass.field)
 	local ow, ox, oy, oz = quat.fromAxisAngle(0, 1, 0, math.pi / 2)
 	for _, side in ipairs { "A", "B" } do

@@ -59,7 +59,7 @@ local function rest(x, heading, loft, spin, speed, i, sceneId)
 		print(string.format("DEADLINE %s %d %.17g %.17g %.17g %.17g",
 			sceneId, (check and 1100 or 1000) + i, heading, loft, spin, speed))
 	end
-	return b.x - x, b.y, w.gv and w.gv.G, w.firstContact
+	return b.x - x, b.y, w.firstContact
 end
 
 local function measure(R, loft, spin, phase)

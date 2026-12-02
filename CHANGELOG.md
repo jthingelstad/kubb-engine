@@ -16,6 +16,48 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.11.0 (2026-12-02)
+
+- **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
+  1,172 actions), Court and Techno included: on the pitch a box now sleeps only when its
+  ground contacts carry it, and a kubb or the king stands plumb.
+- **Shares a match with**: 1.11.x only. 1.11.0 neither loads, migrates nor replays a
+  1.10 or older match, save, pitch document or recording: the snapshot's engine tag
+  refuses it.
+- **For clients**: sync the tag; nothing else must change. `ground` answers as in 1.10
+  with `flat = true` and every height and slope 0, and a client may delete its height mesh
+  ([client checklist](docs/CLIENTS.md#1110)).
+
+Every pitch is flat. Two studies measured the seeded ground shape: at its size it moved a
+drilled kubb no more than a 0.1% change in release speed does, players could not see it, and
+even a deliberately tilted lattice shifted the mean rest point 4 to 9 cm against about 65 cm
+of throw scatter. The owner had set the test and the way out in advance (Jamie, 2026-12-01:
+"if your tests suggest the undulations in pitch isn't meaningful you can drop it and real
+pitch will simply be the modeled surface characteristics."). From 1.11.0 Real Pitch is how
+each surface treats wood (sand stops it, foam damps it, packed snow lets it slide, grass
+grips), on the plane z = 0.
+
+Gone: the fall, the relief and Camping's roots, the height field they were kept on, the
+contact against it (`collide.groundField`), whole-box terrain support (core/terrainsupport),
+`world.restZ`, and their tests and tools (`tools/terrainwitness.lua`). Kept: Mars's rocks
+and the Court's boards and pins; each surface's contact and its constants, unchanged; and the
+material's patches, which need no height: the grass's thicker and thinner turf and harder and
+softer ground on Park, Camping, the Tournament and Black & White, Snow's icy and soft
+patches, and Mars's regolith. Beach, Court and Techno are one material everywhere. On the
+pitch the texture's hashed cells and bump tilt stay off, as since 1.8.0, and a box sleeps
+only when its contacts carry it (1.8.0's test, kept: the plane's face tolerance would let a
+kubb balanced beside its chamfer sleep on the edge). The Playdate's plane is unchanged
+(`tools/physdump.lua` bit-identical).
+
+The inkast aim tables for grass, sand, snow and regolith were measured again with
+`tools/courtaim.lua`; every held-out check moved by a few centimetres
+(docs/notes/scenes.md "Aiming on Beach, Snow and Techno"). The strength gate's pairs and the
+Gym's difficulty figures: docs/notes/gym.md. A throw costs less a step: under wasmoon the
+opening baton at a base kubb on Park (seed 77) takes 13.3 ms against 15.6 on 1.10.0 (490
+steps to rest against 506), the opening king shot 10.4 ms against 14.9 (266 steps against
+306); the first inkast travels 30 cm farther on the flat ground and takes 7.4 ms against 6.6
+(517 steps against 425), 14.2 µs a step against 15.5.
+
 ## 1.10.0 (2026-12-01)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,

@@ -58,7 +58,7 @@ test("Mars rocks have separate footprints that regenerate from a pitch seed", fu
 	expect.truthy(tw.ground.get(52, "mars", "regolith").obstacles[1].x ~= first.x)
 	for i, o in ipairs(again.obstacles) do
 		for k, v in pairs(G.obstacles[i]) do expect.eq(o[k], v) end
-		expect.near(o.z - o.hz, tw.ground.at(again.views.A, o.x, o.y), 1e-10)
+		expect.eq(o.z, o.hz, "it stands on the flat ground")
 		local half = o.y < 4 and "A" or "B"
 		local ctx = { half = half, obstacles = again.obstacles }
 		local fp = tw.raising.pose(o.x, o.y, true)

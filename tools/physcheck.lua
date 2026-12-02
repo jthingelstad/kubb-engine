@@ -82,20 +82,9 @@ local function pairDepth(a, b)
 end
 physcheck.pairDepth = pairDepth
 
--- How far below the ground the body's lowest point is (m, > 0 below).
--- (1.8.0, world.tune.ground) On the pitch (w.gv): the deepest of its points below the
--- ground under each, along the ground's normal (core/collide's groundField, no margin).
-local function groundDepth(b, w)
-	if w and w.gv then
-		C.n = 0
-		collide.groundField(b, 0, w.gv)
-		local deep = -1e9
-		for i = 1, C.n do
-			if -C.sep[i] > deep then deep = -C.sep[i] end
-		end
-		C.n = 0
-		return deep
-	end
+-- How far below the ground the body's lowest point is (m, > 0 below). The pitch is the
+-- plane z = 0 (1.11.0).
+local function groundDepth(b)
 	return -body.lowestZ(b)   -- (a box's corners, a capsule's end sphere or a rim baton's rim)
 end
 physcheck.groundDepth = groundDepth

@@ -11,10 +11,9 @@ test("Court: drawn fixtures and contact bodies occupy the same place in either f
 	for _, seed in ipairs { 0, 41, 12345 } do
 		local g = ground.get(seed, "court", "foam")
 		local V = ground.view(g, "A")
+		expect.eq(g.patched, false)
 		for _, p in ipairs { { -3.5, -3 }, { 0, 4 }, { 2.43, 7.87 } } do
-			local z, sx, sy = ground.at(V, p[1], p[2])
 			local hard, thick = ground.stuff(V, p[1], p[2])
-			expect.eq(z, 0); expect.eq(sx, 0); expect.eq(sy, 0)
 			expect.eq(hard, 0); expect.eq(thick, 0)
 		end
 	end
@@ -85,6 +84,6 @@ test("Court: a slow landing on the foam does not bounce, and the mat keeps no ma
 	local ratio, v, surf = drop(-1, 0.1)
 	expect.truthy(v * v < 2 * surf.dustWork, "slower than the mat's work: " .. v)
 	expect.near(ratio, 0, 0.01)
-	local G = ground.get(41, "court", "foam")
-	expect.eq(G.top, 0); expect.eq(G.bottom, 0)
+	local d = ground.describe(ground.get(41, "court", "foam"))
+	expect.eq(d.top, 0); expect.eq(d.bottom, 0)
 end)
