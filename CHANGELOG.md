@@ -16,7 +16,7 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 1.10.0 (unreleased)
+## 1.10.0 (2026-12-01)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
   1,196 actions). Snow, Techno and Mars matches play as on 1.9.1; only the engine tag
