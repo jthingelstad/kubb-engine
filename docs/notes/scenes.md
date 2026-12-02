@@ -159,7 +159,7 @@ The plan intersects this curve with the marker's range and turns the launch by i
 predicted sideways travel. The physics that follows the release is independent of the
 table. A collision with a board, pin or another piece can change the rest.
 
-`lua5.4 tools/courtaim.lua court` generates both tables from 4,032 fixed launches on an
+`lua5.4 tools/courtaim.lua court` generates both tables from 16,128 fixed launches (4,032 before 1.12.0) on an
 empty court; all slept before the 12 s limit. `lua5.4 tools/courtaim.lua check court` aims
 at 160 other markers, between the table nodes, with the same clean hand. There is no
 random seed in either measurement. On desktop Lua the measured aim on the soft mat finishes a
@@ -174,7 +174,8 @@ finish far from it.
 
 The pointer and touch plans also use measured rest curves for sand, snow and grid.
 Regenerate one with `lua5.4 tools/courtaim.lua beach`, replacing `beach` with
-`snow` or `neon` for the other scenes. Each fit uses 4,032 fixed launches.
+`snow` or `neon` for the other scenes. Each fit uses 16,128 fixed launches (4,032 before
+1.12.0).
 Beach and Snow use twelve pitch seeds (1000–1011; since 1.11.0 they choose Snow's patches
 only, every pitch being flat). Techno has a uniform floor.
 
@@ -216,6 +217,60 @@ Every difference is within a few centimetres, the size of the sampling between o
 the next; a table describes the physics it was measured on, so 1.11.0 ships the re-measured
 ones.
 
+1.12.0 measures every table again, each spin both ways round and four times the launches a
+cell (`tools/courtaim.lua`: 48 launches a cell, 16,128 a surface; 12 a cell, 4,032 a surface
+before). Two things the old tables could not hold:
+
+- **The solver is not exactly mirror-symmetric.** The same drill and its mirror image (x,
+  swivel and spin negated) on a flat floor rest on average 3 to 8 cm to the left of mirrored
+  for a spun kubb (120 pairs a spin on Court, Techno and Park's plane; the QA probe
+  `mirror.lua` of 2026-12-02). The old rows averaged the two spins and gave the roll the
+  spin's sign, which cancels that difference by construction, so every spun inkast kept it:
+  a clean right-spun drill at the default arc rested a mean 6 to 12 cm left of its mark on
+  grass, 8 to 15 cm on the Court and 3 to 10 cm on Techno (87 distances from 3.7 to 8 m, three
+  marks each). The table is now `signed`: its spins run from -66 to 66 rad/s, each row
+  measured that way round (`drill.slideFor`'s `spinKey`).
+- **Twelve launches a cell is too few where the rest scatters most.** A clean drill's rest
+  scatters 20 cm (Beach) to 1 m (Mars) about its mean. Mars's old roll rows were mostly that
+  noise (neighbouring cells -1.3 m and +1.3 m apart): a clean one- or two-tap drill was aimed
+  50 to 60 cm aside and rested a mean 48 to 53 cm off its mark the other way.
+
+Held out (the clean person's drill at the default arc, release 135, the drill's exact plan:
+3.7 to 8 m by 0.05 m, three marks each, pitch seeds 7001 on; not the table's launches), the
+mean sideways miss in cm, 1.11.0 → 1.12.0:
+
+| Scene | -3 | -2 | -1 | 0 | +1 | +2 | +3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Park | -6.3 → -1.7 | +2.1 → +0.4 | -2.2 → -0.4 | -7.9 → -1.8 | -7.5 → +2.4 | -11.6 → -3.5 | -6.1 → -0.3 |
+| Beach | -0.2 → -1.4 | +1.2 → -0.1 | +0.1 → +1.0 | -2.5 → -1.3 | -1.5 → -0.1 | -3.5 → +0.9 | -2.1 → +0.9 |
+| Snow | +1.5 → +0.9 | +4.3 → -0.3 | -2.8 → -0.2 | -2.0 → +0.8 | +0.0 → -1.1 | -8.8 → -0.8 | -6.3 → -1.6 |
+| Court | -3.7 → -3.5 | +2.7 → +0.7 | -2.6 → +2.9 | -12.4 → -7.1 | -8.0 → -1.2 | -15.4 → -5.8 | -10.7 → +1.9 |
+| Techno | +1.9 → -1.2 | +4.0 → +2.8 | -3.2 → +0.6 | -8.2 → -3.4 | -2.7 → +1.9 | -10.1 → -0.0 | -9.9 → -0.4 |
+| Mars | -20.9 → +7.7 | -53.4 → +6.8 | -47.9 → -7.5 | +24.0 → +9.5 | +21.1 → +8.2 | +26.3 → +10.0 | -13.9 → +3.7 |
+
+The standard error is 1 to 2.5 cm on Earth's surfaces and 3 to 6 cm on Mars. The no-spin
+drill's forward miss falls too (Park +19.7 → +6.1 cm, Techno +25.5 → +10.8, Snow +13.8 →
++2.3). A single throw still lands its own way: on a uniform floor a clean throw at one
+distance always rests at the same offset, a few tens of centimetres either side, as a real
+throw's contact attitude decides. The table is the mean, not that scatter. The
+`tools/courtaim.lua check` scenes (160 held-out markers at loft 28 to 56 degrees and any
+spin), 1.11.0 → 1.12.0 (median, 90th percentile, mean forward, mean sideways; metres):
+
+| Scene | 1.11.0 | 1.12.0 |
+| --- | --- | --- |
+| Park | 0.32, 0.74, -0.04, -0.06 | 0.31, 0.72, -0.04, -0.01 |
+| Camping | 0.31, 0.81, -0.06, -0.06 | 0.32, 0.70, -0.06, -0.01 |
+| Tournament | 0.33, 0.76, -0.07, -0.06 | 0.33, 0.71, -0.06, -0.00 |
+| Beach | 0.20, 0.45, -0.04, -0.01 | 0.20, 0.54, -0.02, +0.02 |
+| Snow | 0.24, 0.52, +0.00, -0.00 | 0.22, 0.48, -0.02, -0.01 |
+| Court | 0.40, 0.88, -0.03, -0.06 | 0.41, 0.87, -0.01, -0.00 |
+| Techno | 0.29, 0.80, -0.02, -0.01 | 0.31, 0.75, -0.03, +0.01 |
+| Mars | 0.78, 1.41, +0.01, -0.08 | 0.70, 1.27, -0.03, +0.02 |
+
+On Mars two of the 16,128 launches, table corners no inkast makes (loft 5 to 6 degrees at
+12.8 and 13.7 m/s, still tumbling 65 m out at 12 s), reach the time limit;
+`lua5.4 tools/courtaim.lua mars --deadline-ok` keeps them where the engine left them.
+
 These curves describe the materials in this version. Remeasure a
 surface when its mechanics change.
 
@@ -228,9 +283,9 @@ A crowded group, course wind or a different release can change where the kubb
 ends up.
 
 `lua5.4 tools/courtaim.lua grass` produces the two `grass` entries in
-`tune/drillaim.lua`. Its 4,032 releases use the ordinary kubb and 12 pitch seeds
-(1000–1011). At every combination of spin, loft and carry, four of the 12 trials use
-each scene. Both signs of a nonzero spin see the same pitch. Each release runs to
+`tune/drillaim.lua`. Its 16,128 releases (4,032 before 1.12.0) use the ordinary kubb and 48
+pitch seeds (1000–1047; 12 before). At every combination of spin, loft and carry, a third of
+the trials use each scene. Each sign of a spin is its own row (1.12.0). Each release runs to
 sleep. At each interior carry the table averages the measured centroid and the linear
 prediction from its neighbouring carries, a single smoothing pass that keeps the range
 trend while reducing sensitivity to the few contact attitudes sampled per pitch.
@@ -326,7 +381,8 @@ the contact pose and material under the piece. A rock or another piece can
 intercept the throw.
 
 `lua5.4 tools/courtaim.lua mars` measures 4,032 clean, fixed launches without
-fixtures on the faithful set, over regolith pitch seeds 1000–1011. All reached
+fixtures on the faithful set, over regolith pitch seeds 1000–1011 (16,128 over 1000–1047 since
+1.12.0, with `--deadline-ok`). All reached
 rest within the 12 s limit. `lua5.4 tools/courtaim.lua check mars` checks 160
 other markers on pitch seeds 1100–1119. On desktop Lua, aiming first contact
 at the marker finished a median 2.13 m away, with a mean overshoot of 2.10 m.

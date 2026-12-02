@@ -16,21 +16,69 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 1.11.1 (unreleased)
+## 1.12.0 (2026-12-02)
 
-- **Throws**: unchanged (every golden hash as in 1.11.0).
-- **Shares a match with**: 1.11.x.
-- **For clients**: nothing must change. A client that loads a kept replay should still
-  check its `engine` first and say it was made on an older version, as the web does.
+- **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
+  1,287 actions): the web's and the iPhone's inkasts are aimed by new tables, and the
+  computer's baton to go throws with the computer's current hand.
+- **Shares a match with**: 1.12.x only. 1.12.0 neither loads, migrates nor replays a 1.11
+  or older match, save, pitch document or recording: the snapshot's engine tag refuses it.
+- **For clients**: sync the tag; no client code change. No session or pitch call, field,
+  option row, `ground` answer or snapshot format changed from 1.11
+  ([client checklist](docs/CLIENTS.md#1120)).
 
-`replayLoad` refuses a replay that names another engine's match. 1.10.0 and 1.11.0 said
-they neither load nor replay an older minor's recording, and a replay's `start` form was
-refused by its snapshot's engine tag, but the `setup` form (the options, the first hash and
-the log) never read the replay's `engine` field (`pitch.replayOf`'s major.minor), so a
-1.10 replay played every action on 1.11's physics, marked only `differs`. It is now refused
-before anything is set out, with the same words as a snapshot's refusal; a replay that names
-no engine plays as before (QA, 2026-12-02). Comments in session/throw.lua that still spoke
-of the ground's height are brought up to 1.11.0.
+**1.12.0** (minor). Two QA fixes of 2026-12-02, released together (the owner, 2026-12-02: "I
+would be fine getting engine 1.12 out there into the builds just to have everything on the
+same level"), and the replay refusal that `main` carried as 1.11.1, which was never tagged:
+there is no 1.11.1.
+
+- **The inkast's aim matches what a spun drill does.** The measured aim tables
+  (`tune/drillaim.lua`, the web's and the iPhone's plan) averaged each spin with its mirror
+  image and gave the roll the spin's sign, but the solver is not exactly mirror-symmetric: a
+  spun drill and its mirror image rest a mean 3 to 8 cm apart from mirrored, so every clean
+  right-spun drill rested 6 to 12 cm left of its mark on grass (8 to 15 on the Court). Mars's
+  table, at 12 launches a cell against a metre of scatter, was mostly noise and aimed a one-
+  or two-tap drill 50 to 60 cm aside. The tables are now `signed` (each spin measured that way
+  round, `drill.slideFor`'s `spinKey`) and measured from 48 launches a cell
+  (`tools/courtaim.lua --per=48`; Mars with `--deadline-ok`). No rule was added: the aim
+  allowance is what the launches measured. Held out (the clean person's drill at the default
+  arc, 3.7 to 8 m, 261 throws a scene and spin), the largest mean sideways miss of any spin
+  falls from 11.6 to 3.5 cm on Park, 12.3 to 4.8 on the Tournament, 8.8 to 1.6 on Snow, 10.1
+  to 3.4 on Techno, 3.5 to 1.4 on Beach and 15.4 to 7.1 on the Court (its no-spin drill; every
+  spun one within 6 cm), and 53.4 to 10.0 cm on Mars (standard error 3 to 6):
+  docs/notes/scenes.md "Aiming on Beach, Snow and Techno". On Mars the computer's inkasts
+  out of bounds fall from 34.1% to 17.0% at club (1,097 of 3,214, then 437 of 2,576) and from
+  35.2% to 20.0% at pro (1,437 of 4,088, then 670 of 3,357), 40 seeded matches each, the same
+  seeds; still several times the Earth scenes' 2 to 4%, which is left for its own look. The
+  core's own tables (the Playdate's) and the physics are unchanged (`tools/physdump.lua`
+  bit-identical). Two seed-dependent session tests took new seeds (`test_namecheck` 14 → 15,
+  `test_neighbours`' crowded corner 136/143 → 78/101), and `test_analog`'s "the same aim for a
+  spin either way" allows 0.25 m/s for a signed table (measured 0.06).
+- **The computer's baton to go throws with its current hand.** `togo.cpuThrow` kept the hand
+  from before 1.7.0: the core's `swingScale` (beginner 2.2, club 1.5) and the swing's shake as
+  its sideways tilt, which 1.7.0 took out of every other computer baton because it threw
+  helicopters. A beginner computer's baton to go was a helicopter 35.9% of the time (1,000
+  batons on grass, the web's pieces; kid 3.4%, club 1.8%, pro 0.7%). It now takes the hand
+  `autothrow.choose` uses (`autothrow.batonHand`: `tune.apart`'s swing scale, nerves and
+  tumble, and `autothrow.handTilt`), switched with it by `autothrow.tune.tiltApart`: 0.8% at
+  beginner (kid 2.5%, club 0.7%, pro 0%). With the steadier tilt the beginner's longer batons
+  reached the king more often (1.8% toppled it at the old aim 1.25 m short, against 0.4%), so
+  the beginner computer aims 1.8 m short of the king (`togo.tune.short`), the nearest of the
+  aims tried (1.3, 1.35, 1.4, 1.6 and 1.8 m) at which it topples the king no more often than a
+  newcomer (`tests/lua/session/test_togo.lua`): 0.1% of 1,000, median rest 1.41 m from the
+  king (0.85 m before, when a third of its batons were helicopters). `cpu.lua`'s lane estimate
+  for `field.line` reads the same hand; pro, the only level that plays it, has scale 1 either
+  way. Measured with the QA probes of 2026-12-02 (`togoprobe.lua`, `linehit.lua`). This
+  changes the Playdate's computer too (its core plays the hand with the tilt apart).
+- **`replayLoad` refuses a replay that names another engine's match.** 1.10.0 and 1.11.0 said
+  they neither load nor replay an older minor's recording, and a replay's `start` form was
+  refused by its snapshot's engine tag, but the `setup` form (the options, the first hash and
+  the log) never read the replay's `engine` field (`pitch.replayOf`'s major.minor), so a
+  1.10 replay played every action on 1.11's physics, marked only `differs`. It is now refused
+  before anything is set out, with the same words as a snapshot's refusal; a replay that names
+  no engine plays as before. Comments in session/throw.lua that still spoke of the ground's
+  height are brought up to 1.11.0. A client that loads a kept replay should still check its
+  `engine` first and say it was made on an older version, as the web does.
 
 ## 1.11.0 (2026-12-02)
 

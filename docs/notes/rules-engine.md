@@ -183,7 +183,9 @@ session runs the phase (docs/SESSION.md "The throw to go").
 The distance thrown at, a person's circle and the computer's aim (`togo.tune`): a person's
 circle starts 1.4 m short of the king's centre, on the ground, on the lob `togo.arc()`.
 The computer aims 1.25 m short at beginner and club and 1.4 m at pro, on its level's swing
-and nerves. These were chosen so the computer topples the king no more often than a person
+and nerves (since 1.12.0 beginner aims 1.8 m short: its baton to go took the computer's
+current hand, whose steadier tilt sent its longer batons into the king more often; CHANGELOG
+1.12.0). These were chosen so the computer topples the king no more often than a person
 of its standing (the Gym's recorded hand, scaled x2, x1 and x0.5 for Easy, Standard and
 Hard). Over 300 batons: the person toppled 1%, 1% and 0%, the computer 1%, 1% and 0%
 (beginner, club and pro). The median gap was 0.61, 0.60 and 0.56 m for the person and
