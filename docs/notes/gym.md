@@ -1107,6 +1107,27 @@ Club stays inside the owner's 37 to 43. The newcomer against beginner is still t
 product question above (the 0.13 note's 52); it moved 2.4 points, inside both intervals.
 Nothing was retuned.
 
+### 1.12.0: the inkast's spin aim and the computer's baton to go
+
+Measured on 2026-12-02 (desktop Lua 5.4, macOS), 1.11.0 → 1.12.0 (CHANGELOG 1.12.0: signed
+inkast aim tables for the web's and the iPhone's plan, and the computer's baton to go thrown
+with its current hand, beginner aiming 1.8 m short). The strength gate's 40 seeds, both ways
+round: on the faithful pieces club v beginner 100.0% → 100.0%, pro v club 100.0% → 100.0%, the
+child v the Kid computer 97.5% → 93.8% (88.6 to 98.9); on the core's 100.0%, 100.0% and 88.8%
+both times. The floors (90%, 85%, 65%) stand.
+
+The difficulty figures (`gym versus`, 300 seeds both ways round, seed 1, turn limit 40, grass;
+the person's score paired by seed, 95%; the commands in docs/notes/computer-player.md):
+
+| the person | against | 1.11.0 | 1.12.0 |
+| --- | --- | --- | --- |
+| the recorded people (hand x1), Standard meter | club | 39.3% (35.2 to 43.3) | 37.4% (33.6 to 41.3) |
+| a newcomer (hand x2), Standard meter | beginner | 69.7% (66.1 to 73.3) | 71.7% (68.2 to 75.1) |
+| a child (hand x3, Kid rules) | the Kid computer | 93.5% (91.6 to 95.4) | 92.5% (90.5 to 94.5) |
+
+Every move is inside both intervals. Club stays inside the owner's 37 to 43, at its low edge.
+The newcomer against beginner is still the open product question above. Nothing was retuned.
+
 ## Rare helicopters (2026-11-28)
 
 Where it stands: the computer's hand with its tilt apart from its shake was built switched

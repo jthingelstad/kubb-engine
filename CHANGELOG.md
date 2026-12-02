@@ -80,6 +80,12 @@ there is no 1.11.1.
   height are brought up to 1.11.0. A client that loads a kept replay should still check its
   `engine` first and say it was made on an older version, as the web does.
 
+The Gym (docs/notes/gym.md "1.12.0"), 1.11.0 → 1.12.0, 300 seeds both ways round on grass: the
+recorded people against club 39.3% → 37.4% (inside the owner's 37 to 43), a newcomer against
+beginner 69.7% → 71.7%, a child against the Kid computer 93.5% → 92.5%, each inside both
+intervals. The strength gate holds on both sets of pieces (club and pro 100%; the child 97.5%
+→ 93.8% on the faithful pieces, 88.8% on the core's, floor 65%). Nothing was retuned.
+
 ## 1.11.0 (2026-12-02)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
