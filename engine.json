@@ -66,7 +66,7 @@
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/vec.lua": "16ed8c29ccd68dcc7cff60892b5b2e767aaf01635e7fad30e593f09247326393",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
-    "core/world.lua": "cc274d338e109bc1b7d7fb3a78117ff44835aac652f545484a66cf69ebbf4d98",
+    "core/world.lua": "935481107c50f29a546fa17faee0c9bd6f06f59e52a75361b3ede0d9064e236e",
     "pitch/api.lua": "717367406d3749aefc2af65435a0cb4d724999dd83ea32f409a8489ae774a0a5",
     "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -90,7 +90,7 @@
     "session/touch.lua": "ebd3dbebb1109de0bdeb09a3453ab05f1d2d06eabd821775bf72c5377564a512",
     "session/trust.lua": "636de2acfe7a07f9d2fff5d537a6d5d96258ae04cd57b781a59ef48c1b655d53",
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
-    "tune/drillaim.lua": "e76ae945ccbf954d9d268eaa0cfa9e7ba9a9eecb75c18e2cf4b7aa5c935854ba",
+    "tune/drillaim.lua": "2ea1299d4c8be00f1937b61688315acd969f38000c3ddf9612424885dc92c4f7",
     "tune/faithful.lua": "bd9cb73f996127db1652ade7f1f69428331091c766c462be6fc6489431ac74b1",
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
     "tune/pointer.lua": "fe1a75e087b19468be814fd60983e59bc77f5af75247e47b7447e42f2b24d987",
@@ -98,6 +98,6 @@
     "version.lua": "3f75567b347dbf46ebcfc8e1748219c30aee377aa8bf20e6ad1391cd508c09ea"
   },
   "bundle": {
-    "sha256": "44efcd114e3fc0aec263a5d2e74841f9fb47189cdf2c4d8470332f9e518861e2"
+    "sha256": "810188386e2420290cc5c35ac213c5fe8bac689b9367a50b6397c382c64b0646"
   }
 }

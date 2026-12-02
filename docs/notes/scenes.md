@@ -84,30 +84,46 @@ protect the pieces and the floor."). The surface is `foam`, shown as Foam. It is
 fall, no relief, no patches) and it keeps no mark: any give is elastic. Until 1.10.0 the floor
 was bare silica-textured acrylic (`acrylic`, gone with no alias).
 
-The mat goes through the mechanism the Mars regolith already uses (`dustWork` in
-core/world: a landing first spends a fixed energy per kilogram in the top layer, and the
-floor under it returns a share of what is left), with no rule of its own:
+The mat is the soft, low-rebound kind someone lays to protect wood and floor (a landing or
+tumbling mat, or soft interlocking EVA floor tiles), not a firm, springy one. It goes through
+mechanisms the engine already has, with no rule of its own: the Mars regolith's layer
+(`dustWork` in core/world: a landing first spends a fixed energy per kilogram in the top
+layer, and the floor returns a share of what is left), the baton's rolling lever (`roll`),
+and the same lever for a box (`boxRoll`, new and read only by this surface: a box's edge sunk
+into the mat resists its tumbling as a baton's round side does).
 
-- **The layer's work, 2.7 J/kg (derived from figures, an estimate).** Zotefoams' Evazote
-  EV30 (30 kg/m³ closed-cell EVA, [product information sheet A034](https://www.zotefoams.com/wp-content/uploads/2025/03/PIS-A034-Evazote-EV30.pdf))
-  lists 39 kPa at 25% compression and 100 kPa at 50% (ISO 7214). Taking the stress as linear
-  between those points, compressing 25 mm of it to half its thickness stores about
-  22 kJ/m³ x 0.025 m = 0.56 kJ/m², or 2.7 J under a kubb's 7 x 7 cm end: 6.8 J/kg for a
-  0.40 kg kubb. Koepp's K-EV35 closed-cell EVA ([data sheet](https://www.koepp.de/de-wAssets/docs/service-center/datenblaetter/zellpolyethylen/K-EV35_weiss_01.2026.pdf))
-  gives a rebound resilience of 60 ± 5% (ISO 4662, 0.2 J pendulum), so about 40% of what
-  the mat stores is lost: 2.7 J/kg. A landing slower than 2.3 m/s along the normal does not
-  bounce. The same figure serves every piece and attitude, which a real mat would not
-  (a baton's end or a kubb's edge presses a smaller area).
-- **Restitution of the rest, 0.45 (an estimate).** What passes the mat reaches the floor
-  through the compressed foam; it keeps the hard floor's wood estimate from before.
-- **Friction, 0.9 (an estimate).** A dry EVA compound measured 1.18 ± 0.03 against a
-  counterface the source does not name ([Polymers 2022, 14, 4171, Table 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC9571719/table/polymers-14-04171-t004)),
-  and no wood-on-EVA figure was found; 0.9 is under it.
-- **Rolling resistance lever, 1.5 mm (derived, an estimate).** A baton (0.25 kg, 22 mm
-  radius, 0.30 m long) resting on the mat as a Winkler foundation of modulus 39 kPa/0.25 over
-  25 mm sinks about 0.4 mm over a contact half-width of about 4 mm; with the 40% loss a lever
-  of a third of that half-width, 1.5 mm.
-- No seat lean, no seat hold, no dig, no bite, no drag: the mat is flat and uniform.
+- **The mat's compression (a published figure).** Zotefoams' Evazote EV30 (30 kg/m³
+  closed-cell EVA, Shore OO 40, [product information sheet A034](https://www.zotefoams.com/wp-content/uploads/2025/03/PIS-A034-Evazote-EV30.pdf))
+  lists 39 kPa at 25% compression and 100 kPa at 50% (ISO 7214): as a Winkler layer, a
+  modulus of about 156 kPa over 25 mm, k = 6.2 MPa/m.
+- **Restitution 0.2 (a bound, not a measurement).** A wooden block dropped on such a mat
+  barely bounces: a rebound under about 5% of the drop height bounds e at 0.22, and 0.2 (4% of
+  the energy returned) is taken. No published coefficient of restitution for wood on a
+  landing mat was found; EN 12503-1 grades gymnastic mats by a resilience percentage whose
+  values are behind its paywall. The firm-mat figure used first, Koepp K-EV35's 60 ± 5%
+  pendulum resilience (ISO 4662, 0.2 J; [data sheet](https://www.koepp.de/de-wAssets/docs/service-center/datenblaetter/zellpolyethylen/K-EV35_weiss_01.2026.pdf)),
+  describes a springy foam, not this mat.
+- **The layer's work, 6.5 J/kg (derived).** Compressing the 25 mm layer to half its thickness
+  on the EV30 curve (stress taken as linear between the two points) stores about
+  22 kJ/m³ x 0.025 m = 0.56 kJ/m², 2.7 J under a kubb's 7 x 7 cm end, 6.8 J/kg for a 0.40 kg
+  kubb; with 4% returned, 96% of it is lost: 6.5 J/kg. A landing slower than 3.6 m/s along
+  the normal does not bounce; at 5 m/s the effective restitution is 0.14. The same figure
+  serves every piece and attitude, which a real mat would not.
+- **Rolling levers, 4 mm for the baton and for a box (derived, estimates).** On the Winkler
+  layer an edge sinks until the foam under it carries the load. A kubb's chamfered edge
+  (a 9.9 mm face, 0.15 m long) under its own weight (26 N/m) sinks 0.4 mm over a contact
+  half-width of 5 mm; struck at 1 to 2 m/s along the normal, as a tumbling kubb meets the mat
+  edge after edge, it sinks 5 to 10 mm over a half-width of 10 to 15 mm. With almost none of
+  the energy returned the reaction sits ahead of the edge by about a third of the half-width
+  (the centroid of the loaded front half): 1.8 mm at rest, 3.5 to 5 mm in a tumble; 4 mm is
+  taken. A baton (0.25 kg, 22 mm radius, 0.30 m) sinks 0.4 mm at rest (half-width 4 mm, lever
+  3/8 of it, 1.5 mm) and 3 mm when it lands at 1 m/s (half-width 12 mm, lever 4.5 mm); 4 mm is
+  taken for both.
+- **Friction 0.9 (an estimate).** A dry EVA compound measured 1.18 ± 0.03 against a
+  counterface the source does not name ([Polymers 2022, 14, 4171, Table 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC9571719/table/polymers-14-04171-t004));
+  no wood-on-EVA figure was found, and 0.9 is under it.
+- No seat lean, no seat hold, no dig, no bite, no drag: the mat is flat and uniform, and it
+  keeps no state.
 
 Six fixed pins occupy the standard stake positions. They use the same capsules as
 other pitches (19 mm diameter, 150 mm proud of the floor). Four fixed timber boards
@@ -117,21 +133,23 @@ These are court design dimensions. The collision solver uses the engine's wood p
 friction and restitution at the boards and pins. A piece that clears one can leave
 the enclosure. The painted boundaries still decide where a kubb can be raised.
 
-What the mat does, measured from the same fixed releases on the bare acrylic (1.9.1) and on
-the foam (1.10.0) (desktop Lua 5.4, the faithful pieces, no fixtures): 160 drilled kubbs at the
-160 held-out markers of `tools/courtaim.lua check`, aimed with the first-contact aim so the
-releases do not depend on either table, and 160 batons at 3 to 8 m. Measured outputs, not
-targets.
+What the mat does, measured from the same fixed releases on the bare acrylic (1.9.1), on the
+firm, springy foam first proposed for 1.10.0 (e 0.45, 2.7 J/kg, levers 1.5 mm for the baton and
+none for a box) and on the soft mat above (desktop Lua 5.4, the faithful pieces, no fixtures): 160
+drilled kubbs at the 160 held-out markers of `tools/courtaim.lua check`, aimed with the
+first-contact aim so the releases do not depend on any table, and 160 batons at 3 to 8 m.
+Measured outputs, not targets: the mat was chosen for what a protective indoor mat is, and
+these are what it gives.
 
-| | acrylic | foam |
-| --- | ---: | ---: |
-| drilled kubb, first contact to rest: median | 1.59 m | 1.33 m |
-| mean | 1.79 m | 1.46 m |
-| 90th percentile | 3.19 m | 2.55 m |
-| drilled kubb rests in the far half | 117 of 160 (73%) | 128 of 160 (80%) |
-| baton, first contact to rest: median | 1.45 m | 0.74 m |
-| mean | 1.94 m | 1.24 m |
-| 90th percentile | 4.21 m | 3.25 m |
+| | acrylic | firm foam | soft foam |
+| --- | ---: | ---: | ---: |
+| drilled kubb, first contact to rest: median | 1.59 m | 1.33 m | 0.91 m |
+| mean | 1.79 m | 1.46 m | 1.01 m |
+| 90th percentile | 3.19 m | 2.55 m | 1.96 m |
+| drilled kubb rests in the far half | 117 of 160 (73%) | 128 of 160 (80%) | 138 of 160 (86%) |
+| baton, first contact to rest: median | 1.45 m | 0.74 m | 0.57 m |
+| mean | 1.94 m | 1.24 m | 0.96 m |
+| 90th percentile | 4.21 m | 3.25 m | 2.33 m |
 
 ### Aiming an inkast on the foam
 
@@ -144,9 +162,10 @@ table. A collision with a board, pin or another piece can change the rest.
 `lua5.4 tools/courtaim.lua court` generates both tables from 4,032 fixed launches on an
 empty court; all slept before the 12 s limit. `lua5.4 tools/courtaim.lua check court` aims
 at 160 other markers, between the table nodes, with the same clean hand. There is no
-random seed in either measurement. On desktop Lua the measured foam aim finishes a median
-0.64 m from the marker (90th percentile 1.28 m, mean error down the pitch +0.03 m); the grass
-allowance on the same foam gives 0.91 m, 1.70 m and +0.40 m. On the acrylic (1.9.1) the
+random seed in either measurement. On desktop Lua the measured aim on the soft mat finishes a
+median 0.40 m from the marker (90th percentile 0.88 m, mean error down the pitch −0.03 m); the
+grass allowance on the same mat gives 0.47 m, 1.05 m and +0.23 m. (On the firm foam the
+measured aim gave 0.64 m, 1.28 m and +0.03 m.) On the acrylic (1.9.1) the
 acrylic table gave 0.75 m, 1.58 m and +0.04 m, and the grass allowance 1.18 m, 2.30 m and
 +0.68 m. The table estimates a mean rebound across contact attitudes; individual runs can
 finish far from it.

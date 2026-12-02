@@ -178,6 +178,9 @@ world.tune = {
 --   digLever    m; rolling resistance lever (per unit dig) a dug-in body gets
 --   digTime     s; how fast that lever fades
 --   roll        m; rolling resistance lever for the round baton at all times
+--   boxRoll     (optional; foam) m: rolling resistance lever for a box (a kubb, the king)
+--               on a soft surface, its edge sunk into it, under the ground's push as the
+--               baton's roll is; absent, a box has only the dig's fading lever
 --   texture     (optional) what a flat plane leaves out (Jamie, 2026-11-14:
 --               "in a real game there is always random stuff because of the
 --               surface"). The ground is cut into `cell`-sized patches, each
@@ -280,14 +283,15 @@ world.surfaces = {
 			drag = 0.6, grip = 60, gripSpeed = 0.7, hold = 6 },
 		field = { muVar = 0, eVar = 0, digVar = 0, dragVar = 0 },   -- a built floor: the same everywhere
 	},
-	-- Foam (1.10.0; the owner, 2026-12-01: "assume a 1" foam pad is on the floor"): a 25 mm
-	-- closed-cell EVA sport mat laid on a rigid slab, flat and the same everywhere, and
-	-- elastic: it keeps no mark. The mat is the regolith's layer mechanism (dustRestitution):
-	-- a landing first spends dustWork J/kg in the mat's hysteresis, and what is left reaches
-	-- the slab through the compressed mat with restitution e. The figures and which are
-	-- estimates: docs/notes/scenes.md "Court".
+	-- Foam (1.10.0; the owner, 2026-12-01: "assume a 1" foam pad is on the floor"): a soft,
+	-- low-rebound 25 mm EVA mat, the kind laid to protect the pieces and the floor, on a rigid
+	-- slab: flat, the same everywhere and elastic (it keeps no mark). A landing first spends
+	-- dustWork J/kg in the mat's hysteresis (the regolith's layer mechanism, dustRestitution)
+	-- and what is left comes back with restitution e; a baton's and a box's edge sink into it,
+	-- so both roll against a lever of several millimetres. The figures, how they were derived
+	-- and which are estimates: docs/notes/scenes.md "Court".
 	foam = {
-		name = "foam", mu = 0.9, e = 0.45, dustWork = 2.7, roll = 0.0015,
+		name = "foam", mu = 0.9, e = 0.2, dustWork = 6.5, roll = 0.004, boxRoll = 0.004,
 		dig = 0, digSpeed = 0.3, digRamp = 1, digLever = 0, digTime = 0.1,
 		seat = 0, seatMu = 0,
 		texture = { cell = 1, muVar = 0, eVar = 0, digVar = 0, bump = 0, bumpSpeed = 1e9,
@@ -3107,6 +3111,10 @@ local function run(w, t, dt, stamp, P)
 				else
 					rollResist(b, b.dig, gi)
 				end
+				-- (foam) a box's edge sunk into a soft surface: a lever under the push as the
+				-- turf feels it (`load`), as the baton's roll above
+				local boxRoll = surf.boxRoll
+				if boxRoll and b.shape ~= 2 then rollResist(b, boxRoll, load) end
 				local tex = surf.texture
 				if tex then
 					local r33 = b.r33

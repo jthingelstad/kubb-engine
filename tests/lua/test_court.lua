@@ -77,7 +77,7 @@ end
 test("Court: a fast landing on the foam keeps e of the energy the mat leaves", function()
 	local ratio, v, surf = drop(-4, 0.35)
 	local expected = surf.e * math.sqrt(1 - 2 * surf.dustWork / (v * v))
-	expect.truthy(expected > 0.2 and expected < surf.e)
+	expect.truthy(expected > 0.05 and expected < surf.e)
 	expect.near(ratio, expected, 0.03)
 end)
 
