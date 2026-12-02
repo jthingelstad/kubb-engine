@@ -40,13 +40,47 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.10.0)
+## Taking the newest release (v1.11.0)
 
-Sync the tag. 1.10 is a new minor whose throws changed, and it neither loads nor replays
-a 1.9 or older match, save, pitch document or recording: carry 1.9 beside it while builds
-on 1.9 are out, as with every new minor, and say a kept match from 1.9 was made on an
-older version. Then make the changes in "1.10.0". The Playdate syncs the core. Pitchside
-may keep its tag for record mode.
+Sync the tag. 1.11 is a new minor whose throws changed, and it neither loads nor replays
+a 1.10 or older match, save, pitch document or recording: carry 1.10 beside it while builds
+on 1.10 are out, as with every new minor, and say a kept match from 1.10 was made on an
+older version. A client written for 1.10 needs no other change: see "1.11.0" for what it
+may now delete. A client still on 1.9 or older reads "1.10.0" too. The Playdate syncs the
+core (`core/terrainsupport.lua` is gone). Pitchside may keep its tag for record mode.
+
+## 1.11.0
+
+Every pitch is flat (the plane z = 0). Real Pitch is each surface's own contact (sand stops
+wood, foam damps it, packed snow lets it slide, grass grips) and, on Park, Camping, the
+Tournament, Snow, Black & White and Mars, smooth patches of harder and softer ground that
+vary it; there is no fall, no relief and no Camping roots.
+
+- **Nothing must change.** `ground({ step })` answers exactly as in 1.10, with the same
+  fields and grid, so a 1.10 client keeps working unchanged:
+
+  ```
+  { on = true, pitch = { seed, scene, surface, flat = true, obstacles,
+    x0 = -3.5, y0 = -3.5, step, nx, ny, top = 0, bottom = 0,
+    h = { 0, ... }, slopeX = { 0, ... }, slopeY = { 0, ... },   -- nx * ny zeros each
+    hard = { ... }, thick = { ... } } }                           -- -100 .. 100, as before
+  ```
+
+  `flat` is `true` on every scene, `top` and `bottom` are 0, and every entry of `h`,
+  `slopeX` and `slopeY` is 0 (still one per sample, so index arithmetic is unchanged).
+  `hard` and `thick` vary where the scene has patches and are 0 on Beach, Court and Techno.
+  `obstacles` (Mars's rocks, the Court's boards) is as before; a rock's `z` is now its half
+  height `hz` (it stands on z = 0). `{ on = false }` still means the tune keeps the plane
+  (the Playdate).
+- **What a client may delete.** Its height mesh and anything that reads `h`, `slopeX`,
+  `slopeY`, `top` or `bottom` (the ground is the plane z = 0 everywhere: draw it flat), and
+  the slope term in its ground tone. Keep drawing `hard` and `thick` as the material's
+  patches, and the obstacles. 1.11 keeps the fields as zeros so a 1.10 client works
+  unchanged; dropping them would be announced here first.
+- **Pieces stand plumb.** On the pitch a kubb or the king set down stands plumb with its base
+  at z = 0 (no lean from the ground under it), so the items' and recordings' `z` sit on the
+  flat ground. A settled raise's `seat` is plumb and `restZ` is the piece's half height.
+- The Tournament's neighbouring pitches play on the plane as before.
 
 ## 1.10.0
 

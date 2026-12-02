@@ -284,10 +284,9 @@ function forensics.run(w, ctx, pieces)
 			local along = (proj.x - sx) * ux + (proj.y - sy) * uy
 			if along >= tAlong - t.nearFace then
 				crossed = true
-				-- its lowest point as its centre passes the target's near face
-				-- (1.8.0: above the ground under it, on the pitch)
+				-- its lowest point as its centre passes the target's near face (the
+				-- ground is the plane z = 0, on the pitch too since 1.11.0)
 				rec.lowAtFace = proj.z - abs(proj.r33) * proj.hl - proj.r
-					- ((w.gv and tw.ground.at(w.gv, proj.x, proj.y)) or 0)
 				rec.faceAfterGround = groundT ~= nil or nil
 				rec.turnAtFace = turn
 			end
@@ -386,8 +385,8 @@ function forensics.run(w, ctx, pieces)
 			if not res.completion and b.awake then rec.timedOut = true end
 			local why
 			if b.x ~= b.x or b.y ~= b.y or b.z ~= b.z or b.qw ~= b.qw then why = "not a number"
-			elseif b.z - ((w.gv and tw.ground.at(w.gv, b.x, b.y)) or 0) < -0.01 then
-				-- (1.8.0) under the ground where it is: the pitch's height there, or the plane
+			elseif b.z < -0.01 then
+				-- under the ground (the plane z = 0, the pitch's too since 1.11.0)
 				why = "under the ground"
 			end
 			if why then

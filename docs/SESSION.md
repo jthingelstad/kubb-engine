@@ -166,7 +166,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   (its seat in the turf, up to 3 degrees off plumb; absent when it stands plumb, as on the
   grid), in the same frame as its poses: end a watched raise there and the kubb does not
   step when the throw begins. On a seeded pitch, 1.8.1 supplies the actual
-  prepared piece's orientation, including a level one, and an absolute centre
+  prepared piece's orientation, including a level one (plumb since 1.11.0), and an absolute centre
   height in metres, `restZ`. The same height applies from either end. Use it
   directly for the endpoint and for that piece in later raises' surroundings.
   Since 0.17.0 each entry also
@@ -1846,45 +1846,46 @@ flat and electronic, the same throw doing the same thing every time, pieces glid
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
 
-## The pitch (1.8.0)
+## The pitch (1.8.0; flat since 1.11.0)
 
 Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
-tune/faithful.lua) a match is played on a pitch of its own: a place with a shape and a
-material, not the plane z = 0 (core/ground; docs/notes/physics.md "The pitch"). The core's
-defaults keep the plane, so the Playdate plays as before.
+tune/faithful.lua) a match is played on a pitch of its own: a place with a material and
+what stands on it (core/ground; docs/notes/physics.md "The pitch"). Since 1.11.0 every pitch
+is exactly flat, the plane z = 0. The core's defaults keep the plane with the surface's
+texture, so the Playdate plays as before.
 
 - **One pitch a match, from its seed.** `mix(seed, 21, 0)` (purpose 21,
-  `session.GROUND_PURPOSE`) seeds it; the scene sets its shape (core/scenes entries'
-  `ground`: the fall, the bumps, the patches) and the surface its material
+  `session.GROUND_PURPOSE`) seeds it; the scene sets its patches (core/scenes entries'
+  `ground`: their share and scale, and the obstacles) and the surface its material
   (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
   replay and a `rebuild` stand on the same pitch. Practice plays seed 0's pitch of its scene. Black & White takes
-  Park's shape (it plays grass alone). The Tournament's neighbouring pitches
+  Park's (it plays grass alone). The Tournament's neighbouring pitches
   play on the plane (they are scenery).
 - **It never changes during a match (1.10.0).** Nothing a throw does marks the ground: the
   pitch at the last throw is the pitch at the first, and a snapshot carries no ground state.
   Fetch `ground` once a match (and again after `new`, `restore`, a practice surface change or
   a replay of another match).
-- **What it does.** The pieces stand on the ground's height and meet it along its own
-  normal, so a fall and a bump turn a bounce, a roll and a slide, and a kubb set down stands
-  along the ground under it. The material's patches (harder and softer ground, thicker and
-  thinner turf) set each contact's friction, bounce and yield. The drilled kubb is not
-  caught by rule on this ground (`world.tune.deadLanding = 0`): it stops, skids, kicks or
-  tumbles by its contact.
+- **What it does.** Each surface's own contact (how sand, grass, snow, foam, grid and
+  regolith stop, grip and return wood), and where the scene has them, the material's patches
+  (harder and softer ground, thicker and thinner turf) set each contact's friction, bounce
+  and yield and a lying piece's drag. There is no fall, relief or root (1.8.0 to 1.10.0 had
+  them): a kubb set down stands plumb on z = 0. The drilled kubb is not caught by rule on
+  this ground (`world.tune.deadLanding = 0`): it stops, skids, kicks or tumbles by its
+  contact.
 - **Drawing it.** Feature `"ground"` in `engineVersion().features`. `ground({ step })`
   returns `{ on = false }` where the tune keeps the plane, else `{ on = true, pitch = { seed,
   scene, surface, flat, x0, y0, step, nx, ny, top, bottom, h, slopeX, slopeY, hard, thick }
   }`: the field sampled every `step` m (0.25 unless given; 0.1 to 1) from (x0, y0) =
   (-3.5, -3.5) to (3.5, 11.5), the pitch and a margin round it, in pitch coordinates (Team
   A's world frame: x across, y from A's baseline to B's), row by row along y, each row along
-  x (sample (i, j), counted from 0, is index j nx + i + 1). `h` is the height in mm,
-  `slopeX` and `slopeY` the height's change in mm a metre, `hard` and `thick` the material in
-  hundredths, -100 (soft, thin) to 100 (hard, thick); `top` and `bottom` describe
-  the vertical extent in mm. All integers. Cache this grid for the installed pitch. A client in Team
-  B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
-  the items and the recording) are on this ground: draw the ground at these heights, or the
-  pieces float and sink by up to a few centimetres. Techno, Court and (since 1.10.0) the
-  Tournament have `flat = true`, and every height and slope on them is 0; the Tournament's
-  `hard` and `thick` still vary.
+  x (sample (i, j), counted from 0, is index j nx + i + 1). `hard` and `thick` are the
+  material in hundredths, -100 (soft, thin) to 100 (hard, thick), 0 everywhere on a pitch
+  of one material (Beach, Court, Techno). All integers. Since 1.11.0 `flat` is always true,
+  `top` and `bottom` are 0 and every entry of `h`, `slopeX` and `slopeY` (the height in mm
+  and its change in mm a metre, 1.8.0 to 1.10.0) is 0: they are kept, one a sample, so a
+  1.10 client works unchanged (docs/CLIENTS.md "1.11.0"). Cache this grid for the installed
+  pitch. A client in Team B's view frame turns it as it turns everything (core/frame). The
+  pieces' heights (`z` in the items and the recording) are on the plane z = 0.
 - **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
   has `id`, `kind`, centre `x, y, z` and half-extents `hx, hy, hz`, all dimensions in
   metres. The boxes align with the pitch axes. A client draws these once with the pitch,

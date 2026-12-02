@@ -36,8 +36,8 @@ test("the core's ground (1.8.0): a pitch given to a world is not stood on with t
 	local G = tw.ground.get(12345, "night", "grass")
 	local w = world.new { surface = "grass", ground = G, side = "B",
 		pieces = { { id = "k", kind = "kubb", x = 0.4, y = 3, yaw = 0.2 } } }
-	expect.eq(w.gv, false, "the plane")
-	expect.eq(w.gTop, 0)
+	expect.eq(w.pitch, false, "the plane")
+	expect.eq(w.patches, false)
 	local plain = world.new { surface = "grass", pieces = { { id = "k", kind = "kubb", x = 0.4, y = 3, yaw = 0.2 } } }
 	local a, b = w.byId.k, plain.byId.k
 	for _, f in ipairs { "x", "y", "z", "qw", "qx", "qy", "qz" } do expect.eq(a[f], b[f], f) end
