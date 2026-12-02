@@ -110,6 +110,29 @@ test("a replay can set out from the match's first snapshot instead of its option
 	expect.eq(r.s:hash(), d.h0, "rewind goes to that snapshot")
 end)
 
+test("a replay that names another engine is refused before anything is set out (1.11.1)", function()
+	local d = record(5, 2)
+	local mm = session.matchEngine
+	-- this engine's major.minor, or its whole version, or none: played
+	for _, e in ipairs { mm, tw.engine.version, nil } do
+		local r = replay.new(travelled { setup = d.setup, h0 = d.h0, log = d.log, engine = e })
+		expect.eq(r.differs, false, tostring(e))
+	end
+	-- an older minor (what 1.10's pitch.replayOf wrote), a newer one, or not a version: refused
+	local maj, min = mm:match("^(%d+)%.(%d+)$")
+	for _, e in ipairs { maj .. "." .. (tonumber(min) - 1), maj .. "." .. (tonumber(min) + 1), "old", 1.1 } do
+		local ok, err = pcall(replay.new, travelled { setup = d.setup, h0 = d.h0, log = d.log, engine = e })
+		expect.eq(ok, false, tostring(e))
+		expect.truthy(tostring(err):find("this engine (" .. tw.engine.version .. ") plays " .. mm .. " matches", 1, true), tostring(err))
+		expect.truthy(not tostring(err):find(".lua:", 1, true), "no source path: " .. tostring(err))
+	end
+	-- through the one door: an error, and the session as it was
+	local before = kubbCall("snapshot", "")
+	local out = json.decode(kubbCall("replayLoad", json.encode { setup = d.setup, h0 = d.h0, log = d.log, engine = "1.10" }))
+	expect.truthy(out.error and out.error:find("engine 1.10 match", 1, true), tostring(out.error))
+	expect.eq(kubbCall("snapshot", ""), before)
+end)
+
 test("a hash that disagrees marks the replay and it plays on", function()
 	local d = record(6)
 	local t = travelled(d)

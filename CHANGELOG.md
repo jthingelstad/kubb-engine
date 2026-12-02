@@ -16,6 +16,22 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.11.1 (unreleased)
+
+- **Throws**: unchanged (every golden hash as in 1.11.0).
+- **Shares a match with**: 1.11.x.
+- **For clients**: nothing must change. A client that loads a kept replay should still
+  check its `engine` first and say it was made on an older version, as the web does.
+
+`replayLoad` refuses a replay that names another engine's match. 1.10.0 and 1.11.0 said
+they neither load nor replay an older minor's recording, and a replay's `start` form was
+refused by its snapshot's engine tag, but the `setup` form (the options, the first hash and
+the log) never read the replay's `engine` field (`pitch.replayOf`'s major.minor), so a
+1.10 replay played every action on 1.11's physics, marked only `differs`. It is now refused
+before anything is set out, with the same words as a snapshot's refusal; a replay that names
+no engine plays as before (QA, 2026-12-02). Comments in session/throw.lua that still spoke
+of the ground's height are brought up to 1.11.0.
+
 ## 1.11.0 (2026-12-02)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,

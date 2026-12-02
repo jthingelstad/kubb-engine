@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "extractedFrom": {
     "repository": "jthingelstad/playdate-kubb",
     "path": "source/core",
@@ -79,13 +79,13 @@
     "session/names.lua": "24ad83176ac83dc39d97c75e7fb52cead05c93302fd3d4e55d64b94caa5cab01",
     "session/neighbours.lua": "51fc6c2bb294a92a66239c879fb02b0bc0dd8d062a921cc8347365c8a6d34eda",
     "session/record.lua": "e79351c336c74ed33f9c0a656a9732062b11566af39bc2007e8f1b329699cb20",
-    "session/replay.lua": "b36850b53bc95d14515a71bb77f2ac1973c4b214f9fead1ba9af4bcd28bc101e",
+    "session/replay.lua": "7a76c1fee866e71bf0ef872ecd18acb17111ab328048599abda20e8218ca87d5",
     "session/session.lua": "d22fa006f336b50e70ae1215e3e92fc9e50ec641cd96010cbeaf5b4f757c518c",
     "session/sha256.lua": "ae2c23ba7dd0897b138799f9c81a2798a94487723ec71be7c0c79e751568c2cf",
     "session/shape.lua": "f319527d63fcf77ef4d954631ea10cd320dd856e994b3f273b8ab959c7f77099",
     "session/slice.lua": "66058143322c7cc9004a65ffc9eb2e83bab0cebea02289f92db111b97812259a",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "89dba0c3e66d20a45ba245c05703b13d068f89e9ff0b93eca8c52caf76c7ad96",
+    "session/throw.lua": "7e1fbd06ac4fbc962c9157b68bc6cbbb5bfa720fc2cc7e2077aa1fdc4814f1dd",
     "session/touch.lua": "ebd3dbebb1109de0bdeb09a3453ab05f1d2d06eabd821775bf72c5377564a512",
     "session/trust.lua": "636de2acfe7a07f9d2fff5d537a6d5d96258ae04cd57b781a59ef48c1b655d53",
     "session/wide.lua": "786152f14e9252ccd9d8c73f5b29f34fb69a0692587880492c3ae7c5b666bb6e",
@@ -94,9 +94,9 @@
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
     "tune/pointer.lua": "fe1a75e087b19468be814fd60983e59bc77f5af75247e47b7447e42f2b24d987",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
-    "version.lua": "53a3e460ef40c6573bbdf95e03494619a488f31d58a7df8b7555e58136875d91"
+    "version.lua": "02053e0b0da95498cd8d372676981294427d6c6e7b909e83a721a16d8dfaa241"
   },
   "bundle": {
-    "sha256": "6b8a9b4f60b7ae9fde4686f9b752d9cc4803d44b797ec988e2f797298b3ae05f"
+    "sha256": "90dc88d4ab9734b4c9986480057aa5c53d78fa32b9e350e470189e4252c0e78a"
   }
 }
