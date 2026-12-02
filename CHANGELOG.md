@@ -45,11 +45,12 @@ Black & White plays grass alone (a scene, its surface and its set are one unit).
 Playdate's Surface row now holds Grass alone; a kept choice of sand or snow reads back as
 grass.
 
-The Court's floor is a 25 mm closed-cell EVA foam mat on the hard floor (surface `foam`,
-shown as Foam; `acrylic` is gone with no alias). Its numbers and their sources are in
-docs/notes/scenes.md "Court". From the same releases, a drilled kubb's centre now travels
-a median 1.33 m from first contact to rest (1.59 m on the acrylic), a baton 0.74 m (1.45 m),
-and 80% of drilled kubbs rest in the far half (73%).
+The Court's floor is a soft, low-rebound 25 mm EVA mat on the hard floor, the kind laid to
+protect the pieces and the floor (surface `foam`, shown as Foam; `acrylic` is gone with no
+alias). Its numbers, how they were derived and their sources are in docs/notes/scenes.md
+"Court"; a box now has a rolling lever on it (`boxRoll`), as a baton has. From the same
+releases, a drilled kubb's centre travels a median 0.91 m from first contact to rest (1.59 m
+on the acrylic), a baton 0.57 m (1.45 m), and 86% of drilled kubbs rest in the far half (73%).
 
 Court, Techno and now the Tournament are exactly flat: every height and slope is zero
 (the owner: "tournament is the one that should be flat because it is a tournament field
