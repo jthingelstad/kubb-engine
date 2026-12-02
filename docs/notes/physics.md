@@ -5,6 +5,10 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
 
 ## Terrain support at rest (1.9.0)
 
+Since 1.11.0 every pitch is the plane z = 0: the support check below stays (`supported` in
+core/world, "The pitch"), and the refined Beach features and whole-box terrain support
+(core/terrainsupport) are gone. This section records how it came about.
+
 A 7 mm chamfer on a kubb's long edge makes a 9.90 mm face. On level ground
 the centre of mass passes over the edge between the broad face and the chamfer
 at atan(28/35), or 38.66 degrees of roll. At 38.8 degrees the contact solver's

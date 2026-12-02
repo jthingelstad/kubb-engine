@@ -2,7 +2,7 @@
 
 What a client engineer does to move a client to a release of the engine. Four clients run
 it: the web game (`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app
-(`throwingwood-ios`), the Playdate game (`playdate-kubb`) and Kubb: Pitchside
+(`throwingwood-ios`, whose Apple TV and Vision Pro apps share its vendored engine), the Playdate game (`playdate-kubb`) and Kubb: Pitchside
 (`pitchside`, record mode only). File names below are the client's own.
 
 Start with "Taking the newest release". A client more than one release behind reads every
@@ -18,23 +18,21 @@ is new and optional.
 
 - **Sync the tag**, each by its own command, from a kubb-engine checkout beside it (each
   reads the tag's tree through git, never the working tree, and only reads the checkout):
-  - web: `npm run vendor:sync -- --tag vX.Y.Z` (with `--keep` or `--drop` for the minor it
-    replaces), then `npm run vendor:check`;
-  - iPhone: `TAG=vX.Y.Z` (and `OLDER`) in `scripts/vendor-engine.sh`, then
+  - web: `npm run vendor:sync -- --tag vX.Y.Z --drop` (it carries the newest alone), then
+    `npm run vendor:check`;
+  - iPhone: `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`, then
     `scripts/vendor-engine.sh sync`;
   - Playdate: `make vendor-sync TAG=vX.Y.Z` (core and `version.lua` only), then `make test`
     (it runs `make vendor-check`);
   - Pitchside: `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`, then
     `scripts/vendor-engine.sh sync` and `scripts/vendor-engine.sh check`.
-- **Carry only the engines we support.** A client carries an engine only while we have
-  decided it is supported (docs/VERSIONING.md "Carrying several engines"). The web
-  carries its own engine and those of the current App Store, TestFlight Beta and
-  TestFlight Dev builds of the iPhone app, four at most: read the web's docs/ENGINES.md
-  before it drops one (`--keep` for an engine a row there still names, `--drop` only for
-  one no row names). The iPhone app's `OLDER` in `scripts/vendor-engine.sh` names the older
-  minors it keeps (its docs/ENGINES.md). A match, replay or reel made on an engine a client
-  no longer carries is not replayed on another; the client says it was made on an older
-  version of the game.
+- **Carry the newest engine alone.** Backward compatibility is suspended (the owner,
+  2026-12-01; docs/VERSIONING.md "Carrying several engines"): the web, the iPhone app and
+  the Playdate each carry the newest engine and no other. The web drops any older minor it
+  still carries, so `older` in its `vendor/engine.json` is empty (its docs/ENGINES.md).
+  Pitchside stays on its own tag for record mode. A match, save, replay, reel or pitch made
+  on an engine a client no longer carries is refused cleanly, never replayed on another;
+  the client says it was made on an older version of the game.
 - **Web and iPhone share a match only on the same major.minor.** A pitch whose players
   carry no common engine says who must update (`engineFor`'s `missing`). A player whose
   client has no supported engine is told to update; ship both clients close together so
@@ -43,9 +41,8 @@ is new and optional.
 ## Taking the newest release (v1.11.0)
 
 Sync the tag. 1.11 is a new minor whose throws changed, and it neither loads nor replays
-a 1.10 or older match, save, pitch document or recording: carry 1.10 beside it while builds
-on 1.10 are out, as with every new minor, and say a kept match from 1.10 was made on an
-older version. A client written for 1.10 needs no other change: see "1.11.0" for what it
+a 1.10 or older match, save, pitch document or recording: drop 1.10 (every client carries
+the newest alone) and say a kept match from 1.10 was made on an older version. A client written for 1.10 needs no other change: see "1.11.0" for what it
 may now delete. A client still on 1.9 or older reads "1.10.0" too. The Playdate syncs the
 core (`core/terrainsupport.lua` is gone). Pitchside may keep its tag for record mode.
 
@@ -93,8 +90,8 @@ vary it; there is no fall, no relief and no Camping roots.
 - **Must, web and iPhone: the Court is Foam.** The Court's surface id is `foam`, name
   "Foam"; `acrylic` is gone. Draw a mat. The game file's Surface line reads `Foam`.
 - **Must, every client with a scene card: Black & White is grass alone.** No scene leaves a
-  surface choice (`choices` is empty everywhere), so no Surface row shows. The Playdate's
-  Surface row has one value, Grass.
+  surface choice (`choices` is empty everywhere), so no Surface row shows. `core/matchopts` keeps a
+  Surface row with one value, Grass, which the Playdate does not show.
 - **The Tournament** is flat (`flat = true`, every height 0); its patches remain to draw.
 - **Beach** has no sand patches to draw (its `hard` and `thick` are 0 everywhere) and its
   wind can come from any direction.

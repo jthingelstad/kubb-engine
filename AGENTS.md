@@ -3,7 +3,8 @@
 The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Four
 clients vendor it byte for byte at a tagged release: the Playdate game (`playdate-kubb`,
 `core/` only), and with the whole engine (core, pitch, session and tune) the web game
-(`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app (`throwingwood-ios`) and
+(`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app (`throwingwood-ios`, with
+its Apple TV and Vision Pro apps) and
 Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
 
@@ -42,9 +43,10 @@ Kubb: Pitchside (`pitchside`, record mode).
 - Give each scene plausible, distinct play at ordinary client speed. Start with the
   simplest contact model that expresses its material, and measure a whole throw
   through natural rest before investing in finer ground detail.
-- Derive a contact normal from the same surface that supplies its height. Check its
-  slope against finite differences in both pitch frames when changing the geometry.
-  After changing terrain contact, follow moving drops to rest in both pitch frames and check a
+- Every pitch is the plane z = 0 (since 1.11.0); the things standing on it (Mars's rocks,
+  the Court's boards) are boxes. Derive a contact normal from the same geometry that
+  supplies the contact point, and check it in both pitch frames when changing the geometry.
+  After changing ground contact, follow moving drops to rest in both pitch frames and check a
   complete seeded match for throws that reach the time cap with bodies still awake before refreshing goldens. Keep the six isolated Beach and Mars launches in the required
   natural-rest check (`node tools/terrainrest.mjs --fixtures`). Diagnostics deciding whether bodies
   settled should read the engine's completion reason because `world.isAtRest` also stops at a deadline.
