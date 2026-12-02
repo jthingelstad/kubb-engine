@@ -1,9 +1,9 @@
 -- Ordinary dial throw in a seeded match. For an inkast, first play the
 -- opening batons the same way. Time only the requested throw and its replay.
--- node tools/groundgivebench.mjs [on|off] [day|beach] [baton|inkast]
-local session, world = tw.web.session, tw.world
+-- A king shot is the opening baton with the marker on the king.
+-- node tools/releasecost.mjs [scene] [baton|king|inkast]
+local session = tw.web.session
 session.useTune("pointer")
-if mode == "off" then world.tune.grassStiffness = 0 end
 
 local function release(s)
 	local sol = s.ts.sol
@@ -39,6 +39,8 @@ if kind == "inkast" then
 		release(s)
 	end
 	assert(s:need().setup.projectile == "kubb", "no inkast")
+elseif kind == "king" then
+	s:setTarget(0, 4, true)
 end
 
 local before = s:snapshot()
@@ -52,16 +54,11 @@ local t0 = now()
 local action = release(s).action
 local elapsed = now() - t0
 local w, b = observed, observed.projectile
-local cells, peak = 0, 0
-local G = w.gv and w.gv.G
-if G and G.wear then
-	for _, level in pairs(G.wear) do cells, peak = cells + 1, math.max(peak, 2 * level) end
-end
 local r = session.restore(before, nil, { strict = true })
 local t1 = now()
 assert(r:apply(action).ok)
 local replay = now() - t1
 assert(r:snapshot() == s:snapshot() and session.restore(s:snapshot(), nil, { strict = true }):hash() == s:hash())
-print(("%s %s seed 77 %s, %.2f ms, replay %.2f ms, first %.5f s, travel %.5f m, rest %.5f s, awake %s, end (%.5f,%.5f,%.5f), %d worn nodes up to %d mm, hash %s")
-	:format(scene, kind, mode, elapsed, replay, w.firstContact.t, math.sqrt((b.x-x0)^2+(b.y-y0)^2),
-		w.time, tostring(b.awake), b.x,b.y,b.z, cells, peak, s:hash()))
+print(("%s %s seed 77, %.2f ms, replay %.2f ms, first %.5f s, travel %.5f m, rest %.5f s, awake %s, end (%.5f,%.5f,%.5f), snapshot %d B, hash %s")
+	:format(scene, kind, elapsed, replay, w.firstContact.t, math.sqrt((b.x-x0)^2+(b.y-y0)^2),
+		w.time, tostring(b.awake), b.x,b.y,b.z, #s:snapshot(), s:hash()))

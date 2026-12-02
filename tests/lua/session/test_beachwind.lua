@@ -5,7 +5,7 @@ import "tests/lua/session/helpers"
 local session,check = tw.web.session,tw.web.check
 session.useTune("pointer")
 
-test("Beach wind blows inland in either thrower's frame and survives independent checking", function()
+test("Beach wind is any scene's wind: from any direction, restored and checked in either frame", function()
 	local seen = {}
 	for _,first in ipairs({"A","B"}) do
 		for _,wind in ipairs({"off","light","strong"}) do
@@ -22,8 +22,7 @@ test("Beach wind blows inland in either thrower's frame and survives independent
 				expect.eq(s.ts.windX,0); expect.eq(s.ts.windY,0)
 				expect.eq(s.windInfo,nil)
 			else
-				expect.truthy((side=="A" and s.ts.windY<0) or (side=="B" and s.ts.windY>0))
-				expect.truthy(math.abs(s.ts.windX/s.ts.windY)<math.tan(math.rad(25)))
+				expect.truthy(s.ts.windX ~= 0 or s.ts.windY ~= 0)
 				expect.eq(s.windInfo.x,s.ts.windX); expect.eq(s.windInfo.y,s.ts.windY)
 			end
 			local o = cpuThrow(s)

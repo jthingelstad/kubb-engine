@@ -190,6 +190,10 @@ Kubb: Pitchside (`pitchside`, record mode).
   web's Lua, per throw (ms a step, the dearest four steps, the whole throw, which the clients compute
   at release) for perfbench's throws, a lone flight, a struck column and a pile (docs/notes/physics.md
   "The cost where it runs").
+- `node tools/releasecost.mjs [scene] [baton|king|inkast]` (1.10.0; groundgivebench before): one ordinary
+  dial release in seeded match 77 through the session under wasmoon (the opening baton at a base kubb, an
+  opening baton aimed at the king, or the first inkast): the release's whole cost, its replay, where the
+  piece rests and the snapshot's size.
 - Sliced throws (1.7.0, docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays five
   golden matches with every throw sliced (one step a slice, a zero budget, random budgets) against the
   unsliced run, hash by hash and recording by recording; `make slices-all` every golden match (about 5

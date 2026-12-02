@@ -41,18 +41,19 @@ kubb is played).
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
 | `tournament` | Tournament | grass | usa | |
-| `court` | Court | acrylic | classic | still |
+| `court` | Court | foam | classic | still |
 | `snow` | Snow | snow | minnesota | |
-| `bw` | Black & White | grass, sand, snow | classic | mono |
+| `bw` | Black & White | grass | classic | mono |
 | `neon` | Techno | grid | classic | dark, ring |
 | `mars` | Mars | regolith | nasa | still |
 
 The catalogue returns these in display order. Each entry carries its row in `group`: `everyday`, `demanding` or `unreal`.
 
-The engine owner's choices inside Jamie's: Black & White allows the three outdoor
-surfaces (it is the Playdate's plain view of any pitch) and not the grid, which is
-Techno's own; Beach, Park, Camping and Tournament one surface each; every scene one set,
-built for more (`sets` is a list, `choices` names `set` when one allows two). `sweden`
+A scene, its surface and its set are a single unit (Jamie, 2026-12-01). Every scene allows
+one surface and one set, Black & White included: it plays grass alone, on Park's pitch
+(until 1.10.0 it also allowed sand and snow). The catalogue is still built for more (`surfaces`
+and `sets` are lists, `choices` names a key when a scene allows two), but no scene leaves a
+choice today. `sweden`
 and `wisconsin` are in no scene and stay valid in anything kept. The flags are what a
 renderer cannot work out from the surface: a dark sky, impacts that ring, black and
 white only. Sand puffs and snow sprays are the client's to draw from the surface and the
@@ -60,51 +61,53 @@ impacts; only Techno's ring was asked for.
 
 ## Beach
 
-The pristine sand pitch starts with one trail of six alternating steps. The pitch
-seed sets the trail's direction and position, the step spacing and toe-out, and
-the depth of each impression. Each print is about 25 cm long and 11 cm wide. Step
-centres advance about 0.48–0.64 m along the trail. A smooth 8–12 mm heel bowl
-overlaps a broader 4–6 mm forefoot bowl, leaving a shallow waist. These dimensions
-are design estimates for walking impressions in loose sand.
+Loose sand, the same everywhere (Jamie, 2026-12-01: "Beach is just loose sand consistent
+everywhere. The water should be ignored."). The pitch keeps its seeded fall (1.5%) and
+relief (15 mm, 0.9 m bumps with a 0.3 m fine octave); the sand has no patches of packed and
+loose ground (`patch = 0`, and the sand surface's `field` variations are zero), so every point
+has the same friction, bounce, dig and drag. Nothing marks it during a match: 1.8.0's seeded
+trail of footprints and 1.9.0's craters and rims are gone (1.10.0). The wind on Beach is the
+match's wind option from any direction, as in every other scene; 1.9.0's onshore bearing is
+gone. Kubbs and the king rest on the whole face of the wood over the relief
+(docs/notes/physics.md "The pitch").
 
-The depressions add to the existing uneven height field. The solver uses the
-combined height and its slope for placement and contact. Each depression is
-sampled once onto a local 2 cm grid aligned with the 10 cm background. Its
-zero-height outer rows and columns meet the original terrain exactly. Contact
-interpolates these heights bilinearly and differentiates the same cells. The sand keeps its
-existing contact coefficients and material patches. The client gets six small
-2 cm grids of the combined height and slope in `ground().pitch.detail`. Each
-grid reaches the background around its print. Both player frames use the same
-trail. See [The pitch](../SESSION.md#the-pitch-180) for the drawing contract.
-
-On desktop Lua 5.4, `lua5.4 tests/lua/run.lua tests/lua/test_pitchground.lua`
-checks pitch seeds 77 and 78. At seed 77 the fourth heel puts a controlled
-baton drop's first contact at 0.25833 s in either frame, versus 0.25417 s on the
-same sand without the trail. The session test in
-`tests/lua/session/test_pitchground.lua` uses match seed 77 and checks the geometry
-after throws, cache eviction and restore. Golden match `m33-beach` uses match
-seed 86. Replaying it under Wasmoon with the six depressions flattened leaves
-the starting hash intact and changes the first throw and all 11 subsequent
-action hashes.
-
-`lua5.4 tools/courtaim.lua check beach` checks 160 held-out inkast markers per
-aim on pitch seeds 1100–1119. With the measured sand aim, main and the trail
-both give a 0.20 m median error and 0.48 m 90th percentile, with mean forward
-and sideways errors of −0.03 m and −0.01 m at the probe's centimetre precision.
-The probe runs each launch to rest. The aim table is the one already on main.
+`lua5.4 tools/courtaim.lua check beach` checks 160 held-out inkast markers per aim on pitch
+seeds 1100–1119 (results under "Aiming on Beach, Snow and Techno").
 
 ## Court
 
-The indoor court has a level slab with an aggregate-textured acrylic finish. Every point
-has the same friction and restitution, including the painted lines. There is no turf to
-yield, trap a nose, resist an edge or wear down. The construction follows the
-[SportMaster acrylic court system](https://www.sportmaster.net/picklemaster-pickleball-surfacing-system/).
+The indoor court is a level hard floor covered by a 25 mm (1 inch) closed-cell EVA foam mat,
+the same everywhere, including the painted lines (1.10.0; Jamie, 2026-12-01: "court is
+impossible to play as is with a hard, smooth surface. Let's modify that pitch to assume a 1"
+foam pad is on the floor. If someone made an indoor Kubb pitch that is what they would do to
+protect the pieces and the floor."). The surface is `foam`, shown as Foam. It is flat (no
+fall, no relief, no patches) and it keeps no mark: any give is elastic. Until 1.10.0 the floor
+was bare silica-textured acrylic (`acrylic`, gone with no alias).
 
-Wood contact coefficients are engineering estimates. The Coulomb coefficient is 0.65
-for dry wood on a textured coating. The normal coefficient of restitution is 0.45,
-giving a rebound height of about a fifth of the drop height in a straight impact.
-The baton's rolling-resistance lever is 1 mm on the hard floor. None of these values
-comes from measurements of kubb pieces on a finished court.
+The mat goes through the mechanism the Mars regolith already uses (`dustWork` in
+core/world: a landing first spends a fixed energy per kilogram in the top layer, and the
+floor under it returns a share of what is left), with no rule of its own:
+
+- **The layer's work, 2.7 J/kg (derived from figures, an estimate).** Zotefoams' Evazote
+  EV30 (30 kg/m³ closed-cell EVA, [product information sheet A034](https://www.zotefoams.com/wp-content/uploads/2025/03/PIS-A034-Evazote-EV30.pdf))
+  lists 39 kPa at 25% compression and 100 kPa at 50% (ISO 7214). Taking the stress as linear
+  between those points, compressing 25 mm of it to half its thickness stores about
+  22 kJ/m³ x 0.025 m = 0.56 kJ/m², or 2.7 J under a kubb's 7 x 7 cm end: 6.8 J/kg for a
+  0.40 kg kubb. Koepp's K-EV35 closed-cell EVA ([data sheet](https://www.koepp.de/de-wAssets/docs/service-center/datenblaetter/zellpolyethylen/K-EV35_weiss_01.2026.pdf))
+  gives a rebound resilience of 60 ± 5% (ISO 4662, 0.2 J pendulum), so about 40% of what
+  the mat stores is lost: 2.7 J/kg. A landing slower than 2.3 m/s along the normal does not
+  bounce. The same figure serves every piece and attitude, which a real mat would not
+  (a baton's end or a kubb's edge presses a smaller area).
+- **Restitution of the rest, 0.45 (an estimate).** What passes the mat reaches the floor
+  through the compressed foam; it keeps the hard floor's wood estimate from before.
+- **Friction, 0.9 (an estimate).** A dry EVA compound measured 1.18 ± 0.03 against a
+  counterface the source does not name ([Polymers 2022, 14, 4171, Table 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC9571719/table/polymers-14-04171-t004)),
+  and no wood-on-EVA figure was found; 0.9 is under it.
+- **Rolling resistance lever, 1.5 mm (derived, an estimate).** A baton (0.25 kg, 22 mm
+  radius, 0.30 m long) resting on the mat as a Winkler foundation of modulus 39 kPa/0.25 over
+  25 mm sinks about 0.4 mm over a contact half-width of about 4 mm; with the 40% loss a lever
+  of a third of that half-width, 1.5 mm.
+- No seat lean, no seat hold, no dig, no bite, no drag: the mat is flat and uniform.
 
 Six fixed pins occupy the standard stake positions. They use the same capsules as
 other pitches (19 mm diameter, 150 mm proud of the floor). Four fixed timber boards
@@ -114,24 +117,39 @@ These are court design dimensions. The collision solver uses the engine's wood p
 friction and restitution at the boards and pins. A piece that clears one can leave
 the enclosure. The painted boundaries still decide where a kubb can be raised.
 
-### Aiming an inkast on acrylic
+What the mat does, measured from the same fixed releases on the bare acrylic (1.9.1) and on
+the foam (1.10.0) (desktop Lua 5.4, the faithful pieces, no fixtures): 160 drilled kubbs at the
+160 held-out markers of `tools/courtaim.lua check`, aimed with the first-contact aim so the
+releases do not depend on either table, and 160 batons at 3 to 8 m. Measured outputs, not
+targets.
 
-The pointer and touch plans use a table measured on the acrylic slab with the faithful
-pieces. Each launch loft, spin and carry gives the mean rest along and across the launch
-line. The plan intersects this curve with the marker's range and turns the launch by its
+| | acrylic | foam |
+| --- | ---: | ---: |
+| drilled kubb, first contact to rest: median | 1.59 m | 1.33 m |
+| mean | 1.79 m | 1.46 m |
+| 90th percentile | 3.19 m | 2.55 m |
+| drilled kubb rests in the far half | 117 of 160 (73%) | 128 of 160 (80%) |
+| baton, first contact to rest: median | 1.45 m | 0.74 m |
+| mean | 1.94 m | 1.24 m |
+| 90th percentile | 4.21 m | 3.25 m |
+
+### Aiming an inkast on the foam
+
+The pointer and touch plans use a table measured on the foam with the faithful pieces.
+Each launch loft, spin and carry gives the mean rest along and across the launch line.
+The plan intersects this curve with the marker's range and turns the launch by its
 predicted sideways travel. The physics that follows the release is independent of the
 table. A collision with a board, pin or another piece can change the rest.
 
-`lua5.4 tools/courtaim.lua` generates both tables from 4,032 fixed launches on an empty
-slab. Each cell samples 12 nearby carries and lofts at different headings, in both spin
-directions for the nonzero spin settings. All pieces slept before the 12 s time limit.
-`lua5.4 tools/courtaim.lua check` aims at 160 other markers, between the table nodes,
-with the same clean hand. There is no random seed in either measurement. On desktop Lua,
-the signed mean error down the pitch changed from +0.68 m with the grass allowance to
-+0.04 m with the acrylic allowance. The median distance from the marker changed from
-1.18 m to 0.75 m, and the 90th percentile from 2.30 m to 1.58 m. The table estimates a
-mean rebound across contact attitudes. Individual runs on the hard court can finish far
-from that mean even with an exactly repeated release.
+`lua5.4 tools/courtaim.lua court` generates both tables from 4,032 fixed launches on an
+empty court; all slept before the 12 s limit. `lua5.4 tools/courtaim.lua check court` aims
+at 160 other markers, between the table nodes, with the same clean hand. There is no
+random seed in either measurement. On desktop Lua the measured foam aim finishes a median
+0.64 m from the marker (90th percentile 1.28 m, mean error down the pitch +0.03 m); the grass
+allowance on the same foam gives 0.91 m, 1.70 m and +0.40 m. On the acrylic (1.9.1) the
+acrylic table gave 0.75 m, 1.58 m and +0.04 m, and the grass allowance 1.18 m, 2.30 m and
++0.68 m. The table estimates a mean rebound across contact attitudes; individual runs can
+finish far from it.
 
 ### Aiming on Beach, Snow and Techno
 
@@ -150,55 +168,54 @@ Beach and Snow use terrain seeds 1100–1119. Errors are in metres from the mark
 | Snow | 0.29 → 0.26 | 0.67 → 0.61 | +0.12 → 0.00 |
 | Techno | 0.41 → 0.27 | 0.81 → 0.80 | +0.17 → −0.02 |
 
-The same held-out Beach check after adding whole-box contact gives a 0.20 m median
-and 0.48 m 90th percentile with the existing measured aim. Mean forward error moves
-from −0.03 m to −0.02 m. See the [pitch contact model](physics.md#the-pitch-180-built-switched-off-on-for-the-web-and-the-iphone)
+1.10.0 measured the sand table again (`lua5.4 tools/courtaim.lua beach`, every launch
+asleep before the limit) on the uniform sand with no trail and no craters. With the
+re-measured table the held-out Beach check gives a 0.21 m median, 0.51 m 90th percentile
+and −0.02 m mean forward error; 1.9.1's own check gave 0.19 m, 0.46 m and −0.04 m. Snow and
+Techno do not change in 1.10.0 and keep their tables. See the [pitch contact model](physics.md#the-pitch-180-built-switched-off-on-for-the-web-and-the-iphone)
 for the terrain geometry.
 
 These curves describe the materials and terrain in this version. Remeasure a
 surface when its mechanics change.
 
-### Aiming on compressed grass
+### Aiming on grass
 
 Park, Camping and Tournament use one inkast rest table in the pointer and
 touch plans. A clean hand at the chosen loft and spin is the reference. The
 table gives mean travel along and across the release line on open ground.
-A crowded group, course wind, a different release or a worn landing can
-change where the kubb ends up.
+A crowded group, course wind or a different release can change where the kubb
+ends up.
 
-With the 16.5 MPa/m grass response and 30 mm layer, `node tools/courtaim.mjs grass` produces
-the two `grass` entries in `tune/drillaim.lua`. Its 4,032 releases use the
-ordinary kubb and 12 terrain seeds (1000–1011). At every combination of
-spin, loft and carry, four of the 12 trials use each scene. Both signs of
-a nonzero spin see the same terrain. Each release starts on fresh grass
-and runs to sleep. At each interior carry the table averages the measured
-centroid and the linear prediction from its neighbouring carries. This single
-smoothing pass preserves the range trend while reducing sensitivity to the
-few contact attitudes sampled per pitch. For a marker at (0.3, 6) m and a
-47° loft, the largest required speed change for a quarter-tap of spin falls
-from 0.167 to 0.126 m/s. The swing and its spin mapping keep their calibration.
+`lua5.4 tools/courtaim.lua grass` produces the two `grass` entries in
+`tune/drillaim.lua`. Its 4,032 releases use the ordinary kubb and 12 terrain seeds
+(1000–1011). At every combination of spin, loft and carry, four of the 12 trials use
+each scene. Both signs of a nonzero spin see the same terrain. Each release runs to
+sleep. At each interior carry the table averages the measured centroid and the linear
+prediction from its neighbouring carries, a single smoothing pass that keeps the range
+trend while reducing sensitivity to the few contact attitudes sampled per pitch.
 
-`node tools/courtaim.mjs check day` compares the previous grass aim with
-the measured one on the same 160 held-out markers. Repeat with `night` and
-`tournament`. These checks cover 3.70–7.69 m, 28–56° loft and spins of both
-signs on seeds 1100–1119. Desktop Lua and Wasmoon 1.16 gave the following
-distances in metres, rounded to centimetres. Every throw settled.
+`lua5.4 tools/courtaim.lua check day` compares the allowance the plan had before it
+was measured with the measured one on the same 160 held-out markers. Repeat with
+`night` and `tournament`. These checks cover 3.70–7.69 m, 28–56° loft and spins of
+both signs on seeds 1100–1119. Every throw settled. The measured aim in metres, on
+1.9.1 (its table measured on grass that kept each impact's depression) and on 1.10.0
+(re-measured on grass that keeps nothing):
 
-| Scene | Median miss, previous → measured | 90th percentile | Mean forward error | Mean sideways error |
+| Scene | Median miss, 1.9.1 → 1.10.0 | 90th percentile | Mean forward error | Mean sideways error |
 | --- | ---: | ---: | ---: | ---: |
-| Park | 0.37 → 0.33 | 0.80 → 0.75 | +0.14 → −0.04 | +0.01 → −0.05 |
-| Camping | 0.39 → 0.34 | 0.84 → 0.83 | +0.11 → −0.02 | −0.03 → −0.05 |
-| Tournament | 0.37 → 0.32 | 0.91 → 0.82 | +0.16 → −0.05 | −0.02 → −0.04 |
+| Park | 0.33 → 0.31 | 0.75 → 0.80 | −0.04 → −0.04 | −0.05 → −0.06 |
+| Camping | 0.34 → 0.31 | 0.83 → 0.73 | −0.02 → −0.05 | −0.05 → −0.04 |
+| Tournament | 0.32 → 0.31 | 0.82 → 0.75 | −0.05 → −0.03 | −0.04 → −0.04 |
 
-`lua5.4 tools/courtaim.lua repeat day` (also `night`, `tournament`) sends
-the same release onto seed 1019 with grass compression disabled, then onto
-fresh compressible grass, then onto the marks the second trial left. With
-5 m planned carry, 40° loft and 22 rad/s planned spin, first contact on
-rigid and fresh grass occurred on the same step in all three scenes.
-Compression changed the fresh rest by 13 mm in Park and about 1 mm in
-Camping and Tournament. Repeating onto the marks displaced the rest by
-128, 226 and 62 mm respectively. This single release per scene checks that
-wear reaches the next throw. The marker calibration averages fresh landings.
+1.10.0's table is measured with the Tournament exactly flat (below).
+
+## Tournament
+
+A manicured tournament field, exactly flat (1.10.0; the owner, 2026-12-01: "tournament is
+the one that should be flat because it is a tournament field that is manicured"): no fall
+and no relief, every height and slope 0, like Court and Techno. Its turf keeps its thicker
+and thinner patches (share 0.5 at a 2 m scale), so the grass's friction, bounce, yield and
+drag still vary across it. Until 1.10.0 it had a 1-in-200 fall and 5 mm of relief.
 
 ## How the rule is applied
 

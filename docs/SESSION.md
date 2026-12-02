@@ -1822,9 +1822,9 @@ have an allowed set of surfaces and pitch types"). `scenes()` returns the catalo
 | `beach` | Beach | sand | classic | |
 | `night` | Camping | grass | classic | dark |
 | `tournament` | Tournament | grass | usa | |
-| `court` | Court | acrylic | classic | still |
+| `court` | Court | foam | classic | still |
 | `snow` | Snow | snow | minnesota | |
-| `bw` | Black & White | grass, sand, snow | classic | mono |
+| `bw` | Black & White | grass | classic | mono |
 | `neon` | Techno | grid | classic | dark, ring |
 | `mars` | Mars | regolith | nasa | still |
 
@@ -1832,8 +1832,9 @@ The three rows are identified by `group` (`everyday`, `demanding`, `unreal`) in
 display order. `still` is true for Court and Mars. Their games use no wind. The
 pitch descriptor includes board or rock geometry for renderers.
 
-`choices` is the option keys a scene leaves to the player (`["surface"]` for Black &
-White, `[]` for the rest): show a Surface row (or a Kubbs row) only where it names one, or
+`choices` is the option keys a scene leaves to the player (`[]` for every scene since
+1.10.0, when Black & White became grass alone: a scene, its surface and its set are one
+unit): show a Surface row (or a Kubbs row) only where it names one, or
 build the card from `pitch.optionRows` (docs/PITCH.md). `dark`: a night sky, draw light on
 dark. `ring`: a ground impact rings ("Ground impacts"). `mono`: black and white only (the
 Playdate's own look). `sweden` and `wisconsin` are in no scene; an older match or save
@@ -1856,10 +1857,13 @@ defaults keep the plane, so the Playdate plays as before.
   `session.GROUND_PURPOSE`) seeds it; the scene sets its shape (core/scenes entries'
   `ground`: the fall, the bumps, the patches) and the surface its material
   (`world.surfaces[...].field`). Both sides, every throw, every client, a restored match, a
-  replay and a `rebuild` stand on the same seeded base. Practice plays seed 0's pitch of its scene. Black & White takes
-  the background shape of the scene that plays its surface (Park's for grass).
-  The seeded trail on sand belongs to Beach. The Tournament's neighbouring pitches
+  replay and a `rebuild` stand on the same pitch. Practice plays seed 0's pitch of its scene. Black & White takes
+  Park's shape (it plays grass alone). The Tournament's neighbouring pitches
   play on the plane (they are scenery).
+- **It never changes during a match (1.10.0).** Nothing a throw does marks the ground: the
+  pitch at the last throw is the pitch at the first, and a snapshot carries no ground state.
+  Fetch `ground` once a match (and again after `new`, `restore`, a practice surface change or
+  a replay of another match).
 - **What it does.** The pieces stand on the ground's height and meet it along its own
   normal, so a fall and a bump turn a bounce, a roll and a slide, and a kubb set down stands
   along the ground under it. The material's patches (harder and softer ground, thicker and
@@ -1878,48 +1882,9 @@ defaults keep the plane, so the Playdate plays as before.
   the vertical extent in mm. All integers. Cache this grid for the installed pitch. A client in Team
   B's view frame turns it as it turns everything (core/frame). The pieces' heights (`z` in
   the items and the recording) are on this ground: draw the ground at these heights, or the
-  pieces float and sink by up to a few centimetres. Techno and Court both have `flat = true`.
-- **Drawing updates (1.9.1).** Feature `"groundDelta"`. Call `groundDelta({ token? })`
-  at the default 0.25 m spacing. The first call, a missing or stale token, or a
-  different ground owner returns the usual complete description and an opaque
-  `token` when `on` is true. A matching token returns
-  `{ on = true, token, delta = { top, bottom, detail? } }`. Replace the bounds and
-  the whole ordered list of detail rectangles. Each entry is either `{ sample }`
-  with a complete detail rectangle or `{ from }` with its one-based index in the
-  preceding description. Missing `detail` means the updated pitch has no detail
-  list. All other pitch fields are unchanged. Keep the returned token with the
-  reconstructed pitch and pass that token on the next read. The baseline is per
-  Lua state and drawing calls do not affect saves or match hashes.
-- **Worn grass and sand.** After a permanent mark forms, committed views include an integer
-  `groundRevision`. Missing means pristine or static. Compare it only within the same
-  installed, forward-playing pitch. It can match a different field after restore,
-  practice reset or replay seek. Discard the cache on these operations. During sliced
-  computation, `view` and `frameView` retain the preceding revision and `ground` is
-  unavailable. After playback compare the next committed view and fetch `ground` only
-  if needed. The revision is derived from physical wear and is never saved.
-  When the requested step exceeds 0.1 m, `pitch.detail` includes native 0.1 m grids
-  covering the bilinear cells beside worn nodes. They use the same rectangle and
-  absolute height/slope format as Beach. In this case the coarse height and slope
-  arrays retain the seeded base, so interpolation outside a mark cannot spread a
-  10 cm mark over a whole 50 cm cell. Sample each rectangle in place of the coarse
-  geometry, keep the coarse material, and join its boundary to the surrounding mesh.
-  For positions outside the sampled pitch, clamp x and y to its bounds before
-  selecting a rectangle, as the physical grid extends its edge values. These rectangles
-  contain the current surface, including Beach rims. Inside these cells height
-  error from integer export is at most 0.5 mm. At 0.1 m the regular grid captures
-  the wear. The existing snapshot `wear` field stores the permanent levels.
-- **Beach footprints.** Beach includes six footprint grids in `pitch.detail`, in the same
-  pitch frame and row order. Each has `x0, y0, step, nx, ny, h, slopeX, slopeY` in
-  the same units, sampled every 0.02 m. Use these heights and slopes in place of
-  the coarse mesh inside each rectangle. Bilinear interpolation of the local
-  heights gives the physical surface within the half-millimetre rounding error.
-  Coarse interpolation can differ from the fine perimeter by several millimetres.
-  Use the fine boundary vertices as shared vertices when splitting adjacent coarse cells.
-  Beach rounds its vertical bounds outward to enclose the continuous terrain.
-  The samples contain the full terrain height, including the background, and
-  the material still comes from the coarse grid. A 2 cm footprint grid takes
-  precedence over an overlapping 10 cm wear rectangle. Turn these grids with the rest
-  of the pitch for Team B.
+  pieces float and sink by up to a few centimetres. Techno, Court and (since 1.10.0) the
+  Tournament have `flat = true`, and every height and slope on them is 0; the Tournament's
+  `hard` and `thick` still vary.
 - **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
   has `id`, `kind`, centre `x, y, z` and half-extents `hx, hy, hz`, all dimensions in
   metres. The boxes align with the pitch axes. A client draws these once with the pitch,

@@ -52,8 +52,8 @@ test("one pitch a match: every throw's world stands on the match's pitch, in its
 	local s = watch()
 	local G = s:groundOf()
 	expect.truthy(G, "on under the pointer tune")
-	expect.eq(G.base, tw.ground.get(session.mix(4, session.GROUND_PURPOSE, 0), nil, "grass"),
-		"the session owns the wear and shares the seeded base")
+	expect.eq(G, tw.ground.get(session.mix(4, session.GROUND_PURPOSE, 0), nil, "grass"),
+		"the seeded pitch itself: nothing of the match's is kept on it")
 	local worlds, sides = 0, {}
 	playOut(s, function(s2, w)
 		expect.truthy(w.gv and w.gv.G == G, "the match's pitch")
@@ -81,9 +81,8 @@ test("a restored match plays on the same pitch: hash for hash with the one it ca
 	local s1 = watch { seed = 9 }
 	for _ = 1, 3000 do if s1:frame { dt = 1 / 30 }.action then break end end
 	local r = session.restore(s1:snapshot())
-	expect.eq(r:groundOf().base, s1:groundOf().base)
-	expect.eq(tw.ground.pack(r:groundOf()), tw.ground.pack(s1:groundOf()))
-	expect.truthy(r:groundOf() ~= s1:groundOf(), "independent wear after restore")
+	expect.eq(json.encode(tw.ground.describe(r:groundOf())), json.encode(tw.ground.describe(s1:groundOf())))
+	expect.eq(r:snapshotTable().wear, nil, "a snapshot carries no ground state")
 	expect.eq(r.m.ground, r:groundOf(), "a restored match's settle too")
 	local hr = playOut(r)
 	expect.eq(hr[#hr], hs[#hs], "the same end")
@@ -108,45 +107,59 @@ test("a client draws it: the feature and the ground call", function()
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
 end)
 
-test("Beach wear and footprint detail survive a cold rebuild and restore", function()
-	local opts = { mode = "match", seed = 77, cpu = "both", start = START, raising = "auto", maxTurns = 3, scene = "beach" }
-	call("new", opts)
-	local d = call("ground").pitch
-	expect.eq(d.seed, session.mix(77, session.GROUND_PURPOSE, 0))
-	expect.eq(#d.detail, 6)
-	local s = watch(session.sceneOptions(opts))
-	local G = s:groundOf()
-	local sides = {}
-	playOut(s, function(_, w)
-		expect.eq(w.gv.G, G)
-		sides[w.gv.flip and "B" or "A"] = true
-	end)
-	expect.truthy(sides.A and sides.B)
-	local worn = tw.ground.describe(G)
-	expect.truthy(#worn.detail > #d.detail, "impacts add sand detail after the footprint grids")
-	for i, pristine in ipairs(d.detail) do
-		local print = worn.detail[i]
-		expect.eq(print.step, pristine.step)
-		expect.eq(print.x0, pristine.x0)
-		expect.eq(print.y0, pristine.y0)
+test("the ground at the last throw is the ground at the first, on every scene with a shape", function()
+	for _, scene in ipairs { "day", "beach", "night", "snow", "mars" } do
+		local opts = { mode = "match", seed = 77, cpu = "both", start = START, raising = "auto", maxTurns = 3, scene = scene }
+		local s = watch(session.sceneOptions(opts))
+		local G = s:groundOf()
+		local before = json.encode(tw.ground.describe(G, 0.1))
+		local H = {}
+		for i, h in ipairs(G.H) do H[i] = h end
+		local sides, throws = {}, 0
+		playOut(s, function(_, w)
+			expect.eq(w.gv.G, G)
+			sides[w.gv.flip and "B" or "A"] = true
+			throws = throws + 1
+		end)
+		expect.truthy(throws > 4 and sides.A and sides.B, scene .. ": throws from both ends")
+		for i, h in ipairs(H) do
+			if G.H[i] ~= h then error(scene .. ": height " .. i .. " changed during the match", 0) end
+		end
+		expect.eq(json.encode(tw.ground.describe(G, 0.1)), before, scene .. ": what a client draws")
+		expect.eq(tw.ground.describe(G).detail, nil)
+		-- Evict the cache so restoring derives the geometry from its seed again.
+		for i = 1, 8 do tw.ground.get(i, "day", "grass") end
+		local restored = session.restore(s:snapshot())
+		expect.eq(json.encode(tw.ground.describe(restored:groundOf(), 0.1)), before, scene .. ": restore")
 	end
-	-- Evict this pitch so restoring has to derive the geometry from its seed again.
-	for i = 1, 8 do tw.ground.get(i, "day", "grass") end
-	local restored = session.restore(s:snapshot())
-	expect.truthy(restored:groundOf() ~= G)
-	expect.eq(json.encode(tw.ground.describe(restored:groundOf())), json.encode(worn), "restore derives the same geometry")
 end)
 
-test("Beach practice reset retains the pristine seed and geometry", function()
+test("a 1.9 match with ground wear is refused cleanly, not restored or migrated", function()
+	local s = watch { seed = 9 }
+	for _ = 1, 3000 do if s:frame { dt = 1 / 30 }.action then break end end
+	local d = json.decode(s:snapshot())
+	d.engine.match = "1.9"
+	d.wear = "s00a12"
+	local ok, why = pcall(session.restore, json.encode(d))
+	expect.eq(ok, false)
+	expect.truthy(type(why) == "string" and why:find("restore", 1, true), tostring(why))
+	d.engine.match = session.engineTag.match
+	ok, why = pcall(session.restore, json.encode(d), nil, { strict = true })
+	expect.eq(ok, false, "a field this engine never writes")
+	expect.truthy(tostring(why):find("wear", 1, true), tostring(why))
+end)
+
+test("Beach practice reset keeps the seeded pitch; Black & White is grass alone", function()
 	call("new", { mode = "practice", scene = "beach" })
 	local pitch = call("ground", { step = 0.5 }).pitch
-	expect.eq(#pitch.detail, 6)
+	expect.eq(pitch.detail, nil)
 	expect.eq(pitch.seed, session.mix(0, session.GROUND_PURPOSE, 0))
 	call("reset")
 	call("setSurface", { surface = "grass" })
 	expect.eq(json.encode(call("ground", { step = 0.5 }).pitch), json.encode(pitch))
-	call("new", { mode = "practice", scene = "bw", surface = "sand" })
-	expect.eq(call("ground").pitch.detail, nil)
+	local v = call("new", { mode = "practice", scene = "bw", surface = "sand" })
+	expect.eq(v.surface, "grass")
+	expect.eq(call("ground").pitch.surface, "grass")
 end)
 
 test("practice: a new surface's pitch, and the pieces set on it", function()

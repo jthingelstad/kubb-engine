@@ -64,13 +64,13 @@ test("the scenes call: the catalogue, its surfaces and sets", function()
 	expect.eq(byId.tournament.set, "usa")
 	expect.eq(byId.snow.surface, "snow")
 	expect.eq(byId.snow.set, "minnesota")
-	expect.eq(table.concat(byId.bw.choices, ","), "surface", "Black & White leaves the surface to the player")
+	expect.eq(table.concat(byId.bw.surfaces, ","), "grass", "a scene, its surface and its set are one unit (1.10.0)")
 	for _, e in ipairs(c.scenes) do
-		if e.id ~= "bw" then expect.eq(#e.choices, 0, e.id .. " leaves nothing") end
+		expect.eq(#e.choices, 0, e.id .. " leaves nothing")
 	end
 	local sf = {}
 	for i, s in ipairs(c.surfaces) do sf[i] = s.id end
-	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,acrylic,regolith")
+	expect.eq(table.concat(sf, ","), "grass,sand,snow,grid,foam,regolith")
 	expect.eq(#c.sets, 6, "every set the engine takes, sweden and wisconsin too")
 end)
 
@@ -78,7 +78,7 @@ test("new: the scene decides the surface and the set", function()
 	local o = newMatch { scene = "beach", surface = "grass" }
 	expect.eq(o.scene, "beach"); expect.eq(o.surface, "sand"); expect.eq(o.set, "classic")
 	o = newMatch { scene = "bw", surface = "snow" }
-	expect.eq(o.scene, "bw"); expect.eq(o.surface, "snow")
+	expect.eq(o.scene, "bw"); expect.eq(o.surface, "grass", "Black & White is grass alone (1.10.0)")
 	o = newMatch { scene = "bw", surface = "grid" }
 	expect.eq(o.surface, "grass", "Black & White has no grid: its default")
 	o = newMatch { scene = "tournament", set = "classic" }
@@ -164,8 +164,8 @@ end)
 
 test("practice: a scene holds setSurface to the surfaces it allows", function()
 	call("new", { mode = "practice", scene = "bw" })
-	expect.eq(call("setSurface", { surface = "snow" }).surface, "snow")
-	expect.eq(call("setSurface", { surface = "grid" }).surface, "snow", "not a Black & White surface: unchanged")
+	expect.eq(call("setSurface", { surface = "snow" }).surface, "grass", "Black & White is grass alone: unchanged")
+	expect.eq(call("setSurface", { surface = "grid" }).surface, "grass", "not a Black & White surface: unchanged")
 	call("new", { mode = "practice", scene = "neon" })
 	expect.eq(call("view").surface, "grid")
 	expect.eq(call("setSurface", { surface = "grass" }).surface, "grid")
@@ -185,9 +185,8 @@ test("the pitch: a named scene decides; a document without one is as written", f
 	expect.eq(d.settings.scene, "beach"); expect.eq(d.options.surface, "sand"); expect.eq(d.options.set, "classic")
 	expect.eq(pitch("setOptions", { doc = d, options = { surface = "grass" } }), nil, "Beach is sand: no change")
 	d = pitch("setOptions", { doc = d, options = { scene = "bw", surface = "snow" } })
-	expect.eq(d.options.surface, "snow")
-	d = pitch("setOptions", { doc = d, options = { surface = "sand" } })
-	expect.eq(d.options.surface, "sand", "Black & White leaves the surface to the player")
+	expect.eq(d.options.surface, "grass", "Black & White is grass alone (1.10.0)")
+	expect.eq(pitch("setOptions", { doc = d, options = { surface = "sand" } }), nil, "Black & White is grass: no change")
 	d = pitch("setOptions", { doc = d, options = { scene = "tournament" } })
 	expect.eq(d.options.surface, "grass"); expect.eq(d.options.set, "usa")
 	local lu = pitch("lineup", { doc = d, members = { { id = "m1", me = { name = "Ada" } } } })
@@ -220,12 +219,7 @@ test("pitch.optionRows: the card a scene leaves; the Scene row first, no Kubbs r
 	expect.eq(keys(park), "scene,opening,raising,wind,togo,computer", "Throw to go (1.4.0) before Computer")
 	expect.eq(#park.rows[1][3], #scenes.list, "every scene on the Scene row")
 	expect.eq(park.rows[1][3][1][2], "Park")
-	local bw = pitch("optionRows", { scene = "bw" })
-	expect.eq(keys(bw), "scene,surface,opening,raising,wind,togo,computer")
-	local vs = {}
-	for i, c in ipairs(bw.rows[2][3]) do vs[i] = c[1] end
-	expect.eq(table.concat(vs, ","), "grass,sand,snow", "only its surfaces")
-	for _, id in ipairs { "beach", "night", "neon", "snow", "tournament" } do
+	for _, id in ipairs { "bw", "beach", "night", "neon", "snow", "tournament" } do
 		expect.eq(keys(pitch("optionRows", { scene = id })), "scene,opening,raising,wind,togo,computer", id)
 	end
 	local t = pitch("optionRows", { scene = "tournament" })
@@ -316,17 +310,17 @@ test("ground impacts in the wide view are un-turned like the other points", func
 	expect.eq(rec.timeline.impacts[1].x, 1, "the session's recording is left alone")
 end)
 
-test("Court: practice, pitch options, match start and recording use one acrylic court", function()
+test("Court: practice, pitch options, match start and recording use one foam court", function()
 	call("new", { mode = "practice", scene = "court", surface = "sand" })
-	expect.eq(call("view").surface, "acrylic")
+	expect.eq(call("view").surface, "foam")
 	local boards = call("ground", { step = 1 }).pitch.obstacles
 	expect.eq(#boards, 4)
-	expect.eq(call("setSurface", { surface = "grass" }).surface, "acrylic")
+	expect.eq(call("setSurface", { surface = "grass" }).surface, "foam")
 	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
 	d = pitch("setOptions", { doc = d, options = { scene = "court", surface = "sand" } })
 	local lu = pitch("lineup", { doc = d, members = { { id = "m1", me = { name = "Ada" } } } })
 	local o = pitch("matchOptions", { doc = d, lineup = lu, seed = 21, start = START })
-	expect.eq(o.surface, "acrylic")
+	expect.eq(o.surface, "foam")
 	expect.eq(o.scene, "court")
 	local rec = recordings(1, { scene = "court" })[1]
 	expect.truthy(rec, "a completed throw")
@@ -335,6 +329,6 @@ test("Court: practice, pitch options, match start and recording use one acrylic 
 	expect.truthy(tw.web.namecheck.snapshot(json.decode(snap)).allowed)
 	local s = session.restore(snap)
 	expect.eq(s.opts.scene, "court")
-	expect.eq(s.m.game.surface, "Acrylic")
+	expect.eq(s.m.game.surface, "Foam")
 	expect.eq(json.encode(tw.ground.describe(s:groundOf(), 1).obstacles), json.encode(boards))
 end)

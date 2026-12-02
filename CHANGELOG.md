@@ -16,6 +16,51 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.10.0 (unreleased)
+
+- **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
+  1,196 actions). Snow, Techno and Mars matches play as on 1.9.1; only the engine tag
+  in their snapshots differs.
+- **Shares a match with**: 1.10.x only. 1.10.0 neither loads, migrates nor replays a
+  1.9 or older match, save, pitch document or recording: the snapshot's engine tag
+  refuses it.
+- **For clients**: sync the tag, stop using `groundDelta` and `groundRevision`, fetch
+  `ground` once a match, show Foam for the Court and no surface choice for Black & White
+  ([client checklist](docs/CLIENTS.md#1100)).
+
+The ground does not change during a match (Jamie, 2026-12-01: "The undulations and
+differences in the surface are much more meaningful than impacting of cubes or like
+depressions as a result of footsteps."). A pitch is its seeded fall and relief,
+Camping's roots, Mars's rocks and the Court's boards and pins, with each surface's own
+contact. Gone: the depressions grass kept under each impact (1.8.0), the Beach trail of
+footprints and its 2 cm grids (1.8.0), the Beach craters and rims (1.9.0), the snapshot's
+`wear`, the views' `groundRevision`, the `groundDelta` call and its feature (1.9.1), and
+the `beachsand` tune alias. The pitch at the last throw is the pitch at the first.
+
+Beach is loose sand, the same everywhere: the same fall and relief, no packed and loose
+patches, and its wind from any direction like every other scene (the onshore bearing is
+gone). Kubbs keep resting on the whole face of the wood over its relief.
+
+Black & White plays grass alone (a scene, its surface and its set are one unit). The
+Playdate's Surface row now holds Grass alone; a kept choice of sand or snow reads back as
+grass.
+
+The Court's floor is a 25 mm closed-cell EVA foam mat on the hard floor (surface `foam`,
+shown as Foam; `acrylic` is gone with no alias). Its numbers and their sources are in
+docs/notes/scenes.md "Court". From the same releases, a drilled kubb's centre now travels
+a median 1.33 m from first contact to rest (1.59 m on the acrylic), a baton 0.74 m (1.45 m),
+and 80% of drilled kubbs rest in the far half (73%).
+
+Court, Techno and now the Tournament are exactly flat: every height and slope is zero
+(the owner: "tournament is the one that should be flat because it is a tournament field
+that is manicured"). The Tournament's turf keeps its patches.
+
+The inkast aim tables for grass, sand and foam were measured again with
+`tools/courtaim.lua`. A throw costs less (fewer steps to rest; the first Park inkast of
+seed 77 6.0 ms against 10.2) and a snapshot carries no ground state (a Park match's was a
+fifth to a quarter `wear`): docs/notes/physics.md "The ground does not change during a
+match".
+
 ## 1.9.1 (2026-12-01)
 
 - **Throws**: unchanged. Retains 1.9.0’s 34 matches and 1,353 golden actions.
