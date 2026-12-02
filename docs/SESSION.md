@@ -149,6 +149,9 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   and in a Kid match `kid: true` and `kidY`, the Kid line in the view frame;
   `key` is the lineup's key for that player, on a shared pitch the pitch member it
   belongs to).
+  `setup.kingInLine` (1.13.0): true when the aim the engine offers a person's baton could
+  not keep the king out of the line to a field kubb, absent otherwise ("The king out of the
+  line", below).
   `setup.settled` (0.16.0): what the engine raised and placed itself just before this
   throw (the computer's raises, a match with Raising: Automatic, a punishment kubb it
   placed), on the first throw need after it and nil otherwise: `{ raised, punished, list
@@ -219,7 +222,9 @@ point looked at, focal length `f` with principal point `cx cy` for the Playdate'
 set, kind, shown }, thrower { x, y, swivel, set }, plan { release, arcSet, tilt, spin,
 level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo, releaseHi }, arc
 [{x, y, z}]?, projectile, drill, lineY, forwardY, advY, advText, kidY?, halfWidth, backMax,
-rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching }`.
+rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching, kingInLine? }`
+(`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
+way to a field kubb, a person's baton in a match; absent otherwise; "The king out of the line").
 **dial** is hud.clock's state: `{ phase, arm, crank, back, powerLo, powerHi, releaseLo,
 releaseHi, deadDeg, overDeg, lastBack, lastStop, prompt }`. **minimap** is `{ pieces,
 aim { x0, y0, x1, y1 }, advY, lineY, kidY?, wind }`.
@@ -460,6 +465,48 @@ when none), so every client and a restore start the next kubb from the same valu
 `aim.plan.spin` shows it. `freshPlan` puts this throw's spin back to none. In practice
 with KUBBS on the spin stays from throw to throw until `reset()` or `setDrill`.
 
+**The king out of the line** (1.13.0; the iPhone QA of 2026-12-02 found a first-time player
+who only swung with the aim offered lose on the second baton of the match, "KING TOO EARLY":
+the kubb thrown in went onto the middle just behind the king and the next baton's target was
+that kubb, straight through the king). A baton thrown at a field kubb is never lined up
+through the king when another line exists, and kubbs are thrown in to one side of the king's
+line, as players do. Only the aim offered to a person in a match changes (the session's
+`ts.kingGuard`): the computer chooses its own aim as before, the throw to go aims at the king,
+practice is as before, and a circle or stance a person sets is never moved.
+
+- **The king's reach** (`throw.kingReach()`, 0.245 m): the king's half width (0.045), a
+  baton's half length (0.15: a tilted or turning baton sweeps that far either side of its
+  line) and `throw.tune.kingMargin` (0.05). A line "meets the king" when the segment from the
+  stance to the circle passes nearer the king's centre than that, in plan view. Only a field
+  kubb's line is held to it: a base kubb's high arc passes over the king.
+- **The kubbs thrown in.** A person's circle starts `kingReach + inkastSpread` (0.495 m) to
+  one side of the middle, `markerStartY` (5.5 m) out as before: a baton from straight behind
+  a kubb resting there misses the king's reach even when the kubb rests `inkastSpread` (0.25
+  m, the 90th percentile of how far across its circle a person's kubb comes to rest at the
+  middle of the power band) across from the circle. The side: that of the field kubbs already
+  standing in that half, so the group grows; else the side farther from the scene's obstacles
+  (Mars's rocks); else the right. The circle is kept for the side's kubbs of the turn, as
+  before, so they group.
+- **The baton's target.** A new throw's circle starts on the nearest target whose line can
+  keep the king out of it: from the stance as walked when it is set, else from some spot on
+  the line. Only when no field kubb can is it the nearest, as before, and then
+  `need.setup.kingInLine` is true.
+- **The stance not set** (`throw.autoStance`): straight behind the circle (`plan.stance`) as
+  before, unless that lines the king up with a field kubb the circle is on; then the nearest
+  spot along the line that keeps the king out of the line (scanned a centimetre at a time,
+  toward the target's side of the king first). It is still a stance not set
+  (`aim.thrower.set` false; the action's `stance.set` false): it follows the circle, and
+  the team's next baton does not keep it. The live check (`check.throw`) takes a stance not
+  set at either spot.
+- **The warning.** `aim.kingInLine` is true while the line as aimed now meets the king on
+  its way to a field kubb: after a stance walked or a circle moved onto such a line, or when
+  no line could be offered clear of it. A client shows "the king is in the way" while it is
+  true. Absent otherwise, so a client that ignores it behaves as before.
+
+`lua5.4 tools/kingtrap.lua [--seeds 20] [--kid] [--off]` plays the scripted new player
+(docs/notes/throw.md "The king out of the line (1.13.0)"); `--off` (`throw.tune.kingAware`
+false) measures the aim offered before.
+
 ### The score sheet and replays
 
 `sheet()` is `{ text, name, shown, done }` for a match (`{}` in practice): `text` the game
@@ -550,7 +597,8 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
   `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`, including in Kid mode; a kubb's nose, spin and wobble
   exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
-  rules allow (an unset stance straight behind the target); the target in the marker's
+  rules allow (an unset stance straight behind the target, or since 1.13.0 where the aim
+  offered stands to keep the king out of the line, `throw.autoStance`); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
   `setStance`, so they need no bounds of their own.
 

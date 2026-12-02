@@ -1128,6 +1128,21 @@ the person's score paired by seed, 95%; the commands in docs/notes/computer-play
 Every move is inside both intervals. Club stays inside the owner's 37 to 43, at its low edge.
 The newcomer against beginner is still the open product question above. Nothing was retuned.
 
+### 1.13.0: the king out of a person's offered line
+
+Measured on 2026-12-02 (desktop Lua 5.4, macOS), 1.12.0 → 1.13.0 (CHANGELOG 1.13.0: the aim the
+session offers a person keeps the king out of the line). The Gym's human thrower takes the
+computer's choice of target and stance (`tools/gym/human.lua`) and plays through the core,
+never the session's offered aim, so nothing it plays changed, and the figures are the same to
+the game: the recorded people against club 37.4% (33.6 to 41.3) → 37.4% (33.6 to 41.3), a
+newcomer against beginner 71.7% (68.2 to 75.1) → 71.7% (68.2 to 75.1), a child against the
+Kid computer 92.5% (90.5 to 94.5) → 92.5% (90.5 to 94.5) (300 seeds both ways round, seed 1,
+turn limit 40, grass). The strength gate's 40 seeds read as for 1.12.0: on the faithful pieces
+club v beginner 100.0%, pro v club 100.0%, the child v the Kid computer 93.8% (88.6 to 98.9);
+it passes on the core's pieces too. Nothing was retuned.
+What the change does for a person who swings with the offered aim is measured by
+`tools/kingtrap.lua` (docs/notes/throw.md "The king out of the line (1.13.0)").
+
 ## Rare helicopters (2026-11-28)
 
 Where it stands: the computer's hand with its tilt apart from its shake was built switched

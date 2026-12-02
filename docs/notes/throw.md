@@ -34,7 +34,9 @@ this throw: "HOW TO THROW" below).
   within `snapRadius` (0.25 m; `plan.snap` over `s.snaps`). A + d-pad walks (`walkSpeed`,
   along the line, back to `backMax`, up to
   the advantage line for a baton, the baseline for a kubb) and sets `s.stanceSet`; until
-  then the stance is `plan.stance`, straight behind the circle as far forward as allowed.
+  then the stance is `plan.stance`, straight behind the circle as far forward as allowed
+  (since 1.13.0, for a person's baton at a field kubb in a match, moved along the line when
+  that lines the king up: `throw.autoStance`, "The king out of the line (1.13.0)" below).
   B + up/down taps move the planned release `plan.tune.arcStepDeg` (15) within
   `releaseMinDeg`..`releaseMaxDeg` and set `s.arcSet`; until then the release is
   `plan.arcFor`: a drill's is half past 1; a baton's goes by the distance from the stance
@@ -46,7 +48,8 @@ this throw: "HOW TO THROW" below).
 - **The plan.** `replan(s)` (`throw.replan`) runs `plan.solve` into `s.sol` (reused, no
   tables) only when an input changed (`s.planDirty`: the circle, the stance, the arc, the
   projectile) or the level did. A new throw's circle starts on the live target nearest the
-  thrower (`retarget`; it stays on its target while that stands: practice after a throw,
+  thrower (since 1.13.0, for a person's baton in a match, the nearest field kubb whose line
+  can keep the king out of it; `retarget`; it stays on its target while that stands: practice after a throw,
   a team's later batons); the arc, tilt and spin start afresh each match throw. Stay put: a
   team's later batons of a turn keep a stance walked with A. AROUND THE PITCH gives its
   own stance (`setup.playerX`). For self-tests and callers: `throw.aimAt(s, x, y)` (the
@@ -1949,3 +1952,63 @@ Run from the engine checkout with `node tools/openingking.mjs . 64` and
 `node tools/openingking.mjs /path/to/v1.7.0-checkout 64`. For the throw-by-throw
 record on the iPhone fixture's seed 7, use
 `KING_CASE=default KING_TRIALS=1 node tools/openingking.mjs . 1 7`.
+
+## The king out of the line (1.13.0)
+
+The iPhone QA of 2026-12-02 played a Park match against club without moving the circle: the
+person's first kubb thrown in went where the circle starts, on the middle 5.5 m out, just
+behind the king, and the next baton's circle started on that kubb (the nearest target) with
+the stance straight behind it, so the line went through the king: "KING TOO EARLY: GAME
+OVER" on the second baton of the match. The reply case above is the same trap. Players
+throw kubbs in to one side of the king's line so the group can be attacked without the king
+in the way, and never line a baton at a field kubb up through the king when another line
+exists; the stance may move along the line. Since 1.13.0 the aim the session offers a person
+in a match does the same (docs/SESSION.md "The king out of the line"; `session/throw.lua`
+`throw.kingReach`, `throw.autoStance`, `markerHome`, `retarget`). The computer's aim, the
+throw to go and practice are unchanged, and nothing a person sets is moved.
+
+- The king's reach is 0.245 m: its half width 0.045, a baton's half length 0.15 (a tilted
+  or turning baton sweeps that far either side of its line) and a margin of 0.05.
+- A person's kubbs are thrown in from a circle 0.495 m to one side (the reach plus 0.25 m,
+  the 90th percentile of how far across its circle a person's kubb rests at the middle of
+  the power band: 671 kubbs at 1.12.0's middle circle, median 0.13 m, 90th 0.27, 95th 0.35),
+  to the side the field kubbs already standing are on, else away from Mars's rocks, else
+  the right; kept for the turn.
+- A baton's circle starts on the nearest field kubb whose line can be kept clear of the
+  king's reach, the stance moved along the line to the nearest spot that does it when
+  straight behind does not. When no line can, the nearest as before, and the need says so
+  (`setup.kingInLine`); `aim.kingInLine` says so live for the line as aimed.
+
+**The scripted new player** (`lua5.4 tools/kingtrap.lua --seeds 20`, `--off` for the aim
+offered before, `--kid` for Kid matches): a person against club (Kid: the Kid computer) who
+only swings at the middle of the power band and its release with the aim offered, every
+scene, seeds 1 to 20 (the first team alternating), until each side has played three turns.
+Desktop Lua 5.4, 2026-12-02, 180 matches a row; "lined" is a baton at a field kubb whose
+offered line passed within the king's reach; "in" is the round's judgment (thrown, less
+rethrown and punished).
+
+| Aim offered | Batons at field kubbs | Lined through the king | Early kings | Kubbs thrown in, in |
+| --- | ---: | ---: | ---: | ---: |
+| 1.12.0 (`--off`), standard rules | 435 | 333 | 26 | 671 of 671 (100%) |
+| 1.13.0, standard rules | 500 | 0 | 0 | 717 of 717 (100%) |
+| 1.12.0 (`--off`), Kid rules | 329 | 206 | 9 stood back up | 478 of 478 (100%) |
+| 1.13.0, Kid rules | 320 | 0 | 0 | 484 of 484 (100%) |
+
+The 26 early kings on 1.12.0 were Court 12, Snow 10, Camping 2 and Tournament 2; on Park,
+Beach, Black & White, Techno and Mars this exact swing passed over or beside the king
+although the line was offered through it. The offset pushed no kubb out: every kubb thrown
+in came to rest in bounds both ways. More batons go at field kubbs on 1.13.0 because the
+person's turns last longer: no match ends on an early king. The live check took every one
+of the person's throws (the stance moved along the line is a stance not set). The Kid rules
+already make an early king harmless to the match (stood back up, the turn goes on), but
+the baton is lost; the same aim is offered there. `tests/lua/session/test_kingtrap_*.lua`
+hold the standard rows at zero on every scene; `test_kingline.lua` the cases and Kid on Park.
+
+The reply case above (`node tools/openingking.mjs . 64`, Park, both sides people): the
+untouched reply's batons felled the king early in 6 of 64 matches on 1.12.0 (9 touched it)
+and in none on 1.13.0; every other case reads as before (the king case, aimed at the king
+with the stance set, 64 of 64 both).
+
+The Gym is unchanged by it: its human thrower takes the computer's choice of target and
+stance (`tools/gym/human.lua`, `autothrow.choose`), not the session's offered aim, so its
+figures are those of 1.12.0 (docs/notes/gym.md "1.13.0").

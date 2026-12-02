@@ -205,6 +205,11 @@ Kubb: Pitchside (`pitchside`, record mode).
   live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
   recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live
   check").
+- `lua5.4 tools/kingtrap.lua [--seeds 20] [--turns 3] [--scenes ...] [--kid] [--off]` (1.13.0): the
+  scripted new player, a person against club who only swings at the middle of the power band
+  with the aim the session offers, every scene: batons at field kubbs offered a line through the
+  king, early kings, and kubbs thrown in that came to rest in bounds; `--off` measures the aim
+  offered before 1.13.0 (docs/notes/throw.md "The king out of the line (1.13.0)").
 - `docs/reference/PLAY.md` and `play-levels.json`: how kubb is played at beginner, club
   and pro, with a target range per Gym row and its basis (measured, owner, coach or
   estimate). `node tools/realtiers.mjs <real games dir> --json` reproduces the measured

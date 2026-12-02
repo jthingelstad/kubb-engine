@@ -16,6 +16,51 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.0 (2026-12-02)
+
+- **Throws**: changed, for a person's default aims only. Ten golden matches moved, each at a
+  person's throw made with the aim the session offers (m13, m14, m17, m18, m20, m22, m23, m28,
+  m29); every match the computer throws alone plays as it did, the computer's choices
+  untouched. Every hash also names the new engine.
+- **Shares a match with**: 1.13.x only. 1.13.0 neither loads, migrates nor replays a 1.12 or
+  older match, save, pitch document or recording: the snapshot's engine tag refuses it.
+- **For clients**: sync the tag, and show "the king is in the way" while `aim.kingInLine` is
+  true (optional, additive; [client checklist](docs/CLIENTS.md#1130)).
+
+**1.13.0** (minor). Default aims that keep the king out of the line. The iPhone QA of
+2026-12-02 found a first-time player who only swung with the aim offered losing on the second
+baton of the match, "KING TOO EARLY: GAME OVER": the kubb thrown in went where the circle
+starts, on the middle just behind the king, and the next baton's circle started on that kubb,
+the nearest target, with the stance straight behind it and the king in between.
+
+- **Kubbs thrown in start to one side.** A person's circle starts 0.495 m from the middle,
+  5.5 m out as before: the king's reach (0.245 m: its half width, a baton's half length and a
+  5 cm margin) plus how far across its circle a person's kubb comes to rest at the 90th
+  percentile (0.25 m, measured). The side is that of field kubbs already standing in the half,
+  else away from Mars's rocks, else the right, and is kept for the turn so the kubbs group.
+- **A baton at a field kubb is offered a line clear of the king.** The circle starts on the
+  nearest field kubb whose line can keep the king out of it, and a stance not set moves along
+  the line to the nearest spot that does it when straight behind does not (`throw.autoStance`;
+  still a stance not set, which follows the circle). Only when no field kubb can be reached
+  clear does the circle start on the nearest, as before, with `need.setup.kingInLine` true.
+  A base kubb's line is not held to it (its high arc passes over the king). Nothing a person
+  sets is moved; the computer, the throw to go and practice are as before.
+- **Two optional fields.** `need.setup.kingInLine`: the aim offered could not keep the king
+  out of the line. `aim.kingInLine`: the line as aimed now passes within the king's reach on
+  its way to a field kubb. Both absent otherwise.
+- **The live check** takes a stance not set at either spot, straight behind the target or
+  `throw.autoStance`'s (a 1.12 check would refuse the second; the minors share no match).
+
+The scripted new player (`tools/kingtrap.lua`: a person against club who only swings at the
+middle of the power band with the aim offered, every scene, 20 seeds, three turns a side;
+docs/notes/throw.md "The king out of the line (1.13.0)"): early kings 26 of 180 matches → 0,
+batons at field kubbs offered a line through the king 333 of 435 → 0 of 500, kubbs thrown in
+that came to rest in 671 of 671 → 717 of 717; by the Kid rules (where an early king is stood
+back up) 9 kings felled → 0. The reply case of `tools/openingking.mjs` on Park: 6 of 64
+early losses → 0. The Gym's figures are 1.12.0's to the game (its person takes the
+computer's aim): the recorded people against club 37.4%, a newcomer against beginner 71.7%,
+a child against the Kid computer 92.5%; the strength gate holds. Nothing was retuned.
+
 ## 1.12.0 (2026-12-02)
 
 - **Throws**: changed. Every golden match moved but the record-mode game (34 matches,
