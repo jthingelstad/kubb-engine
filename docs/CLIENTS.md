@@ -38,16 +38,46 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.12.0)
+## Taking the newest release (v1.13.0)
 
-Sync the tag; no client code change. 1.12 is a new minor whose throws changed (the inkast's
-aim and the computer's baton to go), and it neither loads nor replays a 1.11 or older match,
-save, pitch document or recording: drop 1.11 (every client carries the newest alone) and say
-a kept match from 1.11 was made on an older version, as for 1.11. A client written for 1.11
-needs nothing else. A client still on 1.10 or older reads "1.11.0" too. The Playdate syncs the
-core (`core/togo.lua`, `core/autothrow.lua`, `core/cpu.lua` and `core/drill.lua` changed; its
-computer's baton to go changes, its inkast aim does not). Pitchside may keep its tag for
-record mode.
+Sync the tag, and show the new warning. 1.13 is a new minor whose throws changed for a
+person's default aims only, and it neither loads nor replays a 1.12 or older match, save, pitch
+document or recording: drop 1.12 (every client carries the newest alone) and say a kept match
+from 1.12 was made on an older version, as for 1.12. A client written for 1.12 needs nothing
+else to play; showing `aim.kingInLine` ("1.13.0" below) is what it adds. A client still on 1.11
+or older reads "1.12.0" too. The Playdate syncs the core and `version.lua` (no core file
+changed; the change is in the session, which it does not carry). Pitchside may keep its tag
+for record mode.
+
+## 1.13.0
+
+- **Nothing must change to play.** No call, argument or option changed; `snapshotVersion`
+  is still 1; `ground` answers as in 1.12. A snapshot, replay or pitch from 1.12 is refused
+  by its engine tag, as any older minor's is.
+- **What players see.** A person's first kubb of a turn is aimed 0.495 m to one side of the
+  middle (to the side of field kubbs already standing, else the right) instead of on the
+  middle behind the king; a baton's circle starts on the nearest field kubb whose line can
+  miss the king, and the stance offered (`aim.thrower`, `set` false) may stand off the
+  target's axis along the line to keep the king out of it. A client that draws the circle,
+  the stance and the arc from `aim` shows this with no change.
+- **Two optional fields** (additive; a client that ignores them behaves as before):
+  - `aim.kingInLine` (true or absent): the line from the stance to the circle, as aimed now,
+    passes within the king's reach (0.245 m) on its way to a field kubb, for a person's baton
+    in a match. Show "the king is in the way" (or the client's own words) beside the aim
+    while it is true. It changes with every aim call, as the rest of `aim` does: after the
+    person walks the stance or moves the circle onto such a line, or when no clear line
+    could be offered.
+  - `need.setup.kingInLine` (true or absent): the aim the engine offered for this baton
+    could not keep the king out of the line (every field kubb's line meets the king). A
+    client may say so once when the throw comes up; `aim.kingInLine` already covers it.
+- **The stance check.** The live check (`check.throw`, `applyFrom`'s `check`) takes a stance
+  not set either straight behind the target, as before, or where `throw.autoStance` puts it.
+  A client sends the stance the engine offered, as it always has (`stance.set` false); no
+  client builds a stance of its own. 1.12 shares no match with 1.13, so no 1.12 check meets
+  one.
+- **Web, iPhone and Vision Pro (and the Apple TV app)**: sync the tag and show the warning from
+  `aim.kingInLine`. **Playdate**: sync (no core change; its own aim is the core's). **Pitchside**:
+  nothing (record mode).
 
 ## 1.12.0
 
