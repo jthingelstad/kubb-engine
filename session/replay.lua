@@ -82,7 +82,7 @@ function replay.new(d)
 	if d.names ~= nil then
 		tw.web.namecheck.strict(d.names, "replayLoad", function() return tw.web.namecheck.replay(d) end)
 	end
-	-- (1.11.1) a kept replay that names the engine its match was played on (pitch.replayOf's
+	-- (1.12.0) a kept replay that names the engine its match was played on (pitch.replayOf's
 	-- `engine`, a major.minor) is refused before anything is set out when that is not this
 	-- engine's, as a snapshot of one is (docs/VERSIONING.md "Playing together"). One that
 	-- names none is played as before (the start form's snapshot carries its own tag).

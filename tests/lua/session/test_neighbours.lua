@@ -302,9 +302,10 @@ test("deterministic: two runs agree, and slices of any size give the same events
 end)
 
 test("a crowded corner's raise, searched in slices, comes out as searched whole", function()
-	-- On 1.11.0's measured grass plan, four ordinary neighbours on seed 136 first
-	-- search near 58 s and on seed 143 near 116 s (on 1.10.0 seeds 12 and 25 did,
-	-- near 110 s and 148 s). Run past the raise so its displayed result and the
+	-- On 1.12.0's signed grass plan, four ordinary neighbours on seed 78 first search
+	-- near 108 s and on seed 101 near 162 s, the only two of seeds 1 to 120 to search
+	-- within 180 s (on 1.11.0 seeds 136 and 143 did, near 58 s and 116 s; on 1.10.0 seeds
+	-- 12 and 25, near 110 s and 148 s). Run past the raise so its displayed result and the
 	-- following throw are in the comparison.
 	local function byPitch(seed, untilTime, budget)
 		local nc, searched = tw.raising.nearestClear, 0
@@ -330,7 +331,7 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 		return out, searched
 	end
 	local searches = 0
-	for _, sample in ipairs { { 136, 110 }, { 143, 170 } } do
+	for _, sample in ipairs { { 78, 160 }, { 101, 215 } } do
 		local seed, untilTime = sample[1], sample[2]
 		local whole, n = byPitch(seed, untilTime, { steps = 1000000 })
 		local sliced, m = byPitch(seed, untilTime, { steps = 8 })

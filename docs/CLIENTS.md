@@ -38,13 +38,31 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.11.0)
+## Taking the newest release (v1.12.0)
 
-Sync the tag. 1.11 is a new minor whose throws changed, and it neither loads nor replays
-a 1.10 or older match, save, pitch document or recording: drop 1.10 (every client carries
-the newest alone) and say a kept match from 1.10 was made on an older version. A client written for 1.10 needs no other change: see "1.11.0" for what it
-may now delete. A client still on 1.9 or older reads "1.10.0" too. The Playdate syncs the
-core (`core/terrainsupport.lua` is gone). Pitchside may keep its tag for record mode.
+Sync the tag; no client code change. 1.12 is a new minor whose throws changed (the inkast's
+aim and the computer's baton to go), and it neither loads nor replays a 1.11 or older match,
+save, pitch document or recording: drop 1.11 (every client carries the newest alone) and say
+a kept match from 1.11 was made on an older version, as for 1.11. A client written for 1.11
+needs nothing else. A client still on 1.10 or older reads "1.11.0" too. The Playdate syncs the
+core (`core/togo.lua`, `core/autothrow.lua`, `core/cpu.lua` and `core/drill.lua` changed; its
+computer's baton to go changes, its inkast aim does not). Pitchside may keep its tag for
+record mode.
+
+## 1.12.0
+
+- **Nothing must change.** No session or pitch call, argument, result, option row or
+  feature changed; `ground` answers exactly as in 1.11; `snapshotVersion` is still 1. A
+  snapshot, replay or pitch from 1.11 is refused by its engine tag, as any older minor's is.
+- **What players see.** The web's and the iPhone's inkasts are aimed by re-measured tables
+  (`tune/drillaim.lua` is `signed`; `drill.slideFor` and `drill.rollFor` read it): a spun
+  drill now rests on its mark on average, and on Mars within about 10 cm instead of 50. A
+  client that draws the planned arc gets the new aim from `aim` as before. The computer's
+  baton to go throws with the computer's current hand: a beginner computer's is no longer a
+  helicopter a third of the time, and it now stops about 1.4 m short of the king.
+- **A kept replay.** `replayLoad` now refuses a replay that names another engine's match
+  (it was 1.11.1 on `main`, never tagged). A client that loads a kept replay should still
+  check its `engine` first and say it was made on an older version, as the web does.
 
 ## 1.11.0
 

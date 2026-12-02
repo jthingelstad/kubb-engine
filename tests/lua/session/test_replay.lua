@@ -110,7 +110,7 @@ test("a replay can set out from the match's first snapshot instead of its option
 	expect.eq(r.s:hash(), d.h0, "rewind goes to that snapshot")
 end)
 
-test("a replay that names another engine is refused before anything is set out (1.11.1)", function()
+test("a replay that names another engine is refused before anything is set out (1.12.0)", function()
 	local d = record(5, 2)
 	local mm = session.matchEngine
 	-- this engine's major.minor, or its whole version, or none: played

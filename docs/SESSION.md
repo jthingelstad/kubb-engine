@@ -478,7 +478,7 @@ carries `replay: { i, total, turn, thrown, throws, differs, done, over, refusedA
 While a replay is loaded every action from outside is refused; `new` or `restore` ends it.
 A replay that names the engine its match was played on (`engine`, the major.minor
 `pitch.replayOf` writes) is refused before anything is set out when that is not this
-engine's (since 1.11.1, as a snapshot of another engine's match is: docs/VERSIONING.md
+engine's (since 1.12.0, as a snapshot of another engine's match is: docs/VERSIONING.md
 "Playing together"); one that names none is played as before.
 
 Since 0.7.2:
@@ -1052,7 +1052,7 @@ spent, nothing goes on the score sheet's turns, and turn 1 starts after it as al
   match: `replay`, `checkThrow` (`type: "togo"`: the same meter and swing checks as a
   baton) and `checkStart` all handle them.
 - **The computer**: its baton goes to `togo.target(level)` on the level's swing, mistakes
-  and nerves (`togo.tune.short`: beginner and club 1.25 m short, pro 1.4). Seeded on seed
+  and nerves (`togo.tune.short`: club 1.25 m short, beginner 1.8 since 1.12.0, kid and pro 1.4). Seeded on seed
   purpose 5. It is never more likely to knock the king over than a person of its
   standing (tests/lua/session/test_togo.lua).
 
