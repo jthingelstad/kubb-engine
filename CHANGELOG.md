@@ -51,8 +51,9 @@ kubb balanced beside its chamfer sleep on the edge). The Playdate's plane is unc
 
 The inkast aim tables for grass, sand, snow and regolith were measured again with
 `tools/courtaim.lua`; every held-out check moved by a few centimetres
-(docs/notes/scenes.md "Aiming on Beach, Snow and Techno"). The strength gate's pairs and the
-Gym's difficulty figures: docs/notes/gym.md. A throw costs less a step: under wasmoon the
+(docs/notes/scenes.md "Aiming on Beach, Snow and Techno"). The strength gate holds, and the
+Gym's people against club read 39.3% (39.4% on 1.10.0), inside the owner's 37 to 43
+(docs/notes/gym.md "1.11.0: the flat pitch"). A throw costs less a step: under wasmoon the
 opening baton at a base kubb on Park (seed 77) takes 13.3 ms against 15.6 on 1.10.0 (490
 steps to rest against 506), the opening king shot 10.4 ms against 14.9 (266 steps against
 306); the first inkast travels 30 cm farther on the flat ground and takes 7.4 ms against 6.6

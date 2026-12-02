@@ -1087,6 +1087,26 @@ for ordinary tuning, not for a level that no longer beats the one below. About 1
     node tools/gym.mjs versus --a "level=pro" --b "level=club" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=club;thrower=human;hand=3" --b "level=kid" --rules kid --n 300 --seed 1 --probe 0
 
+### 1.11.0: the flat pitch
+
+Measured on 2026-12-02 (desktop Lua 5.4, macOS), 1.10.0 → 1.11.0, every pitch flat (CHANGELOG
+1.11.0). The strength gate's 40 seeds, both ways round: on the faithful pieces club v beginner
+100.0% → 100.0%, pro v club 100.0% → 100.0%, the child v the Kid computer 93.8% → 97.5%; the
+core's (the Playdate's plane, unchanged) 100.0%, 100.0% and 88.8% both times. The floors stand.
+
+The difficulty figures (`gym versus`, 300 seeds both ways round, seed 1, turn limit 40, grass;
+the person's score paired by seed, 95%):
+
+| the person | against | 1.10.0 | 1.11.0 |
+| --- | --- | --- | --- |
+| the recorded people (hand x1), Standard meter | club | 39.4% (35.7 to 43.1) | 39.3% (35.2 to 43.3) |
+| a newcomer (hand x2), Standard meter | beginner | 67.3% (63.8 to 70.8) | 69.7% (66.1 to 73.3) |
+| a child (hand x3, Kid rules) | the Kid computer | 92.3% (90.2 to 94.5) | 93.5% (91.6 to 95.4) |
+
+Club stays inside the owner's 37 to 43. The newcomer against beginner is still the open
+product question above (the 0.13 note's 52); it moved 2.4 points, inside both intervals.
+Nothing was retuned.
+
 ## Rare helicopters (2026-11-28)
 
 Where it stands: the computer's hand with its tilt apart from its shake was built switched
