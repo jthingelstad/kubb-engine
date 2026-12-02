@@ -476,6 +476,10 @@ set) sets it out again; `replayStep()`, `replayBack()` (the start
 of the previous turn), `replayRewind()`, `replayInfo()` and `replayEnd()`. Every result
 carries `replay: { i, total, turn, thrown, throws, differs, done, over, refusedAt, ... }`.
 While a replay is loaded every action from outside is refused; `new` or `restore` ends it.
+A replay that names the engine its match was played on (`engine`, the major.minor
+`pitch.replayOf` writes) is refused before anything is set out when that is not this
+engine's (since 1.11.1, as a snapshot of another engine's match is: docs/VERSIONING.md
+"Playing together"); one that names none is played as before.
 
 Since 0.7.2:
 

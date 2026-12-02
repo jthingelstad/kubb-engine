@@ -105,7 +105,8 @@ test("a client draws it: the feature and the ground call", function()
 	call("new", { mode = "match", seed = 12, cpu = "both", start = START, raising = "auto", scene = "neon" })
 	local t = call("ground")
 	expect.eq(t.pitch.flat, true, "Techno's floor is flat")
-	-- (1.11.0) every pitch is flat: what a 1.10 client reads is all there, as zeros
+	-- (1.11.0) every pitch is flat: what a 1.10 client reads is all there, as zeros (Camping's
+	-- pitch, p, above; Techno's, t, is checked flat by its flag)
 	for _, k in ipairs { "h", "slopeX", "slopeY", "hard", "thick" } do expect.eq(#p[k], p.nx * p.ny, k) end
 	expect.eq(p.flat, true); expect.eq(p.top, 0); expect.eq(p.bottom, 0)
 	for i = 1, #p.h do expect.eq(p.h[i], 0); expect.eq(p.slopeX[i], 0); expect.eq(p.slopeY[i], 0) end
