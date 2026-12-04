@@ -1,6 +1,6 @@
 -- Best of and play again on a shared pitch (1.13.1): the document's `series` and
 -- `again`, setOptions' `games`, the Games row, seriesOf, backToLobby's result and the
--- loser of a series' last game opening the next.
+-- opening alternating game by game (Team B opens the even games).
 import "session/api"
 import "session/json"
 local json = tw.web.json
@@ -67,7 +67,7 @@ test("setOptions takes games: a series of 3, 5 or 7, and 1 ends it", function()
 	expect.eq(doc.series.of, 5)
 end)
 
-test("best of 3: wins counted per game, the loser opens the next, a new series after", function()
+test("best of 3: wins counted per game, the opening alternates, a new series after", function()
 	local doc = pitch("3")
 	local sr = lobby.seriesOf(doc)
 	expect.eq(sr.game, 1)
@@ -85,7 +85,7 @@ test("best of 3: wins counted per game, the loser opens the next, a new series a
 	expect.eq(sr.winner, json.null)
 	local started
 	doc, o, started = play(doc, "B")
-	expect.eq(o.first, "B", "the loser of game 1 opens game 2")
+	expect.eq(o.first, "B", "B opens game 2")
 	expect.eq(lobby.seriesOf(started).game, 2, "while it runs, the game it is")
 	expect.eq(lobby.seriesOf(started, "B").game, 2, "with its result, the game just won")
 	expect.eq(lobby.seriesOf(started, "B").wins.B, 1)
@@ -190,4 +190,17 @@ test("a series' second game opened by B plays from B's first throw", function()
 	local s = tw.web.session.new(o)
 	local need = s:need()
 	expect.eq(need.side, "B")
+end)
+
+test("the opening alternates whoever won: best of 5, A wins games 1 and 2, A opens game 3", function()
+	local doc = pitch("5")
+	local o
+	doc, o = play(doc, "A")
+	expect.eq(o.first, "A")
+	doc, o = play(doc, "A")
+	expect.eq(o.first, "B")
+	expect.eq(lobby.seriesOf(doc).first, "A")
+	doc, o = play(doc, "B")
+	expect.eq(o.first, "A")
+	expect.eq(lobby.seriesOf(doc).first, "B")
 end)

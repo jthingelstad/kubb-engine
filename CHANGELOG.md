@@ -32,7 +32,7 @@ the tagged commit's.
 - **Best of 3, 5 or 7.** A pitch's Games row (`optionRows(scene, true)`, `setOptions({
   games })`) sets a series; each game stays its own match with its own replay. The document
   keeps `series: { of, games: [{ n, win }] }`, written by `backToLobby(doc, n, win)`;
-  `seriesOf(doc, win?)` gives the standing. The loser of a game opens the next; a new series
+  `seriesOf(doc, win?)` gives the standing. The opening alternates (B opens the even games); a new series
   begins after a decided one; a change of team starts it afresh.
 - **Play again, anyone's.** `backToLobby(doc, n, win, true)` writes `again: true`, which the
   host's client answers by starting the next match with the same teams; `startMatch` clears
