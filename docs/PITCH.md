@@ -79,6 +79,8 @@ or junk as a fresh lobby.
   computers?: { seatId: { level, name? } },   since 0.17, only while a seat exists
   options:  { surface, opening, raising, wind, set },
   settings: { computer?, scene?, togo? },   since 0.9 (togo 1.4), only when the host set one (difference 9)
+  series?:  { of, games: [{ n, win }] },   since 1.13.1, only for best of 3, 5 or 7
+  again?:   true,             since 1.13.1, between matches: PLAY AGAIN, the host starts
   open:     false | true,     true lists the pitch under Open games
   started:  false | true,
   n:        0,                matches started on this pitch
@@ -108,6 +110,41 @@ host's `meta` (what a replay needs besides the log), and sends them beside the d
   written.
 - The reducers keep `match` as they find it, so a header reads, writes and survives
   `lobbyOf`, `joinTeam` and the rest unchanged; `backToLobby` drops it.
+
+### Best of and play again
+
+Since 1.13.1 a pitch plays one game at a time as often as its players like, or a series:
+best of 3, 5 or 7 (Jamie, 2026-12-04: "any pitch that is created for online multiplayer
+should allow a group of players to hit play again as many times as they want… it should
+ALSO be possible to create a pitch with a required number of games"). Each game is its own
+match, with its own `n`, log, replay and reel; the series is the document's.
+
+- **The length** is the host's, between matches: `setOptions(doc, { games })` with the
+  Games row's value, `"1"`, `"3"`, `"5"` or `"7"` (`optionRows(scene, true)` gives the row;
+  `optionsOf` reads it, `"1"` when there is no series). A new length starts the series
+  afresh; `"1"` takes `series` away.
+- **A game's result** is recorded by `backToLobby(doc, n, win)`: `win` is the side the
+  client's own engine says won match `n` (`need.winner` at the end). It is counted once, and
+  never after the series is decided. A REMATCH without `win` (a 1.13.0 client's) counts
+  nothing, and the series waits on that game.
+- **The standing**, `seriesOf(doc, win?)`: wins, the winner once a side has `need` =
+  (of + 1) / 2, the game in play (or just won, with `win`), and between matches the next
+  game and who opens it. A winner card passes the match's own winner as `win` so the
+  standing includes the game just won before anyone has written it.
+- **Who opens** a series' later game: the loser of the game before (`matchOptions`'
+  `first`); the first game of a series opens as every match does (Team A, or thrown for
+  when the throw to go is on, which decides over `first`).
+- **A new series** begins at the START after a decided one, the same length. A change of
+  team (`joinTeam`, a seat added, moved to the other side or removed, `pruneTeams`)
+  clears the games played: a series is between two lineups. Options, access and a seat's
+  level leave it.
+- **PLAY AGAIN** is any player's once a match is over: `backToLobby(doc, n, win, true)`
+  writes `again: true` (the pitch server takes a player's lobby write once the match is
+  over). The host's client, seeing `again` between matches, starts the next match with the
+  same teams and options; `startMatch` takes `again` away. A document never holds `again`
+  while a match runs.
+- A document with neither key reads, cleans and writes exactly as before, so every vector
+  still holds; a 1.13.0 client keeps both keys as it finds them (unknown top-level keys).
 
 ### Computer seats
 
@@ -232,18 +269,19 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `cleanOptions` | `options`                                                      | Known keys with known values; the rest the defaults.                                                                                                                                                                            |
 | `optionsOf`    | `doc`                                                          | Every match option the pitch holds, defaults filled in: `options`' five and `computer` and `scene` from `settings`. The one place a client reads them all. Since 0.9. Since 0.14, with a scene named, its surface and set as the scene allows (a kept id this engine does not list reads as `day`). |
 | `optionLabel`  | `key, value`                                                   | The label shown for an option's value, or the value as text.                                                                                                                                                                    |
-| `optionRows`   | `scene`                                                        | Since 0.14: the options card for a scene, `{ scene, rows, defaults: { surface, set } }`. `rows` in `MATCH_OPTIONS`' form, the Scene row first, then a Surface row only where the scene allows more than one surface (none since 1.10.0, when Black & White became grass alone) and with only those, Opening, Raising, Wind, a Kubbs row only where it allows more than one set (none today), Computer. `scene` as the engine reads it (an unknown id is `day`); `defaults` its surface and set, for a card that changes scene. |
-| `matchOptions` | `doc, lineup, seed, start`                                     | The engine's `newMatch` options for the lineup: each player's `key` is their member id (a seat's its seat id, with `cpu: true` and its level, since 0.17), `cpu: []` when no side is empty; a person's `throw` (`easy` or `hard`) when the lineup has one, since 1.3. The host passes its own `seed` and `start` (`{ year, month, day, hour, min }`). Since 0.14, with a scene named, its surface and set as the scene allows. |
+| `optionRows`   | `scene, pitch?`                                                | Since 0.14: the options card for a scene, `{ scene, rows, defaults: { surface, set } }`. `rows` in `MATCH_OPTIONS`' form, the Scene row first, then a Surface row only where the scene allows more than one surface (none since 1.10.0, when Black & White became grass alone) and with only those, Opening, Raising, Wind, a Kubbs row only where it allows more than one set (none today), Computer. `scene` as the engine reads it (an unknown id is `day`); `defaults` its surface and set, for a card that changes scene. Since 1.13.1, `pitch: true` adds the Games row last (`"1"` One game, `"3"`, `"5"`, `"7"` Best of), a shared pitch's own: the solo cards never pass it. |
+| `matchOptions` | `doc, lineup, seed, start`                                     | The engine's `newMatch` options for the lineup: each player's `key` is their member id (a seat's its seat id, with `cpu: true` and its level, since 0.17), `cpu: []` when no side is empty; a person's `throw` (`easy` or `hard`) when the lineup has one, since 1.3. The host passes its own `seed` and `start` (`{ year, month, day, hour, min }`). Since 0.14, with a scene named, its surface and set as the scene allows. Since 1.13.1, in a series' later game, `first` is the loser of the game before. |
 | `startCheck`   | `players, members, host, lenient, doc?`                              | May START go ahead? `{ ok, engine, differ: [ids], unknown: [ids] }` (below). A computer player has no engine to check. Since 0.17 also refused for the lineup itself, with `why` and `text` (a sentence to show) present only then: `"size"` (a team of more than six), `"level"` (a computer player not Beginner, Club or Pro), `"person"` (no person plays). |
 | `startMatch`   | `doc, snap, hash, players, cpu, host, setup, members, lenient` | START: the document with `started`, `n + 1` and the full match (above), stamped with `engine`. Nothing when a match runs or `startCheck` refuses. A live client writes the header only.                                        |
-| `backToLobby`  | `doc, n`                                                       | REMATCH: the same teams, the match dropped. Nothing unless a match runs (and is match `n`, when `n` is given).                                                                                                                  |
+| `backToLobby`  | `doc, n, win?, again?`                                         | REMATCH: the same teams, the match dropped. Nothing unless a match runs (and is match `n`, when `n` is given). Since 1.13.1, `win` (`"A"` or `"B"`, the winner the client's own engine saw) is counted in a series once, and `again: true` asks the host's client to start the next match at once (PLAY AGAIN; "Best of and play again"). |
+| `seriesOf`     | `doc, win?`                                                    | Since 1.13.1: a series' standing, or null on a pitch of one game at a time: `{ of, need, played, wins: { A, B }, winner: "A" \| "B" \| null, game, first }`. `win` counts the result of the match the document holds as if recorded (the winner card). |
 | `mayPlay`      | `engine, match, lenient`                                       | May a member whose engine is `engine` play `match` (a header will do)? `{ ok, why: null \| "unknown" \| "differs", engine, match }`.                                                                                            |
 | `engineFor`    | `doc, members, host, me, carries`                              | The engine the next match runs on (below): `{ engine, missing: [ids], unknown: [ids] }`, `engine` null when none is carried by all. `me` (a member id) and `carries` (what `me` carries) are optional. Since 0.8.1.            |
 | `carried`      | `me`                                                           | The major.minors a member's presence (`me`) says it carries, newest first. Since 0.8.1.                                                                                                                                         |
 | `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...] }`. Since 0.8.1.                                                               |
 | `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`. Since 0.8.1.                                                                                     |
 | `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version. Since 0.8.1.                                                                                                       |
-| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels, since 0.17) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`, since 1.3).                       |
+| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels, since 0.17) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`, since 1.3) and `SERIES` (`[3, 5, 7]`, since 1.13.1).                       |
 
 The 1.8 engine retires the scene id `minnesota`. A stored lobby keeps its scene,
 surface and set on reads and unrelated writes. Its `optionRows` returns the Scene row
