@@ -7,6 +7,12 @@ clients vendor it byte for byte at a tagged release: the Playdate game (`playdat
 its Apple TV and Vision Pro apps) and
 Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
+Where everything stands (releases, the queue, what waits on Jamie) is `STATE.md` in the
+private `throwingwood` repo. The web is the reference client: a protocol, api or wording
+change starts there. The clients' throw is the timed release (pull, let go, tap; the web
+and the iPhone today, the others moving to it), which reaches the engine as an ordinary
+touch throw: the engine's meter and bars
+(docs/notes/throw.md "The person's meter") are unchanged by it.
 
 ## Repo and pull requests
 
@@ -26,7 +32,8 @@ Kubb: Pitchside (`pitchside`, record mode).
   folders skips the jobs and `validate` passes at once. Session test files must run on
   their own (each is a process in CI): shared helpers go in `tests/lua/session/helpers.lua`.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
-  before calling the work done.
+  before calling the work done. Jamie's standing approval: merge your own pull request once CI is
+  green and Codex is handled; tag the release on `main` after it merges.
 - Other sessions may share this checkout. Do side work in a `git worktree`.
 
 ## The pure core rule
@@ -148,68 +155,24 @@ Kubb: Pitchside (`pitchside`, record mode).
   docs/notes/computer-player.md, "How a play gets in": built switched off, proven in the
   Gym side against side, then switched on in its own pull request. What the game is (its
   levels and modes, and when a client takes a new tag) is Jamie's call.
-- `lua5.4 tools/meterprobe.lua [--n 400] [--parts perfect,honest,hand,drill] [--meter kid]
-  [--hands 3,2,1]`: the person's meter (or the Kid meter, 0.15) measured at a lone kubb (a
-  perfect swing, steady swings inside both bars, the Gym's recorded hand scaled x2, x1 and
-  x0.5, or the scales given) and on an inkast spot (docs/notes/throw.md "The person's
-  meter", "The Kid meter").
-- `lua5.4 tools/driveprobe.lua [--n 200] [--plan] [--stand] [--lofts ...]` (0.16): a baton
-  swept from the default arc down to a drive into the two hand-written group positions
-  (`tests/fixtures/drive/positions.lua`), with a seeded jitter: kubbs felled, two or more,
-  where the baton rests (docs/notes/throw.md "The drive").
-- `lua5.4 tools/columnprobe.lua [--only layout] [--kind baton|push|pile] [--game] [--set
-  ...] [--trace <case id> [--z]]`: kubb on kubb, the columns and piles of
-  `tests/fixtures/contact/columns.lua` struck by a baton or by their front kubb, kubbs
-  toppled per layout and strike; the same cases go through MuJoCo with `tools/mjref`
-  `--cases column` and `column.py` (docs/notes/physics.md "A blow down a column").
-- `lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--weights engine,real] [--set plan.square=0|1]`: how batons arrive at
-  a kubb (attitude, turns), and what each attitude passes on when set (docs/notes/throw.md "How batons arrive").
-- `lua5.4 tools/aimprobe.lua [--n 100] [--ranges 1,2,...,8] [--who clean,kid,beginner,club,pro,centre,hand]
-  [--core | --pieces]` (2026-11-28): where each thrower's batons meet a lone kubb (the kubb or the turf
-  first, how high or how short, the attitude) and what a miss looks like, thrown as the session throws
-  (docs/notes/throw.md "The aim with the real pieces").
-- `lua5.4 tools/handprobe.lua [--n 400] [--who centre,bars,hand] [--targets base8,field4,col4,off4,lone3,...]
-  [--square]` (1.8.0): a person's batons on the standard meter from a perfect swing, the fitted hand inside the
-  bars and the whole hand: the turn, lean and cant at release, helicopters, the attitude at the first touch, and
-  kubbs felled at a lone kubb and a pair (docs/notes/throw.md "The arm's release").
-- **The pieces a tool measures** (1.7.0, `tools/pieces.lua`): since the pointer and touch tunes put in
-  the faithful set, every tool that loads the core by itself (the probes above and below, physfuzz,
-  physmatch, clusters, columnprobe, grazeprobe, impactbench, tools/mjref and the Gym's workers) applies
-  tune/faithful.lua and tune/faithfulplan.lua first by default, so it measures what the web and the
-  iPhone play; `--core` measures the core's defaults (what the Playdate plays), `--pieces` the pieces
-  alone, and `--faithful` (the flag before 1.7.0) is the default. Tools that go through the session
-  (`useTune "pointer"`: trustcheck, slicebench, the golden and slices drivers) get the set from the
-  tune. `make fuzz-check` and `make games` run both the web's and the core's.
-- `lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--levels ...] [--targets king,base,field2,...]
-  [--set autothrow.tune.tiltApart=0] [--core]` (2026-11-28; the hand on since 1.7.0, 0 is 1.5's): the computer's batons at a lone king, base
-  or field kubb through `autothrow.choose`: helicopters, mean tilt, hits, and the misses by kind
-  (docs/notes/computer-player.md "Rare helicopters").
-- `node tools/batonvalue.mjs <games dir> [--json] [--tiers]` (`make batonvalue`): the batons a
-  position costs, from scored games or the Gym's, beside Hodges' 2014 table, with bootstrap
-  intervals and by tier (docs/notes/real-games.md "Baton value").
-- `node tools/impactbench.mjs [--reps 4] [--jitter 4] [--core] [--set world.islandSub=0.5]` (or
-  `lua5.4 tools/impactbench.lua`, the same file natively): the physics step's cost under wasmoon, the
-  web's Lua, per throw (ms a step, the dearest four steps, the whole throw, which the clients compute
-  at release) for perfbench's throws, a lone flight, a struck column and a pile (docs/notes/physics.md
-  "The cost where it runs").
-- `node tools/releasecost.mjs [scene] [baton|king|inkast]` (1.10.0; groundgivebench before): one ordinary
-  dial release in seeded match 77 through the session under wasmoon (the opening baton at a base kubb, an
-  opening baton aimed at the king, or the first inkast): the release's whole cost, its replay, where the
-  piece rests and the snapshot's size.
-- Sliced throws (1.7.0, docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays five
-  golden matches with every throw sliced (one step a slice, a zero budget, random budgets) against the
-  unsliced run, hash by hash and recording by recording; `make slices-all` every golden match (about 5
-  minutes). `node tools/slicebench.mjs` (`make slicebench`; the pointer tune's pieces): the longest slice at 2, 4 and
-  8 ms under wasmoon, how far ahead of the picture the computation stays, and the bookkeeping's cost.
-- `lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5]` (1.5.0): the
-  live check (`applyFrom`'s `check`) over every throw of the golden corpus and of the Gym's
-  recorded hand, which must refuse none, and its cost per action (docs/SESSION.md "The live
-  check").
-- `lua5.4 tools/kingtrap.lua [--seeds 20] [--turns 3] [--scenes ...] [--kid] [--off]` (1.13.0): the
-  scripted new player, a person against club who only swings at the middle of the power band
-  with the aim the session offers, every scene: batons at field kubbs offered a line through the
-  king, early kings, and kubbs thrown in that came to rest in bounds; `--off` measures the aim
-  offered before 1.13.0 (docs/notes/throw.md "The king out of the line (1.13.0)").
+- **Measuring tools** (`tools/`; each file's header gives its flags, and the note named
+  says what it found). They change nothing in the engine. `meterprobe` (the person's and
+  the Kid meter), `handprobe` (a person's release), `aimprobe` (where batons meet a lone
+  kubb), `arrivalprobe` (how batons arrive) and `kingtrap` (a new player's early kings):
+  docs/notes/throw.md. `driveprobe` (the drive), `columnprobe` (kubb on kubb, also through
+  MuJoCo with `tools/mjref`), `impactbench` and `releasecost` (a step's and a release's
+  cost under wasmoon), `terrainrest` (natural rest): docs/notes/physics.md. `heliprobe`
+  (the computer's helicopters): docs/notes/computer-player.md. `batonvalue` (`make
+  batonvalue`, the batons a position costs): docs/notes/real-games.md. `trustcheck` (the
+  live check over the corpus) and `slicebench` (`make slicebench`): docs/SESSION.md.
+- **The pieces a tool measures** (`tools/pieces.lua`): every tool that loads the core by
+  itself applies `tune/faithful.lua` and `tune/faithfulplan.lua` first, so it measures what
+  the web and the iPhone play; `--core` measures the core's defaults (what the Playdate
+  plays), `--pieces` the pieces alone. Tools that go through the session get the set from
+  the pointer tune. `make fuzz-check` and `make games` run both.
+- **Sliced throws** (docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays
+  five golden matches with every throw sliced against the unsliced run; `make slices-all`
+  every golden match.
 - `docs/reference/PLAY.md` and `play-levels.json`: how kubb is played at beginner, club
   and pro, with a target range per Gym row and its basis (measured, owner, coach or
   estimate). `node tools/realtiers.mjs <real games dir> --json` reproduces the measured
