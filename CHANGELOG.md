@@ -16,6 +16,24 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.4 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A client may now open live neighbours in the Court:
+  `neighbours.open({ scene: "court", layout: "row", count: 2 })`
+  ([client checklist](docs/CLIENTS.md#1134)).
+
+**1.13.4** (patch). The Court's neighbours play inside their boards (Jamie, 2026-12-04: a
+court either side, "both live just like in tournament... it has the feel of an indoor Kubb
+court then"). A neighbour plays on the bare plane, and `world.new` adds a scene's fixtures
+only with a pitch, so a Court neighbour's baton ran through its boards (seed 23: 248 frames
+of bodies under a board's top outside it in 600 s). `session/neighbours.lua` now stands the
+scene's fixtures on each neighbour's plane and never reports them as items or in a
+recording. The Tournament has no fixtures, so its neighbours play as before (their pinned
+events hash holds). Test: `test_neighbours.lua` "a Court neighbour's throws stay inside its
+boards".
+
 ## 1.13.3 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.

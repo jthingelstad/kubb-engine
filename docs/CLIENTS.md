@@ -38,13 +38,23 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.3)
+## Taking the newest release (v1.13.4)
 
-Sync the tag. 1.13.3 is a patch (every hash holds) for the Playdate: HOW TO THROW walks the
-timed throw, and the watch cameras move into the core so the Playdate carries them. The web,
-the iPhone app and the other Apple apps need nothing but the sync: the session's
-`setView` and `watch` are as in 1.13.2. What 1.13.2 adds is "1.13.2" below; a client still
-on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". Pitchside: nothing.
+Sync the tag. 1.13.4 is a patch (every hash holds): a Court neighbour plays inside its
+boards. A client on 1.13.3 needs nothing else; what 1.13.3 and 1.13.2 add is below, and a
+client still on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate
+need not sync for it (no core file changed). Pitchside: nothing.
+
+## 1.13.4
+
+- **Nothing must change.** The Tournament's neighbours are as in 1.13.3.
+- **The Court's neighbours** (web first, then iPhone, iPad and Apple TV; the owner,
+  2026-12-04): a court either side of the player's, live, as the Tournament's are.
+  `neighbours.open({ seed, scene: "court", layout: "row", count: 2 })` gives pitches at x
+  -8 and +8 (the default spacing: each court's boards 0.95 m from the next one's). Each
+  plays on its own court's boards; the boards are never items, so draw them from the
+  scene's obstacles (`ground().pitch.obstacles` gives the player's) at each pitch's
+  offset. Everything else is "0.15.1 on top": the same events, playback and sounds.
 
 ## 1.13.3
 

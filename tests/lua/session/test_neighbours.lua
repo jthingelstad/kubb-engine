@@ -376,3 +376,34 @@ test("the player's session is untouched by neighbours in the same Lua state", fu
 	local alone = play(false)
 	expect.eq(play(true), alone, "every snapshot and recording as without neighbours")
 end)
+
+-- (1.13.4) A Court neighbour plays inside its boards, as the player's court does: the
+-- scene's fixtures stand on a neighbour's plane too, and are never items. A body leaves
+-- the enclosure only in the air over a board (the boards are 0.3 m tall).
+test("a Court neighbour's throws stay inside its boards", function()
+	local opened = call("neighbours.open", { seed = 23, count = 2, layout = "row", scene = "court" })
+	expect.eq(#opened.pitches, 2, "a court either side")
+	for _, p in ipairs(opened.pitches) do
+		for _, it in ipairs(p.items) do expect.truthy(it.kind ~= "board", "a board is never an item") end
+	end
+	local throws, under = 0, 0
+	for now = 1, 600 do
+		local r = call("neighbours.advance", { now = now, steps = 4000 })
+		for _, e in ipairs(r.events) do
+			if e.phase == "throw" and e.recording then
+				throws = throws + 1
+				local K = e.recording.poseScale
+				for _, b in ipairs(e.recording.bodies) do
+					expect.truthy(b.kind ~= "board", "a board never moves")
+					for f = 0, b.frames - 1 do
+						local x, y, z = b.poses[f * 7 + 1] / K, b.poses[f * 7 + 2] / K, b.poses[f * 7 + 3] / K
+						if (math.abs(x) > 3.5 or y < -3.5 or y > 11.5) and z < 0.3 then under = under + 1 end
+					end
+				end
+			end
+		end
+	end
+	call("neighbours.close")
+	expect.truthy(throws > 50, "the courts played (" .. throws .. " throws)")
+	expect.eq(under, 0, "no body passed through a board")
+end)
