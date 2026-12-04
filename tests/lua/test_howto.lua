@@ -1,9 +1,9 @@
--- core/howto: HOW TO THROW's steps for the clock throw.
+-- core/howto: HOW TO THROW's steps for the timed throw (1.13.3).
 import "core/howto"
 local howto = tw.howto
 
 local function obs(over)
-	local o = { arm = 60, docked = false, thrown = false, markerX = 0, markerY = 8, playerX = 0, playerY = 0,
+	local o = { back = 0, thrown = false, markerX = 0, markerY = 8, playerX = 0, playerY = 0,
 		release = 90, tilt = 0, spin = 0, pressA = false, tapB = false }
 	for k, v in pairs(over or {}) do o[k] = v end
 	return o
@@ -14,7 +14,7 @@ local function stepId(h) return howto.STEPS[h.step].id end
 test("howto: eight steps in DESIGN 4's order", function()
 	local ids = {}
 	for i, st in ipairs(howto.STEPS) do ids[i] = st.id end
-	expect.eq(table.concat(ids, " "), "clock throw power arc circle walk plan done")
+	expect.eq(table.concat(ids, " "), "wind throw power press circle walk plan done")
 end)
 
 test("howto: every line fits the panel and a throw step leaves its third line for the verdicts", function()
@@ -27,24 +27,33 @@ test("howto: every line fits the panel and a throw step leaves its third line fo
 			end
 		end
 		if st.held then expect.truthy(#st.held <= 52 and st.held == st.held:upper(), st.id .. " held: " .. st.held) end
-		if st.id == "throw" or st.id == "power" or st.id == "arc" then
+		if st.id == "throw" or st.id == "power" or st.id == "press" then
 			expect.truthy(#st.say <= 2 and #(st.after or {}) <= 2 and #(st.afterOn or {}) <= 2, st.id)
 		end
 	end
 end)
 
-test("howto: the crank step passes at 6 o'clock, not docked, then A goes on", function()
+test("howto: the crank step passes once the arm is wound back, then A goes on", function()
 	local h = howto.new()
-	expect.eq(howto.update(h, obs({ arm = 60 })), nil)
+	expect.eq(howto.update(h, obs({ back = 0 })), nil)
 	expect.eq(h.phase, "do")
-	howto.update(h, obs({ arm = 0, docked = true }))
-	expect.eq(h.phase, "do", "docked")
-	howto.update(h, obs({ arm = -12 }))
+	howto.update(h, obs({ back = howto.tune.windDeg - 1 }))
+	expect.eq(h.phase, "do", "a short wind")
+	howto.update(h, obs({ back = howto.tune.windDeg }))
 	expect.eq(h.phase, "after")
 	local rev = h.rev
-	howto.update(h, obs({ arm = 0, pressA = true }))
+	howto.update(h, obs({ pressA = true }))
 	expect.eq(stepId(h), "throw")
 	expect.truthy(h.rev > rev, "rev bumped")
+end)
+
+test("howto: a throw from the wound arm also ends the crank step", function()
+	local h = howto.new()
+	howto.update(h, obs({ back = 60 }))
+	expect.eq(h.phase, "after")
+	howto.update(h, obs({ back = 0, thrown = true }))
+	expect.eq(stepId(h), "throw")
+	expect.eq(h.phase, "do")
 end)
 
 test("howto: point and throw passes on any throw and shows its verdicts", function()
@@ -53,7 +62,7 @@ test("howto: point and throw passes on any throw and shows its verdicts", functi
 	howto.update(h, obs({ thrown = true, powerV = 1, releaseV = -1, steady = false }))
 	expect.eq(h.phase, "after")
 	local title, a, b = howto.lines(h)
-	expect.eq(title, "2  POINT AND THROW")
+	expect.eq(title, "2  WIND, PRESS, PRESS")
 	expect.eq(a, "THAT ONE: LONG  LOW  SHAKY")
 	expect.truthy(b:find("^POWER"), b)
 end)
@@ -80,7 +89,7 @@ test("howto: power waits for an ON, or goes on after the tries", function()
 	expect.truthy(b:find("^POWER ON"), b)
 end)
 
-test("howto: the arc waits for the release ON", function()
+test("howto: the press step waits for the release ON", function()
 	local h = howto.new()
 	h.step = 4
 	howto.update(h, obs({ thrown = true, powerV = 0, releaseV = 1, steady = true }))

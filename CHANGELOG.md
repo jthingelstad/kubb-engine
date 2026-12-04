@@ -16,6 +16,26 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.3 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: the web and the Apple apps sync and change nothing; the Playdate syncs
+  for the timed throw's HOW TO THROW and the watch cameras ([client checklist](docs/CLIENTS.md#1133)).
+
+**1.13.3** (patch). The Playdate's part of the milestone (Jamie, 2026-12-04: "Yes playdate
+should get the same").
+
+- **HOW TO THROW walks the timed throw** (`core/howto`): wind the crank back and the arm
+  stays, press the D-pad (or A or B) to swing, press again on the solid mark. Eight steps as
+  before (wind, wind-press-press, how far back is how far, when you press is the arc, the
+  D-pad aims, walking, planning, done); the clock's words are gone, as the clock is from
+  every client.
+- **The watch cameras are in the core** (`core/watch.lua`, `tw.watch`), so the Playdate
+  carries the TV camera for the computer's throws. `session/watch.lua` names it
+  `tw.web.watch` as before; nothing the session does changed. The FNV seed is written in hex
+  so a 32-bit integer Lua reads it as an integer.
+
 ## 1.13.2 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.

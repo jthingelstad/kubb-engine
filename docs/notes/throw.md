@@ -130,31 +130,32 @@ self-test draws every card. `scenes/howtoplay.lua` keeps each card's image once 
 
 ## HOW TO THROW
 
-The walkthrough of the clock throw (Jamie, 2026-11-14, of the first one: "an interactive
+The walkthrough of the timed throw (Jamie, 2026-11-14, of the first one: "an interactive
 thing that walks the player through the different steps and meaning of the crank for the
-throw"; written again for the clock throw 2026-11-15). It runs over the practice pitch,
-so every step is the real thing: the real crank and dial, the real circle, walk and plan,
-and real throws at the far base kubbs (recorded like any practice throw). Pure part
-`core/howto.lua` (`tw.howto`, `test_howto.lua`); panel `render/howto.lua`; glue in
-`scenes/throw.lua` (`throw.showHowTo`, `throw.stopHowTo`, `throw.howtoFrame`).
+throw"; written for the clock throw 2026-11-15, and for the timed throw in 1.13.3). It runs
+over the practice pitch, so every step is the real thing: the real crank and bar, the real
+circle, walk and plan, and real throws at the far base kubbs (recorded like any practice
+throw). Pure part `core/howto.lua` (`tw.howto`, `test_howto.lua`); panel `render/howto.lua`;
+glue in `scenes/throw.lua` (`throw.showHowTo`, `throw.stopHowTo`, `throw.howtoFrame`).
 
-- **Steps** (`howto.STEPS`, DESIGN 4's order): 1 the crank is your arm (turn it down to 6
-  o'clock, not docked: within `howto.tune.bottomDeg`); 2 point and throw (any throw); 3 how
-  far back is how far (a throw with the power ON, or `tries` throws); 4 where you stop is
-  the arc (the release ON, or `tries`); 5 the d-pad moves the circle (`circleMove` m from
-  where it was when the step began); 6 hold A to walk (`walkMove` m); 7 hold B to plan (the
-  arc moved and a tilt or spin set); 8 that is the throw. Each step says what to do; once it
-  is done it says what it meant (after a throw, that throw's verdicts first: `THAT ONE: ON
+- **Steps** (`howto.STEPS`, DESIGN 4's order): 1 the crank is your arm (wind it back
+  `howto.tune.windDeg`, 30 degrees, or more); 2 wind, press, press (any throw); 3 how far
+  back is how far (a throw with the power ON, or `tries` throws); 4 when you press is the
+  arc (the release ON, or `tries`); 5 the d-pad moves the circle (`circleMove` m from where
+  it was when the step began); 6 hold A to walk (`walkMove` m); 7 hold B to plan (the arc
+  moved and a tilt or spin set); 8 that is the throw. Each step says what to do; once it is
+  done it says what it meant (after a throw, that throw's verdicts first: `THAT ONE: ON
   HIGH STEADY`) and A goes on. A quick tap of B (let go within `throw.tune.howtoTap`, 0.3
-  s, no d-pad while it was down) skips a step; the last step ends on A or a tap.
+  s, no d-pad while it was down, and not a press the throw took to start or release a
+  swing) skips a step; the last step ends on A or a tap.
 - **The panel** (`render.howto.tune`): a black band under the rail (y 14, 64 px: it ends
   above the far base kubbs of the first-person aim), the title in the display font and
   the footer (`TAP B: SKIP`, `A: NEXT`, `A: PLAY`) on its first row, up to three lines in
   the label font; only the title strip while B holds the camera out over the shoulder
   (the plan view's target half starts at y 24). Shown while aiming only (a throw in the
   air is the throw's). One image, redrawn only when `h.rev` changes.
-- **The scene** sees the walkthrough's world once a frame (`s.howtoObs`, reused): the crank
-  arm, docked, a throw come back to aiming (`s.throws` against `s.howtoThrows`) with its
+- **The scene** sees the walkthrough's world once a frame (`s.howtoObs`, reused): how far
+  the arm is wound, a throw come back to aiming (`s.throws` against `s.howtoThrows`) with its
   verdicts (`s.vPower`, `s.vRelease`, `s.vSteady`), the circle, the stance, the planned
   release, tilt and spin, A pressed and B's tap. `throw.showHowTo` turns a drilling pitch
   back to batons and starts the plan fresh.
