@@ -38,13 +38,31 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.2)
+## Taking the newest release (v1.13.3)
 
-Sync the tag. 1.13.2 is a patch (every hash holds) that adds watch cameras for the other
-side's throws; a client written for 1.13.1 needs nothing else to play and sees the end
-camera as before. What it adds is "1.13.2" below; a client still on 1.13.0 reads "1.13.1"
-too, and one on 1.12 or older "1.13.0". The Playdate need not sync (no core file changed).
-Pitchside: nothing.
+Sync the tag. 1.13.3 is a patch (every hash holds) for the Playdate: HOW TO THROW walks the
+timed throw, and the watch cameras move into the core so the Playdate carries them. The web,
+the iPhone app and the other Apple apps need nothing but the sync: the session's
+`setView` and `watch` are as in 1.13.2. What 1.13.2 adds is "1.13.2" below; a client still
+on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". Pitchside: nothing.
+
+## 1.13.3
+
+- **Nothing must change** on the web or the Apple apps. `session/watch.lua` is now a few
+  lines that name `core/watch.lua` (`tw.watch`) as `tw.web.watch`; the cameras are the same
+  numbers, and the director's shot lists pick the same way on a 64-bit Lua.
+- **Playdate: HOW TO THROW is the timed throw's** (`core/howto`). The steps are `wind`
+  (the arm wound `howto.tune.windDeg`, 30 degrees, or more), `throw`, `power`, `press` (the
+  release ON, or `tries` throws), `circle`, `walk`, `plan`, `done`. The observation drops
+  `arm` and `docked` and takes `back`, the degrees the arm is wound now (0 when it hangs);
+  `pressA` and `tapB` should leave out a press the throw itself took (a D-pad, A or B press
+  that starts or releases a swing).
+- **Playdate: the watch cameras** (`core/watch`, `tw.watch`; docs/SESSION.md "A view from
+  one side" says what each is): `watch.track(sample, dur)` once a recording, from the
+  projectile's place in the viewer's frame, then `watch.camera(c, mode, rec, track, t, box,
+  pick)` each frame in place of the end camera, `rec` with its landing and timeline in the
+  viewer's frame. On a 32-bit integer Lua the director may pick another shot list than a
+  64-bit one for the same throw; nothing is shared from a Playdate, so nothing depends on it.
 
 ## 1.13.2
 

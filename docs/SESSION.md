@@ -1173,7 +1173,7 @@ While it is on:
   stays inside the box, the eyes are a person's on the baseline, the far end is above
   the near, and the projectile stays in the box while it is over the pitch. The side's
   own throws keep the thrower's camera.
-- With `watch` (1.13.2; `"tv"`, `"near"`, `"side"` or `"target"`, session/watch.lua) a
+- With `watch` (1.13.2; `"tv"`, `"near"`, `"side"` or `"target"`, core/watch.lua since 1.13.3, which the Playdate carries too) a
   recording of the other side's comes with a watch camera (kind `"watch"`, `shot` the angle
   shown) in place of the end camera, a function of the shown time: `near` stands 0.4 m
   behind the viewer's baseline and 0.9 m to the side away from the strike, 1.55 m up, a 40
