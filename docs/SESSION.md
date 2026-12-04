@@ -845,7 +845,7 @@ centre (0, 4) does it for everything.
   at least 5.5 and 8.5.
 - `scene`, `surface`, `set`: as for `new` since 0.14: the scene (default `"tournament"`)
   decides, holding the surface and the set to those it allows (Tournament: grass and
-  `usa`). Any scene works. A pitch's surface is the scene's; the set is for drawing only.
+  `usa`). Any scene works. A pitch's surface is the scene's, and so are its fixtures (since 1.13.3: the Court's boards stand on each neighbour, never an item); the set is for drawing only.
 - `level`: `"beginner"`, `"club"` or `"pro"` for every team; or `levels`: weights to draw
   each team's level from, default `{ beginner: 3, club: 5, pro: 2 }`. Kid is refused: a
   neighbour plays the standard rules.
