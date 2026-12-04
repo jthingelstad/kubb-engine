@@ -16,6 +16,25 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.5 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A client that draws in 3D builds its pieces from
+  `wood.piece` ([client checklist](docs/CLIENTS.md#1135)).
+
+**1.13.5** (patch). The pieces as 3D models, in the engine (Jamie, 2026-12-04: "we should
+assume there are other real 3D users in the future so the models themselves should be in
+the engine"). The Vision Pro drew a kubb and the king as a box with each painted band a
+second box laid over it and the crown as four more, so the bands stood proud with hard
+seams and the king's top flickered; its batons were cut square. `core/wood` makes each
+piece one block in the shape the engine plays (the 7 mm chamfer on the long edges, the
+baton's 7 mm rounded rims), with its paint (a set's bands, the king's crown, Techno's and
+Black & White's edge lines, the baton's rings) as flat areas on that one surface, behind
+`kubbCall("wood.piece")` and `kubbCall("wood.sets")` (docs/SESSION.md "Wood"). The sets'
+bands are the web's: NASA's lower bands, which the Apple apps had at other heights, are the
+web's 0.87 to 0.97 and 0.66 to 0.72. Nothing in the physics reads it.
+
 ## 1.13.4 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.
