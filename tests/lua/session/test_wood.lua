@@ -1,0 +1,172 @@
+-- The pieces as 3D models (core/wood.lua, docs/SESSION.md "Wood"): each one block of wood
+-- in the engine's shape, closed and wound outward, its paint flat areas on that one
+-- surface (Jamie, 2026-12-04: the Vision Pro's kubbs and king were a box with painted
+-- slabs laid over it, the king's head flickering where two tops met, and the batons cut
+-- square; "the models themselves should be in the engine").
+import "session/api"
+import "session/session"
+import "session/json"
+import "core/wood"
+tw.web.session.useTune("pointer") -- the faithful pieces: the bevel and the baton's rim
+local json, wood = tw.web.json, tw.wood
+
+local function call(method, a)
+	return json.decode(_G.kubbCall(method, a and json.encode(a) or ""))
+end
+
+local function vertex(m, i) return m.positions[3 * i + 1], m.positions[3 * i + 2], m.positions[3 * i + 3] end
+
+local function extent(m)
+	local lo, hi = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
+	for i = 0, #m.positions // 3 - 1 do
+		local p = { vertex(m, i) }
+		for k = 1, 3 do lo[k], hi[k] = math.min(lo[k], p[k]), math.max(hi[k], p[k]) end
+	end
+	return lo, hi
+end
+
+-- Every triangle faces away from the middle (the shapes are convex) and none is degenerate.
+local function woundOutward(m)
+	for t = 0, #m.indices // 3 - 1 do
+		local a = { vertex(m, m.indices[3 * t + 1]) }
+		local b = { vertex(m, m.indices[3 * t + 2]) }
+		local c = { vertex(m, m.indices[3 * t + 3]) }
+		local u = { b[1] - a[1], b[2] - a[2], b[3] - a[3] }
+		local v = { c[1] - a[1], c[2] - a[2], c[3] - a[3] }
+		local n = { u[2] * v[3] - u[3] * v[2], u[3] * v[1] - u[1] * v[3], u[1] * v[2] - u[2] * v[1] }
+		local len = math.sqrt(n[1] ^ 2 + n[2] ^ 2 + n[3] ^ 2)
+		local d = 0
+		for k = 1, 3 do d = d + n[k] * (a[k] + b[k] + c[k]) / 3 end
+		if len < 1e-12 or d <= 0 then return false end
+	end
+	return true
+end
+
+-- A closed surface: every edge of a triangle is met, the other way round, by exactly one
+-- other triangle (no gap, no slab laid over another).
+local function closed(m)
+	local function key(i)
+		local x, y, z = vertex(m, i)
+		return string.format("%d,%d,%d", math.floor(x * 1e5 + 0.5), math.floor(y * 1e5 + 0.5), math.floor(z * 1e5 + 0.5))
+	end
+	local edges = {}
+	for t = 0, #m.indices // 3 - 1 do
+		local k = { key(m.indices[3 * t + 1]), key(m.indices[3 * t + 2]), key(m.indices[3 * t + 3]) }
+		for j = 1, 3 do
+			local a, b = k[j], k[j % 3 + 1]
+			if a ~= b then edges[a .. " " .. b] = (edges[a .. " " .. b] or 0) + 1 end
+		end
+	end
+	for e, n in pairs(edges) do
+		local a, b = e:match("^(%S+) (%S+)$")
+		if n ~= 1 or edges[b .. " " .. a] ~= 1 then return false end
+	end
+	return true
+end
+
+-- The paint's colour at (u, v) of a part: the last rect over it, else the base.
+local function at(part, u, v)
+	local c = part.base
+	for _, r in ipairs(part.rects) do
+		if u >= r[1] and u <= r[2] and v >= r[3] and v <= r[4] then c = r[5] end
+	end
+	return c
+end
+
+test("wood: a kubb and the king are the engine's boxes, one closed block each", function()
+	for _, kind in ipairs { "kubb", "king" } do
+		local k = tw.body.kinds[kind]
+		local p = wood.piece(kind, "usa", "day")
+		local lo, hi = extent(p.mesh)
+		expect.near(hi[1], k.hx, 1e-9, kind .. " x")
+		expect.near(lo[1], -k.hx, 1e-9, kind .. " -x")
+		expect.near(hi[2], k.hy, 1e-9, kind .. " y")
+		expect.near(hi[3], k.hz, 1e-9, kind .. " z, the long axis")
+		expect.near(lo[3], -k.hz, 1e-9, kind .. " foot")
+		expect.truthy(woundOutward(p.mesh), kind .. " wound outward")
+		expect.truthy(closed(p.mesh), kind .. " closed")
+		-- the long edges cut as the engine cuts them: no point beyond the chamfer's plane
+		local c = tw.body.tune.bevelSize
+		expect.truthy(tw.body.tune.bevel > 0, "the pointer tune bevels")
+		for i = 0, #p.mesh.positions // 3 - 1 do
+			local x, y = vertex(p.mesh, i)
+			expect.truthy(math.abs(x) + math.abs(y) <= 2 * k.hx - c + 1e-9, kind .. " inside the chamfer")
+		end
+		expect.eq(#p.mesh.parts, #p.mesh.indices // 3, kind .. " a part per triangle")
+	end
+end)
+
+test("wood: a baton is the engine's, its ends' rims rounded", function()
+	local k = tw.body.kinds.baton
+	local p = wood.piece("baton", "usa", "day")
+	local lo, hi = extent(p.mesh)
+	expect.near(hi[3] - lo[3], k.length, 1e-9, "its length")
+	expect.near(hi[1], k.r, 1e-9, "its radius")
+	expect.truthy(woundOutward(p.mesh), "wound outward")
+	expect.truthy(closed(p.mesh), "closed")
+	expect.eq(p.size.rim, tw.body.tune.batonRim, "the rim the engine plays")
+	-- the end face is smaller than the baton: the rim rounds it
+	local endR = 0
+	for i = 0, #p.mesh.positions // 3 - 1 do
+		local x, y, z = vertex(p.mesh, i)
+		if math.abs(z - k.length / 2) < 1e-9 then endR = math.max(endR, math.sqrt(x * x + y * y)) end
+	end
+	expect.near(endR, k.r - p.size.rim, 1e-9, "the flat end inside the rim")
+end)
+
+test("wood: a set's bands are painted from the foot up, the head band over the top", function()
+	local s = wood.size("kubb")
+	local p = wood.paint("kubb", "usa", "day", "A", s)
+	expect.eq(p.light, "lit")
+	expect.eq(at(p.sides, 0.3, 0.9), 0x1f3a7a, "the blue head at the top")
+	expect.eq(at(p.sides, 0.3, 0.73), 0xc8102e, "a red band below it")
+	expect.eq(at(p.sides, 0.3, 0.2), wood.WOOD, "wood at the foot")
+	expect.eq(at(p.top, 0.5, 0.5), 0x1f3a7a, "the top the head's colour")
+	expect.eq(at(p.foot, 0.5, 0.5), wood.WOOD, "the foot bare")
+	local plain = wood.paint("kubb", "classic", "day", "A", s)
+	expect.eq(#plain.sides.rects, 0, "classic is plain wood")
+end)
+
+test("wood: the king's crown is painted at its four top corners, never on its foot", function()
+	local s = wood.size("king")
+	local L = wood.layout(s.w, s.bevel)
+	local p = wood.paint("king", "usa", "day", nil, s)
+	for k = 0, 3 do
+		local mid = (L.edges[2 * k + 2] + L.edges[2 * k + 3]) / 2
+		expect.eq(at(p.sides, mid, 0.99), wood.CROWN, "corner " .. k .. " gold")
+		expect.eq(at(p.sides, mid, 0.5), wood.WOOD, "corner " .. k .. " wood below")
+	end
+	expect.eq(at(p.sides, (L.edges[1] + L.edges[2]) / 2, 0.99), 0x1f3a7a, "a face's middle keeps the head")
+	expect.eq(at(p.top, 0.01, 0.01), wood.CROWN, "the top's corner")
+	expect.eq(at(p.top, 0.5, 0.5), 0x1f3a7a, "the top's middle")
+	expect.eq(#p.foot.rects, 0, "nothing on the foot")
+end)
+
+test("wood: Techno and Black & White draw their lines down the chamfers", function()
+	local s = wood.size("kubb")
+	local L = wood.layout(s.w, s.bevel)
+	local mid = (L.edges[2] + L.edges[3]) / 2
+	local face = (L.edges[1] + L.edges[2]) / 2
+	local neon = wood.paint("kubb", "usa", "neon", "B", s)
+	expect.eq(neon.light, "unlit")
+	expect.eq(at(neon.sides, mid, 0.5), wood.neon.team.B, "B's edge lit")
+	expect.eq(at(neon.sides, face, 0.5), wood.neon.body, "the face dark")
+	local bw = wood.paint("kubb", "usa", "bw", "A", s)
+	expect.eq(at(bw.sides, mid, 0.5), 0x000000, "ink on the edge")
+	expect.eq(at(bw.sides, face, 0.5), 0xffffff, "white face")
+	local b = wood.paint("baton", nil, "bw", nil, wood.size("baton"))
+	expect.eq(at(b.sides, 0.5, wood.ringAt[2] / wood.size("baton").length), 0x000000, "a ring near the end")
+	expect.eq(at(b.sides, 0.5, 0.5), 0xffffff, "plain in the middle")
+end)
+
+test("wood: kubbCall wood.piece and wood.sets", function()
+	local p = call("wood.piece", { kind = "king", set = "usa", look = "day" })
+	expect.eq(p.kind, "king")
+	expect.eq(#p.mesh.positions, #p.mesh.normals, "a normal per position")
+	expect.eq(#p.mesh.uvs // 2, #p.mesh.positions // 3, "a uv per vertex")
+	expect.eq(#p.paint.top.rects, 4, "the crown's four squares on the top")
+	local s = call("wood.sets")
+	expect.eq(s.sets.usa.head, 0x1f3a7a)
+	expect.eq(s.sets.classic, nil, "classic is plain")
+	expect.truthy(call("wood.piece", { kind = "stake" }).error, "no stake model")
+end)

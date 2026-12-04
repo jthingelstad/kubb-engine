@@ -38,12 +38,24 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.4)
+## Taking the newest release (v1.13.5)
 
-Sync the tag. 1.13.4 is a patch (every hash holds): a Court neighbour plays inside its
-boards. A client on 1.13.3 needs nothing else; what 1.13.3 and 1.13.2 add is below, and a
+Sync the tag. 1.13.5 is a patch (every hash holds): the pieces as 3D models (`wood.piece`).
+A client on 1.13.4 needs nothing else; one on 1.13.3 reads "1.13.4" too (a Court neighbour
+plays inside its boards); what 1.13.3 and 1.13.2 add is below, and a
 client still on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate
 need not sync for it (no core file changed). Pitchside: nothing.
+
+## 1.13.5
+
+- **Nothing must change.** Nothing in play moved.
+- **A client that draws the pieces in 3D** (the Vision Pro now; any later one) builds each
+  from `kubbCall("wood.piece", { kind, set, look, team })` (docs/SESSION.md "Wood") instead
+  of its own shapes: one mesh per piece and its paint as pictures filled from the rects,
+  never a second solid laid over it. The mesh is in the engine's local frame (z the long
+  axis); turn it as the client turns a body's orientation.
+- **A client that draws flat** may read the sets' bands from `wood.sets` instead of its own
+  palette (NASA's lower bands are the web's).
 
 ## 1.13.4
 

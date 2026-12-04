@@ -1914,6 +1914,32 @@ flat and electronic, the same throw doing the same thing every time, pieces glid
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
 
+## Wood (1.13.5)
+
+The pieces as 3D models (core/wood.lua; Jamie, 2026-12-04: "the models themselves should be
+in the engine"). No session is needed and a job in flight does not refuse them.
+
+- `kubbCall("wood.piece", { kind, set, look, team })` -> `{ kind, size, mesh, paint }`.
+  `kind` is `kubb`, `king` or `baton` (a stake has no model). `size` is the piece as the
+  engine plays it with the tune in force: `{ w, h, bevel }` for a block, `{ length, r, rim }`
+  for a baton.
+- `mesh`: one piece of wood in the engine's local frame (z the long axis, centred), as flat
+  arrays: `positions` and `normals` (x, y, z each), `uvs` (u, v), `indices` (0-based, three
+  per triangle, counter-clockwise from outside) and `parts` (per triangle: 0 the sides, 1
+  the top end, 2 the foot). A block is the octagonal prism of the engine's chamfer with its
+  two ends' edges eased 1.5 mm (drawn only); a baton is turned, its flat ends' rims rounded
+  by the engine's `batonRim`. On a block's sides u runs once round it (the faces and
+  chamfers at their true widths) and v from the foot (0) to the top (1); on each end u, v
+  are x, y across it. On a baton u runs round it and v from one end to the other.
+- `paint`: `{ light, roughness, sides, top, foot }` (a baton's has `sides` only). `light` is
+  `lit` (shade it with the scene) or `unlit` (its colours as they are: Camping, Black &
+  White, Techno). Each part is `{ base, rects }`, each rect `[u0, u1, v0, v1, rgb]` painted in
+  order over the base; colours are 0xrrggbb integers. What it paints: a set's bands (the
+  head band over the top), the king's crown at its four top corners (round each corner and
+  onto the top), Techno's and Black & White's line down each chamfer, the baton's rings.
+- `kubbCall("wood.sets")` -> `{ sets }`: each painted set's `bands` (`[from, to, rgb]`, of
+  the height from the foot), `head`, and the `detail` and `emblem` a flat client draws.
+
 ## The pitch (1.8.0; flat since 1.11.0)
 
 Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
