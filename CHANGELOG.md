@@ -16,6 +16,30 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.1 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x. A 1.13.0 client plays on a pitch with a series; it keeps
+  the document's new keys as it finds them, sees each game as a match and its REMATCH
+  counts no result.
+- **For clients**: nothing must change. To offer best of and play again: pass `pitch: true`
+  to `optionRows` in the lobby, pass the winner and `again` to `backToLobby`, show
+  `seriesOf`, and start the next match when the document says `again`
+  ([client checklist](docs/CLIENTS.md#1131)).
+
+**1.13.1** (patch). Best of and play again on a shared pitch (Jamie, 2026-12-04).
+
+- **Best of 3, 5 or 7.** A pitch's Games row (`optionRows(scene, true)`, `setOptions({
+  games })`) sets a series; each game stays its own match with its own replay. The document
+  keeps `series: { of, games: [{ n, win }] }`, written by `backToLobby(doc, n, win)`;
+  `seriesOf(doc, win?)` gives the standing. The loser of a game opens the next; a new series
+  begins after a decided one; a change of team starts it afresh.
+- **Play again, anyone's.** `backToLobby(doc, n, win, true)` writes `again: true`, which the
+  host's client answers by starting the next match with the same teams; `startMatch` clears
+  it.
+- `pitch.features` names `series`; `constants` has `SERIES`. A document without either key
+  reads and writes as before: every frozen vector holds.
+
 ## 1.13.0 (2026-12-02)
 
 - **Throws**: changed, for a person's default aims only. Ten golden matches moved, each at a

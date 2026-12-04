@@ -38,16 +38,35 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.0)
+## Taking the newest release (v1.13.1)
 
-Sync the tag, and show the new warning. 1.13 is a new minor whose throws changed for a
-person's default aims only, and it neither loads nor replays a 1.12 or older match, save, pitch
-document or recording: drop 1.12 (every client carries the newest alone) and say a kept match
-from 1.12 was made on an older version, as for 1.12. A client written for 1.12 needs nothing
-else to play; showing `aim.kingInLine` ("1.13.0" below) is what it adds. A client still on 1.11
-or older reads "1.12.0" too. The Playdate syncs the core and `version.lua` (no core file
-changed; the change is in the session, which it does not carry). Pitchside may keep its tag
-for record mode.
+Sync the tag. 1.13.1 is a patch (every hash holds) that adds best of and play again to a
+shared pitch; a client written for 1.13.0 needs nothing else to play, and plays on a pitch a
+1.13.1 client set up. What it adds is "1.13.1" below. A client still on 1.12 or older reads
+"1.13.0" too. The Playdate need not sync (no core file changed). Pitchside: nothing.
+
+## 1.13.1
+
+- **Nothing must change to play.** No call changed its answer for the arguments a 1.13.0
+  client passes; the document gains two keys only for a pitch that uses them.
+- **The lobby's Games row.** Call `optionRows({ scene, pitch: true })` for the lobby's card
+  (never the solo cards): its last row is `games`, `"1"` One game, `"3"`, `"5"`, `"7"` Best
+  of. The host's choice goes through `setOptions({ games })` as every row's does;
+  `optionsOf` reads it back.
+- **The winner card.** Call `seriesOf({ doc, win })` with the match's winner
+  (`need.winner`): null on a pitch of one game at a time, else `{ of, need, played, wins,
+  winner, game, first }`. Show the standing (the web: "GAME 2 OF 3", "Mighty Maple leads
+  1–0", "Mighty Maple wins the series 2–1") and NEXT GAME while `winner` is null, PLAY AGAIN
+  once it is not (a new series).
+- **PLAY AGAIN and NEXT GAME are every player's**, not only the host's: write
+  `backToLobby({ doc, n, win, again: true })`. A LOBBY button (back to change teams) writes
+  it without `again`. Always pass `win`, so a series counts the game.
+- **The host starts on `again`.** A host's client that sees `lobbyOf(doc).again` between
+  matches starts the next match as its START does. Nothing else changes in START:
+  `matchOptions` sets `first` itself.
+- **The lobby** may show the standing between games (`seriesOf({ doc })`: `game`, `wins`).
+- **Web, iPhone and its TV, iPad and Vision Pro**: sync, then the above (the web first).
+  **Playdate**: nothing. **Pitchside**: nothing.
 
 ## 1.13.0
 

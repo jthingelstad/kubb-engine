@@ -173,6 +173,11 @@ Limits that keep a hostile input from crashing an engine or making it work witho
   a near target).
 - **Prove the options were fair.** `checkStart` proves a start is a fresh match made from
   its own options; the options (names, seed, levels) are whatever the sender chose.
+- **Prove a series' score.** A best-of series (1.13.1, docs/PITCH.md "Best of and play
+  again") counts each game from the winner a player's client wrote with `backToLobby`, a
+  lobby write like any other: a member who writes a false winner is believed by the
+  document. Each game's match is still checked move by move, and a client that played it
+  knows its own result (`need.winner`) and can compare.
 - **Prove a match was played from a snapshot alone.** Only a rebuild from the start and the
   log does.
 - **Protect a match pinned to an older minor.** A match runs on the engine major.minor it
