@@ -96,6 +96,37 @@ test("wood: a kubb and the king are the engine's boxes, one closed block each", 
 	end
 end)
 
+test("wood: the king's crown is carved, points and notches, inside the engine's box", function()
+	local k = tw.body.kinds.king
+	local m = wood.piece("king", "classic", "day").mesh
+	local w, h = 2 * k.hx, 2 * k.hz
+	local d = wood.crownCut * h
+	-- the top of the +x side: points at its corners' chamfers and its middle, notches a
+	-- quarter in from each corner, d below the top
+	local function topAt(y)
+		local best = -math.huge
+		for i = 0, #m.positions // 3 - 1 do
+			local px, py, pz = vertex(m, i)
+			if math.abs(px - k.hx) < 1e-9 and math.abs(py - y) < 1e-9 then best = math.max(best, pz) end
+		end
+		return best
+	end
+	expect.near(topAt(0), k.hz, 1e-9, "the middle point")
+	expect.near(topAt(w / 4), k.hz - d, 1e-9, "a notch")
+	expect.near(topAt(-w / 4), k.hz - d, 1e-9, "the other notch")
+	-- the very centre of the top is a point too; nothing stands above the box
+	local _, hi = extent(m)
+	expect.near(hi[3], k.hz, 1e-9)
+	-- a kubb's top stays flat
+	local kubb = wood.piece("kubb", "classic", "day").mesh
+	for t = 0, #kubb.parts - 1 do
+		if kubb.parts[t + 1] == 1 then
+			local _, _, z = vertex(kubb, kubb.indices[3 * t + 1])
+			expect.near(z, tw.body.kinds.kubb.hz, 1e-9)
+		end
+	end
+end)
+
 test("wood: a baton is the engine's, its ends' rims rounded", function()
 	local k = tw.body.kinds.baton
 	local p = wood.piece("baton", "usa", "day")
@@ -127,18 +158,18 @@ test("wood: a set's bands are painted from the foot up, the head band over the t
 	expect.eq(#plain.sides.rects, 0, "classic is plain wood")
 end)
 
-test("wood: the king's crown is painted at its four top corners, never on its foot", function()
+test("wood: the king's carved crown is painted, points and notches, never its foot", function()
 	local s = wood.size("king")
 	local L = wood.layout(s.w, s.bevel)
 	local p = wood.paint("king", "usa", "day", nil, s)
-	for k = 0, 3 do
-		local mid = (L.edges[2 * k + 2] + L.edges[2 * k + 3]) / 2
-		expect.eq(at(p.sides, mid, 0.99), wood.CROWN, "corner " .. k .. " gold")
-		expect.eq(at(p.sides, mid, 0.5), wood.WOOD, "corner " .. k .. " wood below")
+	for k = 0, 7 do
+		local mid = (L.edges[k + 1] + L.edges[k + 2]) / 2
+		expect.eq(at(p.sides, mid, 0.99), wood.CROWN, "side " .. k .. " gold at the top")
+		expect.eq(at(p.sides, mid, 1 - wood.crownCut + 0.005), wood.CROWN, "side " .. k .. " gold to the notches' bottom")
+		expect.eq(at(p.sides, mid, 0.5), wood.WOOD, "side " .. k .. " wood below")
 	end
-	expect.eq(at(p.sides, (L.edges[1] + L.edges[2]) / 2, 0.99), 0x1f3a7a, "a face's middle keeps the head")
-	expect.eq(at(p.top, 0.01, 0.01), wood.CROWN, "the top's corner")
-	expect.eq(at(p.top, 0.5, 0.5), 0x1f3a7a, "the top's middle")
+	expect.eq(at(p.sides, 0.1, 0.85), 0x1f3a7a, "the head below the crown")
+	expect.eq(at(p.top, 0.5, 0.5), wood.CROWN, "the carved top")
 	expect.eq(#p.foot.rects, 0, "nothing on the foot")
 end)
 
@@ -164,7 +195,7 @@ test("wood: kubbCall wood.piece and wood.sets", function()
 	expect.eq(p.kind, "king")
 	expect.eq(#p.mesh.positions, #p.mesh.normals, "a normal per position")
 	expect.eq(#p.mesh.uvs // 2, #p.mesh.positions // 3, "a uv per vertex")
-	expect.eq(#p.paint.top.rects, 4, "the crown's four squares on the top")
+	expect.eq(p.paint.top.base, 0xc9a227, "the carved top in the crown's gold")
 	local s = call("wood.sets")
 	expect.eq(s.sets.usa.head, 0x1f3a7a)
 	expect.eq(s.sets.classic, nil, "classic is plain")
