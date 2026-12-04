@@ -452,7 +452,9 @@ end
 -- the winner card shows the series with the game just won. `game`: while a match runs,
 -- the game it is (with `win`, the game just won); between matches, the next game (1
 -- again once the series is decided: the next START begins a new one). `first`: the side
--- that opens the next game, the loser of the last one ("A" for a first game).
+-- that opens the game: the one in play while a match runs, the next one with `win` or
+-- between matches. The opening alternates (Jamie, 2026-12-04): Team A opens the odd
+-- games, Team B the even ones.
 function lobby.seriesOf(doc, win)
 	local l = lobby.lobbyOf(doc)
 	local sr = l.series
@@ -461,12 +463,11 @@ function lobby.seriesOf(doc, win)
 	local wins = object { A = 0, B = 0 }
 	for _, g in ipairs(sr.games) do wins[g.win] = wins[g.win] + 1 end
 	local played = #sr.games
-	local last = played > 0 and sr.games[played].win or nil
 	local decided = wins.A >= need or wins.B >= need
 	local counted = l.started and includes(lobby.SIDES, win) and not decided
 	if counted then
 		wins[win] = wins[win] + 1
-		played, last = played + 1, win
+		played = played + 1
 		decided = wins.A >= need or wins.B >= need
 	end
 	local winner = (wins.A >= need) and "A" or ((wins.B >= need) and "B" or NULL)
@@ -474,8 +475,9 @@ function lobby.seriesOf(doc, win)
 	if counted then game = played
 	elseif l.started then game = played + 1
 	else game = decided and 1 or played + 1 end
-	local first = "A"
-	if not decided and last then first = (last == "A") and "B" or "A" end
+	local nextGame = l.started and (game + (counted and 1 or 0)) or game
+	if decided then nextGame = 1 end
+	local first = (nextGame % 2 == 0) and "B" or "A"
 	return object { of = sr.of, need = need, played = played, wins = wins, winner = winner, game = game,
 		first = first }
 end
@@ -828,7 +830,7 @@ function lobby.matchOptions(doc, lu, seed, start)
 		cpu = truthy(cpu) and cpu or {},
 		first = "A",
 	}
-	-- a series' later game (1.13.1): the loser of the last one opens it
+	-- a series' later game (1.13.1): the opening alternates, B opens the even games
 	local sr = lobby.seriesOf(l)
 	if sr and not l.started then o.first = sr.first end
 	for _, k in ipairs(OPTION_KEYS) do o[k] = l.options[k] end
