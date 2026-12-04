@@ -16,6 +16,25 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.2 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. For the TV camera pass `watch: "tv"` to `setView`
+  (not under Reduce Motion, not on the Vision Pro) ([client checklist](docs/CLIENTS.md#1132)).
+
+**1.13.2** (patch). Watch cameras for the other side's throws (Jamie, 2026-12-04: the end
+camera is "too far back ... a wide angle ... you really can't see the movement"; of the web's
+trial, "TV is great! iPhone and TV for sure should get it"). `session/watch.lua`, behind
+`setView`'s new `watch`: `near` (the viewer's end a step in, a 40 degree lens that follows),
+`side` (a broadcast camera tracking along the sideline), `target` (low behind the kubbs,
+looking back at the thrower) and `tv`, a director that picks a shot list for each throw from
+its launch and cuts once, 0.22 s before the strike, so the slow motion plays on the second
+angle. Built on the web first (web 1.31.0, `src/game/watch-cam.js`), number for number; the
+track is sampled once a recording from `projectileAt` in the viewer's frame. Drawing only:
+`tests/lua/session/test_watch.lua` plays a match with and without it and compares every
+action and the snapshot.
+
 ## 1.13.1 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.

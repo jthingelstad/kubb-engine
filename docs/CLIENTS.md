@@ -38,12 +38,31 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.1)
+## Taking the newest release (v1.13.2)
 
-Sync the tag. 1.13.1 is a patch (every hash holds) that adds best of and play again to a
-shared pitch; a client written for 1.13.0 needs nothing else to play, and plays on a pitch a
-1.13.1 client set up. What it adds is "1.13.1" below. A client still on 1.12 or older reads
-"1.13.0" too. The Playdate need not sync (no core file changed). Pitchside: nothing.
+Sync the tag. 1.13.2 is a patch (every hash holds) that adds watch cameras for the other
+side's throws; a client written for 1.13.1 needs nothing else to play and sees the end
+camera as before. What it adds is "1.13.2" below; a client still on 1.13.0 reads "1.13.1"
+too, and one on 1.12 or older "1.13.0". The Playdate need not sync (no core file changed).
+Pitchside: nothing.
+
+## 1.13.2
+
+- **Nothing must change.** Without `watch`, `setView` and every camera are as in 1.13.1.
+- **The TV camera.** Pass `watch: "tv"` to `setView` with the side and box: the other
+  side's recordings then come with a camera of kind `"watch"` (its `shot` says the angle:
+  `near`, `side` or `target`) in place of the end camera, cutting at most once a throw, a
+  moment before the strike. `"near"`, `"side"` or `"target"` hold one angle. Draw it as any
+  camera. The throw to go, a throw still in flight (sliced) and the other side's aim and
+  raise keep the end camera.
+- **Reduce Motion**: call `setView` without `watch` while it is on (the held end camera of
+  1.4.1 stays the calm view; a client that holds a recording's first camera holds only
+  kind `"end"`).
+- **Web** (the owner, 2026-12-04, "TV is great!"): `tv` by default, the player's
+  `?cam=` choice otherwise; its own `src/game/watch-cam.js` goes. **iPhone, iPad and Apple
+  TV** ("iPhone and TV for sure should get it"): `tv`. **Vision Pro**: no `watch` ("I think
+  in there your view is just where you are"). **Playdate**: nothing. **Pitchside**:
+  nothing.
 
 ## 1.13.1
 

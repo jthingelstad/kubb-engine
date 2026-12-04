@@ -1134,7 +1134,7 @@ any member of the defending team may raise any of the kubbs (docs/PITCH.md, `act
 
 ### A view from one side (1.4.0)
 
-`setView({ side: "A" | "B", box? })` returns `{ side, box }`. `setView({})` turns it off
+`setView({ side: "A" | "B", box?, watch? })` returns `{ side, box, watch? }`. `setView({})` turns it off
 and returns `{}`. It is modelled on the wide view and is view only: nothing in a snapshot,
 an action or a hash changes (tests/lua/session/test_view.lua plays a match with and
 without it and compares every action and the snapshot). Like the wide view, it belongs to
@@ -1173,6 +1173,22 @@ While it is on:
   stays inside the box, the eyes are a person's on the baseline, the far end is above
   the near, and the projectile stays in the box while it is over the pitch. The side's
   own throws keep the thrower's camera.
+- With `watch` (1.13.2; `"tv"`, `"near"`, `"side"` or `"target"`, session/watch.lua) a
+  recording of the other side's comes with a watch camera (kind `"watch"`, `shot` the angle
+  shown) in place of the end camera, a function of the shown time: `near` stands 0.4 m
+  behind the viewer's baseline and 0.9 m to the side away from the strike, 1.55 m up, a 40
+  degree lens across the box following the projectile; `side` stands 4.2 m out on the
+  sideline nearer the strike, 1.15 m up, level with the projectile 1.3 m behind it (toward
+  the thrower) and still from the strike on, 52 degrees; `target` stands 2.6 m beyond the
+  strike on the line from the launch and 0.9 m aside, 0.55 m up, looking at the thrower at
+  the release and following the projectile in, 50 degrees. Each looks at the projectile
+  averaged over its last 0.18 s and, from the strike (the first hit, else the first contact
+  or landing), eases over 0.45 s onto the strike drawn at most a metre toward the rest
+  spot. `tv` gives each throw a shot list picked from its launch (a hit: side; near then
+  target; side then target; target; side then near; near; a miss: side or near; a kubb
+  thrown in: near, side, or near then side) and cuts once, 0.22 s before a strike at least
+  0.45 s after the release. The throw to go, a sliced throw in flight and every other need
+  keep the end camera. Leave `watch` out under Reduce Motion.
 - A punishment kubb's need says `frame` (the viewer's) and `actionFrame` (the placing
   side's). Send `{ type: "punish", x, y, frame }` with x and y in `frame`, or leave out
   `frame` and send them in the placing side's frame as before. `checkPunish(x, y, frame)`
