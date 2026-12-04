@@ -16,6 +16,24 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.5 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A client may now draw the pieces from the engine's
+  models: `pieces.model({ kind, set, team })` and `pieces.sets()`
+  ([client checklist](docs/CLIENTS.md#1135)).
+
+**1.13.5** (patch). The pieces as things to draw (Jamie, 2026-12-04: each kubb, the king and
+a baton is one block of wood, its paint a picture on it; "the models themselves should be
+in the engine"). `core/pieces` gives each piece's shape (the body's sizes, the 7 mm
+chamfer on a kubb's and the king's long edges, ends eased 1.5 mm, a baton's rounded 7 mm
+rims), one closed mesh for a 3D client, and its paint as regions on that one surface: a
+set's bands and detail, the king's crown notches, collar, ring, diamond and emblem, and a
+team's foot ring, taken from the web's drawing, the reference. `session/pieces` puts them
+behind `kubbCall("pieces.<name>")`. Nothing plays differently: no body, tune or draw
+changes.
+
 ## 1.13.4 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.

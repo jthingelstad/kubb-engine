@@ -38,12 +38,25 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.4)
+## Taking the newest release (v1.13.5)
 
-Sync the tag. 1.13.4 is a patch (every hash holds): a Court neighbour plays inside its
-boards. A client on 1.13.3 needs nothing else; what 1.13.3 and 1.13.2 add is below, and a
+Sync the tag. 1.13.5 is a patch (every hash holds): the pieces' models to draw from. A
+client on 1.13.4 needs nothing else; what 1.13.4, 1.13.3 and 1.13.2 add is below, and a
 client still on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate
-need not sync for it (no core file changed). Pitchside: nothing.
+may sync for `core/pieces` (it changes nothing it plays). Pitchside: nothing.
+
+## 1.13.5
+
+- **Nothing must change.**
+- **Draw the pieces from the engine** (Jamie, 2026-12-04; web first, then the Apple apps;
+  docs/notes/pieces.md). `pieces.model({ kind, set?, team? })` gives `shape`, `mesh` (flat
+  arrays: positions, normals, uvs, indices, parts) and `paint` (`side`, `top`, `foot`:
+  each a `base` colour and regions in the picture's (s, v)). A 3D client builds its one mesh
+  from `mesh` and rasterises `paint` into its texture: never a second solid over the
+  first. A client that paints flat shapes reads the same regions per side. `pieces.sets()`
+  gives every set's paint, the king's marks and the team rings, so a client keeps no copy
+  of them. A scene's own look (Techno's light, Black & White's ink, Camping's glow) stays
+  the client's.
 
 ## 1.13.4
 

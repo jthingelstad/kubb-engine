@@ -36,6 +36,7 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/namecheck.lua` | `tw.web.namecheck`: the names in a match from outside, `names.check` and the strict doors (below, "Names"; since 0.13.4). |
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
 | `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
+| `session/pieces.lua`  | `tw.web.pieces`: the pieces' models to draw, `kubbCall("pieces.<name>")` (below, "Pieces"; since 1.13.5). |
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
 | `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
@@ -795,6 +796,30 @@ names.check {"snap": "<the same, save.game.teams.A typed>"}
 restore {"snap": "<that snapshot>", "names": "check"}
   -> {"error":"restore: names not allowed: save.game.teams.A.name, save.game.teams.A.players[0].name, ..."}
 ```
+
+### Pieces
+
+`kubbCall("pieces.<name>", argsJson)` (since 1.13.5), dispatched like `names.<name>`: no
+session, tune or match. Each kubb, the king and a baton is one block of wood with its paint
+a picture on it (core/pieces.lua, docs/notes/pieces.md).
+
+- `pieces.model { kind, set?, team?, segments?, steps? }` gives `{ shape, mesh, paint }`.
+  `kind` is `kubb`, `king` or `baton`; `set` a kubb set's id (none, `classic` or an unknown
+  id is plain wood); `team` `A` or `B` rings a kubb's foot. `shape` is the sizes (a block's
+  `width`, `height`, `chamfer`, `ease`; a baton's `length`, `radius`, `rim`), in metres.
+  `mesh` is one closed mesh standing on its foot, y up: flat arrays `positions` and
+  `normals` (x, y, z per vertex), `uvs` (s, v per vertex), `indices` (three per triangle,
+  0-based, counter-clockwise from outside) and `parts` (one per triangle: 0 the sides, 1
+  the top, 2 the foot). A baton's `segments` round (32) and `steps` per rim (4) may be set.
+  `paint` is, for each part, a `base` colour and `regions` painted over it in order: `{
+  paint, rect = [s0, v0, s1, v1] }` or `{ paint, poly = [s, v, ...] }`. A block's four
+  sides share one picture, s across a side from its left (seen from outside) and v up it;
+  an end's picture is s along x and v along z.
+- `pieces.sets {}` gives `{ sets, king, team, wood }`: every painted set (`bands`,
+  `detail`, `crown`, `emblem` and their paints), the king's marks, the team rings and the
+  wood's colours.
+
+A wrong kind or team is `{"error": "pieces.model: ..."}`.
 
 ### Neighbours
 

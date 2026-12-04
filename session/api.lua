@@ -9,6 +9,8 @@
 -- docs/SESSION.md "Neighbours", since 0.15.1): no session needed, and none touched.
 -- "record.<name>" is record mode (session/record.lua, docs/RECORD.md, since 1.1.0): a real
 -- game scored throw by throw, held apart from the session.
+-- "pieces.<name>" are the pieces' models to draw (session/pieces.lua, docs/SESSION.md
+-- "Pieces", since 1.13.5): no session needed.
 import "core/tw"
 import "version"
 import "session/json"
@@ -20,6 +22,7 @@ import "session/check"
 import "session/names"
 import "session/neighbours"
 import "session/record"
+import "session/pieces"
 import "session/trust"
 import "session/slice"
 import "pitch/api"
@@ -684,6 +687,8 @@ local function call(method, arg)
 		if method:sub(1, 11) == "neighbours." then return tw.web.neighbours.call(method:sub(12), arg) end
 		-- record mode (session/record.lua, docs/RECORD.md): its own game, no session
 		if method:sub(1, 7) == "record." then return tw.web.record.call(method:sub(8), arg) end
+		-- the pieces' models (session/pieces.lua, core/pieces.lua): no session needed
+		if method:sub(1, 7) == "pieces." then return tw.web.pieces.call(method:sub(8), arg) end
 	end
 	local f = M[method]
 	if not f then error("unknown call " .. tostring(method), 0) end
