@@ -1928,15 +1928,19 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   per triangle, counter-clockwise from outside) and `parts` (per triangle: 0 the sides, 1
   the top end, 2 the foot). A block is the octagonal prism of the engine's chamfer with its
   two ends' edges eased 1.5 mm (drawn only); a baton is turned, its flat ends' rims rounded
-  by the engine's `batonRim`. On a block's sides u runs once round it (the faces and
+  by the engine's `batonRim`. The king's top is carved into its crown (since 1.13.6): two V
+  grooves sawn across it each way, `wood.crownCut` (0.11) of its height deep, so it has
+  points at its corners, the middle of each side and the centre; its sides' top edges rise
+  and fall to match (drawn only: the engine plays it as its flat-topped box, which the
+  points reach). On a block's sides u runs once round it (the faces and
   chamfers at their true widths) and v from the foot (0) to the top (1); on each end u, v
   are x, y across it. On a baton u runs round it and v from one end to the other.
 - `paint`: `{ light, roughness, sides, top, foot }` (a baton's has `sides` only). `light` is
   `lit` (shade it with the scene) or `unlit` (its colours as they are: Camping, Black &
   White, Techno). Each part is `{ base, rects }`, each rect `[u0, u1, v0, v1, rgb]` painted in
   order over the base; colours are 0xrrggbb integers. What it paints: a set's bands (the
-  head band over the top), the king's crown at its four top corners (round each corner and
-  onto the top), Techno's and Black & White's line down each chamfer, the baton's rings.
+  head band over the top), the king's carved crown in the crown's colour (its sides from the
+  notches' bottom up, and its carved top), Techno's and Black & White's line down each chamfer, the baton's rings.
 - `kubbCall("wood.sets")` -> `{ sets }`: each painted set's `bands` (`[from, to, rgb]`, of
   the height from the foot), `head`, and the `detail` and `emblem` a flat client draws.
 

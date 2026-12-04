@@ -38,13 +38,22 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.5)
+## Taking the newest release (v1.13.6)
 
-Sync the tag. 1.13.5 is a patch (every hash holds): the pieces as 3D models (`wood.piece`).
-A client on 1.13.4 needs nothing else; one on 1.13.3 reads "1.13.4" too (a Court neighbour
-plays inside its boards); what 1.13.3 and 1.13.2 add is below, and a
-client still on 1.13.0 reads "1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate
-need not sync for it (no core file changed). Pitchside: nothing.
+Sync the tag. 1.13.6 is a patch (every hash holds): the king's crown carved in its model
+(`wood.piece`). A client on 1.13.5 needs nothing else; one on 1.13.4 reads "1.13.5" too (the
+pieces as 3D models), and one on 1.13.3 "1.13.4" (a Court neighbour plays inside its
+boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads "1.13.1"
+too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws no
+model). Pitchside: nothing.
+
+## 1.13.6
+
+- **Nothing must change.** A client that builds the king from `wood.piece` gets its crown
+  carved: points at its corners, the middle of each side and the centre, notches 0.11 of
+  its height deep, painted in the crown's colour from the notches' bottom up. The top part
+  now has many small facets (each with its own normal) where it had one octagon; a client
+  that assumed a flat top (one normal for part 1) reads each triangle's normals instead.
 
 ## 1.13.5
 

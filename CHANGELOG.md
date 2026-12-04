@@ -16,6 +16,21 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.6 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A 3D client that builds the king from `wood.piece`
+  gets the carved crown ([client checklist](docs/CLIENTS.md#1136)).
+
+**1.13.6** (patch). The king's crown, carved (Jamie, 2026-12-04: "is it possible to get the
+crown of the king 3D correct?"). `wood.king` cuts two V grooves across the king's top each
+way, 0.11 of its height deep (the web's drawn king), so the top is points at the corners,
+the middle of each side and the centre, and each side's top edge runs point, notch, point,
+notch, point. The crown is painted in its colour from the notches' bottom up, in place of
+1.13.5's four gold squares. Drawn only: the engine plays the king as its flat-topped box,
+which the points still reach.
+
 ## 1.13.5 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.
