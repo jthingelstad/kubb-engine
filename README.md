@@ -12,8 +12,10 @@ document and who acts in it, behind the same door (docs/PITCH.md); and generated
 players and teams (`core/namegen`, `core/namewords`, docs/NAMES.md); and the scenes a match
 is played in and the surfaces and kubb sets each allows (`core/scenes`,
 docs/notes/scenes.md); and record mode, a real game scored throw by throw and written as
-Planet Kubb Notation, behind the same door (`core/record`, docs/RECORD.md; since 1.1.0).
-It has no drawing,
+Planet Kubb Notation, behind the same door (`core/record`, docs/RECORD.md; since 1.1.0);
+and what every client draws from as data: the pieces' 3D models and paint (`core/wood`),
+the scenes' colours (`core/palette`) and the cameras for watching a throw (`core/camera`,
+`core/watch`). It has no drawing,
 input, network or file access; a client supplies those.
 
 The core was extracted from the Playdate game (`playdate-kubb`, `source/core/`) and the
