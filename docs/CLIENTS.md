@@ -38,15 +38,33 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.7)
+## Taking the newest release (v1.13.8)
 
-Sync the tag. 1.13.7 is a patch (every hash holds): the scenes' colours (`wood.palette`). A
-client on 1.13.6 needs nothing else; one on 1.13.5 reads "1.13.6" too (the king's crown
-carved in its model), and one on 1.13.4 "1.13.5" (the
-pieces as 3D models), and one on 1.13.3 "1.13.4" (a Court neighbour plays inside its
-boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads "1.13.1"
-too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws no
-model). Pitchside: nothing.
+Sync the tag. 1.13.8 is a patch (every hash holds): brighter lines on Beach and Tournament,
+a shallower crown, the stake's model, the pitch's lines (`wood.field`) and the sets' names.
+A client on 1.13.7 reads "1.13.8" below; one on 1.13.6 reads "1.13.7" too (the scenes'
+colours), one on 1.13.5 "1.13.6" (the king's crown carved in its model), and one on 1.13.4
+"1.13.5" (the pieces as 3D models), and one on 1.13.3 "1.13.4" (a Court neighbour plays
+inside its boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads
+"1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws
+no model and paints in one ink). Pitchside: nothing.
+
+## 1.13.8
+
+- **Must, for a client that paints a scene from its own table:** Beach's lines are now rope
+  brown (`0x7a5a2e`, was white) and Tournament's grass and stripes 8% deeper (`pitch`
+  `0x579637`, `stripe` `0x62a240`), so every line reads at 3:1 or better (Jamie, 2026-12-05).
+  A client reading `wood.palette` gets them with the sync; one with its own copy changes it.
+- **The king's crown is a third shallower**: notches `wood.crownCut` 0.073 of its height
+  (were 0.11; Jamie, 2026-12-05: "a bit too pointy"). A client building the king from
+  `wood.piece` gets it with the sync; one drawing its own crown (the web's flat renderer, the
+  iPhone's) takes the same depth.
+- **Worth taking:** `kubbCall("wood.piece", { kind = "stake", look })` is the stake's model
+  (core/pitch's 3/4 inch radius, as tall as it stands, eased rims), painted in the scene's
+  stake tones; `kubbCall("wood.field", { advantageY, kidY })` the pitch's painted lines as
+  segments with their width, and the six stakes (the web's `lineSegments`), so a client types
+  no pitch size; `wood.sets` adds `order` (every set, classic first) and `names` (the names a
+  client shows). A client that typed any of these reads them instead (docs/SESSION.md "Wood").
 
 ## 1.13.7
 
