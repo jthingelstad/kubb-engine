@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "1.13.7",
+  "version": "1.13.8",
   "extractedFrom": {
     "repository": "jthingelstad/playdate-kubb",
     "path": "source/core",
@@ -46,7 +46,7 @@
     "core/notation.lua": "dae6be1a06e88b38f76c4951790a80f3ac4827d69bc0a7e7b706ac93ebb11ad8",
     "core/order.lua": "6f33b8cbf5aacf73ae8d6a8999b5a1a1d33c8185803a0f51fc025947dc051aff",
     "core/outcome.lua": "6d5694f45e49ac26fece9379f7d94ecb4cd5213821ef6bcd2a41d4ff9c6c210c",
-    "core/palette.lua": "a5f9b6f77077320a905fcab34c30f1c3ea9a932e06c02e323f5e506194b61272",
+    "core/palette.lua": "2227821906ece6cfb9e6d13aee48e9597b504e4e8862a265b3f11ea3ceac102e",
     "core/pitch.lua": "d3f9ff7dfdc4ded3ecd5dbf638ab9c88e49396ea14cc127236c120eec73073c4",
     "core/playback.lua": "80f2053e7b41ee977f22b7b15a9386d79c678370f12ab138ea521c612ad95012",
     "core/plays.lua": "366d8830d7a66c1f796349c4c939c7d345834ab7c1054ad41dcec24585cb0ee9",
@@ -98,9 +98,9 @@
     "tune/faithfulplan.lua": "0dcfb04aa10b8b88ccbe6f4757c8fd762cacb61fcf6b991d5da3c4e012936e34",
     "tune/pointer.lua": "fe1a75e087b19468be814fd60983e59bc77f5af75247e47b7447e42f2b24d987",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
-    "version.lua": "02aec5d6a8464df2888a23acc1fea6ece9693151fdf19997d1a8100e76b81152"
+    "version.lua": "8d02e31e124294d42b6691f65890426ac94ef43c8ea6843beacee8fb2b342d2c"
   },
   "bundle": {
-    "sha256": "ec099d635daafbfd5ef9214c84dff8001b36dca495bd43d750b91d476d8d875b"
+    "sha256": "3a083ac55c479d13b73c5351856a707f0f422248dabb54845a7a7ee74a214b05"
   }
 }

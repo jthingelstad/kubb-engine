@@ -16,6 +16,19 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.8 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A client that paints from `wood.palette` draws
+  Beach's and Tournament's ground anew ([client checklist](docs/CLIENTS.md#1138)).
+
+**1.13.8** (patch). Beach's and Tournament's ground are the iPhone's (Jamie, 2026-12-04:
+the engine takes the iPhone's Beach and Tournament colours, the web's for the rest), chosen
+so the lines read: Beach's lines a navy rope (`0x24507a`) on darker raked sand (white on sand
+is 1.4:1), the Tournament's mown grass a shade deeper (`0x579a35`, stripes `0x5fa43c`) so its
+white lines hold 3:1 on the stripes. The skies and hazes stay the web's.
+
 ## 1.13.7 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.

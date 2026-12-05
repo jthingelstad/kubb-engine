@@ -1,7 +1,8 @@
 -- The scenes' colours (1.13.7; Jamie, 2026-12-04, agreeing to fold the scene colours into
 -- the engine with the pieces): what each scene paints, so every client draws a scene the
 -- same and none keeps its own copy. The values are the web's (src/render/palette.js and
--- each scene's module, the reference client), taken as the web drew them on 2026-12-04.
+-- each scene's module, the reference client), taken as the web drew them on 2026-12-04;
+-- Beach's and Tournament's ground since 1.13.8 are the iPhone's (below).
 -- Pure data, no playdate.*; nothing in the physics reads it. The 3D pieces' own paint is
 -- core/wood.lua (wood.paint); these are the ground, the sky and the flat renderers' tones.
 --
@@ -12,8 +13,8 @@
 -- (0 to 1, only where it is not opaque); the few other numbers and flags are named below.
 -- An entry:
 --   ground  pitch (the playing area), rough (outside the sidelines and past the
---           baselines), speck (the rough's marks), sky, haze (the far ground's fade),
---           line (the field lines); a scene's own: stripe (Tournament's mown bands), edge
+--           baselines), stripe (raked or mown bands), speck (the rough's marks), sky, haze (the far ground's fade),
+--           line (the field lines); a scene's own: edge
 --           and rim (Camping's clearing going dark), glow (light on the lines at night),
 --           floor, grid, sheen (Techno's floor, its grid and its shine), gridEvery (m
 --           between grid lines), gridAlpha, reflect (how much the floor reflects, 0 to 1);
@@ -39,8 +40,11 @@ palette.scenes = {
 		stake = { ["end"] = 0xb38550, endShade = 0x8a6234, light = 0xc9a06a, shade = 0x8a6234, top = 0xb38550 },
 		wood = { bevel = 0xfff3d8, ["end"] = 0xe2bf86, endShade = 0xa87a42, grain = 0xc79d63, grainShade = 0x8d6535, light = 0xecd2a0, ring = 0xc0935a, shade = 0xb88a4f, top = 0xf6e4bf },
 	},
+	-- Beach and Tournament's ground (1.13.8): the iPhone's, so the lines read (Jamie,
+	-- 2026-12-04): a navy rope on darker raked sand (white lines on sand are 1.4:1), and
+	-- the Tournament's mown grass a shade deeper so its white lines hold 3:1 on the stripes
 	beach = {
-		ground = { haze = 0xe9dcb6, line = 0xffffff, pitch = 0xecd59f, rough = 0xe0c184, sky = 0xd4eef7, speck = 0xbf9b5c },
+		ground = { haze = 0xe9dcb6, line = 0x24507a, pitch = 0xe6c88c, rough = 0xf4e3b9, sky = 0xd4eef7, speck = 0xcfae72, stripe = 0xedd39c },
 		ink = 0x16130f,
 		kingMark = 0x2a2118,
 		stake = { ["end"] = 0xb38550, endShade = 0x8a6234, light = 0xc9a06a, shade = 0x8a6234, top = 0xb38550 },
@@ -54,7 +58,7 @@ palette.scenes = {
 		wood = { bevel = 0xffffff, ["end"] = 0xddfcf4, endShade = 0x6fbfae, grain = 0xa9ebdc, grainShade = 0x66b5a5, halo = 0x5ff0d2, light = 0xc8f8ec, ring = 0xa4e7d8, shade = 0x82d3c2, top = 0xf4fffc },
 	},
 	tournament = {
-		ground = { haze = 0xcfe4c4, line = 0xffffff, pitch = 0x5fa43c, rough = 0x4f9234, sky = 0xe2f2f7, speck = 0x356e23, stripe = 0x6bb146 },
+		ground = { haze = 0xcfe4c4, line = 0xffffff, pitch = 0x579a35, rough = 0x4c8c30, sky = 0xe2f2f7, speck = 0x3a7124, stripe = 0x5fa43c },
 		ink = 0x16130f,
 		kingMark = 0x2a2118,
 		stake = { ["end"] = 0xb38550, endShade = 0x8a6234, light = 0xc9a06a, shade = 0x8a6234, top = 0xb38550 },

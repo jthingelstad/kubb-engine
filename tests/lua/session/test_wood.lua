@@ -238,7 +238,10 @@ test("palette: every scene in the catalogue has its colours", function()
 	expect.eq(palette.scenes.day.ground.pitch, 0x5fa43c)
 	expect.eq(palette.scenes.snow.ground.line, 0x3f78bd)
 	expect.eq(palette.scenes.neon.ground.pitchAlpha, 0.34)
-	expect.eq(palette.scenes.tournament.ground.stripe, 0x6bb146)
+	-- Beach and Tournament's lines read (1.13.8): a navy rope on sand, deeper mown grass
+	expect.eq(palette.scenes.beach.ground.line, 0x24507a)
+	expect.eq(palette.scenes.tournament.ground.pitch, 0x579a35)
+	expect.eq(palette.scenes.tournament.ground.stripe, 0x5fa43c)
 end)
 
 test("palette: kubbCall wood.palette", function()

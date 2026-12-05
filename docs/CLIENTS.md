@@ -38,15 +38,23 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.7)
+## Taking the newest release (v1.13.8)
 
-Sync the tag. 1.13.7 is a patch (every hash holds): the scenes' colours (`wood.palette`). A
-client on 1.13.6 needs nothing else; one on 1.13.5 reads "1.13.6" too (the king's crown
+Sync the tag. 1.13.8 is a patch (every hash holds): Beach's and Tournament's ground in
+`wood.palette` are the iPhone's. A client on 1.13.7 needs nothing else; one on 1.13.6 reads
+"1.13.7" too (the scenes' colours, `wood.palette`), and one on 1.13.5 "1.13.6" (the king's crown
 carved in its model), and one on 1.13.4 "1.13.5" (the
 pieces as 3D models), and one on 1.13.3 "1.13.4" (a Court neighbour plays inside its
 boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads "1.13.1"
 too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws no
 model). Pitchside: nothing.
+
+## 1.13.8
+
+- **Nothing must change.** A client that paints from `wood.palette` gets Beach's lines as a
+  navy rope on darker sand, with a `stripe` for the raked bands, and the Tournament's grass a
+  shade deeper; its skies stay. A client that kept the web's old Beach or Tournament ground
+  draws them as the iPhone does.
 
 ## 1.13.7
 
