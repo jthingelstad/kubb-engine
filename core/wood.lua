@@ -475,8 +475,12 @@ end
 local function stake(look)
 	local st = tw.palette.of(look).stake
 	local unlit = look == "night" or look == "neon" or look == "bw"
+	local sides = { base = st.light, rects = {} }
+	-- Black & White: white on white ground, so the shaded half of it is ink (as the flat
+	-- renderer draws it: its light side and its shade side)
+	if look == "bw" then rect(sides.rects, 0.25, 0.75, 0, 1, st.shade) end
 	return { light = unlit and "unlit" or "lit", roughness = unlit and 1 or 0.72,
-		sides = { base = st.light, rects = {} }, halo = st.halo }
+		sides = sides, halo = st.halo }
 end
 
 -- A piece's paint. kind "kubb", "king", "baton" or "stake"; set a wood.sets id (anything else is
