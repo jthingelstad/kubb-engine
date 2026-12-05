@@ -15,9 +15,21 @@ test: test-lua test-session test-pitch test-node test-wasm golden-check slices m
 test-lua:
 	"$(LUA)" tests/lua/run.lua
 
+# The local suite and CI use these same files. Direct input runs in its own Lua state.
+SESSION_TESTS = tests/lua/session/test_*.lua
+DIRECT_TESTS = tests/lua/session/direct/test_*.lua
+WASM_TESTS = tests/node/*.test.mjs
+
 test-session:
-	"$(LUA)" tests/lua/run.lua tests/lua/session/test_*.lua
-	"$(LUA)" tests/lua/run.lua tests/lua/session/direct/test_*.lua
+	"$(LUA)" tests/lua/run.lua $(SESSION_TESTS)
+	"$(LUA)" tests/lua/run.lua $(DIRECT_TESTS)
+
+.PHONY: list-session-tests list-node-tests
+list-session-tests:
+	@printf '%s\n' $(SESSION_TESTS) $(DIRECT_TESTS)
+
+list-node-tests:
+	@printf '%s\n' $(WASM_TESTS)
 
 # The pitch's calls (docs/PITCH.md) under desktop Lua: the web's unit tests ported, the
 # deliberate differences, and every vector in tests/pitch/vectors/ (a frozen corpus).
@@ -37,7 +49,7 @@ test-node:
 # The session under wasmoon (the reference platform), loaded from the bundle, and the
 # Node tests, the strength gate among them (tests/node/strength.test.mjs, docs/notes/gym.md).
 test-wasm:
-	LUA="$(LUA)" "$(NODE)" --test tests/node/*.test.mjs
+	LUA="$(LUA)" "$(NODE)" --test $(WASM_TESTS)
 
 # The golden hashes (docs/DETERMINISM.md): tests/golden/drive.lua's matches under
 # wasmoon must give every hash in tests/golden/hashes.json. A change that moves one
