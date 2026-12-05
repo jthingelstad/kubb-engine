@@ -16,6 +16,15 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.9 (2026-12-05)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: no integration changes.
+
+The session dispatches independent API namespaces in one place, and snapshots and generated
+names share the same byte-string hash function. Local tests and CI use the same suite lists.
+
 ## 1.13.8 (2026-12-05)
 
 - **Throws**: the same. Every golden hash holds.
