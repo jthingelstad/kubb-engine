@@ -9,9 +9,9 @@ Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
 Where everything stands (releases, the queue, what waits on Jamie) is `STATE.md` in the
 private `throwingwood` repo. The web is the reference client: a protocol, api or wording
-change starts there. The clients' throw is the timed release (pull, let go, tap; the web
-and the iPhone today, the others moving to it), which reaches the engine as an ordinary
-touch throw: the engine's meter and bars
+change starts there. Every client's throw is the timed release (pull, let go, tap on the
+mark; on the Playdate the crank winds and a button swings and releases), which reaches the
+engine as an ordinary touch throw: the engine's meter and bars
 (docs/notes/throw.md "The person's meter") are unchanged by it.
 
 ## Repo and pull requests
@@ -83,6 +83,11 @@ touch throw: the engine's meter and bars
   `make test-node` gates the file of each (`tools/recordgames.lua`).
 - `tune/`: a host's values for the core's tune tables, chosen by the host's `useTune`
   call (`pointer` for the web). `tune/touch.lua` calibrates the pendulum in `session/touch.lua`; both inputs share the CPU and physics tune.
+- `core/wood` and `core/palette`: what the clients draw, as data (docs/SESSION.md "Wood"):
+  the pieces' 3D models and paint (`wood.piece`, the sets' paint `wood.sets`, the king's
+  carved crown) and the scenes' colours (`wood.palette`, the web's values). The engine
+  draws nothing and no hash reads them; a client reads them rather than keeping its own
+  copy. `core/watch`: the TV camera for the other side's throws (drawing only).
 - `version.lua`: the engine's version (not in `core/`).
 
 ## Versions, golden hashes and releases (docs/VERSIONING.md)
