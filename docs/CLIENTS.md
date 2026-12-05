@@ -38,14 +38,23 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.6)
+## Taking the newest release (v1.13.7)
 
-Sync the tag. 1.13.6 is a patch (every hash holds): the king's crown carved in its model
-(`wood.piece`). A client on 1.13.5 needs nothing else; one on 1.13.4 reads "1.13.5" too (the
+Sync the tag. 1.13.7 is a patch (every hash holds): the scenes' colours (`wood.palette`). A
+client on 1.13.6 needs nothing else; one on 1.13.5 reads "1.13.6" too (the king's crown
+carved in its model), and one on 1.13.4 "1.13.5" (the
 pieces as 3D models), and one on 1.13.3 "1.13.4" (a Court neighbour plays inside its
 boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads "1.13.1"
 too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws no
 model). Pitchside: nothing.
+
+## 1.13.7
+
+- **Nothing must change.** A client that keeps its own table of a scene's colours (its
+  ground, sky, lines, bare wood's and the stakes' tones, the ink) reads them from
+  `kubbCall("wood.palette", { scene })` instead, so every client paints a scene alike
+  (docs/SESSION.md "Wood"). The values are the web's; a client that drew a scene differently
+  now draws it as the web does.
 
 ## 1.13.6
 

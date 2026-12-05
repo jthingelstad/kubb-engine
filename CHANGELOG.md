@@ -16,6 +16,21 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.7 (2026-12-04)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: nothing must change. A client that keeps its own copy of a scene's
+  colours reads them from `wood.palette` instead ([client checklist](docs/CLIENTS.md#1137)).
+
+**1.13.7** (patch). The scenes' colours in the engine (Jamie, 2026-12-04, agreeing to fold
+the scene colours in with the pieces): `core/palette.lua` holds what each of the nine scenes
+paints, its ground (pitch, rough, specks, sky, haze, lines, and a scene's own: Tournament's
+stripes, Camping's dark edge and glow, Techno's floor and grid), bare wood's and the stakes'
+tones for a flat renderer, the ink and the king's marks. The values are the web's, as it drew
+them on 2026-12-04. `kubbCall("wood.palette", { scene })` reads one scene's, with no scene all
+of them. Data only: nothing in play reads it.
+
 ## 1.13.6 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.
