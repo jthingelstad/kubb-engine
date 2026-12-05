@@ -1914,7 +1914,7 @@ flat and electronic, the same throw doing the same thing every time, pieces glid
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
 
-## Wood (1.13.5)
+## Wood (1.13.5; the scenes' colours 1.13.7)
 
 The pieces as 3D models (core/wood.lua; Jamie, 2026-12-04: "the models themselves should be
 in the engine"). No session is needed and a job in flight does not refuse them.
@@ -1943,6 +1943,17 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   notches' bottom up, and its carved top), Techno's and Black & White's line down each chamfer, the baton's rings.
 - `kubbCall("wood.sets")` -> `{ sets }`: each painted set's `bands` (`[from, to, rgb]`, of
   the height from the foot), `head`, and the `detail` and `emblem` a flat client draws.
+- `kubbCall("wood.palette", { scene })` -> `{ scene, palette }` (1.13.7, core/palette.lua):
+  what the scene paints, the web's values. An id the catalogue does not have answers Park's
+  (`scene` says which). With no scene, `{ scenes }`, every scene's. A palette is
+  `{ ground, wood, stake, ink, kingMark }` (Black & White adds `batonShade`): `ground`'s
+  `pitch`, `rough`, `speck`, `sky`, `haze`, `line` and a scene's own (`stripe`, `edge`,
+  `rim`, `glow`, `floor`, `grid`, `sheen`, with `gridEvery` in m, `gridAlpha`, `reflect`,
+  and the flags `noSpeck` and `mono`); `wood` and `stake` are a flat renderer's tones (`top`,
+  `light`, `shade`, `end`, `endShade`, `grain`, `grainShade`, `ring`, `bevel`, and `halo` for
+  a glowing piece). Every colour is an 0xrrggbb integer; a key ending in `Alpha` is that
+  colour's opacity, present only where it is not opaque. The 3D pieces' own paint stays
+  `wood.piece`'s.
 
 ## The pitch (1.8.0; flat since 1.11.0)
 

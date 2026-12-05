@@ -201,3 +201,53 @@ test("wood: kubbCall wood.piece and wood.sets", function()
 	expect.eq(s.sets.classic, nil, "classic is plain")
 	expect.truthy(call("wood.piece", { kind = "stake" }).error, "no stake model")
 end)
+
+-- The scenes' colours (1.13.7, core/palette.lua): one entry for each scene in the
+-- catalogue, every colour an 0xrrggbb integer, the web's values.
+test("palette: every scene in the catalogue has its colours", function()
+	local scenes, palette = tw.scenes, tw.palette
+	for _, sc in ipairs(scenes.list) do
+		local p = palette.scenes[sc.id]
+		expect.truthy(p, sc.id)
+		for _, k in ipairs({ "pitch", "rough", "sky", "line" }) do
+			expect.truthy(math.type(p.ground[k]) == "integer", sc.id .. " ground." .. k)
+		end
+		for _, part in ipairs({ "wood", "stake" }) do
+			for _, k in ipairs({ "top", "light", "shade", "end", "endShade" }) do
+				expect.truthy(math.type(p[part][k]) == "integer", sc.id .. " " .. part .. "." .. k)
+			end
+		end
+		expect.truthy(math.type(p.ink) == "integer" and math.type(p.kingMark) == "integer", sc.id)
+	end
+	local n = 0
+	for _ in pairs(palette.scenes) do n = n + 1 end
+	expect.eq(n, #scenes.list, "no colours for a scene the catalogue does not have")
+	local function colours(t, where)
+		for k, v in pairs(t) do
+			if type(v) == "table" then
+				colours(v, where .. "." .. k)
+			elseif math.type(v) == "integer" and k ~= "gridEvery" then
+				expect.truthy(v >= 0 and v <= 0xffffff, where .. "." .. k)
+			elseif type(v) == "number" then
+				expect.truthy(v >= 0 and v <= 1 or k == "gridEvery", where .. "." .. k)
+			end
+		end
+	end
+	colours(palette.scenes, "palette")
+	-- the web's values: Park's grass, Snow's blue lines, Techno's see-through pitch
+	expect.eq(palette.scenes.day.ground.pitch, 0x5fa43c)
+	expect.eq(palette.scenes.snow.ground.line, 0x3f78bd)
+	expect.eq(palette.scenes.neon.ground.pitchAlpha, 0.34)
+	expect.eq(palette.scenes.tournament.ground.stripe, 0x6bb146)
+end)
+
+test("palette: kubbCall wood.palette", function()
+	local mars = call("wood.palette", { scene = "mars" })
+	expect.eq(mars.scene, "mars")
+	expect.eq(mars.palette.ground.pitch, 0xbe7151)
+	local unknown = call("wood.palette", { scene = "moon" })
+	expect.eq(unknown.scene, "day", "an unknown scene is Park's")
+	expect.eq(unknown.palette.ground.pitch, 0x5fa43c)
+	local all = call("wood.palette")
+	expect.eq(all.scenes.night.ground.sky, 0x02040b)
+end)
