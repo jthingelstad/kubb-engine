@@ -223,6 +223,10 @@ test("the stake is one turned post in the scene's stake tones", function()
 	local night = call("wood.piece", { kind = "stake", look = "night" })
 	expect.eq(night.paint.light, "unlit")
 	expect.eq(night.paint.sides.base, tw.palette.scenes.night.stake.light)
+	-- Black & White: white on a white ground, so half of it is ink
+	local bw = call("wood.piece", { kind = "stake", look = "bw" })
+	expect.eq(#bw.paint.sides.rects, 1)
+	expect.eq(bw.paint.sides.rects[1][5], 0x000000)
 end)
 
 -- The pitch's lines and stakes (1.13.8, core/field): the web's lineSegments.
