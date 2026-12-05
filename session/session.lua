@@ -40,6 +40,7 @@ import "core/namegen"
 import "core/togo"
 import "version"
 import "session/json"
+import "session/fnv"
 import "session/throw"
 import "pitch/lobby"
 import "session/namecheck"
@@ -321,14 +322,7 @@ local function throwProblem(a)
 end
 session.throwProblem = throwProblem
 
-local function fnv(text)
-	local h = 0x811c9dc5
-	for i = 1, #text do
-		h = ((h ~ text:byte(i)) * 0x01000193) & 0xffffffff
-	end
-	return fmt("%08x", h)
-end
-session.fnv = fnv
+session.fnv = tw.web.fnv
 
 local function viewPose(side, p)
 	if not p then return nil end
@@ -2416,7 +2410,7 @@ function Session:snapshot()
 end
 
 function Session:hash()
-	return fnv(self:snapshot())
+	return session.fnv(self:snapshot())
 end
 
 -- opts (since 0.13.4): { names = "check" } refuses, before anything is made, a snapshot

@@ -80,6 +80,13 @@ test("in flight: showAt holds the newest frame, the rest is refused, finish comp
 	if not mid.held then
 		expect.eq(json.encode(mid.items), json.encode(final[1].items), "the pieces at 0.25 s")
 	end
+	-- Independent calls reach their own handler while a throw is running, including
+	-- errors from that handler and the pitch's original spelling under the room alias.
+	for _, prefix in ipairs { "pitch", "room", "names", "neighbours", "record", "wood" } do
+		local method = prefix .. ".missing"
+		expect.eq(call(method).error, "unknown call " .. method)
+	end
+	expect.eq(call("other.missing").error, call("hash").error)
 	-- refused while in flight, and nothing changes
 	expect.truthy(call("hash").error, "hash refused")
 	expect.truthy(call("snapshot").error, "snapshot refused")

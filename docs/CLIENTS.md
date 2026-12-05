@@ -38,7 +38,16 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.8)
+## Taking the newest release (v1.13.9)
+
+A client moving from 1.13.8 needs only its usual vendor sync. A client on an earlier
+release also reads the intervening sections below.
+
+## 1.13.9
+
+Internal maintenance. API calls, snapshots and names keep their existing formats and hashes.
+
+## 1.13.8
 
 Sync the tag. 1.13.8 is a patch (every hash holds): brighter lines on Beach and Tournament,
 a shallower crown, the stake's model, the pitch's lines (`wood.field`) and the sets' names.
@@ -48,8 +57,6 @@ colours), one on 1.13.5 "1.13.6" (the king's crown carved in its model), and one
 inside its boards); what 1.13.3 and 1.13.2 add is below, and a client still on 1.13.0 reads
 "1.13.1" too, and one on 1.12 or older "1.13.0". The Playdate need not sync for it (it draws
 no model and paints in one ink). Pitchside: nothing.
-
-## 1.13.8
 
 - **Must, for a client that paints a scene from its own table:** Beach's lines are now rope
   brown (`0x7a5a2e`, was white) and Tournament's grass and stripes 8% deeper (`pitch`
