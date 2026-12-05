@@ -199,7 +199,52 @@ test("wood: kubbCall wood.piece and wood.sets", function()
 	local s = call("wood.sets")
 	expect.eq(s.sets.usa.head, 0x1f3a7a)
 	expect.eq(s.sets.classic, nil, "classic is plain")
-	expect.truthy(call("wood.piece", { kind = "stake" }).error, "no stake model")
+	expect.truthy(call("wood.piece", { kind = "plank" }).error, "no model for an unknown kind")
+	-- (1.13.8) every set in order, with its name, classic among them
+	expect.eq(s.order[1], "classic")
+	expect.eq(s.names.nasa, "NASA")
+	expect.eq(s.names.classic, "Classic")
+	for _, id in ipairs(s.order) do expect.truthy(s.names[id], id .. " has a name") end
+end)
+
+-- The stake (1.13.8): one turned post, core/pitch's 3/4 inch radius, as tall as it
+-- stands above the ground, painted in the scene's stake tones.
+test("the stake is one turned post in the scene's stake tones", function()
+	local p = call("wood.piece", { kind = "stake", look = "day" })
+	expect.eq(p.kind, "stake")
+	expect.near(p.size.r, 0.0095, 1e-9)
+	expect.near(p.size.length, 0.15, 1e-9)
+	local lo, hi = extent(p.mesh)
+	expect.near(hi[3] - lo[3], 0.15, 1e-6)
+	expect.near(hi[1], 0.0095, 1e-4)
+	woundOutward(p.mesh)
+	expect.eq(p.paint.sides.base, tw.palette.scenes.day.stake.light)
+	expect.eq(p.paint.light, "lit")
+	local night = call("wood.piece", { kind = "stake", look = "night" })
+	expect.eq(night.paint.light, "unlit")
+	expect.eq(night.paint.sides.base, tw.palette.scenes.night.stake.light)
+end)
+
+-- The pitch's lines and stakes (1.13.8, core/field): the web's lineSegments.
+test("field: the lines and stakes a client draws", function()
+	local f = call("wood.field")
+	expect.eq(f.halfWidth, 2.5)
+	expect.eq(f.length, 8)
+	expect.eq(f.lineWidth, 0.012)
+	expect.eq(#f.stakes, 6)
+	expect.eq(f.stakes[6].y, 8)
+	-- two sidelines, two baselines, the centre line's 13 dashes (0.24 on, 0.16 off over 5 m)
+	expect.eq(#f.lines, 4 + 13)
+	expect.eq(f.lines[1][1], -2.5)
+	expect.eq(f.lines[1][4], 8)
+	local last = f.lines[#f.lines]
+	expect.near(last[3], 2.5, 1e-9)
+	expect.eq(last[2], 4)
+	local adv = call("wood.field", { advantageY = 2 })
+	expect.eq(#adv.lines, 17 + 25, "the advantage line, 0.1 on 0.1 off")
+	local kid = call("wood.field", { advantageY = 2, kidY = 3 })
+	expect.truthy(#kid.lines > #adv.lines, "the Kid line")
+	expect.eq(#call("wood.field", { advantageY = 2, kidY = 2 }).lines, #adv.lines, "one line at one place")
 end)
 
 -- The scenes' colours (1.13.7, core/palette.lua): one entry for each scene in the
@@ -238,7 +283,38 @@ test("palette: every scene in the catalogue has its colours", function()
 	expect.eq(palette.scenes.day.ground.pitch, 0x5fa43c)
 	expect.eq(palette.scenes.snow.ground.line, 0x3f78bd)
 	expect.eq(palette.scenes.neon.ground.pitchAlpha, 0.34)
-	expect.eq(palette.scenes.tournament.ground.stripe, 0x6bb146)
+	-- (1.13.8) Tournament's grass deeper, Beach's lines rope brown
+	expect.eq(palette.scenes.tournament.ground.stripe, 0x62a240)
+	expect.eq(palette.scenes.beach.ground.line, 0x7a5a2e)
+end)
+
+-- Every scene's lines read: at least 3:1 against the pitch and any stripes under them
+-- (Jamie, 2026-12-05: brighten the faint lines on Beach and Tournament). Mars keeps the
+-- web's pale lines on its red ground, just under (2.85:1), until it is asked for.
+local KEPT = { mars = 2.8 }
+local function luminance(c)
+	local function ch(v)
+		v = v / 255
+		return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * ch(c >> 16 & 255) + 0.7152 * ch(c >> 8 & 255) + 0.0722 * ch(c & 255)
+end
+local function contrast(a, b)
+	local x, y = luminance(a), luminance(b)
+	if x < y then x, y = y, x end
+	return (x + 0.05) / (y + 0.05)
+end
+
+test("palette: every scene's lines are at least 3:1 on its pitch", function()
+	for id, p in pairs(tw.palette.scenes) do
+		local g = p.ground
+		if not g.mono and not g.pitchAlpha then
+			expect.truthy(contrast(g.line, g.pitch) >= (KEPT[id] or 3), id .. " lines on the pitch " .. contrast(g.line, g.pitch))
+			if g.stripe then
+				expect.truthy(contrast(g.line, g.stripe) >= 3, id .. " lines on the stripes")
+			end
+		end
+	end
 end)
 
 test("palette: kubbCall wood.palette", function()

@@ -16,6 +16,24 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.8 (2026-12-05)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: a client that paints scenes from its own table takes the brighter Beach
+  and Tournament lines and the shallower crown; the stake, the lines and the set names are
+  there to read ([client checklist](docs/CLIENTS.md#1138)).
+
+**1.13.8** (patch). The lines read on every scene (Jamie, 2026-12-05): Beach's are rope
+brown on its sand (4.4:1; white was 1.4:1), and Tournament's grass and stripes are 8% deeper
+so its white lines read at 3.1:1 on the stripes (were 2.6:1); a test holds every scene's lines
+at 3:1 or better on its pitch (Mars keeps the web's 2.85:1). The king's carved crown is a
+third shallower, `wood.crownCut` 0.073 (Jamie: "a bit too pointy"). The rest of what a 3D
+client typed for itself is the engine's now (the Vision Pro's list): the stake's model
+(`wood.piece` kind `stake`), the pitch's painted lines and stakes (`core/field`,
+`wood.field`, the web's `lineSegments`), and the sets' order and names (`wood.sets`). Drawn
+only: nothing in the physics reads them.
+
 ## 1.13.7 (2026-12-04)
 
 - **Throws**: the same. Every golden hash holds.
