@@ -106,6 +106,7 @@ async function main(argv) {
   if (cmd !== 'run') { console.error('shard: files | run | verify'); return 2; }
   const j = rest.indexOf('--jobs');
   const jobs = j >= 0 ? Number(rest[j + 1]) : availableParallelism();
+  if (!Number.isSafeInteger(jobs) || jobs < 1) { console.error('shard: --jobs requires a positive integer'); return 2; }
   if (!files.length) { console.error(`shard ${suite} ${i}/${n}: no files`); return 1; }
   console.log(`shard ${suite} ${i}/${n}: ${files.length} files, ${jobs} at a time`);
   if (suite === 'session') return runSession(files, jobs);

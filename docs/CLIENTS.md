@@ -38,10 +38,14 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.9)
+## Taking the newest release (v1.13.10)
 
-A client moving from 1.13.8 needs only its usual vendor sync. A client on an earlier
+A client moving from 1.13.9 needs only its usual vendor sync. A client on an earlier
 release also reads the intervening sections below.
+
+## 1.13.10
+
+Replay and rebuild now start matches through the same code. Clients use their existing calls.
 
 ## 1.13.9
 

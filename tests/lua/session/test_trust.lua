@@ -238,6 +238,22 @@ end)
 
 -- ---------- rebuild instead of adopt ----------
 
+test("replay and rebuild start from a private copy of the match setup", function()
+	local options = setup()
+	options.start = copy(START)
+	local before = json.encode(options)
+	local snapshot = newMatch():snapshot()
+	local d = { setup = options, log = {} }
+	local played = tw.web.replay.new(d)
+	local rebuilt = trust.rebuild(d)
+	expect.eq(played.s:snapshot(), snapshot)
+	expect.eq(rebuilt:snapshot(), snapshot)
+	expect.eq(json.encode(options), before)
+	played.s.opts.start.year = 2027
+	rebuilt.opts.start.month = 12
+	expect.eq(json.encode(options), before)
+end)
+
 -- An honest log: { a, from, h } after each, from a match played by X.
 local function honestLog(o, n)
 	local X = newMatch(o)
