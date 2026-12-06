@@ -29,12 +29,7 @@
 --     [--set plan.name=value] [--trace] (--trace: the clean throw's path, a line every 10 ms)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
-local imported = {}
-function import(name)
-	if imported[name] then return nil end
-	imported[name] = true
-	return assert(loadfile(sourceDir .. "/" .. name .. ".lua"))()
-end
+import = dofile(here .. "/import.lua")(sourceDir)
 import "core/tw"
 import "core/world"
 import "core/throwplan"

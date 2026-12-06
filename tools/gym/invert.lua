@@ -35,12 +35,7 @@
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/../.."
 for k = 1, #arg - 1 do if arg[k] == "--engine" then sourceDir = arg[k + 1] end end
-local imported = {}
-function import(name)
-	if imported[name] then return nil end
-	imported[name] = true
-	return assert(loadfile(sourceDir .. "/" .. name .. ".lua"))()
-end
+import = dofile(here .. "/../import.lua")(sourceDir)
 
 import "session/session"
 import "session/json"

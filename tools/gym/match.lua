@@ -44,12 +44,7 @@ local sourceDir = here .. "/../.."
 -- --engine DIR: the engine (core, session, version) from another tree, the tools from
 -- this one (tools/gym.mjs compare runs a git ref's engine this way)
 for k = 1, #arg - 1 do if arg[k] == "--engine" then sourceDir = arg[k + 1] end end
-local imported = {}
-function import(name)
-	if imported[name] then return nil end
-	imported[name] = true
-	return assert(loadfile(sourceDir .. "/" .. name .. ".lua"))()
-end
+import = dofile(here .. "/../import.lua")(sourceDir)
 
 import "core/match"
 import "core/world"

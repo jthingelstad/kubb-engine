@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEngine } from '../node/wasm.mjs';
-import { readBase, diffCorpus, writeDecision, baseError, corpusVersionError } from './rule.mjs';
+import { readBase, diffCorpus, resultDifference, writeDecision, baseError, corpusVersionError } from './rule.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpusPath = path.join(here, 'hashes.json');
@@ -29,11 +29,12 @@ export async function playAll() {
 
 // The first difference between two corpora, and how many actions agree.
 export function compare(want, have) {
-  let actions = 0, agree = 0, prefix = 0, first = null;
+  let actions = 0, agree = 0, prefix = 0, first = null, result = null;
   const n = Math.max(want.matches.length, have.matches.length);
   for (let i = 0; i < n; i++) {
     const w = want.matches[i], h = have.matches[i];
     if (!w || !h) { first ??= `match ${i + 1} is in one corpus only`; continue; }
+    result ??= resultDifference(w, h);
     if (w.start !== h.start) first ??= `${w.name}: the starting hash`;
     const len = Math.max(w.actions.length, h.actions.length);
     let together = w.start === h.start;
@@ -46,7 +47,7 @@ export function compare(want, have) {
       if (together) prefix++;
     }
   }
-  return { actions, agree, prefix, first };
+  return { actions, agree, prefix, first, result };
 }
 
 // One action a line, so a diff of the corpus shows where a change moved the hashes.
@@ -67,6 +68,7 @@ async function main() {
     const want = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
     const r = compare(want, JSON.parse(fs.readFileSync(file, 'utf8')));
     console.log(`${r.agree} of ${r.actions} actions agree (${r.prefix} before each match first differs)${r.first ? `; first difference: ${r.first}` : ''}`);
+    if (r.result) console.log(`first result difference: ${r.result}`);
     return;
   }
   const t0 = performance.now();
@@ -98,7 +100,11 @@ async function main() {
         'This change is not hash-neutral: it needs a minor version bump and `make golden` (docs/VERSIONING.md).');
       process.exit(1);
     }
-    console.log(`golden: ${corpus.matches.length} matches, ${total} actions, every hash as recorded (${secs} s)`);
+    if (r.result) {
+      console.error(`golden: match result differs: ${r.result}. Review the change before running make golden.`);
+      process.exit(1);
+    }
+    console.log(`golden: ${corpus.matches.length} matches, ${total} actions, every hash and result as recorded (${secs} s)`);
     const base = readBase(repo);
     if (base.error) { console.error(base.error); process.exit(1); }
     if (base.missing) console.log(`golden: notice: ${base.missing}, so the version rule against the base was not checked`);

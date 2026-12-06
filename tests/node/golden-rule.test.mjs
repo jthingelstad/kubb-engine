@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { compare } from '../golden/golden.mjs';
 import {
   cmpVersion, minorOf, bumpMinor, versionOfLua, diffCorpus, corpusVersionError, writeDecision, baseError, readBase,
   newestRelease, releaseOf,
@@ -36,15 +37,34 @@ test('versions compare in full or by major.minor', () => {
 });
 
 test('a corpus diff tells a moved hash from an added match', () => {
-  assert.deepEqual(diffCorpus(A, A), { moved: null, added: [], removed: [] });
+  assert.deepEqual(diffCorpus(A, A), { moved: null, result: null, added: [], removed: [] });
   const added = corpus('1.3.0', ...A.matches, match('m03', 's3', 'c1'));
-  assert.deepEqual(diffCorpus(A, added), { moved: null, added: ['m03'], removed: [] });
+  assert.deepEqual(diffCorpus(A, added), { moved: null, result: null, added: ['m03'], removed: [] });
   assert.equal(diffCorpus(A, corpus('1.3.0', match('m01', 's1', 'a1', 'XX'), A.matches[1])).moved, 'm01: action 2');
   assert.equal(diffCorpus(A, corpus('1.3.0', match('m01', 'S!', 'a1', 'a2'), A.matches[1])).moved, 'm01: the starting hash');
   assert.equal(diffCorpus(A, corpus('1.3.0', match('m01', 's1', 'a1'), A.matches[1])).moved, 'm01: action 2');
   assert.equal(diffCorpus(A, corpus('1.3.0', A.matches[0])).moved, 'm02: removed');
   // the version field alone is not a hash
   assert.equal(diffCorpus(A, { ...A, version: '9.9.9' }).moved, null);
+});
+
+test('changed match results fail the golden comparison and can be refreshed at the same version', () => {
+  const recorded = corpus('1.3.0', { ...match('m01', 's1', 'a1'), turns: 7, winner: { winner: 'B', hits: 12 } });
+  const changed = structuredClone(recorded);
+  const m = changed.matches[0];
+  m.winner = { hits: 12, winner: 'B' };
+  assert.equal(compare(recorded, changed).result, null);
+  m.winner.hits = 10;
+  assert.match(compare(recorded, changed).result, /m01: winner/);
+  m.turns = 8;
+  assert.match(compare(recorded, changed).result, /m01: turns/);
+  assert.equal(compare(recorded, changed).first, null);
+  const options = { engine: '1.3.0', corpusVersion: '1.3.0', base: null };
+  const d = writeDecision({ ...options, diff: diffCorpus(recorded, changed) });
+  assert.equal(d.write, true);
+  assert.equal(d.keepVersion, true);
+  m.actions[0].hash = 'different';
+  assert.equal(writeDecision({ ...options, diff: diffCorpus(recorded, changed) }).refused, true);
 });
 
 test('the check fails on a corpus that claims a newer engine', () => {

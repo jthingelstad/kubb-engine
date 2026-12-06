@@ -51,8 +51,10 @@ and wasm, and never regenerate the corpus anywhere but under wasmoon (`make gold
 
 `make golden-check` (in `make test` and CI) plays `tests/golden/drive.lua`'s thirty-four
 matches through `kubbCall`, under wasmoon, and compares the hash after every action with
-the corpus. Twelve are computer against computer at club, on grass, sand and snow, across
-three winds and both first teams, with the pointer tune and at most six turns each. The thirteenth
+the corpus. It also checks each match's recorded winner and turn count. A correction to
+those results alone keeps the version recorded in the corpus. Twelve are computer against
+computer at club, on grass, sand and snow, across three winds and both first teams, with
+the pointer tune and at most six turns each. The thirteenth
 (since 0.8.0) is a person against the computer, ten turns on grass: the person's batons
 at field kubbs are scripted actions from 0.35, 0.75, 1.25, 1.9 and 2.0 m, on the power
 band and then one band long, with the core's own launch (`plan.solve`, `plan.launch`),

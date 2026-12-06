@@ -23,6 +23,7 @@
 // corpus passes on: a minor may add without moving a hash (1.4.0 left the 1.3.0 corpus as it
 // was), and a patch never moves one. So a corpus older than the engine is normal.
 import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 
 export function parseVersion(v) {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v ?? ''));
@@ -47,7 +48,17 @@ export function versionOfLua(text) {
   return m[1];
 }
 
-// What moved from corpus `want` to corpus `have`, matched by name: { moved, added, removed },
+// The result is pinned alongside the hashes. Only moving a hash needs a minor bump.
+export function resultDifference(want, have) {
+  for (const field of ['turns', 'winner']) {
+    if (!isDeepStrictEqual(want[field], have[field])) {
+      return `${want.name}: ${field} (recorded ${JSON.stringify(want[field])}, got ${JSON.stringify(have[field])})`;
+    }
+  }
+  return null;
+}
+
+// What moved from corpus `want` to corpus `have`, matched by name:
 // `moved` the first match whose starting hash or any action differs (null when none), `added`
 // and `removed` the names in one corpus only. Adding a match moves no hash; removing one is a
 // change to what is pinned and counts as moved.
@@ -56,10 +67,11 @@ export function diffCorpus(want, have) {
   const w = byName(want), h = byName(have);
   const added = [...h.keys()].filter((n) => !w.has(n));
   const removed = [...w.keys()].filter((n) => !h.has(n));
-  let moved = null;
+  let moved = null, result = null;
   for (const [name, a] of w) {
     const b = h.get(name);
     if (!b) continue;
+    result ??= resultDifference(a, b);
     if (a.start !== b.start) { moved = `${name}: the starting hash`; break; }
     const len = Math.max(a.actions.length, b.actions.length);
     for (let j = 0; j < len && !moved; j++) {
@@ -70,7 +82,7 @@ export function diffCorpus(want, have) {
   }
   if (!moved && removed.length) moved = `${removed[0]}: removed`;
   if (!moved && want.tune !== undefined && have.tune !== undefined && want.tune !== have.tune) moved = `the tune (${want.tune} to ${have.tune})`;
-  return { moved, added, removed };
+  return { moved, result, added, removed };
 }
 
 // (b) A corpus may not claim an engine newer than the one checking it.
@@ -101,6 +113,7 @@ function belowBase(engine, base) {
 // version that last moved one.
 export function writeDecision({ engine, corpusVersion, base, diff }) {
   if (!diff.moved) {
+    if (diff.result) return { write: true, keepVersion: true, message: `golden: no hash moved; updating the recorded results (first: ${diff.result})` };
     if (!diff.added.length) return { write: false, refused: false, message: 'golden: no hash moved and no match added; hashes.json left as it is' };
     return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.added.length} match(es) added (${diff.added.join(', ')})` };
   }
