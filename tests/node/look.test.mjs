@@ -37,6 +37,15 @@ test('the golden matches give every hash with a served look', async () => {
   const over = recolour(parts);
   // band edges stay where they were (only colours and alphas move)
   for (const id of Object.keys(over.sets)) over.sets[id].bands = parts.sets[id].bands.map(([a, b, rgb]) => [a, b, rgb ^ 0x5a5a5a]);
+  // the field lines must still read on the recoloured pitch (1.13.13, look.check refuses a
+  // look whose lines do not): each scene takes white or black lines, whichever is allowed
+  for (const [id, scene] of Object.entries(over.scenes)) {
+    if (!scene.ground || scene.ground.line === undefined) continue;
+    for (const line of [0xffffff, 0x000000]) {
+      scene.ground.line = line;
+      if (e.call('look.make', { over: { scenes: { [id]: { ground: scene.ground } } } }).ok) break;
+    }
+  }
   const made = e.call('look.make', { over });
   assert.equal(made.ok, true, made.why);
   const applied = e.call('look.apply', { look: JSON.stringify(made.look) });

@@ -294,30 +294,53 @@ end)
 
 -- Every scene's lines read: at least 3:1 against the pitch and any stripes under them
 -- (Jamie, 2026-12-05: brighten the faint lines on Beach and Tournament). Mars keeps the
--- web's pale lines on its red ground, just under (2.85:1), until it is asked for.
-local KEPT = { mars = 2.8 }
-local function luminance(c)
-	local function ch(v)
-		v = v / 255
-		return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
-	end
-	return 0.2126 * ch(c >> 16 & 255) + 0.7152 * ch(c >> 8 & 255) + 0.0722 * ch(c & 255)
-end
-local function contrast(a, b)
-	local x, y = luminance(a), luminance(b)
-	if x < y then x, y = y, x end
-	return (x + 0.05) / (y + 0.05)
-end
-
+-- web's pale lines on its red ground, just under (2.85:1), until it is asked for. The rule
+-- is palette.linesRead since 1.13.13, which look.apply also holds a served look to.
 test("palette: every scene's lines are at least 3:1 on its pitch", function()
+	local contrast = tw.palette.contrast
+	expect.eq(tw.palette.LINE_CONTRAST, 3)
+	expect.eq(tw.palette.LINE_KEPT.mars, 2.8)
 	for id, p in pairs(tw.palette.scenes) do
 		local g = p.ground
+		expect.eq(tw.palette.linesRead(id, g), nil, id)
 		if not g.mono and not g.pitchAlpha then
-			expect.truthy(contrast(g.line, g.pitch) >= (KEPT[id] or 3), id .. " lines on the pitch " .. contrast(g.line, g.pitch))
+			expect.truthy(contrast(g.line, g.pitch) >= (tw.palette.LINE_KEPT[id] or 3), id .. " lines on the pitch " .. contrast(g.line, g.pitch))
 			if g.stripe then
 				expect.truthy(contrast(g.line, g.stripe) >= 3, id .. " lines on the stripes")
 			end
 		end
+	end
+	-- the measure itself: white on black is 21:1, a colour on itself 1:1
+	expect.near(contrast(0xffffff, 0x000000), 21, 1e-9)
+	expect.near(contrast(0x5fa43c, 0x5fa43c), 1, 1e-9)
+	-- Mars at its kept 2.85:1; Techno's see-through pitch measured over its floor
+	expect.truthy(contrast(tw.palette.scenes.mars.ground.line, tw.palette.scenes.mars.ground.pitch) < 3)
+	local why = tw.palette.linesRead("neon", { line = 0x02060c, pitch = 0x0a3c50, pitchAlpha = 0.34, floor = 0x02060c })
+	expect.truthy(why and why:find("neon"), "a line the colour of Techno's floor")
+	expect.eq(tw.palette.linesRead("bw", { mono = true, line = 0xffffff, pitch = 0xffffff }), nil)
+end)
+
+-- 1.13.13: the web's own scene colours, at the values it drew them with on 2026-12-08
+-- (src/render/palette.js), so a served look reaches them.
+test("palette: the web's skies, cones and scenery", function()
+	local S = tw.palette.scenes
+	expect.eq(S.night.sky.mid, 0x081127)
+	expect.eq(S.night.kingWood.halo, 0xffcf5c)
+	expect.eq(S.night.baton.shadeAlpha, 0.36)
+	expect.eq(S.night.scenery.woods.pine, 0x050b0c)
+	expect.eq(#S.night.scenery.star, 4)
+	expect.eq(S.neon.team.B.dimDeep, 0x3a2650)
+	expect.eq(S.neon.kingDim, 0x7c2d4c)
+	expect.eq(S.neon.scenery.arena.trails[4], 0x2be4ff)
+	expect.eq(S.day.sky.low, 0xd6ecf4)
+	expect.eq(S.day.cone.cone, 0xff7a1f)
+	expect.eq(S.beach.scenery.sun.haloAlpha, 0.45)
+	expect.eq(S.snow.scenery.pine.snow, 0xf7fafd)
+	expect.eq(S.tournament.scenery.tent.roof[2], 0x1f3a7a)
+	-- every scene with a sky has a top and a low; every cone all three
+	for id, p in pairs(S) do
+		if p.sky then expect.truthy(p.sky.top and p.sky.low, id .. " sky") end
+		if p.cone then expect.truthy(p.cone.cone and p.cone.band and p.cone.ink, id .. " cone") end
 	end
 end)
 

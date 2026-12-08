@@ -38,11 +38,25 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.12)
+## Taking the newest release (v1.13.13)
 
-A client moving from 1.13.11 syncs the tag and reads "1.13.12": nothing must change, and
-serving the look from the web (and reading it in the Apple apps) is worth doing. A client
-on an earlier release also reads the intervening sections below.
+A client moving from 1.13.12 syncs the tag and reads "1.13.13": nothing must change. A
+client on an earlier release also reads the intervening sections below.
+
+## 1.13.13
+
+Nothing must change: no hash moved, and no call changed. `wood.palette` and the look carry
+more of each scene's colours (the web's skies, cones, Camping's and Techno's piece tones and
+the scenery; docs/SESSION.md "Wood"), and `look.apply` refuses a look whose field lines
+would not read on their pitch.
+
+- **Web (first):** draw those colours from the served look rather than keeping its own
+  copies: the values are the web's, so nothing on screen changes.
+- **iPhone, Apple TV, Vision Pro:** nothing. A palette's new keys are there to read when a
+  renderer draws as much. A look served by a 1.13.13 site has keys 1.13.12 does not, so an
+  app on 1.13.12 refuses it whole and draws its bundled look (docs/SESSION.md "Look") until
+  it takes 1.13.13.
+- **Playdate:** nothing. **Pitchside:** nothing.
 
 ## 1.13.12
 
