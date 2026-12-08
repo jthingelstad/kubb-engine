@@ -16,6 +16,24 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.12 (2026-12-08)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: worth taking: the web serves the look, the Apple apps lay it over their
+  bundled one (`look.apply`); docs/CLIENTS.md "1.13.12".
+
+How the game looks can be served (Jamie, 2026-12-08: "judiciously move those static
+definition items into data that we serve"): the scenes' colours and the pieces' paint (the
+kubb sets, the bare wood, the crown, Camping's glow, Techno's light) as one document,
+`look.doc`, which a host writes with `look.make` and a client lays over its bundled look with
+`look.apply` (docs/SESSION.md "Look"). It is checked strictly: only the scenes, sets and keys
+this engine has, colours as integers, alphas 0 to 1, the details and emblems the renderers
+draw, and its hash; anything else and the whole look is refused and the look in force
+stays. A served look recolours what exists: shapes, surfaces, the sets a scene offers and
+everything a match reads stay the engine's, and golden matches under a recoloured look give
+every hash. Feature `"servedLook"`.
+
 ## 1.13.11 (2026-12-08)
 
 - **Throws**: the same. Every golden hash holds.

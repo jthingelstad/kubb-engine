@@ -41,6 +41,11 @@ several engines" below is changed as that lands in each client.
   replays the golden corpus, `tests/golden/hashes.json`, under wasmoon and every hash
   matches: comments, docs, tools, tests, refactors that give the same numbers.
 
+A served look (docs/SESSION.md "Look", since 1.13.12) is no part of the version: it is data
+a host lays over the engine's paint, it moves no hash, and recolouring a scene or a set from
+the web needs no release. A change to the bundled paint itself (core/palette, core/wood's
+paint) is a patch.
+
 A change that moves a golden hash needs a minor bump (or major) and `make golden`, which
 rewrites the corpus on purpose, in the same pull request. Never run `make golden` to
 make a failing check pass without bumping the version.

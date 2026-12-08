@@ -87,7 +87,9 @@ engine as an ordinary touch throw: the engine's meter and bars
   the pieces' 3D models and paint (`wood.piece`, the sets' paint `wood.sets`, the king's
   carved crown) and the scenes' colours (`wood.palette`, the web's values). The engine
   draws nothing and no hash reads them; a client reads them rather than keeping its own
-  copy. `core/watch`: the TV camera for the other side's throws (drawing only).
+  copy. `session/look` (1.13.12) serves the two as one document a host can recolour
+  (`look.make`, `look.apply`; docs/SESSION.md "Look"): paint only, checked strictly, never
+  read by a match. `core/watch`: the TV camera for the other side's throws (drawing only).
 - `version.lua`: the engine's version (not in `core/`).
 
 ## Versions, golden hashes and releases (docs/VERSIONING.md)
