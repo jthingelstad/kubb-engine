@@ -165,31 +165,31 @@ end)
 -- A host's extra words (namegen.extend, docs/NAMES.md "Words from the host"): checks take
 -- them, generation never draws them, and nothing the bundled lists make is taken away.
 test("namegen.extend: checks take the added words, rolls and steps never draw them", function()
-	expect.eq(namegen.valid("player", "Gusty Zelkova"), false, "not a word before")
+	expect.eq(namegen.valid("player", "Plinky Zelkova"), false, "not a word before")
 	local before = namegen.all("player")
-	local ok, counts = namegen.extend({ adjectives = { "Gusty" }, woods = { "Zelkova" }, teams = { "Pinwheels" } },
-		{ "Gusty Pinwheels", "Mighty Maple", "Merry Zelkova" })
+	local ok, counts = namegen.extend({ adjectives = { "Plinky" }, woods = { "Zelkova" }, teams = { "Pinwheels" } },
+		{ "Plinky Pinwheels", "Mighty Maple", "Merry Zelkova" })
 	expect.truthy(ok, tostring(counts))
 	expect.eq(counts.adjectives, 1)
 	expect.eq(counts.never, 2, "a never name with no added word is dropped")
-	expect.truthy(namegen.valid("player", "Gusty Zelkova"))
+	expect.truthy(namegen.valid("player", "Plinky Zelkova"))
 	expect.truthy(namegen.valid("player", "Mighty Zelkova"))
-	expect.truthy(namegen.valid("player", "Gusty Maple"))
+	expect.truthy(namegen.valid("player", "Plinky Maple"))
 	expect.truthy(namegen.valid("team", "Zelkova Batons"))
 	expect.truthy(namegen.valid("team", "The Pinwheels"))
-	expect.eq(namegen.valid("team", "Gusty Pinwheels"), false, "an added never name")
+	expect.eq(namegen.valid("team", "Plinky Pinwheels"), false, "an added never name")
 	expect.eq(namegen.valid("player", "Merry Zelkova"), false, "an added never name")
 	expect.truthy(namegen.valid("player", "Mighty Maple"), "a bundled name stays")
-	expect.eq(namegen.make("player", { shape = "adj", "Gusty", "Zelkova" }), "Gusty Zelkova")
-	expect.eq(namegen.valid("player", "Zelkova Gusty"), false, "still in its own slot")
+	expect.eq(namegen.make("player", { shape = "adj", "Plinky", "Zelkova" }), "Plinky Zelkova")
+	expect.eq(namegen.valid("player", "Zelkova Plinky"), false, "still in its own slot")
 	-- generation is the bundled lists' alone
 	expect.eq(table.concat(namegen.all("player"), "\n"), table.concat(before, "\n"))
 	local rand = draws(5)
 	for _ = 1, 500 do
 		local s = namegen.roll("player", rand)
-		expect.eq(s:find("Zelkova") or s:find("Gusty"), nil, s)
+		expect.eq(s:find("Zelkova") or s:find("Plinky"), nil, s)
 		local t = namegen.roll("team", rand)
-		expect.eq(t:find("Pinwheels") or t:find("Zelkova") or t:find("Gusty"), nil, t)
+		expect.eq(t:find("Pinwheels") or t:find("Zelkova") or t:find("Plinky"), nil, t)
 	end
 	local s = namegen.step("player", { shape = "adj", "Mighty", "Maple" }, 2, 1)
 	expect.eq(s:find("Zelkova"), nil)
@@ -201,7 +201,7 @@ test("namegen.extend: checks take the added words, rolls and steps never draw th
 	end
 	-- back to the bundled lists
 	expect.truthy(namegen.extend(nil))
-	expect.eq(namegen.valid("player", "Gusty Zelkova"), false)
+	expect.eq(namegen.valid("player", "Plinky Zelkova"), false)
 	expect.truthy(namegen.valid("player", "Mighty Maple"))
 end)
 
@@ -237,4 +237,154 @@ test("namegen.extend: bad words change nothing", function()
 	end
 	expect.eq(namegen.extend({ woods = many }), nil, "too many words")
 	namegen.extend(nil)
+end)
+
+-- 2.1: themes, the reels' spin and pitch names (docs/NAMES.md "Themes", "Reels", "Pitch names").
+import "core/pitchnames"
+local pitchnames = tw.pitchnames
+
+test("namewords.themes: words follow the lists' rules, each in one list, and roll never draws a new one", function()
+	local where = {}
+	for _, list in ipairs { "adjectives", "woods", "teams" } do
+		for _, w in ipairs(namegen.words(list)) do
+			expect.truthy(w:match("^%u%l+$"), list .. ": " .. w)
+			expect.eq(where[w], nil, w .. " is in " .. tostring(where[w]) .. " and " .. list)
+			where[w] = list
+		end
+	end
+	local ids, added = {}, 0
+	for _, t in ipairs(namegen.themes()) do
+		expect.truthy(t.id:match("^%l+$") and type(t.name) == "string", tostring(t.id))
+		expect.eq(ids[t.id], nil, "a theme twice: " .. t.id)
+		ids[t.id] = true
+		for k in pairs(t) do
+			expect.truthy(k == "id" or k == "name" or k == "adjectives" or k == "woods" or k == "teams", t.id .. ": " .. k)
+		end
+		for _, list in ipairs { "adjectives", "woods", "teams" } do
+			local seen = {}
+			for _, w in ipairs(t[list] or {}) do
+				expect.eq(seen[w], nil, t.id .. ": twice: " .. w)
+				seen[w] = true
+				expect.eq(where[w], list, t.id .. ": " .. w .. " is a word of " .. list)
+				if not namegen.isClassic(list, w) then added = added + 1 end
+			end
+		end
+	end
+	for _, id in ipairs { "wood", "weather", "animals", "pitch", "kings" } do expect.truthy(ids[id], id) end
+	expect.eq(added, 45, "the 2.1 words")
+	expect.eq(words.version, 2)
+	-- a seeded match's names (a computer player's, the neighbours') come from namegen.roll:
+	-- the classic words alone, so the themes move no golden hash
+	local rand = draws(11)
+	for _ = 1, 2000 do
+		for _, kind in ipairs(namegen.KINDS) do
+			local _, parts = namegen.roll(kind, rand)
+			for i, list in ipairs(namegen.shapes(kind)[1].slots) do
+				if parts.shape == "adj" then expect.truthy(namegen.isClassic(list, parts[i]), parts[i]) end
+			end
+		end
+	end
+end)
+
+test("namegen.spin: held slots stay, open slots change, every result a name", function()
+	local rand = draws(21)
+	local themedSeen = false
+	for _ = 1, 400 do
+		for _, kind in ipairs(namegen.KINDS) do
+			local s, p = namegen.spin(kind, rand, nil, nil, { surprise = true })
+			expect.truthy(s and namegen.valid(kind, s) and #s <= namegen.max[kind], tostring(s))
+			local n = #namegen.shapes(kind)[1].slots
+			for i = 1, #p do
+				local list = nil
+				for _, sh in ipairs(namegen.shapes(kind)) do if sh.id == p.shape then list = sh.slots[i] end end
+				if not namegen.isClassic(list, p[i]) then themedSeen = true end
+			end
+			-- spin all: the shape stays, every word changes
+			local s2, p2 = namegen.spin(kind, rand, p, {})
+			expect.truthy(s2 and namegen.valid(kind, s2), tostring(s2))
+			expect.eq(p2.shape, p.shape)
+			for i = 1, #p do expect.truthy(p2[i] ~= p[i], s .. " -> " .. s2) end
+			-- spin one: the others held
+			if #p == 2 then
+				local s3, p3 = namegen.spin(kind, rand, p, { 1 })
+				expect.truthy(s3 and namegen.valid(kind, s3), tostring(s3))
+				expect.eq(p3[1], p[1], s .. " -> " .. s3)
+				expect.truthy(p3[2] ~= p[2], s .. " -> " .. s3)
+			end
+			expect.truthy(n >= 1)
+		end
+	end
+	expect.truthy(themedSeen, "a spin draws the themes' words")
+	-- a theme: the open slot draws its words where it has them
+	for _ = 1, 50 do
+		local _, p = namegen.spin("player", rand, { shape = "adj", "Mighty", "Maple" }, { 2 }, { theme = "weather" })
+		expect.eq(p[2], "Maple")
+		expect.eq(namegen.themesOf("adjectives", p[1])[1], "weather", p[1])
+	end
+	-- a held word that is not a word is drawn again
+	local s, p = namegen.spin("player", rand, { shape = "adj", "Mighty", "Zzz" }, { 1, 2 })
+	expect.truthy(s and p[1] == "Mighty" and p[2] ~= "Zzz", tostring(s))
+	-- the same draw, the same spin
+	expect.eq(namegen.spin("team", draws(3), nil, nil, { surprise = true }),
+		namegen.spin("team", draws(3), nil, nil, { surprise = true }))
+end)
+
+test("pitchnames: every scene has its lists, every name parses and fits, none is on the blocklist", function()
+	local rules = readBlocklist()
+	expect.eq(#pitchnames.SCENES, #tw.scenes.list, "every scene")
+	local seenAll = {}
+	for _, scene in ipairs(pitchnames.SCENES) do
+		for _, slot in ipairs { "first", "second" } do
+			local seen = {}
+			for _, w in ipairs(pitchnames.lists[scene][slot]) do
+				expect.truthy(w:match("^%u%l+$"), scene .. ": " .. w)
+				expect.eq(seen[w], nil, scene .. ": twice: " .. w)
+				seen[w] = true
+			end
+		end
+		local all = pitchnames.all(scene)
+		expect.truthy(#all >= 50, scene .. ": enough names, " .. #all)
+		for _, s in ipairs(all) do
+			expect.truthy(#s <= pitchnames.max, s)
+			expect.truthy(pitchnames.valid(s), s)
+			seenAll[#seenAll + 1] = s
+		end
+	end
+	for _, level in ipairs(pitchnames.HOUSE_LEVELS) do
+		local h = pitchnames.house[level]
+		expect.eq(pitchnames.parse(h).house, level)
+		expect.truthy(#h <= pitchnames.max, h)
+		seenAll[#seenAll + 1] = h
+	end
+	local hits = {}
+	for _, s in ipairs(seenAll) do
+		local low = s:lower()
+		local spaced, run = " " .. low .. " ", low:gsub(" ", "")
+		for _, w in ipairs(rules.word) do if spaced:find(" " .. w .. " ", 1, true) then hits[#hits + 1] = s end end
+		for _, p in ipairs(rules.phrase) do if spaced:find(" " .. p .. " ", 1, true) then hits[#hits + 1] = s end end
+		for _, r in ipairs(rules.run) do if run:find(r, 1, true) then hits[#hits + 1] = s .. " (" .. r .. ")" end end
+	end
+	expect.eq(#hits, 0, table.concat(hits, ", "))
+	expect.eq(pitchnames.parse("Driftwood Cove").scene, "beach")
+	expect.eq(pitchnames.parse("Frostbite Flats").scene, "snow")
+	expect.eq(pitchnames.parse("Crater Nine").scene, "mars")
+	expect.eq(pitchnames.valid("Driftwood Flats"), false, "two scenes' words")
+	expect.eq(pitchnames.valid("driftwood cove"), false)
+	expect.eq(pitchnames.valid("Driftwood  Cove"), false)
+	expect.eq(pitchnames.valid("Kim's Yard"), false)
+	expect.eq(select(2, pitchnames.make("night", { first = "Campfire", second = "Camp" })), "repeat")
+end)
+
+test("pitchnames.roll: the same draw the same name, held words kept, an open word changed", function()
+	for _, scene in ipairs(pitchnames.SCENES) do
+		local s, p = pitchnames.roll(scene, draws(7))
+		expect.eq(pitchnames.roll(scene, draws(7)), s)
+		expect.eq(pitchnames.parse(s).scene and p.scene, scene)
+		local rand = draws(9)
+		for _ = 1, 30 do
+			local s2, p2 = pitchnames.roll(scene, rand, { first = p.first, was = p })
+			expect.eq(p2.first, p.first)
+			expect.truthy(p2.second ~= p.second, s .. " -> " .. s2)
+		end
+	end
 end)

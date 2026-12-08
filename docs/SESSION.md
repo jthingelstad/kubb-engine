@@ -648,12 +648,26 @@ text; parts are for a picker.
 | `names.make`    | `{ kind, parts }`            | `{ text, why }`: the text, or `text` null and `why`: `"word"` (missing, or not in its slot's list), `"long"`, `"never"` or `"repeat"` (a word that begins with the one before it).                                                                             |
 | `names.valid`   | `{ kind, text }`             | `{ ok, parts, default }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. |
 | `names.words`   | `{}`                         | `{ version, rules, max, lists, shapes, never, defaults, hash }`: everything a check outside Lua needs to give `valid`'s answer (below).                                                                                                                       |
-| `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 110 KB for teams): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
+| `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 160 KB for teams since 2.1.0): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
 | `names.extend`  | `{ words }`                  | `{ ok, why, served, version, hash, added }`: since 1.13.11 (feature `"servedNames"`). `words` is a newer release's `names.words`, its JSON text or the object, as the web serves it; checked strictly (below), then `valid`, `make` and `check` (and the strict `restore` and `replayLoad`) also take names made from its added words. Generation does not change. `ok` false and `why` when the words fail: nothing changes. `{ words: null }` or `{}` goes back to the bundled words. `version` and `hash` are of the words the checks now use, `served` whether they are a host's, `added` the counts `{ adjectives, woods, teams, never }`. |
+
+| `names.parts`   | `{ kind, text \| parts }`    | `{ text, parts, reels }`: since 2.1.0 (feature `"nameReels"`). A name as the builder's reels: the shape's literal first (`"The"`, its `list` and `slot` null: it is not spun by itself), then a reel per slot, `{ word, list, slot, themes, classic }`: `themes` the ids of the themes the word is in, `classic` whether it is a classic word (below, "Themes"). All null when it is not a name. |
+| `names.spin`    | `{ kind, seed, parts?, lock?, theme?, surprise? }` | `{ text, parts, reels, spun }`: since 2.1.0. A turn of the reels, from the whole lists (classic and themed words), drawn from `seed` as `roll` is. `parts` is the name the reels show now: its shape is kept and each slot not in `lock` (0-based slots) gets another word where one fits. Spin all: `lock` empty. Spin one: lock the others. `theme`: a theme's id; the open slots draw that theme's words where it has one that fits. `surprise`: a whole new name of any shape, nothing held (also what no `parts` gives). `spun`: the slots whose word changed. A held word that is not a word of its list is drawn again. Every result passes `valid` and `max`. All null and `spun` empty when the held words leave no name. A theme the engine does not have, or a lock without `parts`, is an error. |
+| `names.themes`  | `{}`                         | `{ version, themes }`: since 2.1.0. `themes` is `[{ id, name, lists: { adjectives, woods, teams } }]`, in order, each list present (empty where the theme has none). |
+| `names.bot`     | `{ pitch, match, seat }`     | `{ name, parts, king }`: since 2.1.0. A house pitch's bot: a player name from the whole lists and a king, one of the nine scenes' ids, from the pitch's code (a string), the match's number (0 or more) and the seat (1 to 99, or its id `"cpu:n"`), with no seed, so every client and the replay agree. No two seats of a match share a name, no bot has the name of a bot in the match before or after, and a seat's king changes every match. |
+| `names.fallback` | `{ kind, text }`            | `{ text, changed }`: since 2.1.0. The name in classic words alone: each themed word is put in place by a classic word of its list, the same on every client. For a pitch shared with an engine that has only the classic words (1.13.10, the App Store's 2.0) (docs/NAMES.md "Older clients"). `changed` false and the same text for a classic name; `text` null when `text` is not a name of `kind`. |
+
+`names.step` and `names.choices` take `whole: true` (since 2.1.0) to step through and offer
+the themes' words too, after the classic words; without it they offer the classic words, as
+before. `names.roll` is unchanged: it draws the classic words alone, as every seeded name
+in a match does (a computer player's, the Tournament's neighbours'), so no golden hash moved.
 
 `names.words`:
 
-- `lists`: `{ adjectives, woods, teams }`, each word once, letters only, capitalised.
+- `lists`: `{ adjectives, woods, teams }`, each word once, letters only, capitalised: the
+  whole lists, classic and themed words (since 2.1.0; the themes themselves are
+  `names.themes`, so the served format did not change and 1.13.11's `names.extend` takes
+  2.1's words).
 - `shapes`: `{ player: [...], team: [...] }`, each `{ id, prefix, slots }`: `prefix` a
   literal first word (`"The"`) or null, `slots` the list each slot draws from.
 - `max`: `{ player, team }`, the longest name in characters (16).

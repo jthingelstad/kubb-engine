@@ -165,7 +165,8 @@ test("names.words: the lists, shapes and rules as namegen holds them, hashed", f
 	expect.eq(w.max.team, namegen.max.team)
 	for _, list in ipairs { "adjectives", "woods", "teams", "never" } do
 		local got = list == "never" and w.never or w.lists[list]
-		expect.eq(table.concat(got, ","), table.concat(words[list], ","), list)
+		local want = list == "never" and words.never or namegen.words(list)
+		expect.eq(table.concat(got, ","), table.concat(want, ","), list)
 	end
 	expect.eq(#w.shapes.team, 3)
 	expect.eq(w.shapes.team[2].prefix, "The")
@@ -202,9 +203,9 @@ local function newer(change)
 	w.hash = nil
 	w.version = w.version + 1
 	table.insert(w.lists.woods, 3, "Zelkova")
-	w.lists.adjectives[#w.lists.adjectives + 1] = "Gusty"
+	w.lists.adjectives[#w.lists.adjectives + 1] = "Plinky"
 	w.lists.teams[#w.lists.teams + 1] = "Pinwheels"
-	w.never[#w.never + 1] = "Gusty Pinwheels"
+	w.never[#w.never + 1] = "Plinky Pinwheels"
 	-- names.words' prefix null is dropped by the plain decode; put it back as the text has it
 	for _, kind in ipairs { "player", "team" } do
 		for _, s in ipairs(w.shapes[kind]) do if s.prefix == nil then s.prefix = json.null end end
@@ -221,7 +222,7 @@ test("names.extend: a newer release's words are taken by every check, never roll
 	local snap = call("names.extend", {})
 	expect.eq(snap.served, false)
 	expect.eq(snap.hash, base.hash)
-	expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, false)
+	expect.eq(call("names.valid", { kind = "player", text = "Plinky Zelkova" }).ok, false)
 	local w = newer()
 	local r = call("names.extend", { words = w })
 	expect.eq(r.ok, true, tostring(r.why))
@@ -230,11 +231,11 @@ test("names.extend: a newer release's words are taken by every check, never roll
 	expect.eq(r.version, base.version + 1)
 	expect.eq(r.added.woods, 1)
 	expect.eq(r.added.never, 1)
-	local v = call("names.valid", { kind = "player", text = "Gusty Zelkova" })
+	local v = call("names.valid", { kind = "player", text = "Plinky Zelkova" })
 	expect.eq(v.ok, true)
 	expect.eq(v.parts.words[2], "Zelkova")
 	expect.eq(call("names.valid", { kind = "team", text = "The Pinwheels" }).ok, true)
-	expect.eq(call("names.valid", { kind = "team", text = "Gusty Pinwheels" }).ok, false, "its never names too")
+	expect.eq(call("names.valid", { kind = "team", text = "Plinky Pinwheels" }).ok, false, "its never names too")
 	expect.eq(call("names.make", { kind = "team", parts = { shape = "wood", words = { "Zelkova", "Batons" } } }).text,
 		"Zelkova Batons")
 	-- names.words stays the bundled words, and generation the bundled lists
@@ -242,7 +243,7 @@ test("names.extend: a newer release's words are taken by every check, never roll
 	expect.eq(_G.kubbCall("names.words", ""), baseText)
 	for seed = 1, 300 do
 		local p = call("names.roll", { kind = "player", seed = seed }).text
-		expect.eq(p:find("Zelkova") or p:find("Gusty"), nil, p)
+		expect.eq(p:find("Zelkova") or p:find("Plinky"), nil, p)
 	end
 	expect.eq(call("names.roll", { kind = "player", seed = 42 }).text, "Midsummer Myrtle")
 	local c = call("names.choices", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Maple" } }, slot = 1 })
@@ -256,7 +257,7 @@ test("names.extend: a newer release's words are taken by every check, never roll
 	local back = call("names.extend", { words = json.null })
 	expect.eq(back.served, false)
 	expect.eq(back.hash, base.hash)
-	expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, false)
+	expect.eq(call("names.valid", { kind = "player", text = "Plinky Zelkova" }).ok, false)
 end)
 
 test("names.extend: words that fail are ignored, and the words before stay", function()
@@ -286,7 +287,7 @@ test("names.extend: words that fail are ignored, and the words before stay", fun
 		expect.eq(r.ok, false, what)
 		expect.truthy(type(r.why) == "string", what)
 		expect.eq(r.hash, good.hash, what .. ": the words before stay")
-		expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, true, what)
+		expect.eq(call("names.valid", { kind = "player", text = "Plinky Zelkova" }).ok, true, what)
 	end
 	for what, text in pairs {
 		["not JSON"] = "{", ["not an object"] = "[1]", ["a number"] = "5",
@@ -304,12 +305,106 @@ end)
 
 test("names.extend: a snapshot's check and the strict doors take the served words", function()
 	local nc = tw.web.namecheck
-	expect.eq(select(1, nc.judge("player", "Gusty Zelkova")), false)
+	expect.eq(select(1, nc.judge("player", "Plinky Zelkova")), false)
 	call("names.extend", { words = newer() })
-	expect.eq(select(1, nc.judge("player", "Gusty Zelkova")), true)
+	expect.eq(select(1, nc.judge("player", "Plinky Zelkova")), true)
 	call("names.extend", {})
 	local ev = call("engineVersion")
 	local has = false
 	for _, f in ipairs(ev.features) do if f == "servedNames" then has = true end end
 	expect.truthy(has, "engineVersion lists servedNames")
+end)
+
+-- 2.1: the reels, themes, bots and the fallback (docs/SESSION.md "Names").
+test("names.spin and names.parts: the reels, held slots, themes and a surprise", function()
+	local p = call("names.parts", { kind = "team", text = "The Knights" })
+	expect.eq(#p.reels, 2)
+	expect.eq(p.reels[1].word, "The")
+	expect.eq(p.reels[1].slot, nil)
+	expect.eq(p.reels[2].slot, 0)
+	expect.eq(p.reels[2].themes[1], "kings")
+	expect.eq(p.reels[2].classic, false)
+	expect.eq(call("names.parts", { kind = "player", text = "Kim" }).text, nil)
+	expect.eq(call("names.parts", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Maple" } } }).text,
+		"Mighty Maple")
+	for seed = 1, 200 do
+		local s = call("names.spin", { kind = "player", seed = seed })
+		expect.truthy(call("names.valid", { kind = "player", text = s.text }).ok, s.text)
+		expect.eq(#s.spun, 2)
+		local one = call("names.spin", { kind = "player", seed = seed, parts = s.parts, lock = { 0 } })
+		expect.eq(one.parts.words[1], s.parts.words[1])
+		expect.truthy(one.parts.words[2] ~= s.parts.words[2], one.text)
+		expect.eq(table.concat(one.spun, ","), "1")
+		local t = call("names.spin", { kind = "team", seed = seed, surprise = true })
+		expect.truthy(call("names.valid", { kind = "team", text = t.text }).ok, t.text)
+		local w = call("names.spin", { kind = "team", seed = seed, parts = { shape = "adj", words = { "Mighty", "Kings" } },
+			lock = { 1 }, theme = "weather" })
+		expect.eq(w.parts.words[2], "Kings")
+		expect.eq(w.reels[1].themes[1], "weather", w.text)
+	end
+	expect.eq(call("names.spin", { kind = "player", seed = 9 }).text, call("names.spin", { kind = "player", seed = 9 }).text)
+	expect.truthy(refused("names.spin", { kind = "player", seed = 1, theme = "space" }))
+	expect.truthy(refused("names.spin", { kind = "player", seed = 1, lock = { 0 } }), "a lock needs parts")
+	expect.truthy(refused("names.spin", { kind = "player", seed = 1, parts = { shape = "adj", words = {} }, lock = { 2 } }))
+	local th = call("names.themes")
+	expect.eq(th.version, words.version)
+	expect.eq(#th.themes, #namegen.themes())
+	expect.eq(type(th.themes[1].lists.woods), "table")
+	-- the builder's lists offer the themes' words; the old calls stay classic
+	local c = call("names.choices", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Maple" } }, slot = 1 })
+	local cw = call("names.choices", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Maple" } }, slot = 1, whole = true })
+	expect.truthy(#cw.words > #c.words)
+	expect.eq(cw.words[#cw.words], "Tupelo")
+	local st = call("names.step", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Willow" } }, slot = 1, whole = true })
+	expect.eq(st.parts.words[2], "Catalpa", "after the classic woods, the themes'")
+end)
+
+test("names.bot: the same bot everywhere, a new one each match, a king of the nine", function()
+	local kings = {}
+	for _, s in ipairs(tw.scenes.list) do kings[s.id] = true end
+	for _, code in ipairs { "HOUSE-BEGINNER", "HOUSE-CLUB", "HOUSE-PRO", "abc123" } do
+		local prev = {}
+		for m = 1, 60 do
+			local here = {}
+			for seat = 1, 12 do
+				local b = call("names.bot", { pitch = code, match = m, seat = seat })
+				expect.eq(call("names.bot", { pitch = code, match = m, seat = "cpu:" .. seat }).name, b.name)
+				expect.truthy(call("names.valid", { kind = "player", text = b.name }).ok, b.name)
+				expect.truthy(kings[b.king], b.king)
+				expect.eq(here[b.name], nil, "two seats share a name: " .. b.name)
+				here[b.name] = true
+				expect.eq(prev[b.name], nil, "a bot of the match before: " .. b.name)
+				if prev[seat] then expect.truthy(prev[seat] ~= b.king, "the seat's king changes") end
+				here[seat] = b.king
+			end
+			prev = here
+		end
+	end
+	expect.truthy(call("names.bot", { pitch = "A", match = 1, seat = 1 }).name ~= call("names.bot", { pitch = "B", match = 1, seat = 1 }).name)
+	expect.truthy(refused("names.bot", { pitch = "A", match = 1, seat = 0 }))
+	expect.truthy(refused("names.bot", { pitch = "", match = 1, seat = 1 }))
+	expect.truthy(refused("names.bot", { pitch = "A", match = 1.5, seat = 1 }))
+end)
+
+test("names.fallback: a themed name in classic words, a classic name as it is", function()
+	local f = call("names.fallback", { kind = "player", text = "Gusty Ironwood" })
+	expect.eq(f.changed, true)
+	local p = call("names.parts", { kind = "player", text = f.text })
+	expect.truthy(p.reels[1].classic and p.reels[2].classic, f.text)
+	expect.eq(call("names.fallback", { kind = "player", text = "Gusty Ironwood" }).text, f.text)
+	local same = call("names.fallback", { kind = "team", text = "The Lumberjacks" })
+	expect.eq(same.text, "The Lumberjacks")
+	expect.eq(same.changed, false)
+	expect.eq(call("names.fallback", { kind = "player", text = "Kim" }).text, nil)
+end)
+
+test("names.spin, names.bot and pitch.name: the fingerprint tests/node/names.test.mjs checks", function()
+	local L = {}
+	for seed = 1, 300 do
+		L[#L + 1] = call("names.spin", { kind = "player", seed = seed }).text
+		L[#L + 1] = call("names.spin", { kind = "team", seed = seed, surprise = true }).text
+		L[#L + 1] = call("names.bot", { pitch = "HOUSE-CLUB", match = seed, seat = seed % 12 + 1 }).name
+		L[#L + 1] = call("pitch.name", { scene = tw.scenes.list[seed % 9 + 1].id, seed = seed }).value.name
+	end
+	expect.eq(fnv(table.concat(L, "\n")), "a2d14c67")
 end)

@@ -360,6 +360,19 @@ again (CHANGELOG.md "1.4.0").
 | `replayOf`     | `match`                                 | A full match's replay `{ v, n, setup, h0, log, snap, hash, players, cpu, engine }` once it is over with its log whole, or null. A header alone gives null.          |
 | `isReplay`     | `replay`                                | Is this (a kept replay, from the api or an embed) a replay the engine can play?                                                                                    |
 
+### Pitch names (2.1.0)
+
+A pitch's name, from a generator of its own themed to its scene (core/pitchnames,
+docs/NAMES.md "Pitch names"; Jamie, 2026-12-08). Engine feature `"pitchNames"`. These read
+no document and change none: where a pitch's name is kept is the pitch server's and the
+api's.
+
+| Call         | Fields                          | Value                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`       | `scene, seed, parts?, lock?`    | `{ name, scene, parts: { first, second } }`: a name for `scene` (a scene id) drawn from `seed` through the engine's stream (`plan.rng`), the same on every client. `parts` is the name the maker sees now; `lock` holds slots (0 the first word, 1 the second), and every open word changes where another fits. Null for a scene with no lists or a seed that is not a whole number. |
+| `checkName`  | `name`                          | `{ ok, scene, house }`: whether `name` is a pitch's name: one scene's two words (any scene: a pitch keeps its name when its scene changes; `scene` is the first whose words make it) or a house pitch's (`house` its level). Typed text is never `ok`. |
+| `houseNames` | (none)                          | `{ beginner, club, pro }`: the house pitches' fixed names.                                                                                                                                                                                    |
+
 ### Calls live play no longer makes
 
 These belonged to the retired rooms server, where every action rewrote the shared
