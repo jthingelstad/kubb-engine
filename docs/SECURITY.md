@@ -112,6 +112,10 @@ take the head snapshot the last actor uploaded. Now:
   snapshot, replay or pitch document: every name, id and line against what the engine
   makes, and the two copies of each name compared. A mismatch is a sign of forgery. Show a
   refusal's `place`, never its `text`, which is what the sender wrote.
+- **`names.extend`** (1.13.11) widens the name checks to a newer release's words, given by
+  the host as data (docs/NAMES.md "Words from the host"). Only the host's own fetch from
+  the web gives them, never a pitch, a peer or a match; its hash proves the file whole,
+  not who sent it.
 - **`replayLoad({ ..., names: "check" })`** for a replay, kept match, embed or share. A
   server checking a shared match against the computer adds `checkCpu` (each computer throw
   made again) and `checkThrows` (each person's throw held to the dial's bounds).

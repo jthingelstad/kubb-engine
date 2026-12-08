@@ -161,3 +161,74 @@ test("namegen: roll keeps a locked slot, step scrolls one", function()
 	local long = namegen.step("player", { shape = "adj", "Magnificent", "Oak" }, 2, 1)
 	expect.truthy(long and #long <= namegen.max.player, tostring(long))
 end)
+
+-- A host's extra words (namegen.extend, docs/NAMES.md "Words from the host"): checks take
+-- them, generation never draws them, and nothing the bundled lists make is taken away.
+test("namegen.extend: checks take the added words, rolls and steps never draw them", function()
+	expect.eq(namegen.valid("player", "Gusty Zelkova"), false, "not a word before")
+	local before = namegen.all("player")
+	local ok, counts = namegen.extend({ adjectives = { "Gusty" }, woods = { "Zelkova" }, teams = { "Pinwheels" } },
+		{ "Gusty Pinwheels", "Mighty Maple", "Merry Zelkova" })
+	expect.truthy(ok, tostring(counts))
+	expect.eq(counts.adjectives, 1)
+	expect.eq(counts.never, 2, "a never name with no added word is dropped")
+	expect.truthy(namegen.valid("player", "Gusty Zelkova"))
+	expect.truthy(namegen.valid("player", "Mighty Zelkova"))
+	expect.truthy(namegen.valid("player", "Gusty Maple"))
+	expect.truthy(namegen.valid("team", "Zelkova Batons"))
+	expect.truthy(namegen.valid("team", "The Pinwheels"))
+	expect.eq(namegen.valid("team", "Gusty Pinwheels"), false, "an added never name")
+	expect.eq(namegen.valid("player", "Merry Zelkova"), false, "an added never name")
+	expect.truthy(namegen.valid("player", "Mighty Maple"), "a bundled name stays")
+	expect.eq(namegen.make("player", { shape = "adj", "Gusty", "Zelkova" }), "Gusty Zelkova")
+	expect.eq(namegen.valid("player", "Zelkova Gusty"), false, "still in its own slot")
+	-- generation is the bundled lists' alone
+	expect.eq(table.concat(namegen.all("player"), "\n"), table.concat(before, "\n"))
+	local rand = draws(5)
+	for _ = 1, 500 do
+		local s = namegen.roll("player", rand)
+		expect.eq(s:find("Zelkova") or s:find("Gusty"), nil, s)
+		local t = namegen.roll("team", rand)
+		expect.eq(t:find("Pinwheels") or t:find("Zelkova") or t:find("Gusty"), nil, t)
+	end
+	local s = namegen.step("player", { shape = "adj", "Mighty", "Maple" }, 2, 1)
+	expect.eq(s:find("Zelkova"), nil)
+	-- back to the bundled lists
+	expect.truthy(namegen.extend(nil))
+	expect.eq(namegen.valid("player", "Gusty Zelkova"), false)
+	expect.truthy(namegen.valid("player", "Mighty Maple"))
+end)
+
+test("namegen.extend: bad words change nothing", function()
+	expect.truthy(namegen.extend({ woods = { "Zelkova" } }))
+	local bad = {
+		{ { woods = { "Maple" } } },               -- a bundled word
+		{ { woods = { "Oak" }, teams = {} } },      -- a bundled word
+		{ { adjectives = { "Mighty" } } },
+		{ { woods = { "zelkova" } } },              -- capitals
+		{ { woods = { "Zel kova" } } },             -- one word
+		{ { woods = { "Zelkova1" } } },             -- letters only
+		{ { woods = { "Zelkovä" } } },              -- ASCII letters
+		{ { woods = { "Abcdefghijklmnopq" } } },    -- longer than any name
+		{ { woods = { "Gumtree" }, teams = { "Gumtree" } } }, -- one list only
+		{ { woods = { "Gumtree", "Gumtree" } } },
+		{ { trees = { "Gumtree" } } },               -- no such list
+		{ { woods = { x = "Gumtree" } } },           -- not a list
+		{ { woods = { 5 } } },
+		{ "Gumtree" },
+		{ { woods = { "Gumtree" } }, { "gingko trap" } },
+		{ { woods = { "Gumtree" } }, { "Gumtree  Batons" } },
+		{ { woods = { "Gumtree" } }, { "Gumtree" } },
+	}
+	for i, case in ipairs(bad) do
+		local ok = namegen.extend(case[1], case[2])
+		expect.eq(ok, nil, "case " .. i)
+		expect.truthy(namegen.valid("player", "Mighty Zelkova"), "case " .. i .. " kept the words before")
+	end
+	local many = {}
+	for i = 1, namegen.EXTEND_MAX.words + 1 do
+		many[i] = "W" .. string.rep("a", (i - 1) // 26 % 14) .. string.char(97 + (i - 1) % 26) .. string.char(97 + (i - 1) // 26 % 26)
+	end
+	expect.eq(namegen.extend({ woods = many }), nil, "too many words")
+	namegen.extend(nil)
+end)
