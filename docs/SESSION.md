@@ -1982,6 +1982,22 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   a glowing piece). Every colour is an 0xrrggbb integer; a key ending in `Alpha` is that
   colour's opacity, present only where it is not opaque. The 3D pieces' own paint stays
   `wood.piece`'s.
+- Since 1.13.13 a palette also has the rest of what the web paints the scene with, at its
+  values (src/render/palette.js and its scenes' modules, 2026-12-08), for a client that
+  draws as much: `sky` (`top`, `low`, Camping's `mid`: the sky's gradient, where
+  `ground.sky` is what the ground fades to), `cone` (the Kid line's cones: `cone`, `band`,
+  `ink`; Park, Beach, Snow, Tournament), Camping's `kingWood` (the king's glowing tones) and
+  `baton` (a baton by moonlight), Techno's `team` (`A` and `B`: `lit`, `dim` while the
+  piece lies, `deep`, `dimDeep`), `kingDim` and `baton` (`edge`, `body`, `core`), and
+  `scenery`: what stands round the pitch and the scene's effects, by the web's names (Park's
+  trees, kite and bench, Beach's sun, sea and umbrellas, Camping's moon, stars, dust and
+  woods, Techno's sparks and arena, Snow's banks and pines, Tournament's neighbours, cards
+  and tents). A list in `scenery` is colours a renderer takes in turn.
+- `palette.linesRead(id, ground)` (core) says why a ground's field lines would not read, or
+  nil: at least 3:1 (`palette.LINE_CONTRAST`) against the pitch and any stripes, a
+  see-through pitch measured over its floor, Mars's kept 2.8 (`palette.LINE_KEPT`), Black &
+  White not measured. The bundled palette keeps it (test_wood) and `look.apply` refuses a
+  look that breaks it.
 - Under a served look (`look.apply`, "Look" below, since 1.13.12) `wood.palette`,
   `wood.sets` and `wood.piece` answer with its colours.
 
@@ -2028,6 +2044,10 @@ What `look.apply` (and `look.make` for its part) takes, strictly:
 - only scene and set ids this engine has, and in each only the keys the bundled entry has;
   a part may leave any key out (the bundled value stays);
 - a colour an integer 0 to 0xffffff; a key ending in `Alpha`, and `reflect`, a number 0 to 1;
+- a list of colours (since 1.13.13, in a scene's `scenery`) whole: an array as long as the
+  bundled one, each a colour;
+- every field line still readable on the pitch under it (since 1.13.13,
+  `palette.linesRead`: 3:1, Mars's 2.8, a see-through pitch over its floor);
 - what is not paint (`gridEvery`, the flags `noSpeck` and `mono`) only as the bundled look
   has it;
 - a set's `bands` a list of 1 to 8 `[from, to, rgb]` with 0 <= from < to <= 1, its

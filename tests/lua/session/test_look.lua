@@ -158,6 +158,67 @@ test("look.make: refuses what look.apply would, and a part that carries a hash",
 	expect.eq(call("look.doc").scenes.day.ground.pitch, 0x5fa43c)
 end)
 
+-- 1.13.13: the web's scene colours are in the look, a list of colours is served whole, and
+-- a look that leaves a field line unreadable on its pitch is refused whole.
+test("look.apply: the scenes' skies, scenery and lists of colours", function()
+	local d = call("look.doc")
+	expect.eq(d.scenes.night.sky.mid, 0x081127)
+	expect.eq(d.scenes.neon.scenery.arena.ridgeFill, 0x020308)
+	expect.truthy(json.isArray(d.scenes.night.scenery.star), "a list stays a list")
+	local l = made { scenes = {
+		night = { sky = { mid = 0x112233 }, scenery = { star = { 1, 2, 3, 4 } }, baton = { shadeAlpha = 0.5 } },
+		neon = { team = { A = { dim = 0x445566 } }, scenery = { arena = { trails = { 5, 6, 7, 8 } } } },
+		tournament = { scenery = { tent = { roof = { 0x010101, 0x020202 } } } },
+	} }
+	local r = call("look.apply", { look = json.encode(l) })
+	expect.truthy(r.ok, r.why)
+	local night = call("wood.palette", { scene = "night" }).palette
+	expect.eq(night.sky.mid, 0x112233)
+	expect.eq(night.sky.low, 0x16264a, "a key left out keeps the bundled value")
+	expect.eq(night.scenery.star[3], 3)
+	expect.eq(night.baton.shadeAlpha, 0.5)
+	local neon = call("wood.palette", { scene = "neon" }).palette
+	expect.eq(neon.team.A.dim, 0x445566)
+	expect.eq(neon.team.A.lit, 0xffc94a)
+	expect.eq(neon.scenery.arena.trails[4], 8)
+	back()
+	expect.eq(call("wood.palette", { scene = "night" }).palette.sky.mid, 0x081127)
+	for why, over in pairs {
+		["a list too short"] = { scenes = { night = { scenery = { star = { 1, 2, 3 } } } } },
+		["a list too long"] = { scenes = { night = { scenery = { dust = { 1, 2, 3, 4, 5 } } } } },
+		["a list of text"] = { scenes = { beach = { scenery = { umbrella = { "red", 1, 2, 3 } } } } },
+		["a list as an object"] = { scenes = { beach = { scenery = { puff = { a = 1 } } } } },
+		["a colour as a list"] = { scenes = { night = { sky = { mid = { 1 } } } } },
+		["an alpha over 1"] = { scenes = { day = { scenery = { shadowAlpha = 2 } } } },
+		["a scenery key no scene has"] = { scenes = { day = { scenery = { swing = 1 } } } },
+		["day's lines on the pitch"] = { scenes = { day = { ground = { line = 0x5fa43c } } } },
+		["Tournament's lines on its stripes"] = { scenes = { tournament = { ground = { stripe = 0xf0f0f0 } } } },
+		["Mars's lines under its kept 2.8"] = { scenes = { mars = { ground = { line = 0xd08a6a } } } },
+		["Techno's lines on its floor"] = { scenes = { neon = { ground = { line = 0x0a1a22 } } } },
+		["Snow's lines on the snow"] = { scenes = { snow = { ground = { line = 0xc0d0e0 } } } },
+	} do
+		expect.eq(call("look.make", { over = over }).ok, false, why)
+	end
+	-- the line rule is the served look's, whole: a pitch recoloured with lines that still
+	-- read is taken, and the same pitch with the lines it had refused
+	expect.truthy(call("look.make", { over = { scenes = { day = { ground = { pitch = 0x203020 } } } } }).ok)
+	local faint = call("look.make", { over = { scenes = { day = { ground = { pitch = 0xf0f0f0 } } } } })
+	expect.eq(faint.ok, false)
+	expect.truthy(faint.why:find("day's lines"), faint.why)
+	-- and a served look that breaks it (hashed by a server, not made) keeps the look in force
+	local before = call("look.doc").hash
+	local l2 = json.decode(json.encode(made {}))
+	l2.scenes.beach.ground.line = l2.scenes.beach.ground.pitch
+	local body = {}
+	for k, v in pairs(l2) do if k ~= "hash" then body[k] = v end end
+	l2.hash = tw.web.fnv(json.encode(body))
+	local r2 = call("look.apply", { look = l2 })
+	expect.eq(r2.ok, false)
+	expect.truthy(r2.why:find("beach's lines"), r2.why)
+	expect.eq(r2.hash, before)
+	expect.eq(call("look.check", { look = l2 }).ok, false)
+end)
+
 test("look.check: answers without changing the look", function()
 	local l = made { pieces = { marsWood = 0x445566 } }
 	local r = call("look.check", { look = json.encode(l) })

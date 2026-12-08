@@ -16,6 +16,22 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.13 (2026-12-08)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: no integration changes; the web draws the new keys; docs/CLIENTS.md
+  "1.13.13".
+
+More of how each scene looks is in the served look: the web's own colours, at the values it
+draws them with, so recolouring them needs no release. Each scene's palette gains the sky's
+gradient, the Kid line's cones, Camping's glowing king and moonlit batons, Techno's team
+lights and batons, and the scenery round the pitch (Park's trees and kite, Beach's sea and
+umbrellas, Camping's moon, stars and woods, Techno's sparks and arena, Snow's banks and
+pines, Tournament's neighbours and tents). A list of colours in a look is served whole. A
+served look must keep every field line readable on the pitch under it (3:1, Mars's kept
+2.8:1, the rule the bundled palette has held since 1.13.8), or it is refused whole.
+
 ## 1.13.12 (2026-12-08)
 
 - **Throws**: the same. Every golden hash holds.
