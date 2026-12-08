@@ -38,6 +38,8 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
 | `session/look.lua`    | `tw.web.look`: how the game looks as a document a host serves, `kubbCall("look.<name>")` (below, "Look"; since 1.13.12). |
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
+| `session/badges.lua`  | `tw.web.badges`: badges, the first-Monday season rule, counting and the king's adornment, `kubbCall("badges.<name>")` (below, "Badges"; docs/BADGES.md; since 2.1.0). |
+| `session/badgefacts.lua` | `tw.web.badgefacts`: a finished match's facts for badges, each seat's, from its log played again (`badges.facts`; since 2.1.0). |
 | `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
 | `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` before 0.13): a shared pitch's document, who acts (docs/PITCH.md). |
@@ -2065,6 +2067,28 @@ A new scene, set, key, detail or emblem is an engine release first; a served loo
 newer engine that has one is refused whole by an engine without it, which keeps its
 bundled look.
 
+## Badges (2.1.0)
+
+What a player earns across their matches, worked out the same way by the api and every
+client (session/badges.lua, session/badgefacts.lua; docs/BADGES.md has the badges, their
+levels and the facts in full). No session is needed, none is touched, and a job in flight
+does not refuse them. Nothing a match reads changes: no hash moves.
+
+- `kubbCall("badges.facts", { setup | start, h0?, log, engine?, names?, checkCpu?,
+  checkThrows?, date, where, series? })` -> `{ ok, match, seats }` or `{ ok = false, why }`:
+  the match played again from a replay's inputs, and each seat's facts as a flat record the
+  api keeps. `date` `"YYYY-MM-DD"`, the day it was played; `where` `"pitch"` or `"device"`;
+  `series` the pitch document's best of, with this game in it. Refused when the log does
+  not rebuild on this engine or is not over at its end.
+- `kubbCall("badges.count", { matches, season? })` -> `{ badges = [ { id, family, count,
+  level?, next? } ], levels, adornment }`: one player's badges from their records.
+- `kubbCall("badges.diff", { before, after })` -> `{ changes = [ { id, family, name, from?,
+  to } ], adornment = { from, to } }`: the levels gained (never lost).
+- `kubbCall("badges.season", { date } | { season })` -> `{ ok, season, start, ends }`: a season
+  starts on the first Monday of its month.
+- `kubbCall("badges.adornment", { levels })` -> `{ step }`: 0 to 3, at 10, 30 and 60 levels.
+- `kubbCall("badges.list")` -> every badge's id, family, name, words and level counts.
+
 ## The pitch (1.8.0; flat since 1.11.0)
 
 Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
@@ -2197,6 +2221,10 @@ the sequential random generators.
   (a crowded raise searched in slices among them), and the player's session's snapshots
   and recordings unchanged by neighbours run in the same Lua state. The wasmoon test pins
   one seed's events by their hash.
+- Badges (2.1.0): `tests/lua/session/test_badges.lua` (desktop) and
+  `tests/node/badges.test.mjs` (wasmoon): the season rule, counting, `diff`, the adornment,
+  and a match's facts against its sheet, the same text in two Lua states (docs/BADGES.md
+  "Tests").
 - Computer players: `tests/lua/session/test_computers.lua`: names, the throwing order
   with mixed teams, each computer at its own level, team decisions, the thrower action,
   Kid and the refusals, the old `cpu` option, the game file and names.check, one device,
