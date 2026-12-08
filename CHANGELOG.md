@@ -16,6 +16,22 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 1.13.11 (2026-12-08)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 1.13.x.
+- **For clients**: worth taking: give the engine the web's served name words
+  (`names.extend`); docs/CLIENTS.md "1.13.11".
+
+Names from words added after a client shipped no longer refuse a match. Adding words is a
+patch, so a web client on a newer patch could make a name an older App Store build refused
+("This match has a name the game did not make"). A host can now give the engine a newer
+release's `names.words` as data (`kubbCall("names.extend", { words })`, `namegen.extend`);
+it is checked strictly (the same rules, shapes and defaults, every bundled word kept, letters
+only, size limits, its hash) and ignored when it fails. Checks take the bundled and the
+served words; new names are still drawn from the bundled words alone, so clients on one
+release roll the same names (docs/NAMES.md "Words from the host"). Feature `"servedNames"`.
+
 ## 1.13.10 (2026-12-05)
 
 - **Throws**: the same. Every golden hash holds.

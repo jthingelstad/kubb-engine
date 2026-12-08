@@ -134,3 +134,32 @@ test('names.words is enough to give valid\'s answer without Lua', () => {
     assert.equal(call('names.valid', { kind: 'team', text: s }).ok, false, s);
   }
 });
+
+// Words from the host (docs/NAMES.md "Words from the host"): a newer release's names.words,
+// made and hashed in JavaScript as the web would serve it, is taken by an engine that lacks
+// its words; generation does not change. canonical (above) is JSON with sorted keys.
+test('names.extend takes a newer names.words hashed in JavaScript; rolls stay the same', () => {
+  const base = call('names.words');
+  const { hash, ...rest } = base;
+  assert.equal(fnv(canonical(rest)), hash, 'the JavaScript hash is the engine\'s');
+  const w = structuredClone(rest);
+  w.version += 1;
+  w.lists.woods.push('Zelkova');
+  w.lists.teams.splice(2, 0, 'Pinwheels');
+  w.hash = fnv(canonical(w));
+  const before = call('names.roll', { kind: 'player', seed: 42 }).text;
+  assert.equal(call('names.valid', { kind: 'player', text: 'Mighty Zelkova' }).ok, false);
+  const r = call('names.extend', { words: JSON.stringify(w) });
+  assert.equal(r.ok, true, r.why);
+  assert.equal(r.hash, w.hash);
+  assert.deepEqual(r.added, { adjectives: 0, woods: 1, teams: 1, never: 0 });
+  assert.equal(call('names.valid', { kind: 'player', text: 'Mighty Zelkova' }).ok, true);
+  assert.equal(call('names.valid', { kind: 'team', text: 'Oak Pinwheels' }).ok, true);
+  assert.equal(call('names.roll', { kind: 'player', seed: 42 }).text, before);
+  assert.equal(call('names.words').hash, hash, 'names.words is still the bundled words');
+  const bad = call('names.extend', { words: { ...w, hash: '00000000' } });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.hash, w.hash, 'a bad file leaves the words before');
+  assert.equal(call('names.extend', {}).served, false);
+  assert.equal(call('names.valid', { kind: 'player', text: 'Mighty Zelkova' }).ok, false);
+});

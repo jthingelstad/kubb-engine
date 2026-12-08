@@ -38,10 +38,35 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.10)
+## Taking the newest release (v1.13.11)
 
-A client moving from 1.13.9 needs only its usual vendor sync. A client on an earlier
+A client moving from 1.13.10 syncs the tag and reads "1.13.11": nothing must change, and
+giving the engine the web's served name words is worth doing. A client on an earlier
 release also reads the intervening sections below.
+
+## 1.13.11
+
+Nothing must change: no hash moved, and no call changed. New: `names.extend` (feature
+`"servedNames"`; docs/SESSION.md "Names", docs/NAMES.md "Words from the host"), so a client
+accepts names made from words a newer patch added.
+
+- **Web (worth taking, first):** serve the `names.words` of the engine the site runs as a
+  static JSON file beside the site (the same object the pitch server's `names-words.json`
+  copies, with its `hash`), cached briefly. Write it from the vendored engine at build time
+  (`kubbCall("names.words")`), never by hand, so its hash is the engine's. The web's own
+  engine needs no `names.extend`: it runs the newest words. Keep the pitch server's
+  `names-words.json` on the newest release's words (it already takes a release's words
+  before or with the clients that offer them).
+- **iPhone, Apple TV, Vision Pro (worth taking):** at launch, and when the app comes back
+  to the front if the file is old, fetch the web's served words over HTTPS and call
+  `names.extend({ words: <the file's text> })` on each engine state before a lobby, a
+  resync or a replay is checked. A failed fetch or `ok: false` changes nothing (the bundled
+  words stay); show nothing. Feature-detect `"servedNames"`. A new Lua state needs the words
+  again. Keep generating names with `names.roll` and the pickers as now: they offer the
+  bundled words only.
+- **Playdate:** nothing. Its names never leave the device and it checks no name from
+  another client.
+- **Pitchside:** nothing.
 
 ## 1.13.10
 

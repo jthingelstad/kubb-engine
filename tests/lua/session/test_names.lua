@@ -194,3 +194,122 @@ test("names calls need no session or tune, and errors come back as other calls' 
 	expect.eq(refused("names.roll", { kind = "player" }), "names.roll: seed is a whole number")
 	expect.truthy(refused("names.roll", { kind = "coach", seed = 1 }))
 end)
+
+-- A newer release's names.words with words added (docs/NAMES.md "Words from the host"),
+-- hashed as names.words hashes: what the web would serve.
+local function newer(change)
+	local w = call("names.words")
+	w.hash = nil
+	w.version = w.version + 1
+	table.insert(w.lists.woods, 3, "Zelkova")
+	w.lists.adjectives[#w.lists.adjectives + 1] = "Gusty"
+	w.lists.teams[#w.lists.teams + 1] = "Pinwheels"
+	w.never[#w.never + 1] = "Gusty Pinwheels"
+	-- names.words' prefix null is dropped by the plain decode; put it back as the text has it
+	for _, kind in ipairs { "player", "team" } do
+		for _, s in ipairs(w.shapes[kind]) do if s.prefix == nil then s.prefix = json.null end end
+	end
+	if change then change(w) end
+	local text = json.encode(w)
+	if w.hash == nil then w.hash = fnv(text) end
+	return w
+end
+
+test("names.extend: a newer release's words are taken by every check, never rolled", function()
+	local base = call("names.words")
+	local baseText = _G.kubbCall("names.words", "")
+	local snap = call("names.extend", {})
+	expect.eq(snap.served, false)
+	expect.eq(snap.hash, base.hash)
+	expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, false)
+	local w = newer()
+	local r = call("names.extend", { words = w })
+	expect.eq(r.ok, true, tostring(r.why))
+	expect.eq(r.served, true)
+	expect.eq(r.hash, w.hash)
+	expect.eq(r.version, base.version + 1)
+	expect.eq(r.added.woods, 1)
+	expect.eq(r.added.never, 1)
+	local v = call("names.valid", { kind = "player", text = "Gusty Zelkova" })
+	expect.eq(v.ok, true)
+	expect.eq(v.parts.words[2], "Zelkova")
+	expect.eq(call("names.valid", { kind = "team", text = "The Pinwheels" }).ok, true)
+	expect.eq(call("names.valid", { kind = "team", text = "Gusty Pinwheels" }).ok, false, "its never names too")
+	expect.eq(call("names.make", { kind = "team", parts = { shape = "wood", words = { "Zelkova", "Batons" } } }).text,
+		"Zelkova Batons")
+	-- names.words stays the bundled words, and generation the bundled lists
+	expect.eq(call("names.words").hash, base.hash)
+	expect.eq(_G.kubbCall("names.words", ""), baseText)
+	for seed = 1, 300 do
+		local p = call("names.roll", { kind = "player", seed = seed }).text
+		expect.eq(p:find("Zelkova") or p:find("Gusty"), nil, p)
+	end
+	expect.eq(call("names.roll", { kind = "player", seed = 42 }).text, "Midsummer Myrtle")
+	local c = call("names.choices", { kind = "player", parts = { shape = "adj", words = { "Mighty", "Maple" } }, slot = 1 })
+	for _, x in ipairs(c.words) do expect.truthy(x ~= "Zelkova", "choices are bundled") end
+	-- a locked word that is only served is drawn again, as a word not in its list is
+	local k = call("names.roll", { kind = "player", seed = 3, keep = { shape = "adj", words = { json.null, "Zelkova" } } })
+	expect.truthy(k.parts.words[2] ~= "Zelkova")
+	-- its text, as the web serves the file, is taken the same way
+	expect.eq(call("names.extend", { words = json.encode(w) }).ok, true)
+	-- back to the bundled words
+	local back = call("names.extend", { words = json.null })
+	expect.eq(back.served, false)
+	expect.eq(back.hash, base.hash)
+	expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, false)
+end)
+
+test("names.extend: words that fail are ignored, and the words before stay", function()
+	local good = newer()
+	expect.eq(call("names.extend", { words = good }).ok, true)
+	local bad = {
+		["a wrong hash"] = function(w) w.hash = "00000000" end,
+		["no hash"] = function(w) w.hash = false end,
+		["a bundled word left out"] = function(w) table.remove(w.lists.woods, 1) end,
+		["a bundled never name left out"] = function(w) table.remove(w.never, 1) end,
+		["older words"] = function(w) w.version = 0 end,
+		["other rules"] = function(w) w.rules = 2 end,
+		["another longest name"] = function(w) w.max.player = 20 end,
+		["other defaults"] = function(w) w.defaults[#w.defaults + 1] = "Player 7" end,
+		["other shapes"] = function(w) w.shapes.team[2].prefix = "A" end,
+		["a field it does not know"] = function(w) w.extra = 1 end,
+		["a list it does not have"] = function(w) w.lists.birds = { "Robin" } end,
+		["a word that is not letters"] = function(w) w.lists.woods[#w.lists.woods + 1] = "Oak2" end,
+		["a word in lower case"] = function(w) w.lists.woods[#w.lists.woods + 1] = "elm" end,
+		["a word twice"] = function(w) w.lists.woods[#w.lists.woods + 1] = "Zelkova" end,
+		["a word in two lists"] = function(w) w.lists.teams[#w.lists.teams + 1] = "Zelkova" end,
+		["a typed name as a word"] = function(w) w.lists.adjectives[#w.lists.adjectives + 1] = "Big Bad" end,
+		["a never name that is not a name"] = function(w) w.never[#w.never + 1] = "zz" end,
+	}
+	for what, change in pairs(bad) do
+		local r = call("names.extend", { words = newer(change) })
+		expect.eq(r.ok, false, what)
+		expect.truthy(type(r.why) == "string", what)
+		expect.eq(r.hash, good.hash, what .. ": the words before stay")
+		expect.eq(call("names.valid", { kind = "player", text = "Gusty Zelkova" }).ok, true, what)
+	end
+	for what, text in pairs {
+		["not JSON"] = "{", ["not an object"] = "[1]", ["a number"] = "5",
+		["too long"] = string.rep(" ", 256 * 1024 + 1),
+	} do
+		expect.eq(call("names.extend", { words = text }).ok, false, what)
+	end
+	expect.eq(call("names.extend", { words = 5 }).ok, false, "not words")
+	-- the bundled words themselves are fine: nothing added
+	local same = call("names.extend", { words = _G.kubbCall("names.words", "") })
+	expect.eq(same.ok, true, tostring(same.why))
+	expect.eq(same.added.woods, 0)
+	call("names.extend", {})
+end)
+
+test("names.extend: a snapshot's check and the strict doors take the served words", function()
+	local nc = tw.web.namecheck
+	expect.eq(select(1, nc.judge("player", "Gusty Zelkova")), false)
+	call("names.extend", { words = newer() })
+	expect.eq(select(1, nc.judge("player", "Gusty Zelkova")), true)
+	call("names.extend", {})
+	local ev = call("engineVersion")
+	local has = false
+	for _, f in ipairs(ev.features) do if f == "servedNames" then has = true end end
+	expect.truthy(has, "engineVersion lists servedNames")
+end)

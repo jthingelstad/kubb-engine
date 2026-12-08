@@ -87,6 +87,7 @@ own draw.
 | `namegen.valid(kind, text)`       | `parse(...) ~= nil`: the check.                                                                                    |
 | `namegen.make(kind, parts)`       | The text for parts, or nil and why (`kind`, `shape`, `word`, `long`, `never`, `repeat`).                                             |
 | `namegen.all(kind)`               | Every name, sorted: for tools and tests, not for a Playdate at play.                                               |
+| `namegen.extend(add, never)`      | A host's extra words, `{ adjectives, woods, teams }` and never names, taken by `make` and `parse` only (section 6, "Words from the host"); `nil` goes back to the bundled lists. True and the counts, or nil and why with nothing changed. |
 
 The web and the iPhone reach these through the session's door (docs/SESSION.md "Names"):
 `names.roll` (a seed in place of `rand`: the engine draws from `plan.rng(seed)`),
@@ -231,6 +232,56 @@ Two kinds of text pass a boundary besides generated names:
   pitch's `matchOptions`, `renameStart`), so a team name on such a side is checked as a
   player name.
 
+**Clients on different patches.** Adding words is a patch (section 7), and an App Store
+build cannot take a patch quickly. Left alone, an older client refuses a match whose names
+use a word added after it shipped ("This match has a name the game did not make"), though
+the words are ours. So a host can give the engine the newest release's words as data
+(below, "Words from the host"), and every check takes them.
+
+### Words from the host
+
+Since 1.13.11. The web serves the `names.words` of the release it runs, as JSON; an app
+fetches it and gives it to its engine with `kubbCall("names.extend", { words })` (docs/SESSION.md
+"Names"), or a Lua host calls `namegen.extend` itself. From then on `names.valid`,
+`names.make`, `names.check`, and the strict `restore` and `replayLoad` take a name made from
+the added words, as a client with those words bundled would.
+
+- **Checks take bundled and served words; generation uses the bundled words alone.**
+  `names.roll`, `names.step`, `names.choices` and `names.all` (and `namegen`'s) never draw
+  a served word, and a locked word that is only served is drawn again. So the same seed
+  rolls the same name on every client on one release, served words or not, and a client
+  offers only words it was reviewed and released with. The new words reach a player on
+  the release that bundles them.
+- **Only ever more.** The served words must hold every bundled word in its own list and
+  every bundled `never` name; they can add words and `never` names, never take one away
+  or move a word between lists. A served `never` name is kept only when it holds an added
+  word, so served data can never take away a name the bundled lists make. Taking a word
+  out stays a release (section 7).
+- **The bundled words are the fallback.** Served words that fail any check are ignored and
+  change nothing: the words taken before stay (the bundled words when there were none).
+  `{ words: null }` goes back to the bundled words.
+- **Checked strictly.** The served object has exactly `names.words`' fields; its `rules`,
+  `max`, `shapes` and `defaults` are this engine's (a newer rule cannot be sent as data);
+  its `version` is a whole number no lower than this engine's; each list is a list of
+  strings, each once, an added word one capitalised word of ASCII letters
+  (`^%u%l+$`, the lists' own rule) no longer than the longest name, in one list only; each
+  `never` name capitalised letters and single spaces, no longer than the longest name; at
+  most 1,000 added words and 1,000 added `never` names (`namegen.EXTEND_MAX`), and at most
+  256 KB of text (`names.EXTEND_TEXT_MAX`); and its `hash` is the FNV-1a of the rest, made
+  as `names.words` makes it.
+- **What the hash is for.** It proves the file is whole and was made by the engine's rule,
+  not who made it. FNV is not a signature. The served words are trusted as the app's
+  own server is: fetch them from the web over HTTPS, never from a pitch, a peer or a
+  match. Served words widen what a check accepts and never what is offered, and every
+  added word was read in the release that bundled it (section 5).
+- **`names.words` stays the bundled words.** It is what this engine was released with; a
+  client asking which words it offers or a server copying them reads it. `names.extend`'s
+  result names the words the checks use (`version`, `hash`, `served`).
+
+The served words live in the Lua state, for as long as it runs: a client that carries
+several engines gives each its words, and a client gives them again after it makes a new
+state. Feature `"servedNames"` in `engineVersion().features` says an engine takes them.
+
 **What the check cannot tell.** `names.valid` answers from the words as they are now.
 A name made from a word later taken out for safety (section 7) no longer parses, and the
 check cannot tell it from typed text: both fail, and both are shown as the default. That
@@ -262,7 +313,8 @@ What this buys outside the game:
 - A word is one capitalised word of letters (`test_namegen`), in one list only, so a name
   parses one way.
 - **Adding words is a patch.** No name changes and no throw changes. The pitch server
-  takes a release's words before or with the clients that offer them.
+  takes a release's words before or with the clients that offer them, and the web serves
+  them to older clients (section 6, "Words from the host").
 - **Removing a word is for safety only**, and the pull request says so and adds a row
   to "Words taken out". Names holding it
   stop being valid: the pitch shows "Player n", and a client re-rolls that slot the next

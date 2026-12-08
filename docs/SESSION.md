@@ -646,6 +646,7 @@ text; parts are for a picker.
 | `names.valid`   | `{ kind, text }`             | `{ ok, parts, default }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. |
 | `names.words`   | `{}`                         | `{ version, rules, max, lists, shapes, never, defaults, hash }`: everything a check outside Lua needs to give `valid`'s answer (below).                                                                                                                       |
 | `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 110 KB for teams): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
+| `names.extend`  | `{ words }`                  | `{ ok, why, served, version, hash, added }`: since 1.13.11 (feature `"servedNames"`). `words` is a newer release's `names.words`, its JSON text or the object, as the web serves it; checked strictly (below), then `valid`, `make` and `check` (and the strict `restore` and `replayLoad`) also take names made from its added words. Generation does not change. `ok` false and `why` when the words fail: nothing changes. `{ words: null }` or `{}` goes back to the bundled words. `version` and `hash` are of the words the checks now use, `served` whether they are a host's, `added` the counts `{ adjectives, woods, teams, never }`. |
 
 `names.words`:
 
@@ -708,6 +709,23 @@ What a client does with them:
 - **Boundaries**: `names.valid` (or the JavaScript check from `names.words` where no Lua
   runs) for a single name that arrives from outside; `names.check` (below) for a whole
   match, replay or pitch document: docs/NAMES.md section 6.
+- **Words from the host** (since 1.13.11): at start, fetch the web's served words (the
+  newest release's `names.words`) and pass them to `names.extend`, once per Lua state and
+  again when they change; then a match from a client on a newer patch, with words this
+  build lacks, passes the checks above. A fetch that fails, or words that fail, leave the
+  bundled words: carry on. Show nothing to the player either way.
+
+`names.extend`'s checks (docs/NAMES.md "Words from the host"): exactly `names.words`'
+fields; the same `rules`, `max`, `shapes` and `defaults` as this engine's; `version` a whole
+number no lower than this engine's; every bundled word in its own list and every bundled
+`never` name kept; each list's words strings, each once; an added word one capitalised word
+of ASCII letters, no longer than the longest name, in one list only; a `never` name
+capitalised words of letters with single spaces, no longer than the longest name (one that
+holds no added word is dropped, so a host cannot take away a bundled name); at most 1,000
+added words and 1,000 added `never` names; text at most 256 KB; and `hash` the FNV-1a of the
+canonical JSON of the other fields, as `names.words`' is. Only the checks widen: `roll`,
+`step`, `choices` and `all` draw from the bundled lists alone, and `names.words` still
+returns the bundled words.
 
 #### A match from outside: `names.check` and the strict doors
 
