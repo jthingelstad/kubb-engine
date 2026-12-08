@@ -43,6 +43,25 @@ is new and optional.
 A client moving from 1.13.12 syncs the tag and reads "1.13.13": nothing must change. A
 client on an earlier release also reads the intervening sections below.
 
+## 2.1.0 (unreleased: app 2.1)
+
+Play is unchanged (the hashes moved with the version alone); a match on 2.1 is shared only with 2.1.x, so every client keeps 1.13 beside
+it for the 2.0 apps in people's hands.
+
+- **Kid mode, every client but the Playdate:** Kid is no longer a level. The Computer row
+  (`optionRows`, `constants().LEVELS`) is Beginner, Club, Pro. Offer Kid mode as its own
+  home-menu entry that calls `new { mode = "kid", seed, start, teams?, scene? }` (the Kid
+  computer on Team B). Remove the lobby's Kid match switch: a 2.1 pitch refuses
+  `computer:"kid"` and reads an older document's Kid as Club. When `need.kid` is true, show
+  no sign-in prompt, badges, share link, reel or embed, and send no record: a Kid match
+  never leaves the device. Pitches on 1.13 are unchanged.
+- **Names:** the builder may show reels (`names.parts`, `names.spin`); a new word must not
+  reach a 1.13 pitch, so a client on a 1.13 pitch sends `names.fallback`'s name. Serve the
+  same `/names-words.json` format as before: themes come from `names.themes`.
+- **Pitch names, badges:** new doors, used when those screens are built
+  (docs/BADGES.md, docs/PITCH.md).
+- **Playdate:** nothing (its `core/matchopts` still steps Kid). **Pitchside:** nothing.
+
 ## 1.13.13
 
 Nothing must change: no hash moved, and no call changed. `wood.palette` and the look carry

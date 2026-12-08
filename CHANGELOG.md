@@ -16,6 +16,37 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 2.1.0 (unreleased)
+
+- **Throws**: the same play. Every golden hash moved at the start only because a match
+  carries its engine's major.minor; with 1.13.13's version every hash holds as recorded.
+- **Shares a match with**: 2.1.x. Not with 1.13: a client keeps 1.13 beside it for the
+  App Store's 2.0 apps (docs/VERSIONING.md "Versions follow the release").
+- **For clients**: offer Kid mode from the home menu, not the level row; the new name,
+  pitch-name and badge doors are there to use; docs/CLIENTS.md "2.1.0".
+
+The engine of app 2.1, the social release (Jamie, 2026-12-08). It collects on `main` and
+is tagged when 2.1 is cut.
+
+- **Badges** (docs/BADGES.md): `badges.facts` rebuilds a finished match and gives each
+  seat's facts (field kubbs per throw, baseline kubbs, the king, clean turns, comebacks,
+  the result, the bots' levels, the date and its season); `badges.count`, `badges.diff`,
+  `badges.list` and `badges.adornment` turn stored facts into badges at Beginner, Club and
+  Pro and the king's adornment step. `badges.season` is the first-Monday season rule. Bots
+  and Kid matches earn nothing; a match on a device earns Throws and Matches only.
+- **Names** (docs/NAMES.md): 45 new words in five themes, reached through the name
+  builder's reels (`names.parts`, `names.spin`, `names.themes`). The classic lists are
+  unchanged, so `names.roll` and every seeded match name as before. `names.fallback` gives
+  a name a 1.13 engine accepts. `names.bot` draws a house pitch's bots from the pitch,
+  match and seat.
+- **Pitch names** (`core/pitchnames`, docs/PITCH.md): a name from each scene's own two
+  word lists (`pitch.name`, `pitch.checkName`, `pitch.houseNames`).
+- **Kid mode is its own game** (docs/notes/kid-mode.md): the Computer row is Beginner,
+  Club and Pro; a 2.1 pitch never plays a Kid match (`setOptions` refuses `kid`, an older
+  document's Kid reads as Club, `rebuild` refuses a Kid start); `new { mode = "kid" }`
+  starts the Kid match on a device, and `need.kid` tells a client to record, share and
+  count nothing.
+
 ## 1.13.13 (2026-12-08)
 
 - **Throws**: the same. Every golden hash holds.
