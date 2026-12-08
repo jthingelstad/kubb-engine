@@ -38,11 +38,32 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.11)
+## Taking the newest release (v1.13.12)
 
-A client moving from 1.13.10 syncs the tag and reads "1.13.11": nothing must change, and
-giving the engine the web's served name words is worth doing. A client on an earlier
-release also reads the intervening sections below.
+A client moving from 1.13.11 syncs the tag and reads "1.13.12": nothing must change, and
+serving the look from the web (and reading it in the Apple apps) is worth doing. A client
+on an earlier release also reads the intervening sections below.
+
+## 1.13.12
+
+Nothing must change: no hash moved, and no call changed. New: the `look.*` calls (feature
+`"servedLook"`; docs/SESSION.md "Look"), so the scenes' colours and the pieces' paint can be
+served by the web and laid over what a client bundles.
+
+- **Web (worth taking, first):** serve the look of the engine the site runs as a static
+  JSON file, cached briefly, written at build time with `kubbCall("look.make", { over })`
+  (`over` the web's own recolouring, `{}` for none), never by hand, so its hash is the
+  engine's. A recolour is then a change to `over` and a deploy. Draw the web's own
+  engine-made colours (its painted sets and scene grounds) from the same look.
+- **iPhone, Apple TV, Vision Pro (worth taking):** fetch the served look over HTTPS as the
+  name words are fetched, and give its text to the engine the pieces and colours are read
+  from, `kubbCall("look.apply", { look: <text> })`, before the first `wood.palette`,
+  `wood.sets` or `wood.piece`. A failed fetch or `ok: false` changes nothing (the bundled
+  look stays); show nothing. Feature-detect `"servedLook"`. `look.check` says whether a
+  text would be taken without taking it. The session engines that play a match need no
+  look: nothing they play reads it.
+- **Playdate:** nothing. It draws in one bit and reads none of the paint.
+- **Pitchside:** nothing.
 
 ## 1.13.11
 

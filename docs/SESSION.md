@@ -36,6 +36,7 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/namecheck.lua` | `tw.web.namecheck`: the names in a match from outside, `names.check` and the strict doors (below, "Names"; since 0.13.4). |
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
 | `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
+| `session/look.lua`    | `tw.web.look`: how the game looks as a document a host serves, `kubbCall("look.<name>")` (below, "Look"; since 1.13.12). |
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
 | `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
@@ -1981,6 +1982,68 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   a glowing piece). Every colour is an 0xrrggbb integer; a key ending in `Alpha` is that
   colour's opacity, present only where it is not opaque. The 3D pieces' own paint stays
   `wood.piece`'s.
+- Under a served look (`look.apply`, "Look" below, since 1.13.12) `wood.palette`,
+  `wood.sets` and `wood.piece` answer with its colours.
+
+## Look (1.13.12)
+
+How the game looks, as one document a host serves (session/look.lua; Jamie, 2026-12-08:
+"judiciously move those static definition items into data that we serve"): the scenes'
+colours (`wood.palette`) and the pieces' paint (`wood.sets`, the bare wood, the king's crown,
+Camping's glow and Techno's light), so a client is recoloured from the web without a
+release and keeps what it bundles as the fallback. Feature `"servedLook"`. No session is
+needed and a job in flight does not refuse them.
+
+- `kubbCall("look.doc")` -> the look in force (the bundled one until `look.apply` takes
+  another): `{ format, scenes, sets, pieces, hash }`.
+- `kubbCall("look.make", { over })` -> `{ ok, why, look }`: the bundled look with `over`, a
+  part of a look with no `hash` (its text or the object; `{}` or none: the bundled look),
+  laid over it, checked as `look.apply` checks, and hashed. Changes nothing. A host that
+  serves a look writes it with this (the web's build), never by hand, so its hash is the
+  engine's.
+- `kubbCall("look.check", { look })` -> `{ ok, why, hash }`: whether `look.apply` would take
+  it. Changes nothing.
+- `kubbCall("look.apply", { look })` -> `{ ok, why, served, hash }`: lays a served look (its
+  text, as the web serves it, or the object) over the bundled one; then `wood.palette`,
+  `wood.sets` and `wood.piece` answer with it. A second call replaces the first; `{ look:
+  null }` or `{}` goes back to the bundled look. `ok` false and `why` when the look is
+  refused: then nothing changes, and the look in force stays whole (never part of one).
+  `served` says whether the look in force is a host's; `hash` is its hash.
+
+The document (`format` 1):
+
+- `scenes`: `{ <scene id> = <a palette, as wood.palette has it> }`.
+- `sets`: `{ <set id> = { bands, head, detail, detailRgb, emblem, emblemRgb } }`, as
+  `wood.sets` has them (classic is plain wood and is not a set).
+- `pieces`: `{ wood, marsWood, crown, neon = { body, team = { A, B }, king, baton }, night =
+  { kubb, king, baton, crown } }`: the bare wood, Mars's, the king's crown in the daylit
+  scenes, Techno's dark body and lit edges, and Camping's glow (core/wood's `WOOD`,
+  `MARS_WOOD`, `CROWN`, `neon`, `night`).
+- `hash`: FNV-1a 32, 8 hex digits, of the canonical JSON of the other fields (keys sorted,
+  no spaces, a whole number written without a point, as the engine writes them).
+
+What `look.apply` (and `look.make` for its part) takes, strictly:
+
+- only the fields above, `format` 1, and a `hash` that matches;
+- only scene and set ids this engine has, and in each only the keys the bundled entry has;
+  a part may leave any key out (the bundled value stays);
+- a colour an integer 0 to 0xffffff; a key ending in `Alpha`, and `reflect`, a number 0 to 1;
+- what is not paint (`gridEvery`, the flags `noSpeck` and `mono`) only as the bundled look
+  has it;
+- a set's `bands` a list of 1 to 8 `[from, to, rgb]` with 0 <= from < to <= 1, its
+  `detail` one of `stars`, `cross`, `wave`, `cheese` and its `emblem` one of `star`, `cross`,
+  `northstar`, `cheese` (the kinds the renderers draw);
+- text at most 64 KB.
+
+What a served look cannot change: the pieces' shapes (block, king, baton, stake, the
+crown's cut, the bevel), the widths of the lines and rings the paint draws, a scene's
+surface, which sets a scene offers, the ground and its things, and anything a match reads.
+Nothing in the physics, the rules, a snapshot, a hash or a replay reads the paint
+(`tests/node/look.test.mjs` plays golden matches under a recoloured look and finds every
+hash), so a look moves no hash, and two clients under different looks share a match.
+A new scene, set, key, detail or emblem is an engine release first; a served look made by a
+newer engine that has one is refused whole by an engine without it, which keeps its
+bundled look.
 
 ## The pitch (1.8.0; flat since 1.11.0)
 
