@@ -1,0 +1,7 @@
+Verbatim copies of the engine's name files as released, for tests/lua/session/test_names_compat.lua
+(docs/NAMES.md "Themes"). Never edit them.
+
+namegen-1.13.10.lua   core/namegen.lua at Kubb Engine 1.13.10 (commit 2ba3d74), the App Store's 2.0
+namegen-1.13.13.lua   core/namegen.lua at Kubb Engine 1.13.13 (commit e992704)
+names-1.13.13.lua     session/names.lua at Kubb Engine 1.13.13 (commit e992704): names.extend
+namewords-1.lua       core/namewords.lua, words version 1, the same from 1.13.10 to 1.13.13

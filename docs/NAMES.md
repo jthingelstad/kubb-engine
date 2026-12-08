@@ -1,6 +1,7 @@
 # Generated names
 
-Plan of 2026-11-21, with its first part built: `core/namewords.lua` (the words),
+Plan of 2026-11-21, with its first part built (and, in 2.1, themes, the reels, bots and
+pitch names: section 12): `core/namewords.lua` (the words),
 `core/namegen.lua` (names from them), `tools/names.lua` and `tests/names/` (every name,
 reviewed), `tests/lua/test_namegen.lua`; and the session door, `kubbCall("names.<name>")`
 (`session/names.lua`, docs/SESSION.md "Names"). The web and the iPhone call it, the
@@ -44,10 +45,13 @@ was archived on 2026-11-21, and its README points here.
 
 | Kind   | Shape                  | Example          | Names |
 | ------ | ---------------------- | ---------------- | ----: |
-| player | `<adjective> <wood>`   | Mighty Maple     | 4,133 |
-| team   | `<adjective> <noun>`   | Wobbly Towers    | 4,730 |
-| team   | `<wood> <noun>`        | Birch Batons     | 1,742 |
-| team   | `The <noun>`           | The Lumberjacks  |    58 |
+| player | `<adjective> <wood>`   | Mighty Maple     | 5,612 |
+| team   | `<adjective> <noun>`   | Wobbly Towers    | 7,729 |
+| team   | `<wood> <noun>`        | Birch Batons     | 2,866 |
+| team   | `The <noun>`           | The Lumberjacks  |    80 |
+
+The counts are the whole lists since 2.1.0, classic and themed words (section 12); the
+classic words alone, which `roll` draws, make 4,133, 4,730, 1,742 and 58.
 
 At most 16 characters (`namegen.max`), the pitch's and the reel's limit. A pairing that is
 longer is not a name, and the picker skips it. So is a pair in `namewords.never`
@@ -68,7 +72,7 @@ Why these shapes:
   Helicopters), the woods and the woodshed (Lumberjacks, Splinters), the backyard
   (Lawnmowers, Hammocks), the north the game comes from (Trolls, Longboats,
   Kanelbullar), and the best of 2012's blends (Kubbsters, Kubblets).
-- **"The ___" is rare on purpose.** It has 58 names, so `roll` draws it one time in ten,
+- **"The ___" is rare on purpose.** It has 58 classic names, so `roll` draws it one time in ten,
   or a lobby would see the same one twice.
 
 Real names are a little longer: a median of 12 characters, with a tenth over 19. 16 keeps
@@ -81,12 +85,14 @@ own draw.
 
 | Call                              | What it does                                                                                                       |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `namegen.roll(kind, rand, keep?)` | A name and its parts. `rand(n)` gives 1..n. `keep` holds locked slots, `{ shape = "adj", nil, "Lumberjacks" }`; open slots draw from the words that still fit. |
+| `namegen.roll(kind, rand, keep?)` | A name and its parts, from the classic words alone (section 7). `rand(n)` gives 1..n. `keep` holds locked slots, `{ shape = "adj", nil, "Lumberjacks" }`; open slots draw from the words that still fit. |
 | `namegen.step(kind, parts, i, d)` | The next word in slot `i` (d = 1 or -1) that fits: a slot picker, a crank.                                          |
 | `namegen.parse(kind, text)`       | The parts, or nil when the text is not a name of that kind. Exact: one space, the words' own capitals.              |
 | `namegen.valid(kind, text)`       | `parse(...) ~= nil`: the check.                                                                                    |
 | `namegen.make(kind, parts)`       | The text for parts, or nil and why (`kind`, `shape`, `word`, `long`, `never`, `repeat`).                                             |
-| `namegen.all(kind)`               | Every name, sorted: for tools and tests, not for a Playdate at play.                                               |
+| `namegen.all(kind)`               | Every name (whole lists since 2.1), sorted: for tools and tests, not for a Playdate at play.                                               |
+| `namegen.spin(kind, rand, parts?, lock?, opts?)` | 2.1: a turn of the builder's reels from the whole lists (section 12): `lock` holds 1-based slots, the rest change; `opts.theme`, `opts.surprise`. |
+| `namegen.words(list)`, `namegen.themes()`, `namegen.themesOf(list, w)`, `namegen.isClassic(list, w)` | 2.1: a list whole (classic then themed words), the themes, a word's themes, whether a word is classic. |
 | `namegen.extend(add, never)`      | A host's extra words, `{ adjectives, woods, teams }` and never names, taken by `make` and `parse` only (section 6, "Words from the host"); `nil` goes back to the bundled lists. True and the counts, or nil and why with nothing changed. |
 
 The web and the iPhone reach these through the session's door (docs/SESSION.md "Names"):
@@ -308,18 +314,22 @@ What this buys outside the game:
 
 ## 7. Changing the words
 
-- Add a word anywhere in its list, run `make names`, and read the new names in the diff.
-  If one is a near miss, take the word out and put the near miss in the blocklist.
+- **Add a word to a theme** (`namewords.themes`, section 12), never to a classic list, run
+  `make names`, and read the new names in the diff. If one is a near miss, take the word
+  out and put the near miss in the blocklist. The classic lists are what `roll` draws, and
+  `roll` names the computer players of a seeded match and the Tournament's neighbours: a
+  word added there changes what a seeded match makes, its golden hash, and so needs a
+  minor release (found in 2.1: one added adjective moved the corpus's starting hashes).
 - A word is one capitalised word of letters (`test_namegen`), in one list only, so a name
   parses one way.
-- **Adding words is a patch.** No name changes and no throw changes. The pitch server
+- **Adding a themed word is a patch.** No name changes and no throw changes. The pitch server
   takes a release's words before or with the clients that offer them, and the web serves
   them to older clients (section 6, "Words from the host").
 - **Removing a word is for safety only**, and the pull request says so and adds a row
   to "Words taken out". Names holding it
   stop being valid: the pitch shows "Player n", and a client re-rolls that slot the next
   time it opens.
-- `namewords.version` goes up with any change to a list.
+- `namewords.version` goes up with any change to a list or a theme (2 since 2.1.0).
 
 ## 8. What comes next
 
@@ -441,3 +451,86 @@ The engine decides how names are made. What the game asks of players is Jamie's:
 - Repeated sounds in names: Journal of Marketing (2010), reported by ScienceDaily,
   2010-10-18.
 - Epic's cabined accounts; Splatoon 3's Splashtag titles; Fall Guys' nicknames.
+
+## 12. Themes, reels, bots and pitch names (2.1)
+
+The plan for 2.1, "A more fun name builder", "Pitch names" and "House pitches" (Jamie,
+2026-12-08). Hash neutral: no seeded match draws any of it.
+
+### Themes
+
+`namewords.themes` groups words of the three lists under one idea: Wood, Weather, Animals,
+The pitch and Old kings. A theme may hold classic words; a word in no classic list is new,
+joins its list after the classic words (`namegen.words(list)`), and is checked by every
+check like any word. The 2.1 words, 45, each read with every partner (`make names`):
+
+| Theme     | adjectives                                             | woods                                                                    | teams                                                                     |
+| --------- | ------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Wood      | Seasoned, Whittled                                     | Catalpa, Dogwood, Ironwood, Locust, Magnolia, Mulberry, Rosewood, Tupelo |                                                                           |
+| Weather   | Cloudy, Dewy, Foggy, Gusty, Hazy, Rainy, Snowy         |                                                                          | Icicles, Puddles, Raindrops, Snowdrifts, Sunbeams, Whirlwinds             |
+| Animals   | Fluffy, Feathery                                       |                                                                          | Hedgehogs, Herons, Magpies, Puffins, Reindeer, Squirrels                  |
+| The pitch | Leafy                                                  |                                                                          | Divots, Sidelines, Spinners, Throwers                                     |
+| Old kings | Crowned, Regal, Stately                                |                                                                          | Banners, Castles, Crowns, Jesters, Knights, Squires                       |
+
+Left out while drafting, by the rules of section 5: Beech (said aloud), Basswood and
+Grassy (the "ass" run), Acacia ("caca"), Hawthorn and Hornbeam ("horn"), Misty (German
+"Mist"), Balmy (British "barmy"), Polished ("Polish"), Thrones (slang), Thunderclaps
+("clap"), Snowflakes (a political jibe), Loons ("crazy"), Lynxes (a brand), Inkasts (the
+"Inkasters" runs), Furry and Bushy.
+
+`names.words` serves each list whole, classic and themed words together, and has no new
+field: the served format is 1.13.11's, so a 1.13.11 or later engine takes 2.1's words with
+`names.extend` (`tests/lua/session/test_names_compat.lua` runs 1.13.13's own files against
+them). The themes themselves are `names.themes`, which no check reads.
+
+### Reels
+
+The builder shows a name as reels: the shape's literal ("The") and a reel per slot
+(`names.parts`). `names.spin` turns them with the client's seed: every slot not held gets
+another word, from the whole lists or from one theme's words, and `surprise` makes a
+whole new name of any shape. Spinning one reel is holding the others. Every result is a
+name `valid` takes, within `max`. The shapes are unchanged: a new shape (a player's "of"
+part) would be a name no 1.13 engine can parse, so the "the" part stays the team's "The".
+
+### Older clients
+
+The App Store's 2.0 runs engine 1.13.10, which has the classic words alone and no
+`names.extend`. It refuses a match whose snapshot holds a themed word ("This match has a
+name the game did not make"). A 2.1 client on a pitch that plays on 1.13 sends
+`names.fallback`'s name, the same name in classic words (each themed word put in place by
+one classic word, the same on every client), until no 2.0 app is left; the test above
+checks every themed name's fallback against 1.13.10's own `namegen`. Which name a client
+sends where is the client's and the web's call (docs/CLIENTS.md).
+
+### Bots
+
+A house pitch's bots (the plan, "Rotating bots") are named by `names.bot`: a player name
+from the whole lists and one of the nine kings (a scene's id), from the pitch's code, the
+match's number and the seat, with no draw, so every client and the replay agree. The names
+are walked with a step that shares no factor with their count: no two seats of a match
+share a name, no bot shares a name with a bot of the match before or after, and a seat's
+king moves on four scenes a match.
+
+### Pitch names
+
+`core/pitchnames` (`pitch.name`, `pitch.checkName`, `pitch.houseNames`; docs/PITCH.md
+"Pitch names"): a first and a second word from one scene's lists, at most 18 characters,
+neither word beginning with the other, not in `pitchnames.never`. A pitch keeps its name
+when its scene changes, so the check takes any one scene's words. `make names` writes every
+pitch name to `tests/names/pitch.txt`, and `test_namegen` holds each to the blocklist (it
+caught "Chalk Lane", "klan", now a never pair). The lists, for Jamie's read:
+
+| Scene         | first                                                                    | second                                                          |
+| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Park          | Acorn, Bluebird, Clover, Daisy, Elmwood, Meadow, Robin, Sunny            | Commons, Field, Green, Grove, Hollow, Lawn, Park, Square        |
+| Beach         | Driftwood, Kelp, Pelican, Sandpiper, Seashell, Starfish, Sunset, Tidepool | Bay, Cove, Dunes, Landing, Point, Sands, Shore, Strand          |
+| Camping       | Campfire, Cricket, Ember, Firefly, Moonlit, Owl, Pinecone, Starry        | Camp, Clearing, Glade, Hollow, Lodge, Ridge, Trail, Woods       |
+| Tournament    | Banner, Bracket, Champion, Golden, Medal, Pennant, Trophy, Victory       | Acres, Commons, Fields, Grounds, Green, Heath, Lawns, Park      |
+| Court         | Baseline, Corner, Echo, Rafter, Rally, Rebound, Skylight, Timber         | Arena, Barn, Court, Dome, Gym, Hall, Hangar, House              |
+| Snow          | Blizzard, Frostbite, Glacier, Icicle, Northwind, Polar, Sleigh, Snowdrift | Basin, Fjord, Flats, Hollow, Peak, Ridge, Summit, Tundra        |
+| Black & White | Chalk, Charcoal, Checker, Domino, Inkwell, Pencil, Silver, Zebra         | Alley, Corner, Crossing, Lane, Row, Square, Street, Studio      |
+| Techno        | Circuit, Disco, Laser, Neon, Pixel, Strobe, Synth, Volt                  | Arcade, Deck, Grid, Hub, Loop, Plaza, Tower, Zone               |
+| Mars          | Comet, Crater, Dusty, Orbit, Phobos, Rocket, Rover, Rusty                | Base, Canyon, Mesa, Nine, Outpost, Plateau, Ridge, Station      |
+
+The three house pitches' names are proposed, for Jamie's word: Beginner "Sapling Meadow",
+Club "Clubhouse Green", Pro "Baseline Grounds". None is a name the generator makes.

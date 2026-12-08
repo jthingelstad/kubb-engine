@@ -163,3 +163,17 @@ test('names.extend takes a newer names.words hashed in JavaScript; rolls stay th
   assert.equal(call('names.extend', {}).served, false);
   assert.equal(call('names.valid', { kind: 'player', text: 'Mighty Zelkova' }).ok, false);
 });
+
+// 2.1: the reels' spin, a house pitch's bots and a pitch's name give the same under wasmoon
+// as under desktop Lua (the same fingerprint as tests/lua/session/test_names.lua).
+test('names.spin, names.bot and pitch.name: the same under wasmoon as under desktop Lua', () => {
+  const scenes = ['day', 'beach', 'night', 'tournament', 'court', 'snow', 'bw', 'neon', 'mars'];
+  const lines = [];
+  for (let seed = 1; seed <= 300; seed++) {
+    lines.push(call('names.spin', { kind: 'player', seed }).text);
+    lines.push(call('names.spin', { kind: 'team', seed, surprise: true }).text);
+    lines.push(call('names.bot', { pitch: 'HOUSE-CLUB', match: seed, seat: (seed % 12) + 1 }).name);
+    lines.push(call('pitch.name', { scene: scenes[seed % 9], seed }).value.name);
+  }
+  assert.equal(fnv(lines.join('\n')), 'a2d14c67');
+});
