@@ -24,10 +24,37 @@ No published source prescribes kid rules, so every detail below is design judgem
 engine owner's where the proposal left it open: the kinder choice for a small child that
 still leaves a game worth winning.
 
-## One switch
+## Its own game, offline (2.1.0)
 
-A client offers Kid as one more segment of its Computer row, first: Kid, Beginner, Club,
-Pro. Choosing the Kid computer makes the match a Kid match: the Kid rules for both sides,
+Jamie, 2026-12-08: "Kid mode is not a level. It is a specific game mode. And online play
+should not even be an option in kid mode." From 0.15 to 1.13 Kid was the first segment of
+the Computer row and a pitch's Computer setting could make an online Kid match. Since 2.1:
+
+- **Off the level row.** The Computer row (`pitch.optionRows`, `MATCH_OPTIONS`,
+  `constants().LEVELS`) is Beginner, Club and Pro, the badges' three. The Kid rules, the
+  Kid meter and the Kid computer are unchanged, and so is every golden hash.
+- **Its own door.** A client's home menu starts it with `new { mode = "kid", ... }`
+  (`session.kidOptions`): a match against the Kid computer on this device, the computer on
+  Team B unless `cpu` says otherwise. It makes the very start `newMatch { computer = "kid",
+  cpu }` makes, so a Kid match kept or made either way is the same match.
+- **Never online.** A pitch on this engine never plays a Kid match: `setOptions` refuses
+  `computer: "kid"`; a document an older engine set to Kid is kept as written but read and
+  started as club (docs/PITCH.md "Differences", 13); `newMatch` refuses a Kid match with
+  computer players in a team (only a pitch has them); and `rebuild`, the door a member
+  checks a shared match through, refuses a start or setup that makes a Kid match. A pitch
+  on 1.13, where the App Store's 2.0 apps play, is another engine and keeps its Kid
+  switch; the pitch server refusing it there is the server's switch, not the engine's.
+- **Nothing social.** `need.kid` is `true` on every need of a Kid match, the last
+  (`kind: "over"`) included, and absent in every other. That is the contract: **a Kid
+  match is never recorded, shared or counted**. A client that sees it asks for no
+  sign-in, gives no badges, offers no share link, reel or embed, and sends nothing to be
+  recorded; a Kid game never leaves the device.
+
+## One switch (0.15 to 1.13)
+
+Until 2.1 a client offered Kid as one more segment of its Computer row, first: Kid,
+Beginner, Club, Pro. Since 2.1 the session's switch is the same, reached by Kid mode's door
+above. Choosing the Kid computer makes the match a Kid match: the Kid rules for both sides,
 the Kid meter for every person, the Kid computer. Inside the engine the three stay
 separate, so pass and play with two children can have the Kid rules later without a
 computer:
@@ -42,7 +69,8 @@ The session sets `opts.rules = "kid"` when the match's computer is `kid` and the
 plays a side, or when a caller asks for `rules = "kid"` outright; it is kept in the
 snapshot only then, so every other match has the snapshot it always had, and a match, save,
 replay or document with no rules plays exactly as before. The pitch has no rules setting of
-its own: its Computer setting reaches the session as `computer`, and the session decides.
+its own: until 2.1 its Computer setting reached the session as `computer`, and the session
+decided; since 2.1 a pitch never passes Kid (above).
 The Playdate's `core/matchopts` sets `opts.rules` with `opts.computer` (its client passes it
 on).
 
