@@ -4,6 +4,25 @@ The engine has one version, `major.minor.patch`, in `version.lua` (`tw.engine.ve
 the API's `engineVersion` call) and in `engine.json`; `make test` fails when they differ.
 It names the whole engine: `core/`, `pitch/` (`room/` before 0.13), `session/`, `tune/` and `version.lua`.
 
+## Versions follow the release (from 2.0)
+
+From the 2.0 release the engine is versioned by release, not by feature (the owner,
+2026-12-08: "Lets use the 2.0.0 release as the starting point"; "lets sync engine version
+with app version"). The engine's major.minor is the app release that ships it: the next
+engine minor is 2.1.0, released in app 2.1.0, and a release takes at most one new engine
+minor. Work that moves hashes collects on `main` under that one unreleased minor (the gate
+below already allows this) and is tagged when the release is cut. Hash-neutral fixes
+between releases stay patches of the released minor (2.1.1, ...). App 2.0.0 ships engine
+1.13.10, so there is no engine 2.0; 1.13 is the 2.0 release's engine.
+
+A client's label shows only the app's version when the engine has the same number
+("2.1.0"), and both when they differ ("2.1.1 (2.1.0)", "2.0.0 (1.13.10)").
+
+Engines overlap again from 2.0 (the owner, 2026-12-08: "now a requirement with 2.0 and
+going forward"): a client keeps the previous release's engine playable beside the newest,
+so the App Store build and the one after it share a pitch while people update. "Carrying
+several engines" below is changed as that lands in each client.
+
 ## What each part means
 
 - **Major**: a format change. The snapshot (`session.snapshotVersion`), an action's
