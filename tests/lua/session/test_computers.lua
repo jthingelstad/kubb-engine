@@ -206,7 +206,7 @@ test("the thrower action: between people only", function()
 	expect.eq(r2.why, "computer")
 end)
 
-test("Kid: one computer player is never Kid; the Kid computer makes every computer Kid", function()
+test("Kid: one computer player is never Kid; a Kid match has no computer players in a team (2.1.0)", function()
 	local ok, err = pcall(new, { teams = { A = { players = { { name = "Mighty Maple" } } },
 		B = { players = { { cpu = true, level = "kid" } } } } })
 	expect.eq(ok, false)
@@ -214,10 +214,18 @@ test("Kid: one computer player is never Kid; the Kid computer makes every comput
 	local bad = json.decode(kubbCall("new", json.encode { mode = "match", teams = { A = { players = { { name = "Mighty Maple" } } },
 		B = { players = { { cpu = true, level = "expert" } } } } }))
 	expect.truthy(bad.error and bad.error:find("computer player", 1, true), "the refusal names the reason")
-	local k = new { computer = "kid", teams = { A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } },
-		B = { players = { { name = "Quiet Juniper" } } } } }
-	expect.eq(k.opts.rules, "kid", "a computer partner with the Kid computer chosen: a Kid match")
-	expect.eq(k.opts.teams.A.players[2].level, "kid", "every computer is the Kid computer")
+	-- (2.1.0) computer players in a team are a pitch's, and a pitch never plays a Kid match
+	for _, o in ipairs {
+		{ computer = "kid", teams = { A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } },
+			B = { players = { { name = "Quiet Juniper" } } } } },
+		{ rules = "kid", teams = { A = { players = { { name = "Mighty Maple" } } },
+			B = { players = { { cpu = true, level = "club" } } } } },
+		{ mode = "kid", teams = { A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } } } },
+	} do
+		local ok2, err2 = pcall(new, o)
+		expect.eq(ok2, false)
+		expect.truthy(tostring(err2):find("a Kid match has no computer players", 1, true), tostring(err2))
+	end
 	-- the old whole side, as before
 	local w = new { cpu = "B", computer = "kid", teams = { A = { players = { { name = "Mighty Maple" } } } } }
 	expect.eq(w.opts.rules, "kid")
@@ -373,9 +381,9 @@ test("setup.settled with mixed teams: a team of computers' raises are handed out
 	expect.eq(type(pol), "function")
 end)
 
--- A seat's level and the level it throws at are two things: in a Kid match every computer
--- is the Kid computer, but the seat keeps the level the host gave it.
-test("a Kid pitch with a club and a pro seat: START, play, the replay document strictly, a rematch at club", function()
+-- (2.1.0) A pitch never plays a Kid match: a document an engine from 0.15 to 1.13 set to
+-- the Kid computer starts on this engine at club, every seat at the level the host gave it.
+test("an older Kid pitch with a club and a pro seat: START at the seats' levels, play, the replay document strictly, a rematch", function()
 	local lobby = tw.shared.lobby
 	local function deep(v)
 		return json.decode(json.encode(v), true)
@@ -388,19 +396,21 @@ test("a Kid pitch with a club and a pro seat: START, play, the replay document s
 	doc = lobby.addComputer(doc, "A", "club", 11)
 	doc = lobby.addComputer(doc, "B", "pro", 12)
 	doc = lobby.joinTeam(doc, "tyler001", "B")
-	doc = lobby.setOptions(doc, { computer = "kid" })
-	expect.eq(doc.settings.computer, "kid")
+	expect.eq(lobby.setOptions(doc, { computer = "kid" }), nil, "this engine's host never sets Kid")
+	doc.settings = { computer = "kid" } -- as an older engine wrote it
+	doc = lobby.lobbyOf(doc)
+	expect.eq(doc.settings.computer, "kid", "kept as written")
 	local lu = lobby.lineup(doc, members)
-	expect.eq(lu.players.A[2].level, "club", "the lobby shows the seat's own level (a client shows Kid)")
+	expect.eq(lu.players.A[2].level, "club", "the lobby shows the seat's own level")
 	expect.eq(lobby.startCheck(lu.players, members, "jamie001").ok, true)
 	local setup = deep(lobby.matchOptions(doc, lu, 21, START))
 	expect.eq(setup.teams.A[2] == nil and setup.teams.A.players[2].level, "club", "the setup keeps the seat's level")
 	local o = deep(setup)
 	o.mode = "match"
 	local s = session.new(o)
-	expect.eq(s.opts.rules, "kid", "a Kid match")
-	expect.eq(s.opts.teams.A.players[2].level, "kid", "the seat throws as the Kid computer")
-	expect.eq(s.opts.teams.B.players[1].level, "kid")
+	expect.eq(s.opts.rules, nil, "the standard rules, never a Kid match")
+	expect.eq(s.opts.teams.A.players[2].level, "club", "the seat throws at its own level")
+	expect.eq(s.opts.teams.B.players[1].level, "pro")
 	doc = lobby.startMatch(doc, { snap = s:snapshot(), hash = s:hash(), players = lu.players, cpu = lu.cpu,
 		host = "jamie001", setup = setup, members = members })
 	expect.truthy(doc, "START")
@@ -431,7 +441,7 @@ test("a Kid pitch with a club and a pro seat: START, play, the replay document s
 	-- the game file names the level thrown
 	expect.truthy(s:sheet().text:find('[Throw Levels "', 1, true))
 	local lv = s:sheet().text:match('%[Throw Levels "([^"]*)"%]')
-	for level in lv:gmatch("%w+ (%a+)") do expect.eq(level, "kid") end
+	for level in lv:gmatch("%w+ (%a+)") do expect.truthy(level ~= "kid", lv) end
 	-- the replay: its document built from the setup is the pitch's, byte for byte, and loads strictly
 	local m = doc.match
 	local function call(name, a)
@@ -446,7 +456,13 @@ test("a Kid pitch with a club and a pro seat: START, play, the replay document s
 	local out = call("replayDocument")
 	call("replayEnd")
 	expect.truthy(out.document, "the replay's document is made (START is not refused)")
+	-- the replay's document is made from the setup, which started at club: the older Kid
+	-- setting, never played, is not in it; the rest is the pitch's, byte for byte
+	expect.eq(out.document.settings, nil)
+	local kept = doc.settings
+	doc.settings = nil
 	expect.eq(json.encode(out.document), json.encode(doc), "the same document as the pitch wrote")
+	doc.settings = kept
 	local rep = call("names.check", { document = doc, members = members })
 	expect.eq(rep.allowed, true, json.encode(rep.refused))
 	expect.truthy(lobby.replayOf(deep(out.document).match), "the pitch keeps its replay")

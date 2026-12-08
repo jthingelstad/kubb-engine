@@ -98,3 +98,40 @@ test("a document without settings reads and writes as before", function()
 	local now = lobby.lobbyOf(doc)
 	expect.eq(json.encode(now), json.encode(old.lobbyOf(doc)))
 end)
+
+-- (2.1.0) Kid is a game of its own on one device, never a pitch's (docs/PITCH.md
+-- "Differences", 11): not on the Computer row, refused by setOptions; a document an engine
+-- from 0.15 to 1.13 set to Kid is valid, kept as written, and read and started as club.
+test("Kid: off the Computer row, refused by setOptions, an older document's Kid read as club", function()
+	expect.eq(json.encode(lobby.LEVELS), '["beginner","club","pro"]')
+	for _, scene in ipairs { "day", "beach", "night" } do
+		for _, row in ipairs(lobby.optionRows(scene, true).rows) do
+			if row[1] == "computer" then
+				expect.eq(#row[3], 3, scene)
+				expect.eq(row[3][1][1], "beginner")
+			end
+		end
+	end
+	local doc = wire(lobby.joinTeam(nil, "host", "A"))
+	expect.eq(lobby.setOptions(doc, { computer = "kid" }), nil, "refused: nothing changes")
+	local set = wire(lobby.setOptions(doc, { computer = "kid", scene = "night" }))
+	expect.eq(set.settings.computer, nil, "Kid is not taken")
+	expect.eq(set.settings.scene, "night", "the rest is")
+	-- as an older engine wrote it
+	local older = wire(lobby.lobbyOf { v = 1, teams = { A = { "host" }, B = {} }, settings = { computer = "kid", togo = "on" } })
+	expect.eq(older.settings.computer, "kid", "a valid document: kept as written")
+	local joined = wire(lobby.joinTeam(older, "guest", "B"))
+	expect.eq(joined.settings.computer, "kid", "this engine's writes leave it")
+	expect.eq(wire(lobby.setOptions(older, { wind = "light" })).settings.computer, "kid")
+	expect.eq(lobby.optionsOf(older).computer, "club", "read as club")
+	expect.eq(lobby.optionsOf(older).togo, "on")
+	local lu = lobby.lineup(older, { { id = "host", me = { name = "Mighty Maple" } } })
+	local o = lobby.matchOptions(older, lu, 7, { year = 2026, month = 12, day = 8, hour = 12, min = 0 })
+	expect.eq(o.computer, nil, "started at club, the default, which is not passed")
+	expect.eq(o.togo, "on")
+	expect.eq(lobby.startCheck(lu.players, {}, "host", false, older).ok, true, "START is not refused")
+	-- choosing a level replaces it
+	expect.eq(wire(lobby.setOptions(older, { computer = "beginner" })).settings.computer, "beginner")
+	expect.eq(wire(lobby.setOptions(older, { computer = "club" })).settings.computer, "club")
+	expect.eq(pitch("constants", {}).LEVELS[1], "beginner")
+end)

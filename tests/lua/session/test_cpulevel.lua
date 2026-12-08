@@ -206,8 +206,9 @@ test("the pitch: the host picks the computer's level; a pitch without it is as b
 	local row = c.MATCH_OPTIONS[#c.MATCH_OPTIONS]
 	expect.eq(row[1], "computer")
 	expect.eq(row[2], "Computer")
-	expect.eq(row[3][1][1], "kid", "Kid first (0.15.0)")
-	expect.eq(row[3][3][2], "Club")
+	expect.eq(row[3][1][1], "beginner", "(2.1.0) Beginner first: Kid is a game of its own")
+	expect.eq(#row[3], 3)
+	expect.eq(row[3][2][2], "Club")
 	expect.eq(pitch("optionLabel", { key = "computer", value = "pro" }), "Pro")
 end)
 
@@ -332,18 +333,95 @@ test("a Kid match plays to its end, and its file passes as Kid rules with three 
 	end
 end)
 
-test("the pitch: the Computer row has Kid first, and a pitch with the Kid computer starts a Kid match", function()
-	local row = pitch("optionRows", { scene = "day" }).rows
-	local comp = row[#row]
-	expect.eq(comp[1], "computer"); expect.eq(comp[3][1][1], "kid"); expect.eq(comp[3][1][2], "Kid")
-	expect.eq(pitch("optionLabel", { key = "computer", value = "kid" }), "Kid")
+-- (2.1.0) Kid is a game of its own on one device (docs/notes/kid-mode.md "Its own game,
+-- offline"): never a pitch's Computer setting, and a pitch on this engine never starts a
+-- Kid match, whatever an older engine wrote in its document.
+test("the pitch: no Kid on the Computer row, setOptions refuses it, an older Kid document starts at club", function()
+	for _, pitchCard in ipairs { false, true } do
+		local row = pitch("optionRows", { scene = "day", pitch = pitchCard }).rows
+		for _, r in ipairs(row) do
+			if r[1] == "computer" then
+				expect.eq(#r[3], 3)
+				for _, c in ipairs(r[3]) do expect.truthy(c[1] ~= "kid", "no Kid on the row") end
+			end
+		end
+	end
+	local c = pitch("constants", {})
+	expect.eq(json.encode(c.LEVELS), '["beginner","club","pro"]')
 	local d = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
-	d = pitch("setOptions", { doc = d, options = { computer = "kid" } })
-	local lu = pitch("lineup", { doc = d, members = { { id = "m1", me = { name = "Ada" } } } })
-	local o = pitch("matchOptions", { doc = d, lineup = lu, seed = 5, start = START })
-	expect.eq(o.computer, "kid")
+	expect.eq(pitch("setOptions", { doc = d, options = { computer = "kid" } }), nil, "Kid refused: nothing changes")
+	local d2 = pitch("setOptions", { doc = d, options = { computer = "kid", wind = "light" } })
+	expect.eq(d2.settings, nil, "the rest is taken, Kid is not")
+	expect.eq(d2.options.wind, "light")
+	-- a document an engine from 0.15 to 1.13 set to Kid: valid, kept as written by this
+	-- engine's writes, read and started as club
+	local old = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
+	old.settings = { computer = "kid", scene = "beach" }
+	local l = pitch("lobbyOf", { doc = old })
+	expect.eq(l.settings.computer, "kid", "kept as written")
+	local j = pitch("joinTeam", { doc = old, id = "m2", side = "B" })
+	expect.eq(j.settings.computer, "kid", "another write keeps it")
+	expect.eq(pitch("optionsOf", { doc = old }).computer, "club", "read as club")
+	expect.eq(pitch("optionsOf", { doc = old }).scene, "beach", "the rest as written")
+	local lu = pitch("lineup", { doc = old, members = { { id = "m1", me = { name = "Ada", level = "kid" } } } })
+	expect.eq(pitch("startCheck", { players = lu.players, members = { { id = "m1", me = { engine = tw.engine.version } } },
+		host = "m1", doc = old }).ok, true, "START is not refused: it starts at club")
+	local o = pitch("matchOptions", { doc = old, lineup = lu, seed = 5, start = START })
+	expect.eq(o.computer, nil, "club, the default, is not passed")
+	expect.eq(o.scene, "beach")
+	expect.eq(o.teams.A.players[1].level, "club", "a person's level is never Kid")
 	o.mode = "match"
 	local s = session.new(o)
-	expect.eq(s.opts.rules, "kid")
-	expect.eq(pitch("constants", {}).LEVELS[1], "kid")
+	expect.eq(s.opts.rules, nil, "the standard rules")
+	expect.eq(s.opts.teams.B.players[1].level, nil, "the computer at club")
+	expect.eq(s:need().kid, nil)
+	-- the host sets a level: Kid goes from the document
+	local set = pitch("setOptions", { doc = old, options = { computer = "pro" } })
+	expect.eq(set.settings.computer, "pro")
+	expect.eq(pitch("setOptions", { doc = old, options = { computer = "club" } }).settings.computer, "club")
+end)
+
+-- (2.1.0) Kid mode's door: new { mode = "kid" } is a match against the Kid computer on this
+-- device, the very start newMatch { computer = "kid" } makes; `need.kid` says so on every
+-- need, the contract a client reads to keep the match off every social path (never
+-- recorded, shared or counted: docs/SESSION.md "Kid matches").
+test("Kid mode's door: new { mode = kid } is the Kid match newMatch makes, need.kid throughout", function()
+	local teams = { A = { name = "Ada", players = { { name = "Mighty Maple" } } } }
+	local door = session.new { mode = "kid", seed = 11, start = START, teams = teams, scene = "beach" }
+	local same = session.new { mode = "match", seed = 11, start = START, teams = teams, scene = "beach", cpu = "B",
+		computer = "kid" }
+	expect.eq(door:snapshot(), same:snapshot(), "the same start, byte for byte")
+	expect.eq(door.opts.rules, "kid")
+	expect.eq(door.opts.computer, "kid")
+	expect.eq(json.encode(door.opts.cpu), '["B"]', "the computer plays Team B unless told")
+	expect.eq(session.new({ mode = "kid", seed = 11, start = START, cpu = "A" }).opts.cpu[1], "A")
+	expect.eq(door:need().kid, true)
+	-- through the session's one door, as a client calls it
+	local v = json.decode(kubbCall("new", json.encode { mode = "kid", seed = 11, start = START, teams = teams }))
+	expect.eq(v.error, nil, tostring(v.error))
+	local n = json.decode(kubbCall("need", "{}"))
+	expect.eq(n.kid, true, "need.kid")
+	-- to its end: still a Kid match when over
+	local s = session.new { mode = "kid", seed = 12, start = START, teams = teams, raising = "auto", maxTurns = 8 }
+	playOut(s)
+	expect.eq(s:need().kind, "over")
+	expect.eq(s:need().kid, true, "need.kid when over too")
+	-- every other match: no kid field
+	expect.eq(vsComputer({ computer = "pro" }):need().kid, nil)
+end)
+
+-- (2.1.0) A shared match is never a Kid match: rebuild, the door a pitch member checks a
+-- match through, refuses a start or setup that makes one.
+test("rebuild refuses a Kid match: a shared match is never one", function()
+	local setup = { seed = 11, start = START, cpu = "B", computer = "kid",
+		teams = { A = { name = "Ada", players = { { name = "Mighty Maple", key = "m1" } } } } }
+	local out = json.decode(kubbCall("rebuild", json.encode { setup = setup, log = {}, ctx = { host = "m1" } }))
+	expect.truthy(out.error and out.error:find("never a Kid match", 1, true), json.encode(out))
+	local start = session.newFromSetup(setup):snapshot()
+	out = json.decode(kubbCall("rebuild", json.encode { start = start, log = {}, ctx = { host = "m1" } }))
+	expect.truthy(out.error and out.error:find("never a Kid match", 1, true), json.encode(out))
+	setup.computer = "club"
+	out = json.decode(kubbCall("rebuild", json.encode { setup = setup, log = {}, ctx = { host = "m1" } }))
+	expect.eq(out.error, nil, tostring(out.error))
+	expect.eq(out.ok, true)
 end)

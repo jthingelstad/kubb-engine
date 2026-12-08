@@ -159,14 +159,13 @@ computers: { "cpu:1": { level: "pro", name: "Brisk Birch" },
              "cpu:2": { level: "pro", name: "Jolly Juniper" } }
 ```
 
-- `level` is `beginner`, `club` or `pro`. Kid is not a seat's: it is the match's, the
-  Computer setting (`settings.computer: "kid"`), and with it chosen a match with any
-  computer in it is a Kid match in which every computer plays as the Kid computer,
-  whatever its seat says. A client shows its seats as Kid then. A seat's level and the
-  level it throws at are two things: the document, `lineup`, `matchOptions`' setup, the
-  match header's `players` and a replay's document keep the level the host gave the seat,
-  so a rematch with the Computer set back to Club plays it at that level; the match itself
-  (its snapshot, the game file's `[Throw Levels]`) records the level thrown, `kid`.
+- `level` is `beginner`, `club` or `pro`. Kid is never a seat's. From 0.17 to 1.13 it
+  was the match's, the Computer setting (`settings.computer: "kid"`), and with it chosen a
+  match with any computer in it was a Kid match in which every computer played as the Kid
+  computer, whatever its seat said. Since 2.1 a pitch never plays a Kid match (difference
+  13), so a seat always throws at its own level; `newMatch` refuses a Kid match with
+  computer players in a team. The document, `lineup`, `matchOptions`' setup, the match
+  header's `players` and a replay's document keep the level the host gave the seat.
 - `name` is a generated player name, absent when none is kept (shown as `"Computer"`).
   The host's `addComputer` rolls it from the host's own seed, so it is in the document
   for the lobby to show and stays with the seat from match to match.
@@ -332,9 +331,9 @@ again (CHANGELOG.md "1.4.0").
   older document, header and hash as it was.
 - **The row**: `MATCH_OPTIONS` has `{ "togo", "Throw to go", { { "on", "On" }, { "off",
   "Off" } } }` just before Computer, which stays the last row. `optionsOf` and
-  `optionRows` carry it; `matchOptions` turns `"on"` into the match's `togo`. A Kid
-  pitch (the Kid computer) or one with no person plays no throw to go, whatever the
-  setting.
+  `optionRows` carry it; `matchOptions` turns `"on"` into the match's `togo`. A pitch
+  with no person plays no throw to go, whatever the setting (nor did a Kid pitch, before
+  2.1).
 - **Who acts** (`actorsFor` on a `togo` need): for each side still owed, its thrower's
   owner (`need.throwers[side].key`). If they are not connected, the first connected
   team-mate; failing that, the host. Both sides may throw at once. While the need is a
@@ -576,17 +575,18 @@ are where the Lua decides otherwise, each deliberate and tested
    host set them (`tests/lua/pitch/test_settings.lua` proves it with 0.8.2's own
    reducers, `tests/fixtures/room-0.8.2/`). Inside `options` they would be dropped. A
    document without `settings` reads and writes exactly as before.
-   - `computer`, the computer's level (`kid` since 0.15, `beginner`, `club` or `pro`;
-     Jamie, 2026-11-20: "yes this should be a real per game setting"). It is in
-     `MATCH_OPTIONS` (label "Computer"; Kid first: Kid, Beginner, Club, Pro, so
-     `optionRows` gives the same) and `OPTION_DEFAULTS` (`club`); `LEVELS` lists the four.
+   - `computer`, the computer's level (`beginner`, `club` or `pro`; `kid` from 0.15 to
+     1.13, difference 13; Jamie, 2026-11-20: "yes this should be a real per game
+     setting"). It is in `MATCH_OPTIONS` (label "Computer": Beginner, Club, Pro, so
+     `optionRows` gives the same) and `OPTION_DEFAULTS` (`club`); `LEVELS` lists the
+     three.
      A person's own level stays theirs (`me.level`); the option is the computer's only.
-     The Kid computer makes the match a Kid match (docs/notes/kid-mode.md): `matchOptions`
-     passes `computer: "kid"`, and the session's `newMatch` sets the Kid rules when the
-     computer plays a side. There is no rules setting in the document: a pitch with two
-     human teams and the Kid computer chosen plays the standard rules. A 0.14 engine's
-     `setOptions` ignores `kid` (not a level it takes) and its documents keep what it
-     wrote; a match starts only between peers on the same major.minor.
+     From 0.15 to 1.13 the Kid computer made the match a Kid match (docs/notes/kid-mode.md):
+     `matchOptions` passed `computer: "kid"`, and the session's `newMatch` set the Kid
+     rules when the computer played a side. There is no rules setting in the document. A
+     0.14 engine's `setOptions` ignores `kid` (not a level it takes) and its documents
+     keep what it wrote, as 2.1's do (difference 13); a match starts only between peers on
+     the same major.minor.
    - `scene`, the scene the match is played in (`OPTION_DEFAULTS` `day`). From 0.9 to
      0.13 a look only, any id of lowercase letters, digits and hyphens, 1 to 24
      characters (`isScene`), labelled by the client. Since 0.14 the engine lists the
@@ -629,6 +629,26 @@ are where the Lua decides otherwise, each deliberate and tested
     dropped. It is not in the document: the match's start (the setup and first snapshot)
     keeps it, which is what a replay plays. No vector has `me.throw`, so every vector
     decides as before.
+
+13. **No Kid pitch** (since 2.1; Jamie, 2026-12-08: "Kid mode is not a level. It is a
+    specific game mode. And online play should not even be an option in kid mode";
+    docs/notes/kid-mode.md "Its own game, offline"). `LEVELS` and the Computer row of
+    `MATCH_OPTIONS` (so `optionRows` and `constants`) are Beginner, Club and Pro;
+    `setOptions` refuses `computer: "kid"` as it refuses any value it does not take (the
+    rest of the call is taken). A document an engine from 0.15 to 1.13 set to Kid is
+    still a valid document: `lobbyOf` keeps `settings.computer: "kid"` as written, so this
+    engine's writes (a join, another setting) leave the document as that engine left it,
+    but `optionsOf` reads it as `club` and `matchOptions` starts at club (it passes no
+    `computer`, as for a pitch that never set one). START is not refused: the card shows
+    Club, and the match is Club. A host who picks a level replaces it. A person's
+    `me.level` of `kid` goes into `matchOptions` as `club`. The choice was between reading
+    it as club and refusing START with a reason; a refusal would leave the host facing a
+    setting the card cannot show, so the old value reads as the default, as an unknown
+    value always has. Behind the lobby, the session refuses too: `newMatch` refuses a Kid
+    match with computer players in a team, and `rebuild` refuses a start or setup that
+    makes a Kid match, so a host that forced one is out of step for every member. A pitch
+    on 1.13 runs 1.13's reducers and is unchanged. No vector names Kid (none sets
+    `computer`), so every vector decides as before.
 
 Beyond these the calls decide exactly as the JavaScript did on the same JSON, odd input
 included: `===` (so `"3"` is not `3`), JavaScript truthiness (`0`, `""` and `null` are
