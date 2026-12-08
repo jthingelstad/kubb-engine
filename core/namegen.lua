@@ -170,8 +170,12 @@ function namegen.roll(kind, rand, keep)
 			shape = shape or shapes[1]
 		end
 		local parts = { shape = shape.id }
+		-- A kept word is kept only from the bundled lists: a word a host served
+		-- (namegen.extend) or not a word at all is drawn again like an open slot.
 		if keep.shape == shape.id then
-			for i = 1, #shape.slots do parts[i] = keep[i] end
+			for i, list in ipairs(shape.slots) do
+				if setOf(list)[keep[i]] then parts[i] = keep[i] end
+			end
 		end
 		-- Characters left for slot i: the length less the prefix, the spaces, the
 		-- words already chosen and the shortest word of each slot still open.

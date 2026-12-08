@@ -193,6 +193,12 @@ test("namegen.extend: checks take the added words, rolls and steps never draw th
 	end
 	local s = namegen.step("player", { shape = "adj", "Mighty", "Maple" }, 2, 1)
 	expect.eq(s:find("Zelkova"), nil)
+	-- a locked word that is only served is drawn again (Codex, PR 141)
+	for _ = 1, 50 do
+		local k, kp = namegen.roll("player", rand, { shape = "adj", "Mighty", "Zelkova" })
+		expect.eq(kp[1], "Mighty", k)
+		expect.truthy(kp[2] ~= "Zelkova", k)
+	end
 	-- back to the bundled lists
 	expect.truthy(namegen.extend(nil))
 	expect.eq(namegen.valid("player", "Gusty Zelkova"), false)
