@@ -16,6 +16,19 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 2.1.2 (2026-12-09)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 2.1.x. Not with 1.13, kept for the App Store's 2.0 apps.
+- **For clients**: the api sorts a player's records oldest first before `badges.count`;
+  `winStreak` replaces `bestOfFive` in the badge list; docs/CLIENTS.md "2.1.2".
+
+The engine of app 2.1.2, with the same number (Jamie, 2026-12-09: "Lets use 2.1.2 to get the
+game and engine in sync"). Win streak (3, 5 and 10 wins in a row) takes Best of five's
+place, as the apps drop the Games setting (Jamie, 2026-12-09: "Remove the games setting,
+replace it with win streaks"). Best of five's counts are not carried over: 2.1 never
+reached the App Store.
+
 ## 2.1.1 (2026-12-09)
 
 - **Throws**: the same. Every golden hash holds; the two Kid matches (m18, m19) are retired

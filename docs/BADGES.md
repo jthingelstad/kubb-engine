@@ -34,7 +34,7 @@ No session is needed, and a job in flight does not refuse them.
   come only from a log the engine can rebuild.
 - `badges.count { matches, season? }` -> `{ badges = [ { id, family, count, level?, next? } ],
   levels, adornment }`: one player's badges from their stored facts (a list of seat
-  records, one a match). `level` is `"beginner"`, `"club"` or `"pro"` (absent before the
+  records, one a match, oldest first: Win streak reads the order). `level` is `"beginner"`, `"club"` or `"pro"` (absent before the
   first earn); `next` the count the next level takes (absent at Pro). `levels` counts every
   level earned (Beginner, Club and Pro one each) and `adornment` is its step. `season` is
   the season a badge scoped to the current season counts in (no 2.1 badge is).
@@ -144,7 +144,7 @@ badge's own words do not set a count. The basis says where Club and Pro come fro
 | Played | Matches | Play a match to its end. | 1 | 25 | 150 | estimate |
 | Winner | Matches | Win a match. | 1 | 10 | 50 | estimate |
 | Comeback | Matches | Win after trailing by three baseline kubbs. | 1 | 5 | 20 | estimate |
-| Best of five | Matches | Win a best of five or seven. | 1 | 5 | 20 | estimate |
+| Win streak | Matches | Win matches in a row. | 3 | 5 | 10 | the canvas's 3, 5 and 10 (Jamie, 2026-12-09) |
 | Beat the Pro bot | Matches | Win a match against the Pro bot. | 1 | 5 | 25 | estimate |
 | Full pitch | Together | Play six on six. | 1 | 5 | 25 | estimate; twelve signed-in accounts seated |
 | Regular | Together | Play 10 games on one pitch. | 10 | 30 | 100 | the plan's 10, then estimate |
@@ -157,12 +157,16 @@ badge's own words do not set a count. The basis says where Club and Pro come fro
 | A year of kubb | Rhythm and range | Play in twelve seasons. | 3 | 6 | 12 | twelve seasons, not in a row |
 
 What each counts: Double, Triple, Eight metres, Clean turn and Tight drill add up their
-field; First baseline kubb, King's end, Played, Winner, Comeback, Best of five, Beat the Pro
+field; First baseline kubb, King's end, Played, Winner, Comeback, Beat the Pro
 bot, Full pitch, Three countries and Host count the matches they hold for; Regular is the
 most matches on one pitch, Rivals the most against one opponent (once a match), All nine
 scenes, Every surface and A year of kubb the different scenes, surfaces and seasons, and
 Kubb night the most weeks on one pitch that close a run of 4 in 6 (Monday to Sunday). A
-missed week takes nothing away.
+missed week takes nothing away. Win streak is the most matches won in a row, in the order
+`badges.count` is given them (oldest first; the api sorts by when it kept each record): a
+loss ends a run, a resign is a loss, and a match with no result neither adds nor breaks.
+It replaced Best of five in 2.1.2, when the apps dropped the Games setting (Jamie,
+2026-12-09: "Remove the games setting, replace it with win streaks").
 
 ## For Jamie
 
@@ -180,7 +184,7 @@ missed week takes nothing away.
 
 `tests/lua/session/test_badges.lua` (desktop): the season rule over four years of days, the
 adornment, the list, counting with bots, 2.1.0's Kid facts and device matches, the api's fields, kubb
-nights, a season-scoped badge, `diff`, touching footprints, and the facts of a person
+nights, Win streak, a season-scoped badge, `diff`, touching footprints, and the facts of a person
 against the Pro bot against the sheet's own statistics (`core/history`), with the refusals,
 a series' deciding game and the Kid computer read as club. `tests/node/badges.test.mjs` (wasmoon, the
 reference platform): a match played through the session's calls gives the same facts text

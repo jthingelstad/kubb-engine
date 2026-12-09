@@ -132,6 +132,30 @@ test("counts and levels from stored facts", function()
 	expect.eq(c.adornment, badges.adornment(levels))
 end)
 
+test("Win streak: the most wins in a row, oldest first; a loss ends it, an unfinished match does not", function()
+	local function streak(results)
+		local list = {}
+		for i, r in ipairs(results) do list[i] = rec { result = r } end
+		return byId(badges.count(list)).winStreak
+	end
+	local w = streak { "won", "won", "lost", "won", "won", "won", "won", "lost", "won" }
+	expect.eq(w.count, 4)
+	expect.eq(w.level, "beginner")
+	expect.eq(w.next, 5)
+	expect.eq(streak { "won", "won", "lost", "won" }.level, nil, "two in a row is not yet a streak")
+	expect.eq(streak { "won", "won", "unfinished", "won" }.count, 3, "a match with no result neither adds nor breaks")
+	local ten = {}
+	for i = 1, 10 do ten[i] = "won" end
+	expect.eq(streak(ten).level, "pro")
+	-- a bot's seat is skipped, so it neither adds nor breaks
+	local list = { rec { result = "won" }, rec { result = "lost", bot = true }, rec { result = "won" }, rec { result = "won" } }
+	expect.eq(byId(badges.count(list)).winStreak.count, 3)
+	-- a device match counts toward Matches, so toward the streak
+	list = { rec { result = "won", where = "device" }, rec { result = "won" }, rec { result = "won", where = "device" } }
+	expect.eq(byId(badges.count(list)).winStreak.level, "beginner")
+	expect.eq(badges.byId.bestOfFive, nil, "Best of five is retired")
+end)
+
 test("bots earn nothing (nor 2.1.0's Kid facts); a device match only Throws and Matches", function()
 	local c = byId(badges.count { rec { result = "won", bot = true, triples = 5 }, rec { result = "won", kid = true, triples = 5 } })
 	expect.eq(c.winner.count, 0)
