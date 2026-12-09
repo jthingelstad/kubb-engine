@@ -72,7 +72,7 @@ test("the computer's raising by level, and a person's", function()
 	expect.eq(cpu.raisePolicy("club"), "apart")
 	expect.eq(cpu.raisePolicy("pro"), "par")
 	expect.eq(cpu.raisePolicy(nil), cpu.raising[autothrow.tune.level], "no level: autothrow.tune.level's")
-	expect.eq(cpu.raisePolicy("kid"), "first", "kid raises simply (0.15.0)")
+	expect.eq(cpu.raisePolicy("kid"), "apart", "no Kid computer (2.1.1): a level it does not name")
 	expect.eq(cpu.raisePolicy("toddler"), "apart", "a level it does not name raises apart")
 	expect.eq(cpu.advice, "par", "a person: the engine's best advice")
 	for level, name in pairs(cpu.raising) do

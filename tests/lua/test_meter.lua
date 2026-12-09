@@ -172,7 +172,7 @@ test("meter: a steady swing at the bars' corners and edges fells the kubb, at ev
 end)
 
 test("meter: no hidden draw: the same swing gives the same throw, nerves asked or not", function()
-	for _, name in ipairs { "easy", "standard", "hard", "kid" } do
+	for _, name in ipairs { "easy", "standard", "hard" } do
 		local m = plan.meter(name)
 		expect.eq(m.nervesDeg, 0, name); expect.eq(m.nervesLen, 0, name); expect.eq(m.tumbleSd, 0, name)
 		for _, projectile in ipairs { "baton", "kubb" } do
@@ -216,7 +216,9 @@ test("meter: easy's bars are wider than standard's and hard's no wider, at every
 	expect.eq(plan.meter("standard"), plan.meters.standard)
 	for _, v in ipairs(plan.THROW_LEVELS) do expect.truthy(plan.isThrowLevel(v), v) end
 	expect.eq(plan.isThrowLevel("club"), false, "a computer's level is not a person's")
-	expect.eq(plan.isThrowLevel("kid"), false, "the Kid meter is the match's")
+	expect.eq(plan.isThrowLevel("kid"), false, "no Kid meter (2.1.1)")
+	expect.eq(plan.meters.kid, nil, "Kid mode went in 2.1.1")
+	expect.eq(plan.meter("kid"), plan.meters.standard, "a name it does not know is the standard meter")
 	expect.eq(plan.THROW_DEFAULT, "standard")
 end)
 
@@ -334,18 +336,10 @@ test("meter: the release sets the line: edgeM off at the bar's edge, then pullPe
 		expect.near(kside(hk + 10).sideDeg, -ek - m.kubbPull * 10, 1e-9, "a kubb past its bar")
 		expect.eq(k.level.inGain, m.kubbInGain, "a kubb's share of an error inside a bar")
 	end
-	-- the Kid meter's kubb is not pulled (0.15.0, as it was), nor the computer's throw
-	local kk = personSol(4.75, "kubb", "kid")
-	local sw = { back = kk.back, releaseAngle = kk.releaseHi + 10, flickFrac = 1, smoothness = 1, shake = 0, pull = 1,
-		how = "stopped" }
-	expect.eq(plan.launch(kk, sw, { projectile = "kubb", spin = 1 }, {}).sideDeg, 0)
-	local kb = personSol(6, nil, "kid")
-	sw = { back = kb.back, releaseAngle = kb.release + kb.level.releaseHalf * 0.9, flickFrac = 1, smoothness = 1,
-		shake = 0, pull = 1, how = "stopped" }
-	expect.eq(plan.launch(kb, sw, nil, {}).sideDeg, 0, "the Kid meter's baton: none inside its bar")
+	-- the computer's throw is not pulled
 	local lvc = autothrow.cpuLevel("club")
 	local c = plan.solve({ projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + 8, release = 60, level = lvc }, {})
-	sw = { back = c.back, releaseAngle = c.releaseHi + 10, flickFrac = 1, smoothness = 1, shake = 0, pull = 1, how = "stopped" }
+	local sw = { back = c.back, releaseAngle = c.releaseHi + 10, flickFrac = 1, smoothness = 1, shake = 0, pull = 1, how = "stopped" }
 	expect.eq(plan.launch(c, sw, { level = lvc }, {}).sideDeg, 0)
 end)
 

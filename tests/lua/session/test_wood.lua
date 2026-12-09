@@ -246,9 +246,7 @@ test("field: the lines and stakes a client draws", function()
 	expect.eq(last[2], 4)
 	local adv = call("wood.field", { advantageY = 2 })
 	expect.eq(#adv.lines, 17 + 25, "the advantage line, 0.1 on 0.1 off")
-	local kid = call("wood.field", { advantageY = 2, kidY = 3 })
-	expect.truthy(#kid.lines > #adv.lines, "the Kid line")
-	expect.eq(#call("wood.field", { advantageY = 2, kidY = 2 }).lines, #adv.lines, "one line at one place")
+	expect.eq(#call("wood.field", { advantageY = 2, kidY = 3 }).lines, #adv.lines, "no Kid line since 2.1.1")
 end)
 
 -- The scenes' colours (1.13.7, core/palette.lua): one entry for each scene in the

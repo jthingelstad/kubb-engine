@@ -8,7 +8,7 @@ import "core/cpu"
 import "core/throwplan"
 
 local cpu, autothrow, read, world = tw.cpu, tw.autothrow, tw.read, tw.world
-local LEVELS = { "kid", "beginner", "club", "pro" }
+local LEVELS = { "beginner", "club", "pro" }
 
 local function k(id, half, x, y, role)
 	return { id = id, kind = "kubb", role = role or "field", half = half, x = x, y = y, toppled = false }
@@ -30,7 +30,7 @@ local function withKing(on, fn)
 end
 
 test("field.king: on at every level as shipped (1.5.0)", function()
-	for _, l in ipairs({ "kid", "beginner", "club", "pro" }) do
+	for _, l in ipairs({ "beginner", "club", "pro" }) do
 		expect.eq(cpu.knows("king", l), true, l)
 	end
 	expect.eq(tw.plays["field.king"].phase, "field")

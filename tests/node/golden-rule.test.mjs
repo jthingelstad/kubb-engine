@@ -48,6 +48,21 @@ test('a corpus diff tells a moved hash from an added match', () => {
   assert.equal(diffCorpus(A, { ...A, version: '9.9.9' }).moved, null);
 });
 
+test('a retired match (RETIRED: 2.1.1, the Kid matches) is dropped without moving a hash; no other is', () => {
+  const kid = match('m18-grass-off-A-near-kid', 'k1', 'k2');
+  const withKid = corpus('2.1.0', A.matches[0], kid, A.matches[1]);
+  const d = diffCorpus(withKid, A);
+  assert.equal(d.moved, null);
+  assert.deepEqual(d.retired, ['m18-grass-off-A-near-kid']);
+  assert.deepEqual(d.removed, []);
+  const w = writeDecision({ engine: '2.1.1', corpusVersion: '2.1.0', base: { version: '2.1.0', label: 'base', released: { tag: 'v2.1.0', version: '2.1.0' } }, diff: d });
+  assert.equal(w.write, true);
+  assert.equal(w.keepVersion, true);
+  assert.equal(baseError({ engine: '2.1.1', base: { version: '2.1.0', label: 'base', released: { tag: 'v2.1.0', version: '2.1.0' } }, diff: d }), null);
+  // any other match removed still counts as moved
+  assert.equal(diffCorpus(withKid, corpus('2.1.0', A.matches[0], kid)).moved, 'm02: removed');
+});
+
 test('changed match results fail the golden comparison and can be refreshed at the same version', () => {
   const recorded = corpus('1.3.0', { ...match('m01', 's1', 'a1'), turns: 7, winner: { winner: 'B', hits: 12 } });
   const changed = structuredClone(recorded);

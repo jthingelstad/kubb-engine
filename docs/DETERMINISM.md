@@ -64,8 +64,8 @@ hand, taking the end offered first. The fourteenth and fifteenth (since 0.12.0) 
 raising by side (`match.raisePolicy`): a person whose kubbs the engine raises
 (RAISING: AUTOMATIC, so by par) throwing as the thirteenth's does, against the computer
 at pro, and the computer at beginner both sides. The sixteenth and seventeenth (since
-0.14.0) are on the grid, the eighteenth and nineteenth (since 0.15.0) Kid matches, and the
-twentieth and twenty-first (since 0.17.0) have computer players in teams. The twenty-second
+0.14.0) are on the grid (the eighteenth and nineteenth, Kid matches from 0.15.0, were retired
+with Kid mode in 2.1.1: tests/golden/rule.mjs `RETIRED`), and the twentieth and twenty-first (since 0.17.0) have computer players in teams. The twenty-second
 to the twenty-ninth (since 1.5.0) cover the throw to go, resignations, the king in the field,
 a record-mode game (the game file's hash after each event), a checked and rebuilt match and
 the blind throw to go; the last five are computer matches on scene pitches: Court, Mars,

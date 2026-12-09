@@ -50,20 +50,20 @@ No session is needed, and a job in flight does not refuse them.
 
 ## The facts
 
-`match`: `date`, `season`, `where`, `kid`, `scene`, `surface`, `winner` (`"A"` or `"B"`),
+`match`: `date`, `season`, `where`, `scene`, `surface`, `winner` (`"A"` or `"B"`),
 `how` (the rules' words: `"king"`, `"king toppled early"`, `"resigned"` and the rest),
 `turns`, `people = { A, B }` (person seats), `full` (six people a side), `bots = [ { side,
 level } ]`, `score = { A = { base, field }, B }` (kubbs each side knocked down), and with a
 `series` given, `series = { of, winner?, decidedNow }`.
 
 Each of `seats` (one a player, Team A's in order, then Team B's) is a flat record, what the
-api keeps for a signed-in seat. It carries the match's `date`, `season`, `where`, `kid`,
+api keeps for a signed-in seat. It carries the match's `date`, `season`, `where`,
 `scene`, `surface`, `full`, `turns` and `how`, and the seat's own:
 
 | Field | What |
 | --- | --- |
 | `side`, `seat`, `name`, `key` | where the player sat, their name and the key the setup gave them |
-| `bot`, `level` | a bot (a computer seat, or a side the bot plays whole) and its level; `kid` in a Kid match |
+| `bot`, `level` | a bot (a computer seat, or a side the bot plays whole) and its level |
 | `result`, `resigned` | `"won"` or `"lost"`; their team resigned |
 | `throws` | batons thrown (not the X a game's end leaves) |
 | `field`, `base` | field and baseline kubbs their batons knocked down |
@@ -94,7 +94,9 @@ closest pair was under 8 cm apart (centre to centre, 7 cm kubbs) in 2 of 59 inka
 
 ## The rules of counting
 
-- A bot's seat earns nothing. A Kid match earns nothing (Kid is its own offline mode).
+- A bot's seat earns nothing. (2.1.0's facts carried `kid` for a Kid match, which earned
+  nothing; Kid mode left the engine in 2.1.1, and facts stored with `kid: true` still count
+  for nothing.)
 - A match on one device (`where = "device"`) earns Throws and Matches only: it is the
   easiest to fake, because only one client saw it.
 - Practice is not a match and never reaches here.
@@ -177,9 +179,9 @@ missed week takes nothing away.
 ## Tests
 
 `tests/lua/session/test_badges.lua` (desktop): the season rule over four years of days, the
-adornment, the list, counting with bots, Kid and device matches, the api's fields, kubb
+adornment, the list, counting with bots, 2.1.0's Kid facts and device matches, the api's fields, kubb
 nights, a season-scoped badge, `diff`, touching footprints, and the facts of a person
 against the Pro bot against the sheet's own statistics (`core/history`), with the refusals,
-a series' deciding game and a Kid match. `tests/node/badges.test.mjs` (wasmoon, the
+a series' deciding game and the Kid computer read as club. `tests/node/badges.test.mjs` (wasmoon, the
 reference platform): a match played through the session's calls gives the same facts text
 in two Lua states, in agreement with the match, counted; and the calls through the door.

@@ -1,7 +1,7 @@
 -- Record mode (docs/RECORD.md) through the door, kubbCall("record.<name>"): each game of
 -- tests/fixtures/record/games.lua gives the lines, winner and warnings it expects; a game
 -- rebuilt from its log is the game built event by event; undo is a rebuild without the
--- last event; a setup that cannot be a game (Kid rules among them) is refused. That each
+-- last event; a setup that cannot be a game (rules other than standard among them) is refused. That each
 -- file passes the notation gate is make test-node's (tools/recordgames.lua).
 import "session/json"
 import "session/api"
@@ -154,7 +154,7 @@ test("record: kubbs to throw in, rethrows and a punishment kubb", function()
 	expect.eq(s.sides.A.field, 3)
 end)
 
-test("record: Kid rules and a setup that cannot be a game are refused", function()
+test("record: rules other than standard and a setup that cannot be a game are refused", function()
 	local base = games.bare.setup
 	local function with(k, v)
 		local s = {}
@@ -162,7 +162,7 @@ test("record: Kid rules and a setup that cannot be a game are refused", function
 		s[k] = v
 		return s
 	end
-	expect.truthy((callError("new", { game = with("rules", "kid") }) or ""):find("Kid", 1, true), "kid rules")
+	expect.truthy((callError("new", { game = with("rules", "kid") }) or ""):find("standard", 1, true), "kid rules")
 	expect.truthy(callError("new", { game = with("opening", "1-2-3") }), "an opening")
 	expect.truthy(callError("new", { game = with("surface", "ice") }), "a surface")
 	expect.truthy(callError("new", { game = with("wind", "gale") }), "a wind")

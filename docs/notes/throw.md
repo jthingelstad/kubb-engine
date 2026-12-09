@@ -914,6 +914,11 @@ pins the corners and edges at 3.5, 5 and 8 m, turned 0, 45 and 90, on each playe
 
 ## The Kid meter (0.15)
 
+> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
+> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
+> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
+
+
 A Kid match (docs/notes/kid-mode.md) plans and launches every person's throw on
 `plan.meters.kid`: the session gives its throw state `meter = "kid"` (`session.meterOf`) and
 `throw.meterFor(s)` returns `plan.meter(s.meter)`; `checkThrow` holds the throw to the same

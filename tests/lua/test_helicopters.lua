@@ -14,7 +14,7 @@ import "core/autothrow"
 import "core/throwplan"
 
 local autothrow, plan = tw.autothrow, tw.plan
-local LEVELS = { "kid", "beginner", "club", "pro" }
+local LEVELS = { "beginner", "club", "pro" }
 local N = 2000
 
 local function setup(target)
@@ -55,7 +55,7 @@ end
 -- The ceilings, a share of batons, per level (the same at every target: the tilt is drawn
 -- apart from the target's pressure). Measured over 20,000 seeds a cell with the switch on:
 -- the rate is apart.heli plus the normal's tail past legalTiltDeg, under 0.01% at every level.
-local CEIL = { kid = 0.035, beginner = 0.03, club = 0.008, pro = 0.005 }
+local CEIL = { beginner = 0.03, club = 0.008, pro = 0.005 }
 
 test("helicopters: on by default since 1.7.0 (the hand's tilt apart from its shake)", function()
 	expect.eq(autothrow.tune.tiltApart, 1)

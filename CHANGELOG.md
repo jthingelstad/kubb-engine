@@ -16,6 +16,31 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 2.1.1 (2026-12-09)
+
+- **Throws**: the same. Every golden hash holds; the two Kid matches (m18, m19) are retired
+  with Kid mode (docs/VERSIONING.md), the one removal the golden rule allows.
+- **Shares a match with**: 2.1.x. Not with 1.13, which keeps its Kid level for the App
+  Store's 2.0 apps.
+- **For clients**: take Kid mode off home and stop reading `need.kid` and `kidY`; a kept
+  2.1.0 Kid match is refused by `restore`; docs/CLIENTS.md "2.1.1".
+
+Kid mode leaves the engine (Jamie, 2026-12-09: "remove kid mode from throwing wood
+entirely"; docs/notes/kid-mode.md "Removed (2.1.1)"). No other play changes.
+
+- **Gone:** the Kid rules (three base kubbs, the Kid line, the early king stood back up,
+  the fair spot, helicopters counted), the Kid meter, the Kid computer, `new { mode =
+  "kid" }`, `newMatch`'s `rules`, `need.kid`, `kidY` on the setup, aim, minimap and
+  `wood.field`, the Kid rulings and short words, the notation's Kid header and the badge
+  facts' `kid`. `computer: "kid"` now plays at club, as any level the engine does not know.
+- **Refused cleanly:** a Kid match a 2.1.0 client kept (`restore`), and Kid's door, with a
+  sentence that says Kid mode was removed.
+- **Kept:** a pitch document an older engine set to Kid still reads and starts as club;
+  `wood.palette`'s Kid line cones stay through 2.1.x so a served look agrees with 2.1.0.
+- **Tools:** the strength gate's child pair, the Gym's `--rules kid`, `make games-kid` and
+  the probes' `kid` level are gone; the Playdate loses Kid from its COMPUTER row when it
+  next syncs.
+
 ## 2.1.0 (2026-12-09)
 
 - **Throws**: the same play. Every golden hash moved at the start only because a match

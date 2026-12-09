@@ -1,5 +1,34 @@
 # Kid mode
 
+## Removed (2.1.1)
+
+Jamie, 2026-12-09: "Okay I'm just gonna make a decision to remove kid mode from throwing
+wood entirely. Remove it from all surfaces and the engine. It is introducing to many
+unintended complications." Engine 2.1.1 takes it out:
+
+- **The rules, the meter and the computer** are gone from the core: `rules.kid` and the
+  fair spot (`raising.fairSpot`), `plan.meters.kid` and its soft flick (`flickIn`),
+  `plan.levels.kid` and every tune table's `kid` entry, the Kid line (`core/field`'s
+  `kidY`), the notation's Kid header, and the rulings `kingUp`, `helicopterCounts` and
+  `placed`. `rules.new` and `match.new` take no `rules`; a game has five base kubbs a side.
+- **The session** refuses `new { mode = "kid" }` and `newMatch { rules }` with a sentence
+  that says Kid mode was removed; `computer: "kid"` is a level the engine does not know and
+  plays at club, so a setup an older engine wrote still plays; `need.kid`, `kidY` and the
+  badge facts' `kid` are gone; a 2.1.0 Kid match kept on a device is refused by `restore`.
+- **The pitch** keeps reading an older document's Kid as club (docs/PITCH.md
+  "Differences", 13): that is how a 1.13 document reads, not Kid mode.
+- **The golden corpus** retires m18 and m19, the Kid matches (tests/golden/rule.mjs
+  `RETIRED`, docs/VERSIONING.md). Every other hash holds, so 2.1.1 is a patch: a 2.1 pitch
+  never played a Kid match, and 2.1.0 and 2.1.1 still agree on every match they share.
+- **Kept through 2.1.x:** `wood.palette`'s Kid line cones, unused, so a served look agrees
+  between 2.1.0 and 2.1.1; they go at the next minor.
+- **Not touched:** the 1.13 engine the clients keep for the App Store's 2.0 apps, where Kid
+  is still a level and a 2.0 host may still set a Kid pitch.
+- **Tools:** the Gym's `--rules kid`, the strength gate's child pair, `make games-kid`,
+  `kingtrap --kid` and the probes' `kid` level are gone.
+
+The rest of this note is the record of what was built from 0.15.0 to 2.1.0 and why.
+
 Since 0.15.0 the engine has a Kid match: gentler rules for both sides, a wider meter for a
 person and a Kid computer a child beats about three games in four. This note keeps the
 owner's decision, the design and the choices made inside it, the measurements, and where

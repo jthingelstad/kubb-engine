@@ -1,5 +1,9 @@
 # The computer player
 
+> The Kid computer this note measures in places went with Kid mode in 2.1.1 (Jamie,
+> 2026-12-09; docs/notes/kid-mode.md "Removed (2.1.1)"). The engine's levels are Beginner,
+> Club and Pro.
+
 How the engine decides what to do with a kubb or a baton, at each level, and what it asks
 of a game surface. A design, written 2026-11-21 for engine 0.11.0; the sections say which
 parts exist. Since 0.11.1 three of the four parts do (Read, Choose, Throw, with the plays

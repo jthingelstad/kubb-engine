@@ -58,15 +58,26 @@ export function resultDifference(want, have) {
   return null;
 }
 
+// Matches retired with a feature the engine no longer has, by name. Removing one of these
+// moves no hash: every other match plays as recorded, and no client of the release can make
+// the match any more (so two releases of one major.minor still agree on every match they
+// share). Once only, by the owner's decision, never to make a change look hash-neutral:
+//   m18, m19: the Kid matches. Kid mode left the engine in 2.1.1 (Jamie, 2026-12-09: "remove
+//   kid mode from throwing wood entirely"); a 2.1.0 pitch never played a Kid match.
+export const RETIRED = new Set(['m18-grass-off-A-near-kid', 'm19-sand-light-B-kid']);
+
 // What moved from corpus `want` to corpus `have`, matched by name:
 // `moved` the first match whose starting hash or any action differs (null when none), `added`
-// and `removed` the names in one corpus only. Adding a match moves no hash; removing one is a
-// change to what is pinned and counts as moved.
+// and `removed` the names in one corpus only, `retired` the removed names RETIRED lists.
+// Adding a match moves no hash; removing one is a change to what is pinned and counts as
+// moved, unless it is retired.
 export function diffCorpus(want, have) {
   const byName = (c) => new Map((c.matches || []).map((m) => [m.name, m]));
   const w = byName(want), h = byName(have);
   const added = [...h.keys()].filter((n) => !w.has(n));
-  const removed = [...w.keys()].filter((n) => !h.has(n));
+  const gone = [...w.keys()].filter((n) => !h.has(n));
+  const retired = gone.filter((n) => RETIRED.has(n));
+  const removed = gone.filter((n) => !RETIRED.has(n));
   let moved = null, result = null;
   for (const [name, a] of w) {
     const b = h.get(name);
@@ -82,7 +93,7 @@ export function diffCorpus(want, have) {
   }
   if (!moved && removed.length) moved = `${removed[0]}: removed`;
   if (!moved && want.tune !== undefined && have.tune !== undefined && want.tune !== have.tune) moved = `the tune (${want.tune} to ${have.tune})`;
-  return { moved, result, added, removed };
+  return retired.length ? { moved, result, added, removed, retired } : { moved, result, added, removed };
 }
 
 // (b) A corpus may not claim an engine newer than the one checking it.
@@ -114,6 +125,7 @@ function belowBase(engine, base) {
 export function writeDecision({ engine, corpusVersion, base, diff }) {
   if (!diff.moved) {
     if (diff.result) return { write: true, keepVersion: true, message: `golden: no hash moved; updating the recorded results (first: ${diff.result})` };
+    if (diff.retired?.length && !diff.added.length) return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.retired.length} retired match(es) dropped (${diff.retired.join(', ')})` };
     if (!diff.added.length) return { write: false, refused: false, message: 'golden: no hash moved and no match added; hashes.json left as it is' };
     return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.added.length} match(es) added (${diff.added.join(', ')})` };
   }

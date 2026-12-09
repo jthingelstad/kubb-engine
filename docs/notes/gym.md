@@ -772,6 +772,11 @@ The computers, before (0.12.0's tune) and after:
 
 ### Kid (2026-11-22)
 
+> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
+> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
+> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
+
+
 Engine 0.15.0: the Kid rules, the Kid meter and the Kid computer (docs/notes/kid-mode.md).
 `versus`, `match.lua` and `physmatch.lua` take `--rules kid`: every match by the Kid rules,
 and the human thrower plans on the Kid meter (`human.meterName`); `level=kid` is a level a
@@ -1055,6 +1060,10 @@ passed too near the king or an own-half kubb" (`k.line`), the share of those the
 unsafe (`k.byKing`), moved by the play (`k.moved`) and with no safe line (`k.unsafe`).
 
 ## The strength gate
+
+Since 2.1.1 the gate has two pairs, club over beginner and pro over club: the third, a child
+against the Kid computer, went with Kid mode (docs/notes/kid-mode.md "Removed (2.1.1)"). The
+history below keeps all three.
 
 `make test` (and CI) pins the order of the computer's levels with `tests/node/strength.test.mjs`
 (2026-11-28): club against beginner, pro against club, and a child (the human thrower, its

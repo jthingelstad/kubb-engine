@@ -195,6 +195,11 @@ baton's lob runs on after it lands. A person may still put the circle there.
 
 ### The Kid rules (0.15.0)
 
+> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
+> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
+> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
+
+
 A game made with `rules = "kid"` (`rules.new`, `match.new`; kept as `g.rules`, so a save
 keeps it; absent in every game before 0.15) plays the Kid rules, `rules.kid`
 (docs/notes/kid-mode.md has the owner's decision and every choice):

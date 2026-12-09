@@ -296,7 +296,7 @@ end
 -- Who throws is core/order's; now and then the team changes a baton's
 -- thrower or its inkaster, drawn from its own generator so the throws
 -- themselves are the same with or without it.
--- extra (optional) is merged into the game's options after they are drawn (rules = "kid":
+-- extra (optional) is merged into the game's options after they are drawn (until 2.1.1, rules = "kid":
 -- the Kid rules), so the draws are the same with or without it.
 function thrower.playGame(seed, check, swap, extra)
 	local t = thrower.new(seed)

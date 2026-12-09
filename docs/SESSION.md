@@ -121,7 +121,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 | Call                         | Returns           | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `newPractice(opts)`          | view              | `{ scene, surface: "grass" \| "sand" \| "snow" \| "grid", level, set, drill, throw }`. The practice pitch (scenes/drills.lua's free throw); `drill: true` throws kubbs at the circle. Since 0.14 a `scene` named decides the surface and the set as for a match (below), and `setSurface` then takes only a surface the scene allows.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo }`. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` (since 1.5.0) makes it blind, commit then reveal ("The blind throw to go", below). `rules: "kid"` (since 0.15): the Kid rules whatever the computer (pass and play with two children); absent, a match has them only with the Kid computer. Since 2.1 Kid mode has its own door, `new` with `mode: "kid"` ("Kid matches", below), and a Kid match with computer players in a team is refused. `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"kid"` (since 0.15), `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; `"kid"` with a computer side makes the match a Kid match ("Kid matches", below); absent, unknown or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
+| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo }`. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` (since 1.5.0) makes it blind, commit then reveal ("The blind throw to go", below). `rules` (0.15 to 2.1.0, `"kid"`, the Kid rules) is refused since 2.1.1, when Kid mode left the engine ("Kid matches", below). `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; absent, unknown (`"kid"` since 2.1.1 among them) or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
 | `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
 | `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`, an added field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -149,7 +149,6 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   first ("kubb 2 of 2"), or with `rethrow` true the kubbs rethrown ("rethrow 1 of 1": two
   in and one out, the out one again; before, "kubb 3 of 3"); the label and the aim's
   `rail` (`n`, `of`, `rethrow`) say the same. A kubb out twice is not thrown a third time;
-  and in a Kid match `kid: true` and `kidY`, the Kid line in the view frame;
   `key` is the lineup's key for that player, on a shared pitch the pitch member it
   belongs to).
   `setup.kingInLine` (1.13.0): true when the aim the engine offers a person's baton could
@@ -208,14 +207,12 @@ crowded }`; `ends[i] = { which, pose, inBounds, obstructedBy, ok, why }` (`why`:
   `"KING TOO EARLY: GAME OVER"`, and `"RESIGNED"` for a resignation, whose `text`
   begins with the team's name (`"Riverside resigned: Oak wins"`; before 0.7.4 its
   `short` was the first 12 characters, `"RIVERSIDE RE"`). Words no rule knows are cut
-  at a word, never inside one. In a Kid match (0.15.0) a king stood back up reads
-  `"KING BACK UP"` and a kubb the engine placed `"OUT TWICE: PLACED"`, never the
-  standard game's ending or punishment. Output only: not in the snapshot or any hash.
+  at a word, never inside one. Output only: not in the snapshot or any hash.
 
 Every match need also carries `card` (informational: `{ kind: "settle" | "handoff" |
 "pass", ... }`, the Playdate's cards; nothing waits on them), `turn`, `throws`, `teams`,
-`standing`, `last { text, short }` (the last ruling) and `resignPending`, and in a Kid
-match `kid: true` (since 0.15), so a client can say so on screen.
+`standing`, `last { text, short }` (the last ruling) and `resignPending`. (From 0.15 to
+2.1.0 a Kid match's needs also carried `kid: true`; Kid mode left the engine in 2.1.1.)
 
 **items** are the pieces as the renderer draws them: `{ id, kind, team, x, y, z, qw, qx,
 qy, qz, toppled }`, kinds `kubb`, `king`, `baton`, `stake`. **camera** is core/camera's
@@ -224,13 +221,13 @@ point looked at, focal length `f` with principal point `cx cy` for the Playdate'
 240 screen (scale `f` by the canvas width over 400). **aim** is `{ marker { x, y, r, on,
 set, kind, shown }, thrower { x, y, swivel, set }, plan { release, arcSet, tilt, spin,
 level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo, releaseHi }, arc
-[{x, y, z}]?, projectile, drill, lineY, forwardY, advY, advText, kidY?, halfWidth, backMax,
+[{x, y, z}]?, projectile, drill, lineY, forwardY, advY, advText, halfWidth, backMax,
 rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching, kingInLine? }`
 (`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
 way to a field kubb, a person's baton in a match; absent otherwise; "The king out of the line").
 **dial** is hud.clock's state: `{ phase, arm, crank, back, powerLo, powerHi, releaseLo,
 releaseHi, deadDeg, overDeg, lastBack, lastStop, prompt }`. **minimap** is `{ pieces,
-aim { x0, y0, x1, y1 }, advY, lineY, kidY?, wind }`.
+aim { x0, y0, x1, y1 }, advY, lineY, wind }`.
 
 ### Each frame
 
@@ -312,7 +309,7 @@ All return `{ aim, camera }`, and do nothing unless this browser may aim now.
 Practice also has `setDrill(on)`, `reset()` and `setSurface(name)`, which return a view.
 
 **Levels and the person's meter** (0.13; docs/notes/throw.md "The person's meter"). A
-level (`kid`, `beginner`, `club`, `pro`) is the computer's standard only: the `computer` option, a
+level (`beginner`, `club`, `pro`) is the computer's standard only: the `computer` option, a
 computer side's players. Every person throws on one meter, whatever level `newPractice`,
 a player's entry, a thrower or `setLevel` names; those fields are still taken, kept and
 returned (the view's `plan.level`, `need.level`, `thrower.level`), so older callers do not
@@ -320,8 +317,7 @@ break, and a person's level picker can go. The bars carry the difficulty by dist
 for a short throw, narrow for a long one. The aim view's `plan.powerLo..powerHi` and
 `releaseLo..releaseHi` (and the dial's) are the bars for the throw as it is aimed now and
 change whenever the circle or the stance moves, so a surface redraws its bands from every
-view, as it already does; there is no new field. A Kid match's people throw on the Kid meter
-(0.15, docs/notes/throw.md "The Kid meter"): the same fields, much wider bars.
+view, as it already does; there is no new field.
 
 **A person's throw level** (since 1.3.0; docs/notes/throw.md "The honest meter (1.3.0)").
 A person's player entry in `newMatch`'s teams takes `throw`: `"easy"`, `"standard"` or
@@ -336,7 +332,7 @@ refused: `newMatch` fails with an error that says so. A computer entry carries n
 `need.setup.thrower.throw` is the thrower's level when not standard, and the aim view's
 bars are that meter's, switching when the `thrower` action hands the throw to a person on
 another level. `newPractice` takes `throw` too (an unknown value is standard) and its throw
-checkpoint keeps it. A Kid match keeps the Kid meter for every person, whatever their level.
+checkpoint keeps it.
 On a shared pitch each member says their own level as `me.throw` (docs/PITCH.md).
 
 **Computer players** (0.17.0). Jamie (2026-11-22): "In online play we should be able to
@@ -357,11 +353,8 @@ teams: {
 - **The entry.** `cpu: true` (exactly `true`) makes the player a computer. `level`:
   `"beginner"`, `"club"` or `"pro"`; absent, the match's `computer` level (club when
   none). `"kid"`, or any other value, is refused: `newMatch` fails with an error that says
-  so. Kid is a match's rules, a game of its own (below). From 0.17 to 1.13, with the Kid
-  computer chosen, a computer player made the match a Kid match and played as the Kid
-  computer. Since 2.1 computer players in a team are a shared pitch's, and a pitch never
-  plays a Kid match: `newMatch` refuses a Kid match (`computer: "kid"`, `rules: "kid"` or
-  `mode: "kid"`) with a computer player in a team. `name`: a
+  so. (From 0.17 to 1.13, with the Kid computer chosen, a computer player made the match a
+  Kid match; Kid mode left the engine in 2.1.1.) `name`: a
   generated name, or absent; an absent name is made by core/namegen from the match's seed
   and the seat (Team A's players 1 to 6, Team B's 7 to 12; `mix(seed, 4, seat)`), never
   one another player of the match has, so every client makes the same. `key`: as for a
@@ -398,7 +391,7 @@ teams: {
   person, whoever throws first; the pass card only before a person's throw.
 - **The game file.** `[Throw Levels]` names every computer player with its level, in team
   order, Team A's first; people are not listed, except (since 1.3.0) a person on `easy` or
-  `hard`, as `<id> easy` (never in a Kid match); `[Mode]` is `"Vs Computer"` when any
+  `hard`, as `<id> easy`; `[Mode]` is `"Vs Computer"` when any
   computer plays, `"Computer vs Computer"` when both teams are computers only, `"Pass and
   Play"` otherwise.
 - **One device.** The same lineup plays with no pitch: a person with a computer partner
@@ -408,38 +401,18 @@ teams: {
   false) and is given `cpu: true` by `setControl` releases on its next frame, the very
   throw the old host would have made.
 
-**Kid matches** (0.15.0, docs/notes/kid-mode.md). The Kid computer (`computer: "kid"` with a
-computer side) or `rules: "kid"` makes the match a Kid match: `opts.rules = "kid"` in the
-snapshot (absent in every other match, whose snapshot is as before), the Kid rules for both
-sides (three base kubbs a side; every kubb and every baton at a kubb thrown from the Kid
-line, 2 m in front of the baseline, or the advantage line beyond it; the king shot from the
-baseline; an early king stood back up; no punishment kubbs, so no `punish` need; a
-helicopter counts) and the Kid meter for every person. What a client does with it:
-`need.kid` to say it is a Kid match; `setup.kidY` (also `aim.kidY` and `minimap.kidY`) to
-draw the Kid line, which in a Kid match is where the thrower stands by default (`forwardY`,
-the stance's limit, is the Kid line or the advantage line beyond it, for kubbs too);
-`aim.advText` reads `KID LINE  2.0 M` while the Kid line is the one thrown from. A kubb's
-setup has `forwardY` too: the baseline in a standard match, as before.
-
-Kid mode (2.1.0; Jamie, 2026-12-08: "Kid mode is not a level. It is a specific game mode.
-And online play should not even be an option in kid mode"; docs/notes/kid-mode.md "Its own
-game, offline"). Kid is not on any level row (`pitch.optionRows` and `constants().LEVELS`
-are Beginner, Club and Pro). A client's home menu starts it with
-`kubbCall("new", { mode: "kid", seed, start, teams?, cpu?, scene?, surface?, set?, opening?,
-raising?, wind?, modeName? })`: a match against the Kid computer on this device, every
-other option as `newMatch` takes it, the computer on Team B unless `cpu` names another side
-(`session.kidOptions`). It is exactly `newMatch { computer: "kid", cpu }`: the same start,
-byte for byte, and the same hashes, so nothing is new in the snapshot. A Kid match is never
-a shared pitch's: the pitch's reducers never start one (docs/PITCH.md "Differences", 13),
-and `rebuild` refuses a start or setup that makes one ("a shared match is never a Kid
-match").
-
-**The contract: a Kid match is never recorded, shared or counted.** `need.kid` is `true`
-on every need of a Kid match, the last (`kind: "over"`) included, and absent in every
-other match. A client reads it and keeps the match off every social path: no sign-in
-prompt, no badges, no share link, reel or embed, no record sent to the api, nothing
-counted toward a player's facts or stats (a client's anonymous screen and action counts
-are its own fixed list's). A Kid game never leaves the device.
+**Kid matches** (0.15.0 to 2.1.0; removed in 2.1.1, docs/notes/kid-mode.md). Jamie,
+2026-12-09: "remove kid mode from throwing wood entirely". Since 2.1.1 the engine has one
+set of rules: `new` with `mode: "kid"` and `newMatch` with `rules` are refused with an
+error that says Kid mode was removed; `computer: "kid"` is a level this engine does not
+know and throws at club, as any other unknown level (so a setup an older engine wrote
+plays); the needs carry no `kid`, the setup, aim and minimap no `kidY`; and a match a 2.1.0
+client kept as a Kid match (`opts.rules` or `save.game.rules` `"kid"`) is refused by
+`restore`, never played as another. Kid matches were never shared on 2.1 (a pitch never
+started one), so 2.1.0 and 2.1.1 still play every match they share alike. A pitch document
+an engine from 0.15 to 1.13 set to Kid still reads and starts as club (docs/PITCH.md
+"Differences", 13). The 1.13 engine a client keeps for the App Store's 2.0 apps is another
+engine and keeps its Kid level.
 
 **The controls** (since 0.9; Jamie, 2026-11-20: "more analog allow the slider to select
 any value in a range"). `aim.controls` gives a slider its numbers from the engine:
@@ -528,7 +501,7 @@ practice is as before, and a circle or stance a person sets is never moved.
   no line could be offered clear of it. A client shows "the king is in the way" while it is
   true. Absent otherwise, so a client that ignores it behaves as before.
 
-`lua5.4 tools/kingtrap.lua [--seeds 20] [--kid] [--off]` plays the scripted new player
+`lua5.4 tools/kingtrap.lua [--seeds 20] [--off]` plays the scripted new player
 (docs/notes/throw.md "The king out of the line (1.13.0)"); `--off` (`throw.tune.kingAware`
 false) measures the aim offered before.
 
@@ -620,7 +593,7 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   a thrown kubb included, within rounding; and never under the floors
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
-  `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`, including in Kid mode; a kubb's nose, spin and wobble
+  `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`; a kubb's nose, spin and wobble
   exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target, or since 1.13.0 where the aim
   offered stands to keep the king out of the line, `throw.autoStance`); the target in the marker's
@@ -904,8 +877,7 @@ centre (0, 4) does it for everything.
   decides, holding the surface and the set to those it allows (Tournament: grass and
   `usa`). Any scene works. A pitch's surface is the scene's, and so are its fixtures (since 1.13.4: the Court's boards stand on each neighbour, never an item); the set is for drawing only.
 - `level`: `"beginner"`, `"club"` or `"pro"` for every team; or `levels`: weights to draw
-  each team's level from, default `{ beginner: 3, club: 5, pro: 2 }`. Kid is refused: a
-  neighbour plays the standard rules.
+  each team's level from, default `{ beginner: 3, club: 5, pro: 2 }`. Kid is refused.
 - `thin`: 1, 2 or 3 (default 2): a recording's poses every `thin / 50` s (`frameDt`).
 - `now`: the host's clock at opening, seconds (default 0). Each pitch's first throw comes
   1 to 20 s after it, so the pitches do not start together.
@@ -1015,10 +987,10 @@ The actions:
   degrees, taps). Every client applies `launch`, never `plan`; the kubb's `spin` is what
   the side's next kubb starts from (below), and `checkThrow` holds the throw to it. The
   computer's throws and older actions have none.
-  `launch.tip` (switched on in 1.5.0 for the club and pro computers and a person's Easy, Standard and Hard meters, off for kid, beginner and the Kid meter: `plan.squareFor`; docs/notes/throw.md "The square
+  `launch.tip` (switched on in 1.5.0 for the club and pro computers and a person's Easy, Standard and Hard meters, off for beginner: `plan.squareFor`; docs/notes/throw.md "The square
   arrival"): with the square arrival on, a baton's launch carries how far (radians) it
   leans forward from upright as the hand lets go, and every client launches it so; a
-  launch without it (a kid or beginner computer's, the Kid meter's, and every 1.4 action)
+  launch without it (a beginner computer's, and every 1.4 action)
   leans as the short throw's hand does, as before. The engine sets it in the action it
   makes; a client passes the action through unchanged. It is an added field: an engine
   that does not know it would launch upright, so 1.5.0, which switches it on, moved the
@@ -1095,8 +1067,7 @@ spent, nothing goes on the score sheet's turns, and turn 1 starts after it as al
 
 - **Turning it on**: `newMatch({ ..., togo: true })` (or `"on"`). If it is absent or
   false, the match starts as before and `first` decides. With it on, `first` is ignored.
-  It is never on in a Kid match (`rules: "kid"` or the Kid computer) or in a match with no
-  person in it (`cpu: "both"`), nor when neither team's first player is a person (the
+  It is never on in a match with no person in it (`cpu: "both"`), nor when neither team's first player is a person (the
   first player throws the baton to go, so there would be nobody to throw it). It is kept in the start, so a match that has it gets
   other hashes. A shared pitch carries it as the setting `togo: "on" | "off"`
   (docs/PITCH.md "The throw to go"). **The product default is on**, but the engine's
@@ -1157,7 +1128,7 @@ spent, nothing goes on the score sheet's turns, and turn 1 starts after it as al
   match: `replay`, `checkThrow` (`type: "togo"`: the same meter and swing checks as a
   baton) and `checkStart` all handle them.
 - **The computer**: its baton goes to `togo.target(level)` on the level's swing, mistakes
-  and nerves (`togo.tune.short`: club 1.25 m short, beginner 1.8 since 1.12.0, kid and pro 1.4). Seeded on seed
+  and nerves (`togo.tune.short`: club 1.25 m short, beginner 1.8 since 1.12.0, pro 1.4). Seeded on seed
   purpose 5. It is never more likely to knock the king over than a person of its
   standing (tests/lua/session/test_togo.lua).
 
@@ -1202,7 +1173,7 @@ While it is on:
 - Every output is in `side`'s view frame, whoever throws. That covers `view`, `aim`,
   `frame`, `showAt`, `apply`, `recording`, `need`, `cpuPlay` and the needs inside them.
   - Turned: items, aim, minimap, a recording's bursts and spots, a setup's lines
-    (`lineY`, `forwardY`, `advY`, `kidY`), `setup.settled`, and a raise's or a punishment
+    (`lineY`, `forwardY`, `advY`), `setup.settled`, and a raise's or a punishment
     kubb's poses, cursor, bounds and keep-out circles.
   - Each output carries `view: side`, and each need `frame: side`.
 - When the other side throws, inkasts or raises, `camera` is a camera at the viewer's end
@@ -1471,7 +1442,7 @@ tables are put back on it, and refuses with a `why`:
 - a number that is not finite, nesting past 24 or more than 200,000 values;
 - a phase the rules do not know; attacker and defender not one side each; a turn past
   2,000, batons past 6, throws past 10,000, settle counts past 10, a round past 1,000;
-- not exactly the kubbs a game has (five a side, three by the Kid rules, `a1`.. and `b1`..),
+- not exactly the kubbs a game has (five a side, `a1`.. and `b1`..; since 2.1.1 a game with `rules`, 2.1.0's Kid game, is refused),
   a kubb of no known kind, half or place, a base kubb out of its own half or out of play (a
   base kubb is on the pitch, or in hand once knocked down); queues naming kubbs the game
   does not have, or one twice;
@@ -1845,11 +1816,8 @@ What a throw did, for the renderer and for a replay:
 
 `result.flag` is the throw's words for a baton: `"HELICOPTER"` (an illegal baton by the
 standard rules), `"<n> DOWN"`, `"MISS"`; none for a kubb thrown in (its `restText` is its
-line). `down` is the pieces it toppled. In a Kid match, a king knocked down early and stood
-back up (the ruling's `kingUp`) is no kubb down: since 0.17.0 `down` then counts the kubbs
-only and `flag` is theirs (`"1 DOWN"`), or `"KING BACK UP"` when the king was all it
-felled, as `ruling.short` says (before, such a baton read `"1 DOWN"` beside a ruling of
-`miss` and `kingUp`). `toppled` still lists the king.
+line). `down` is the pieces it toppled. (From 0.17.0 to 2.1.0 a Kid match's king knocked
+down early and stood back up was no kubb down; Kid mode left the engine in 2.1.1.)
 
 `result.arrival` (1.8.0) is how a baton met the first piece it touched, read from the world as
 the contact was found (`throw.arrivalOf`): `att`, its attitude in its turning plane folded to a
@@ -1877,10 +1845,8 @@ part's, `winner` the side that won when the throw ended the match. A baton's cod
 `pushedOut`, `kingWin`, `kingEarly`, `resigned`. A kubb's: `inForNow`, `outForNow`,
 `ownHalfOut`, then at the round's last kubb `in` (n thrown), `rethrow` (n), `punish`
 (n), `lowered`, `rescue` (n), `ownHalf`, or `kingKubb` (the king toppled). The words are
-as they were. A Kid match (0.15.0) adds `kingUp` (the king knocked down early and stood
-back up: "king down early: stood back up" after a baton's parts, "king down: stood back
-up" for a kubb thrown in), `helicopterCounts` ("helicopter: counted") and `placed` (n
-kubbs out twice stood at the fair spot, in place of `punish`).
+as they were. (From 0.15.0 to 2.1.0 a Kid match added `kingUp`, `helicopterCounts` and
+`placed`; Kid mode left the engine in 2.1.1, and no ruling carries them.)
 
 Since 0.4.1, `timeline.contacts` lists wood-on-wood strikes in physics time
 (seconds from release). Each `{t, a, b, idA, idB, strength}` gives both body
@@ -2004,10 +1970,10 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   to, rgb]`, of the height from the foot), `head`, and the `detail` and `emblem` a flat
   client draws; `order` every set id, classic (plain wood) first, and `names` each one's
   name to show (since 1.13.8).
-- `kubbCall("wood.field", { advantageY, kidY })` -> core/field's `describe` (1.13.8): the
+- `kubbCall("wood.field", { advantageY })` -> core/field's `describe` (1.13.8): the
   pitch's painted lines as `lines` (`[x0, y0, x1, y1]`, each along an axis, `lineWidth` m
   wide: the sidelines, the baselines, the centre line's dashes, then the advantage line's
-  and a Kid match's when given), the `stakes` (`{ x, y }`), and `halfWidth`, `length`,
+  when given; 2.1.0's `kidY` went with Kid mode in 2.1.1), the `stakes` (`{ x, y }`), and `halfWidth`, `length`,
   `center`, `stakeRadius` and `stakeHeight`, in world metres (y from Team A's baseline).
 - `kubbCall("wood.palette", { scene })` -> `{ scene, palette }` (1.13.7, core/palette.lua):
   what the scene paints, the web's values. An id the catalogue does not have answers Park's
@@ -2023,7 +1989,7 @@ in the engine"). No session is needed and a job in flight does not refuse them.
 - Since 1.13.13 a palette also has the rest of what the web paints the scene with, at its
   values (src/render/palette.js and its scenes' modules, 2026-12-08), for a client that
   draws as much: `sky` (`top`, `low`, Camping's `mid`: the sky's gradient, where
-  `ground.sky` is what the ground fades to), `cone` (the Kid line's cones: `cone`, `band`,
+  `ground.sky` is what the ground fades to), `cone` (the Kid line's cones, unused since 2.1.1 and kept through 2.1.x so a served look agrees with 2.1.0: `cone`, `band`,
   `ink`; Park, Beach, Snow, Tournament), Camping's `kingWood` (the king's glowing tones) and
   `baton` (a baton by moonlight), Techno's `team` (`A` and `B`: `lit`, `dim` while the
   piece lies, `deep`, `dimDeep`), `kingDim` and `baton` (`edge`, `body`, `core`), and
@@ -2263,7 +2229,7 @@ the sequential random generators.
   "Tests").
 - Computer players: `tests/lua/session/test_computers.lua`: names, the throwing order
   with mixed teams, each computer at its own level, team decisions, the thrower action,
-  Kid and the refusals, the old `cpu` option, the game file and names.check, one device,
+  no Kid and the refusals, the old `cpu` option, the game file and names.check, one device,
   and a host change mid-throw.
 - A shared match you do not have to trust (1.5.0): `tests/lua/session/test_trust.lua`
   (each attack of the security review refused: a throw, a raise and a baton to go for the

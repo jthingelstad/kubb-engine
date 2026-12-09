@@ -18,7 +18,7 @@ back with no warnings.
   which `session/api.lua` dispatches like `names.<name>`. It holds one recorded game for
   each Lua state, with its event log. It never touches a match the session runs.
 
-There are no Kid rules. Record mode does not use the physics, the tune, the random seed or
+There are no Kid rules (and since 2.1.1 the engine has none). Record mode does not use the physics, the tune, the random seed or
 the clock, so it needs no `useTune` or `new` first.
 
 ## The idea: a log of events

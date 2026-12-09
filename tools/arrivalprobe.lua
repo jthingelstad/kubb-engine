@@ -6,7 +6,7 @@
 --          the stance (grass, no stakes, turned 0 to 90 degrees, seeded) and at the two
 --          tight groups of tests/fixtures/drive/positions.lua (group1 from the baseline,
 --          group2 from an advantage line), by
---            kid, beginner, club, pro  the computer: autothrow.choose's plan and hand
+--            beginner, club, pro  the computer: autothrow.choose's plan and hand
 --                     (the level's arc, plan.arcFor where cpu.tune.drive knows it, else
 --                     plan.sharedArcFor; plan.solve, autothrow.swing with the level's
 --                     swingScale, plan.launch with the level's nerves), at the kubb itself,
@@ -56,7 +56,7 @@
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--n 200] [--seed 11]
---     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who kid,beginner,club,pro,centre,hand]
+--     [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--who beginner,club,pro,centre,hand]
 --     [--speeds 6,8,10] [--step 15] [--rate <rad/s>] [--phases 6]
 --     [--layouts lone,col5,loose] [--weights engine,real] [--set plan.name=value]
 --     [--trace <attitude>:<phase> [--steps 60]] (sweep: that one throw of each layout and
@@ -96,7 +96,7 @@ local n, seed = 200, 11
 local parts = { arrival = true, sweep = true }
 local ranges = { 2, 3, 4, 5, 6, 8 }
 local groups = { "group1", "group2" }
-local who = { "kid", "beginner", "club", "pro", "centre", "hand" }
+local who = { "beginner", "club", "pro", "centre", "hand" }
 local speeds, step, rate, phases = { 6, 8, 10 }, 15, nil, 6
 local layouts = { "lone", "col5", "loose" }
 local weights = { "engine", "real" }
@@ -257,7 +257,7 @@ local function pct(a, b) return b > 0 and fmt("%3.0f%%", 100 * a / b) or "  - " 
 -- Part 1: arrivals as the game throws
 
 local PY = 1
-local CPU = { kid = true, beginner = true, club = true, pro = true }
+local CPU = { beginner = true, club = true, pro = true }
 
 -- the plan and launch for thrower `name` from (px, py) to (tx, ty)
 local function planFor(name, px, py, tx, ty)

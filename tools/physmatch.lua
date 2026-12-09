@@ -8,7 +8,7 @@
 --
 --   lua5.4 tools/physmatch.lua [--n 3] [--seed 1] [--out build/physgames] [--maxturns 40]
 --     [--surface Grass|Sand|Snow] [--scatter 1] [--raise apart|par|together|first]
---     [--level kid|beginner|club|pro] [--rules kid] [--mixed] [-v] [--core | --pieces]
+--     [--level beginner|club|pro] [--mixed] [-v] [--core | --pieces]
 --
 -- The pieces (1.7.0, tools/pieces.lua): by default the web's and the iPhone's, tune/faithful.lua
 -- and tune/faithfulplan.lua as tune/pointer.lua applies them; --core the core's defaults, what
@@ -54,7 +54,7 @@ end
 
 local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local n, seed, out, maxTurns, verbose, surface, scatter = 3, 1, "build/physgames", 40, false, "Grass", nil
-local raise, level, rulesKind, mixed
+local raise, level, mixed
 local i = 1
 while i <= #arg do
 	local a = arg[i]
@@ -65,7 +65,6 @@ while i <= #arg do
 	elseif a == "--surface" then surface = arg[i + 1]; i = i + 1   -- Grass, Sand or Snow
 	elseif a == "--raise" then raise = arg[i + 1]; i = i + 1
 	elseif a == "--level" then level = arg[i + 1]; i = i + 1
-	elseif a == "--rules" then rulesKind = arg[i + 1]; i = i + 1   -- kid: the Kid rules (0.15.0)
 	elseif a == "--scatter" then scatter = tonumber(arg[i + 1]); i = i + 1
 	elseif a == "--mixed" then mixed = true
 	elseif a == "-v" then verbose = true
@@ -107,7 +106,7 @@ for gi = 1, n do
 		end
 		for j, p in ipairs(tB.players) do p.cpu, p.level = true, LV[(gi + 2 * j) % 3 + 1] end
 	end
-	local m = match.new { start = start, first = (gi % 2 == 0) and "B" or "A", surface = surface, rules = rulesKind,
+	local m = match.new { start = start, first = (gi % 2 == 0) and "B" or "A", surface = surface,
 		teams = { A = tA, B = tB }, mode = mixed and "Vs Computer" or nil }
 	-- both teams are the computer at `level`, so both raise by its policy (0.12.0,
 	-- core/cpu.raising) unless --raise names one: the Gym's plain run does the same

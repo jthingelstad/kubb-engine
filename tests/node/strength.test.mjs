@@ -2,10 +2,8 @@
 // Each adjacent pair of beginner, club and pro plays a fixed set of seeds against each other
 // with the Gym's versus (tools/gym/versus.mjs: every seed both ways round, desktop Lua in
 // worker processes, so no tune is loaded in this process), and the stronger level's score
-// must stay at or above a floor. The Kid computer is not below beginner head to head (it is
-// tuned against a child on the Kid meter, not against beginner), so its gate is that: a
-// child, the human thrower with its recorded misses tripled, by the Kid rules, must still
-// win at least its floor against it.
+// must stay at or above a floor. (Until 2.1.1 a third pair held a child against the Kid
+// computer by the Kid rules; Kid mode left the engine then.)
 //
 // Fixed seeds and a fixed turn limit: on one platform the same engine gives the same
 // result every run, so the gate never fails by chance. The floors sit well under the
@@ -35,7 +33,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const PAIRS = [
   { a: 'level=club', b: 'level=beginner', floor: 0.9 },
   { a: 'level=pro', b: 'level=club', floor: 0.85 },
-  { a: 'level=club;thrower=human;hand=3', b: 'level=kid', rules: 'kid', floor: 0.65 },
 ];
 export const GATE = { n: 40, seed: 1, maxturns: 40 };
 
@@ -46,9 +43,9 @@ const jobs = Math.max(2, Math.min(8, (os.availableParallelism?.() || os.cpus().l
 // Measured on the faithful pieces (300 seeds): club v beginner 100.0%, pro v club 99.3% (98.7 to
 // 100.0), the child v the Kid computer 88.3% (85.7 to 91.0); the core's are 1.7.0's above.
 for (const core of [false, true]) for (const p of PAIRS) {
-  test(`${p.a} beats ${p.b}${p.rules ? ` (${p.rules} rules)` : ''}${core ? ', the core\'s pieces' : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
+  test(`${p.a} beats ${p.b}${core ? ', the core\'s pieces' : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
     const o = {
-      ...GATE, jobs, probe: 0, sets: [], rules: p.rules, core,
+      ...GATE, jobs, probe: 0, sets: [], core,
       model: path.join(root, 'tools', 'gym', 'human-model.json'),
     };
     const r = await versusRun(o, parseSpec(p.a, 'A'), parseSpec(p.b, 'B'), 'Grass');
