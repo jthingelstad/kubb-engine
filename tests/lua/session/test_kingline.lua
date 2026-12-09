@@ -185,10 +185,3 @@ test("kubbs thrown in group with field kubbs already standing on the left", func
 	local x = s:aimView().marker.x
 	expect.near(x, -(throw.kingReach() + throw.tune.inkastSpread), 1e-9, "the left, with it")
 end)
-
-test("the scripted new player in a Kid match: no king felled by the aim offered (Park, 20 seeds)", function()
-	local kt = dofile("tools/kingtrap.lua")
-	local total = kt.run { seeds = 20, turns = 3, scenes = { "day" }, kid = true }
-	expect.eq(total.lined, 0, "lines through the king")
-	expect.eq(total.kingHit, 0, "kings stood back up")
-end)

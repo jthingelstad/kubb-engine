@@ -12,9 +12,8 @@
 //   node tools/gym.mjs bank <records dir> [--json file] [--engine dir]
 //   node tools/gym.mjs fit <records dir> [--write]
 //   node tools/gym.mjs versus --a "<spec>" --b "<spec>" [--n 300] [--seed 1]
-//       [--surfaces Grass] [--jobs N] [--json file] [--maxturns 40] [--probe 2] [--rules kid]
+//       [--surfaces Grass] [--jobs N] [--json file] [--maxturns 40] [--probe 2]
 //       spec: level=pro;thrower=cpu;raise=apart;<tune path>=<number>... (';' or ',')
-//       --rules kid: every match by the Kid rules (0.15.0), a person on the Kid meter
 //       --core: the core's pieces and hand, the Playdate's (since 1.7.0 every run plays the web's
 //       and the iPhone's by default: tune/faithful.lua and tune/faithfulplan.lua, as
 //       tune/pointer.lua applies them, tools/pieces.lua; --faithful, the flag before, is that)
@@ -65,7 +64,6 @@ function parse(argv) {
     else if (a === '--a') o.a = take();
     else if (a === '--b') o.b = take();
     else if (a === '--probe') o.probe = Number(take());
-    else if (a === '--rules') o.rules = take();
     else if (a === '--faithful') o.core = false;
     else if (a === '--core') o.core = true;
     else if (a === '--write') o.write = true;
@@ -122,7 +120,6 @@ function workerArgs(o, c, from, to, out) {
   if (c.thrower === 'human') a.push('--model', o.model);
   for (const s of o.sets) a.push('--set', s);
   if (o.engine) a.push('--engine', o.engine);
-  if (o.rules) a.push('--rules', o.rules); // (until 0.16.0 --rules was read and never passed on)
   if (o.core) a.push('--core');
   return a;
 }
@@ -136,7 +133,6 @@ export function reproOf(o, c, t) {
   if (c.thrower === 'human') parts.push(`--model ${rel(o.model)}`);
   for (const s of o.sets) parts.push(`--set ${s}`);
   if (o.engine) parts.push(`--engine ${rel(o.engine)}`);
-  if (o.rules) parts.push(`--rules ${o.rules}`);
   if (o.core) parts.push('--core');
   parts.push(`--repro ${t.m}:${t.t}`);
   return parts.join(' ');

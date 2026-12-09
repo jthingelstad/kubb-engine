@@ -206,7 +206,7 @@ test("the thrower action: between people only", function()
 	expect.eq(r2.why, "computer")
 end)
 
-test("Kid: one computer player is never Kid; a Kid match has no computer players in a team (2.1.0)", function()
+test("no Kid (2.1.1): a computer player is never Kid; the Kid computer, rules and mode are gone", function()
 	local ok, err = pcall(new, { teams = { A = { players = { { name = "Mighty Maple" } } },
 		B = { players = { { cpu = true, level = "kid" } } } } })
 	expect.eq(ok, false)
@@ -214,25 +214,22 @@ test("Kid: one computer player is never Kid; a Kid match has no computer players
 	local bad = json.decode(kubbCall("new", json.encode { mode = "match", teams = { A = { players = { { name = "Mighty Maple" } } },
 		B = { players = { { cpu = true, level = "expert" } } } } }))
 	expect.truthy(bad.error and bad.error:find("computer player", 1, true), "the refusal names the reason")
-	-- (2.1.0) computer players in a team are a pitch's, and a pitch never plays a Kid match
+	-- Kid's rules and its door are refused, with a sentence that says so
 	for _, o in ipairs {
-		{ computer = "kid", teams = { A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } },
-			B = { players = { { name = "Quiet Juniper" } } } } },
-		{ rules = "kid", teams = { A = { players = { { name = "Mighty Maple" } } },
-			B = { players = { { cpu = true, level = "club" } } } } },
-		{ mode = "kid", teams = { A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } } } },
+		{ rules = "kid", teams = { A = { players = { { name = "Mighty Maple" } } } } },
+		{ mode = "kid", teams = { A = { players = { { name = "Mighty Maple" } } } } },
 	} do
 		local ok2, err2 = pcall(new, o)
 		expect.eq(ok2, false)
-		expect.truthy(tostring(err2):find("a Kid match has no computer players", 1, true), tostring(err2))
+		expect.truthy(tostring(err2):find("Kid mode was removed", 1, true), tostring(err2))
 	end
-	-- the old whole side, as before
+	-- the Kid computer on a whole side is a level the engine does not know: club, the default
 	local w = new { cpu = "B", computer = "kid", teams = { A = { players = { { name = "Mighty Maple" } } } } }
-	expect.eq(w.opts.rules, "kid")
-	expect.eq(w.opts.teams.B.players[1].level, "kid")
-	-- two teams of people with the Kid computer chosen: the standard rules, as before
-	local p = new { computer = "kid", teams = { A = { players = { "Mighty Maple" } }, B = { players = { "Quiet Juniper" } } } }
-	expect.eq(p.opts.rules, nil)
+	expect.eq(w.opts.rules, nil)
+	expect.eq(w.opts.computer, nil)
+	expect.eq(w.m.game.rules, nil)
+	expect.eq(#w.m.game.ids, 10, "five base kubbs a side")
+	expect.eq(w:need().kid, nil)
 end)
 
 test("the old cpu option means what it meant", function()
@@ -381,8 +378,8 @@ test("setup.settled with mixed teams: a team of computers' raises are handed out
 	expect.eq(type(pol), "function")
 end)
 
--- (2.1.0) A pitch never plays a Kid match: a document an engine from 0.15 to 1.13 set to
--- the Kid computer starts on this engine at club, every seat at the level the host gave it.
+-- A pitch never plays a Kid match (2.1.0; Kid mode left the engine in 2.1.1): a document
+-- an engine from 0.15 to 1.13 set to the Kid computer starts on this engine at club, every seat at the level the host gave it.
 test("an older Kid pitch with a club and a pro seat: START at the seats' levels, play, the replay document strictly, a rematch", function()
 	local lobby = tw.shared.lobby
 	local function deep(v)

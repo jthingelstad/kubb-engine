@@ -206,7 +206,7 @@ test("the pitch: the host picks the computer's level; a pitch without it is as b
 	local row = c.MATCH_OPTIONS[#c.MATCH_OPTIONS]
 	expect.eq(row[1], "computer")
 	expect.eq(row[2], "Computer")
-	expect.eq(row[3][1][1], "beginner", "(2.1.0) Beginner first: Kid is a game of its own")
+	expect.eq(row[3][1][1], "beginner", "(2.1.0) Beginner first")
 	expect.eq(#row[3], 3)
 	expect.eq(row[3][2][2], "Club")
 	expect.eq(pitch("optionLabel", { key = "computer", value = "pro" }), "Pro")
@@ -220,122 +220,20 @@ test("the Playdate's option table: a COMPUTER row, club by default", function()
 	expect.eq(matchopts.apply({}, c).computer, "pro")
 	expect.eq(matchopts.valid({ computer = 7 }).computer, 2, "an odd choice falls back to club")
 	expect.eq(matchopts.valid({}).computer, 2, "a choice kept before the row existed: club")
-	-- Kid (0.15.0): kept as the fourth value, so a choice kept before keeps its level, and
-	-- stepped to first: left of Beginner, and right of Pro round to it
+	-- (2.1.1) Kid, the fourth value from 0.15.0 to 2.1.0, is gone: a choice kept as 4 is club,
+	-- and Beginner steps left round to Pro
+	expect.eq(matchopts.valid({ computer = 4 }).computer, 2, "a kept Kid choice: club")
 	c = matchopts.defaults()
 	matchopts.step(c, "computer", -1)
 	expect.eq(matchopts.value(c, "computer"), "beginner")
 	matchopts.step(c, "computer", -1)
-	expect.eq(matchopts.value(c, "computer"), "kid")
-	expect.eq(matchopts.shown(c, "computer"), "KID")
-	local o = matchopts.apply({}, c)
-	expect.eq(o.computer, "kid")
-	expect.eq(o.rules, "kid", "the Kid computer makes a Kid match")
-	matchopts.step(c, "computer", -1)
-	expect.eq(matchopts.value(c, "computer"), "pro", "round from Kid to Pro")
+	expect.eq(matchopts.value(c, "computer"), "pro", "round from Beginner to Pro")
 	expect.eq(matchopts.apply({}, c).rules, nil)
-	expect.eq(matchopts.valid({ computer = 4 }).computer, 4, "Kid kept")
 end)
 
--- Kid (0.15.0, docs/notes/kid-mode.md): the Kid computer makes the match a Kid match, the
--- Kid rules for both sides and the Kid meter for a person; the view says so and where the
--- Kid line is; the snapshot keeps it; a match without it is as before.
-test("the Kid computer makes a Kid match: the rules, the meter, the view", function()
-	local s = vsComputer { computer = "kid", first = "A" }
-	expect.eq(s.opts.computer, "kid")
-	expect.eq(s.opts.rules, "kid")
-	expect.eq(s.m.game.rules, "kid")
-	expect.eq(s.ts.meter, "kid")
-	expect.eq(s.opts.teams.B.players[1].level, "kid")
-	local n = s:need()
-	expect.eq(n.kid, true)
-	expect.eq(n.setup.kid, true)
-	expect.eq(n.setup.kidY, 2)
-	expect.eq(n.setup.forwardY, 2, "the person stands up to the Kid line")
-	local v = s:view()
-	expect.eq(v.aim.kidY, 2)
-	expect.eq(v.minimap.kidY, 2)
-	expect.eq(v.aim.thrower.y, 2, "the stance starts on the Kid line")
-	expect.eq(v.aim.advText, "KID LINE  2.0 M")
-	-- the person's bars are the Kid meter's: wider than the standard's at the same distance
-	local plan = tw.plan
-	local d = v.aim.plan.dist
-	local kid = plan.meterLevel(plan.meter("kid"), d, "baton")
-	local std = plan.meterLevel(plan.meter(), d, "baton")
-	expect.near(v.aim.plan.powerHi - v.aim.plan.powerLo, 2 * kid.powerHalf, 1e-9)
-	expect.truthy(kid.powerHalf > 3 * std.powerHalf, "much wider")
-	-- the snapshot keeps it, restore brings it back, names.check allows it
-	local snap = s:snapshot()
-	expect.truthy(snap:find('"rules":"kid"', 1, true))
-	local r = session.restore(snap)
-	expect.eq(r.m.game.rules, "kid"); expect.eq(r.ts.meter, "kid")
-	local nc = json.decode(kubbCall("names.check", json.encode({ snap = snap })))
-	-- (Ada is a typed name, refused as one; nothing else may be)
-	for _, x in ipairs(nc.refused) do
-		expect.truthy(x.kind == "team" or x.kind == "player", "only the typed name: " .. json.encode(x))
-	end
-	-- the Kid rules' notes and ruling words are the engine's own
-	local d = json.decode(snap)
-	local t1 = d.save.game.sheet.turns[1]
-	t1.notes = { "b1 knocked the king down early; stood back up (kid rules)", "b2 helicopter; counted (kid rules)",
-		"a kubb thrown in knocked the king down; stood back up (kid rules)",
-		"a kubb out twice was stood at the fair spot, no punishment kubb (kid rules)" }
-	d.save.text = "field kubb down; king down early: stood back up; helicopter: counted"
-	local nc2 = json.decode(kubbCall("names.check", json.encode({ snap = d })))
-	for _, x in ipairs(nc2.refused) do
-		expect.truthy(x.kind == "team" or x.kind == "player", "the Kid words are allowed: " .. json.encode(x))
-	end
-	d.save.text = "out twice: stood at the fair spot; king down: stood back up; 2 out twice: stood at the fair spot"
-	nc2 = json.decode(kubbCall("names.check", json.encode({ snap = d })))
-	for _, x in ipairs(nc2.refused) do
-		expect.truthy(x.kind == "team" or x.kind == "player", "the Kid words are allowed: " .. json.encode(x))
-	end
-	-- a helicopter counts in a Kid match, so its recording's flag says what it did, never
-	-- HELICOPTER (0.15.1; the standard game's flag is unchanged)
-	for _, kidMatch in ipairs { true, false } do
-		local h = vsComputer { computer = kidMatch and "kid" or "club", first = "A" }
-		local c = autothrow.choose(h.setup, autothrow.rng(42), 1)
-		tw.web.throw.showAim(h.ts, c)
-		local L, how = tw.web.throw.cpuLaunch(h.ts, c)
-		h.ts.playerX, h.ts.playerY = c.x, c.y
-		L.tilt, L.legal = 80, false
-		local out = h:apply(json.decode(json.encode(h:throwAction(L, how, { scripted = true, back = c.swing.back,
-			stop = c.swing.releaseAngle }))))
-		local flag = out.recording.result.flag
-		if kidMatch then
-			expect.truthy(flag == "MISS" or flag:find(" DOWN$"), "a Kid helicopter's flag: " .. tostring(flag))
-			expect.truthy(h.m.text:find("helicopter: counted", 1, true), h.m.text)
-		else
-			expect.eq(flag, "HELICOPTER")
-		end
-	end
-	-- the Kid computer with nobody to play (pass and play): no Kid rules; asked outright: yes
-	local pp = session.new { mode = "match", seed = 3, start = START, computer = "kid" }
-	expect.eq(pp.opts.rules, nil)
-	local pk = session.new { mode = "match", seed = 3, start = START, rules = "kid" }
-	expect.eq(pk.opts.rules, "kid"); expect.eq(pk.m.game.rules, "kid")
-	-- every other level: as before, no rules key
-	expect.truthy(not vsComputer { computer = "pro" }:snapshot():find('"rules":', 1, true))
-end)
-
-test("a Kid match plays to its end, and its file passes as Kid rules with three base kubbs", function()
-	local s = vsComputer { computer = "kid", maxTurns = 30 }
-	playOut(s)
-	expect.eq(s:need().kind, "over")
-	local sh = s:sheet()
-	expect.truthy(sh.text:find('[Base kubbs "3"]', 1, true))
-	expect.truthy(sh.text:find("[Rules \"Kid rules", 1, true))
-	expect.truthy(sh.text:find("kid", 1, true), "Throw Levels names the Kid computer")
-	local nc = json.decode(kubbCall("names.check", json.encode({ snap = s:snapshot() })))
-	-- (Ada is a typed name, refused as one; nothing else may be)
-	for _, x in ipairs(nc.refused) do
-		expect.truthy(x.kind == "team" or x.kind == "player", "only the typed name: " .. json.encode(x))
-	end
-end)
-
--- (2.1.0) Kid is a game of its own on one device (docs/notes/kid-mode.md "Its own game,
--- offline"): never a pitch's Computer setting, and a pitch on this engine never starts a
--- Kid match, whatever an older engine wrote in its document.
+-- Kid is never a pitch's Computer setting (2.1.0; Kid mode left the engine in 2.1.1), and a
+-- pitch on this engine never starts a Kid match, whatever an older engine wrote in its
+-- document.
 test("the pitch: no Kid on the Computer row, setOptions refuses it, an older Kid document starts at club", function()
 	for _, pitchCard in ipairs { false, true } do
 		local row = pitch("optionRows", { scene = "day", pitch = pitchCard }).rows
@@ -381,47 +279,29 @@ test("the pitch: no Kid on the Computer row, setOptions refuses it, an older Kid
 	expect.eq(pitch("setOptions", { doc = old, options = { computer = "club" } }).settings.computer, "club")
 end)
 
--- (2.1.0) Kid mode's door: new { mode = "kid" } is a match against the Kid computer on this
--- device, the very start newMatch { computer = "kid" } makes; `need.kid` says so on every
--- need, the contract a client reads to keep the match off every social path (never
--- recorded, shared or counted: docs/SESSION.md "Kid matches").
-test("Kid mode's door: new { mode = kid } is the Kid match newMatch makes, need.kid throughout", function()
-	local teams = { A = { name = "Ada", players = { { name = "Mighty Maple" } } } }
-	local door = session.new { mode = "kid", seed = 11, start = START, teams = teams, scene = "beach" }
-	local same = session.new { mode = "match", seed = 11, start = START, teams = teams, scene = "beach", cpu = "B",
-		computer = "kid" }
-	expect.eq(door:snapshot(), same:snapshot(), "the same start, byte for byte")
-	expect.eq(door.opts.rules, "kid")
-	expect.eq(door.opts.computer, "kid")
-	expect.eq(json.encode(door.opts.cpu), '["B"]', "the computer plays Team B unless told")
-	expect.eq(session.new({ mode = "kid", seed = 11, start = START, cpu = "A" }).opts.cpu[1], "A")
-	expect.eq(door:need().kid, true)
-	-- through the session's one door, as a client calls it
+-- (2.1.1) Kid mode left the engine (Jamie, 2026-12-09; docs/notes/kid-mode.md): its door is
+-- refused, a Kid match kept by 2.1.0 is refused cleanly (never played as another), and a
+-- setup that names the Kid computer, which only an older engine wrote, plays at club.
+test("no Kid mode: the door refused, a kept Kid match refused, the Kid computer read as club", function()
+	local teams = { A = { name = "Ada", players = { { name = "Mighty Maple", key = "m1" } } } }
 	local v = json.decode(kubbCall("new", json.encode { mode = "kid", seed = 11, start = START, teams = teams }))
-	expect.eq(v.error, nil, tostring(v.error))
-	local n = json.decode(kubbCall("need", "{}"))
-	expect.eq(n.kid, true, "need.kid")
-	-- to its end: still a Kid match when over
-	local s = session.new { mode = "kid", seed = 12, start = START, teams = teams, raising = "auto", maxTurns = 8 }
-	playOut(s)
-	expect.eq(s:need().kind, "over")
-	expect.eq(s:need().kid, true, "need.kid when over too")
-	-- every other match: no kid field
-	expect.eq(vsComputer({ computer = "pro" }):need().kid, nil)
-end)
-
--- (2.1.0) A shared match is never a Kid match: rebuild, the door a pitch member checks a
--- match through, refuses a start or setup that makes one.
-test("rebuild refuses a Kid match: a shared match is never one", function()
-	local setup = { seed = 11, start = START, cpu = "B", computer = "kid",
-		teams = { A = { name = "Ada", players = { { name = "Mighty Maple", key = "m1" } } } } }
+	expect.truthy(v.error and v.error:find("Kid mode was removed", 1, true), json.encode(v))
+	v = json.decode(kubbCall("new", json.encode { mode = "match", seed = 11, start = START, teams = teams, rules = "kid" }))
+	expect.truthy(v.error and v.error:find("Kid mode was removed", 1, true), json.encode(v))
+	-- a 2.1.0 Kid match as it was kept: its options and game say "kid"
+	local snap = json.decode(vsComputer({ computer = "pro" }):snapshot())
+	snap.opts.rules, snap.save.game.rules = "kid", "kid"
+	local kept = json.encode(snap)
+	expect.eq(pcall(session.restore, kept, nil, { strict = true }), false, "strict restore refuses it")
+	local r = json.decode(kubbCall("restore", json.encode { snap = kept }))
+	expect.truthy(r.error, "restore refuses it: " .. json.encode(r))
+	-- rebuild, a pitch member's door: the Kid computer in a setup is club
+	local setup = { seed = 11, start = START, cpu = "B", computer = "kid", teams = teams }
 	local out = json.decode(kubbCall("rebuild", json.encode { setup = setup, log = {}, ctx = { host = "m1" } }))
-	expect.truthy(out.error and out.error:find("never a Kid match", 1, true), json.encode(out))
-	local start = session.newFromSetup(setup):snapshot()
-	out = json.decode(kubbCall("rebuild", json.encode { start = start, log = {}, ctx = { host = "m1" } }))
-	expect.truthy(out.error and out.error:find("never a Kid match", 1, true), json.encode(out))
-	setup.computer = "club"
-	out = json.decode(kubbCall("rebuild", json.encode { setup = setup, log = {}, ctx = { host = "m1" } }))
 	expect.eq(out.error, nil, tostring(out.error))
 	expect.eq(out.ok, true)
+	local s = session.newFromSetup(setup)
+	expect.eq(s.opts.rules, nil)
+	expect.eq(s.opts.computer, nil, "club, the default, is not kept")
+	expect.eq(s:need().kid, nil)
 end)

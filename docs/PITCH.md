@@ -163,8 +163,8 @@ computers: { "cpu:1": { level: "pro", name: "Brisk Birch" },
   was the match's, the Computer setting (`settings.computer: "kid"`), and with it chosen a
   match with any computer in it was a Kid match in which every computer played as the Kid
   computer, whatever its seat said. Since 2.1 a pitch never plays a Kid match (difference
-  13), so a seat always throws at its own level; `newMatch` refuses a Kid match with
-  computer players in a team. The document, `lineup`, `matchOptions`' setup, the match
+  13), so a seat always throws at its own level; since 2.1.1 the engine has no Kid match
+  at all. The document, `lineup`, `matchOptions`' setup, the match
   header's `players` and a replay's document keep the level the host gave the seat.
 - `name` is a generated player name, absent when none is kept (shown as `"Computer"`).
   The host's `addComputer` rolls it from the host's own seed, so it is in the document
@@ -630,9 +630,8 @@ are where the Lua decides otherwise, each deliberate and tested
     keeps it, which is what a replay plays. No vector has `me.throw`, so every vector
     decides as before.
 
-13. **No Kid pitch** (since 2.1; Jamie, 2026-12-08: "Kid mode is not a level. It is a
-    specific game mode. And online play should not even be an option in kid mode";
-    docs/notes/kid-mode.md "Its own game, offline"). `LEVELS` and the Computer row of
+13. **No Kid pitch** (since 2.1; Jamie, 2026-12-08; and since 2.1.1 no Kid mode in the
+    engine at all, Jamie, 2026-12-09: docs/notes/kid-mode.md). `LEVELS` and the Computer row of
     `MATCH_OPTIONS` (so `optionRows` and `constants`) are Beginner, Club and Pro;
     `setOptions` refuses `computer: "kid"` as it refuses any value it does not take (the
     rest of the call is taken). A document an engine from 0.15 to 1.13 set to Kid is
@@ -644,10 +643,11 @@ are where the Lua decides otherwise, each deliberate and tested
     `me.level` of `kid` goes into `matchOptions` as `club`. The choice was between reading
     it as club and refusing START with a reason; a refusal would leave the host facing a
     setting the card cannot show, so the old value reads as the default, as an unknown
-    value always has. Behind the lobby, the session refuses too: `newMatch` refuses a Kid
-    match with computer players in a team, and `rebuild` refuses a start or setup that
-    makes a Kid match, so a host that forced one is out of step for every member. A pitch
-    on 1.13 runs 1.13's reducers and is unchanged. No vector names Kid (none sets
+    value always has. Behind the lobby the session has no Kid match to make (2.1.1): a setup
+    that names the Kid computer plays at club, as the lobby reads it, and `rules` is
+    refused. (2.1.0's session refused a Kid match with computer players in a team and
+    `rebuild` refused a Kid start.) A pitch on 1.13 runs 1.13's reducers and is unchanged:
+    a 2.0 host there may still set Kid. No vector names Kid (none sets
     `computer`), so every vector decides as before.
 
 Beyond these the calls decide exactly as the JavaScript did on the same JSON, odd input

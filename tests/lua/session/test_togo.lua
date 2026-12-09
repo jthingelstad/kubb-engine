@@ -56,10 +56,7 @@ test("on: the match opens with the throw to go, both sides owe", function()
 	expect.eq(s.throws, 0)
 end)
 
-test("Kid matches and computer-only matches have no throw to go", function()
-	local k = newMatch { rules = "kid" }
-	expect.eq(k.opts.togo, nil)
-	expect.eq(k:need().kind, "throw")
+test("computer-only matches have no throw to go", function()
 	local cc = newMatch { cpu = "both" }
 	expect.eq(cc.opts.togo, nil)
 end)

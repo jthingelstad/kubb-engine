@@ -48,7 +48,7 @@ test("addComputer: a seat with a level and a generated name", function()
 	-- a name given is kept; refusals
 	local n = pitch("addComputer", { doc = NULL, side = "B", level = "club", name = "Proud Plum" })
 	expect.eq(n.computers["cpu:1"].name, "Proud Plum")
-	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "kid", seed = 1 }), nil, "Kid is the match's")
+	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "kid", seed = 1 }), nil, "no Kid seat")
 	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "expert", seed = 1 }), nil)
 	expect.eq(pitch("addComputer", { doc = d, side = "C", level = "club", seed = 1 }), nil)
 	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "club" }), nil, "no seed and no name")

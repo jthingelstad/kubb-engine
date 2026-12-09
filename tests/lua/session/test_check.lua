@@ -261,30 +261,6 @@ test("checkThrow takes every person's throw the dial made: pointer and touch, ev
 	expect.truthy(lv.beginner and lv.club and lv.pro, "every level fits some throw")
 end)
 
--- A Kid match (0.15.0): the person throws on the Kid meter, and the check holds each
--- throw to that meter (a soft flick forgiven, the wider bars), the computer's to the Kid
--- computer's; the whole replay checks and ends.
-test("a Kid match: checkThrow holds a person's throws to the Kid meter, and the replay checks", function()
-	local n = 0
-	for _, k in ipairs { { 7 }, { 8, true }, { 9 }, { 10, true } } do
-		local m = match(k[1], { touch = k[2], computer = "kid" })
-		expect.eq(m.final.opts.rules, "kid")
-		for _, t in ipairs(m.throws) do
-			local s = session.restore(t.before)
-			expect.eq(s.ts.meter, "kid")
-			local res = check.throw(s, t.action)
-			expect.truthy(res.ok, "seed " .. k[1] .. " action " .. t.i .. ": " .. tostring(res.why))
-			n = n + 1
-		end
-		local r = replay.new { start = m.start, log = noH(m.log), checkCpu = true, checkThrows = true }
-		local info = r:finish()
-		expect.eq(info.forged, false, tostring(info.forgedWhy))
-		expect.eq(info.outOfBounds, false, tostring(info.outOfBoundsWhy))
-		expect.truthy(info.over, "the Kid match ends")
-	end
-	expect.truthy(n > 20, "throws checked: " .. n)
-end)
-
 -- The cant (1.8.0): a touch stroke's swing plane tilt rides in the action as swing.cant and
 -- the check pins the tilt to the plan's + the shake's + it; a forged one is refused
 test("check: swing.cant, a touch stroke's measured cant, is pinned; a forged or stray one is refused", function()
@@ -896,14 +872,7 @@ test("short: a resignation is RESIGNED whatever the team is called; nothing is c
 	expect.eq(session.short("king down: Riverside wins"), "KING DOWN")
 	expect.eq(session.short("king down early: Riverside wins"), "KING TOO EARLY: GAME OVER")
 	expect.eq(session.short("missed the king"), "KING STANDS")
-	-- the Kid rules' rulings never read as the standard game's ending or punishment
-	expect.eq(session.short("king down: stood back up; kubb in for now"), "KING BACK UP")
-	expect.eq(session.short("missed; king down early: stood back up"), "KING BACK UP")
-	expect.eq(session.short("1 base kubb down; king down early: stood back up"), "1 DOWN")
-	expect.eq(session.short("out twice: stood at the fair spot"), "OUT TWICE: PLACED")
-	expect.eq(session.short("2 out twice: stood at the fair spot"), "2 OUT TWICE: PLACED")
 	expect.eq(session.short("out twice: punishment kubb"), "OUT TWICE: PUNISHMENT")
-	expect.eq(session.short("missed; helicopter: counted"), "MISS")
 	expect.eq(session.short("2 field kubbs and base kubb down; pushed out: put back"), "3 DOWN")
 	expect.eq(session.short("2 rescues"), "2 RESCUE")
 	-- the fallback (no rule matches anything the core writes today)

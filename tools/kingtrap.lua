@@ -1,7 +1,7 @@
 -- The scripted new player (2026-12-02; the iPhone QA's "king too early" on a first match's
 -- second baton). A measuring tool: nothing in the engine changes.
 --
---   lua5.4 tools/kingtrap.lua [--seeds 20] [--turns 3] [--scenes day,beach,...] [--computer club] [--kid] [--off]
+--   lua5.4 tools/kingtrap.lua [--seeds 20] [--turns 3] [--scenes day,beach,...] [--computer club] [--off]
 --
 -- A person against the computer who never moves the circle or the stance: every throw is a
 -- swing on the dial at the middle of the plan's power band and at its release (as the golden
@@ -15,7 +15,7 @@
 -- (throw.tune.kingAware false: the circle on the middle, the stance straight behind it).
 --
 -- As a module (tests/lua/session/test_kingtrap.lua): local kt = dofile("tools/kingtrap.lua"),
--- then kt.run { seeds, turns, scenes, computer, kid } returns the totals and per scene rows.
+-- then kt.run { seeds, turns, scenes, computer } returns the totals and per scene rows.
 local asTool = arg and arg[0] and arg[0]:match("kingtrap%.lua$") ~= nil
 if asTool then
 	local root = (arg[0]:match("^(.*)/[^/]*$") or ".") .. "/.."
@@ -94,7 +94,7 @@ function kt.match(sceneId, seed, o)
 	local row = blank()
 	row.matches = 1
 	local s = session.new {
-		mode = "match", cpu = "B", computer = o.kid and "kid" or (o.computer or "club"), seed = seed,
+		mode = "match", cpu = "B", computer = o.computer or "club", seed = seed,
 		scene = sceneId, surface = sc.surface, set = sc.set, first = (seed % 2 == 1) and "A" or "B",
 		start = START, raising = "auto",
 	}
@@ -197,7 +197,6 @@ if asTool then
 		if k == "--seeds" then o.seeds = tonumber(arg[i + 1]); i = i + 1
 		elseif k == "--turns" then o.turns = tonumber(arg[i + 1]); i = i + 1
 		elseif k == "--computer" then o.computer = arg[i + 1]; i = i + 1
-		elseif k == "--kid" then o.kid = true
 		elseif k == "--off" then throw.tune.kingAware = false
 		elseif k == "--scenes" then
 			o.scenes = {}
@@ -214,7 +213,7 @@ if asTool then
 			r.tossed > 0 and 100 * (r.tossed - r.out) / r.tossed or 0))
 	end
 	print(string.format("engine %s, %d seeds, %d turns a side, %s", tw.engine and tw.engine.version or "?",
-		o.seeds, o.turns, o.kid and "Kid" or (o.computer or "club")))
+		o.seeds, o.turns, o.computer or "club"))
 	for _, x in ipairs(rows) do line(x.scene, x.row) end
 	line("all", total)
 	local l = {}

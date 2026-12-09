@@ -6,7 +6,7 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-kid games-mixed games-core games-togo gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
 
 test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
@@ -119,9 +119,8 @@ refcheck:
 
 # Headless games: GAMES_N seeded random games through the rules engine
 # (tools/games.lua, no physics) into build/games, then the notation gate over
-# all of them (every fourth by the Kid rules, 0.15.0). Then PHYS_N matches with real
-# physics (tools/physmatch.lua) into build/physgames, and PHYS_N Kid matches with the Kid
-# computer into build/physgames-kid, gated the same way, and PHYS_N with computer players
+# all of them. Then PHYS_N matches with real physics (tools/physmatch.lua) into
+# build/physgames, gated the same way, and PHYS_N with computer players
 # in teams at mixed levels (0.17.0) into build/physgames-mixed. Same seed, same files.
 # physmatch plays the web's and the iPhone's pieces (tools/pieces.lua, 1.7.0); PHYS_N more
 # with --core, the Playdate's, into build/physgames-core.
@@ -130,8 +129,8 @@ GAMES_SEED := 1
 PHYS_N     := 5
 
 # One target a folder, in this order, each writing only its own, so `make -j` (CI) can
-# run the six side by side.
-games: games-rules games-phys games-kid games-mixed games-core games-togo
+# run the five side by side.
+games: games-rules games-phys games-mixed games-core games-togo
 games-rules:
 	@rm -rf build/games
 	"$(LUA)" tools/games.lua --n $(GAMES_N) --seed $(GAMES_SEED) --out build/games
@@ -140,10 +139,6 @@ games-phys:
 	@rm -rf build/physgames
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --out build/physgames
 	"$(NODE)" tests/node/notation-gate.mjs build/physgames
-games-kid:
-	@rm -rf build/physgames-kid
-	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --rules kid --level kid --out build/physgames-kid
-	"$(NODE)" tests/node/notation-gate.mjs build/physgames-kid
 games-mixed:
 	@rm -rf build/physgames-mixed
 	"$(LUA)" tools/physmatch.lua --n $(PHYS_N) --seed $(GAMES_SEED) --mixed --out build/physgames-mixed

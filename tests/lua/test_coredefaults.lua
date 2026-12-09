@@ -28,7 +28,7 @@ test("the core's hand: the Playdate's numbers", function()
 	expect.eq(ap.kingScale.club, 1.15)
 	expect.eq(ap.swingScale.beginner, 2.55)
 	expect.eq(ap.swingScale.pro, 1)
-	expect.eq(ap.swingScale.kid, 1.5)
+	expect.eq(ap.swingScale.kid, nil, "Kid mode went in 2.1.1")
 end)
 
 test("the core's ground (1.8.0): a pitch given to a world is not stood on with the ground off", function()

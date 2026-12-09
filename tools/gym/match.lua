@@ -9,8 +9,7 @@
 --   lua5.4 tools/gym/match.lua --out DIR [--thrower cpu|human] [--level club]
 --     [--surface Grass] [--seed 1] [--from 1] [--to 10] [--maxturns 40]
 --     [--model tools/gym/human-model.json] [--scatter 1] [--set path=value ...]
---     [--rules kid] (the Kid rules, 0.15.0: every match by them, the human thrower on the
---     Kid meter) [--core | --pieces] (the pieces, tools/pieces.lua: since 1.7.0 the web's
+--     [--core | --pieces] (the pieces, tools/pieces.lua: since 1.7.0 the web's
 --     and the iPhone's by default, tune/faithful.lua and tune/faithfulplan.lua as
 --     tune/pointer.lua applies them; --core the core's, the Playdate's; --faithful, the
 --     flag from before 1.7.0, is the default)
@@ -93,7 +92,6 @@ while i <= #arg do
 	elseif a == "--b" then opt.specB = v; i = i + 1
 	elseif a == "--swap" then opt.swap = tonumber(v); i = i + 1
 	elseif a == "--probe" then opt.probe = true
-	elseif a == "--rules" then opt.rules = v; i = i + 1
 	else error("unknown argument " .. a) end
 	i = i + 1
 end
@@ -157,8 +155,6 @@ local needHuman = opt.thrower == "human" or (teams and (teams.A.thrower == "huma
 if needHuman then
 	human = dofile(here .. "/human.lua")
 	model = human.load(opt.model)
-	-- the Kid rules: a person throws on the Kid meter
-	if opt.rules == "kid" then human.meterName = "kid" end
 elseif opt.thrower ~= "cpu" then
 	error("--thrower cpu or human")
 end
@@ -232,9 +228,8 @@ local function choose(s, r)
 		if t.levels then level = nil end
 	end
 	if thrower == "human" then
-		-- a team's throw level (throw=, 1.3.0) is the meter its person plans on; the Kid
-		-- rules keep the Kid meter for everyone
-		if opt.rules ~= "kid" then human.meterName = teams and teamOf(s.side).throw or nil end
+		-- a team's throw level (throw=, 1.3.0) is the meter its person plans on
+		human.meterName = teams and teamOf(s.side).throw or nil
 		a = human.choose(s, r, level, model, hand)
 	else a = autothrow.choose(s, r, opt.scatter, level) end
 	-- the computer's reason for a baton (cpu.last), for the king rows (field.king)
@@ -415,17 +410,15 @@ local function play(gi, each)
 			local sp = teamOf(side)
 			if sp.levels then
 				local ps = {}
-				-- (--rules kid: every computer is the Kid computer, as the engine's Kid match
-				-- has it, whatever the seat's level)
 				for j, lv in ipairs(sp.levels) do
-					ps[j] = { name = NAMES[side][j], level = opt.rules == "kid" and "kid" or lv, cpu = true }
+					ps[j] = { name = NAMES[side][j], level = lv, cpu = true }
 				end
 				if side == "A" then tA = { name = "Team A", players = ps } else tB = { name = "Team B", players = ps } end
 			end
 		end
 	end
 	local m = match.new { start = start, first = (gi % 2 == 0) and "B" or "A", surface = opt.surface,
-		rules = opt.rules, teams = { A = tA, B = tB } }
+		teams = { A = tA, B = tB } }
 	-- a plain run: both sides raise as the engine raises such a side (0.12.0: the
 	-- computer by its level, the human thrower by the engine's advice; before 0.12,
 	-- apart), so a run scores the level as it plays. versus sets each team's own below

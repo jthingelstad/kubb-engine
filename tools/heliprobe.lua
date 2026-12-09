@@ -21,7 +21,7 @@
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/heliprobe.lua [--n 1000] [--throws 300] [--seed 1]
---     [--levels kid,beginner,club,pro] [--targets king,base,field2,field4,field5,field6]
+--     [--levels beginner,club,pro] [--targets king,base,field2,field4,field5,field6]
 --     [--set autothrow.tune.tiltApart=0] [--core | --pieces] [--json]
 --   --n counts helicopters and tilt from choose alone (no physics); --throws of those are
 --   thrown in the world for the hit and the misses.
@@ -42,7 +42,7 @@ local function list(s)
 	return out
 end
 local n, throws, seed = 1000, 300, 1
-local levels = { "kid", "beginner", "club", "pro" }
+local levels = { "beginner", "club", "pro" }
 local targets = { "king", "base", "field2", "field4", "field6" }
 local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local sets, faithful, asJson = {}, piecesMode ~= "core", false

@@ -1,6 +1,6 @@
 -- The square arrival (plan.squareFor; built switched off in 1.4.3, switched on in 1.5.0 for
--- the club and pro computers and a person's Easy, Standard and Hard meters, off for the kid
--- and beginner computers and the Kid meter; docs/notes/throw.md "The square arrival"): with
+-- the club and pro computers and a person's Easy, Standard and Hard meters, off for the
+-- beginner computer; docs/notes/throw.md "The square arrival"): with
 -- it on, a baton leaves the hand leaning as its release lets go of it (launch.tip, an
 -- additive field), and the plan turns it to arrive level and end on. Here: the switch as
 -- shipped;
@@ -69,9 +69,9 @@ end
 
 -- A short match against the computer (side B): the log, and each person's throw with the
 -- session as it stood before it.
-local function play(seed, cpuLevel, kidMatch)
+local function play(seed, cpuLevel)
 	local s = session.new { mode = "match", seed = seed, cpu = "B", start = START, raising = "hand",
-		wind = "off", maxTurns = 8, surface = "grass", computer = kidMatch and "kid" or nil,
+		wind = "off", maxTurns = 8, surface = "grass",
 		teams = { A = { name = "Ada", players = { { name = "Ada", level = "club", key = "m1" } } },
 			B = { name = "Computer", players = { { name = "Computer", level = cpuLevel or "pro" } } } } }
 	local start = s:snapshot()
@@ -124,16 +124,14 @@ test("square: the release's lean is upright at 6 o'clock, flat from 4, smooth be
 	end
 end)
 
-test("square as shipped (1.5.0): on for club, pro and a person's three meters, off for kid, beginner and the Kid meter", function()
+test("square as shipped (1.5.0): on for club, pro and a person's three meters, off for beginner", function()
 	for _, l in ipairs { "club", "pro" } do expect.eq(plan.squareFor(l), true, l) end
-	for _, l in ipairs { "kid", "beginner" } do expect.eq(plan.squareFor(l), false, l) end
+	for _, l in ipairs { "beginner" } do expect.eq(plan.squareFor(l), false, l) end
 	-- the computer's level tables (autothrow.cpuLevel) carry their level's switch
 	for _, l in ipairs(plan.LEVELS) do expect.eq(plan.squareFor(autothrow.cpuLevel(l)), plan.squareFor(l), "cpu " .. l) end
 	for _, m in ipairs { "easy", "standard", "hard" } do expect.eq(plan.squareFor(plan.meter(m)), true, m) end
-	expect.eq(plan.squareFor(plan.meters.kid), false, "the Kid meter")
 	-- plan.meterLevel's table carries the meter's switch
 	expect.eq(plan.squareFor(plan.meterLevel(plan.meters.standard, 6, "baton")), true)
-	expect.eq(plan.squareFor(plan.meterLevel(plan.meters.kid, 6, "baton")), false)
 	-- a plan at each: square where the switch is on
 	for _, l in ipairs(plan.LEVELS) do
 		local sol = plan.solve({ projectile = "baton", px = 0, py = 0, tx = 0, ty = 6, aimZ = plan.aimZFor("kubb"),
@@ -150,7 +148,7 @@ test("square as shipped (1.5.0): on for club, pro and a person's three meters, o
 end)
 
 test("square off: the plan and the launch are as before, no lean", function()
-	for _, l in ipairs { "kid", "beginner" } do
+	for _, l in ipairs { "beginner" } do
 		local q = { projectile = "baton", px = 0, py = 0, tx = 0, ty = 6, aimZ = plan.aimZFor("kubb"), level = l,
 			release = plan.sharedArcFor(6) }
 		local sol = plan.solve(q, {})
@@ -255,9 +253,7 @@ test("square on: every throw of a match carries its lean and checks; off, the sa
 end)
 
 -- As shipped, per thrower: a person on the Standard meter against the beginner computer
--- leans and must; the beginner's batons never lean, and every throw checks. In a Kid match
--- (the Kid meter, the Kid computer) nobody leans, an action without tip fires, and a lean
--- added to a person's throw is refused.
+-- leans and must; the beginner's batons never lean, and every throw checks.
 test("square as shipped: the switch goes by the thrower's level or meter", function()
 	local m = play(4, "beginner")
 	local personLean, cpuLean, person = 0, 0, 0
@@ -277,21 +273,8 @@ test("square as shipped: the switch goes by the thrower's level or meter", funct
 	end
 	expect.eq(cpuLean, 0, "the beginner computer never leans")
 	expect.truthy(personLean > 3 and person > 3, "the person's batons lean: " .. personLean)
-	local k = play(5, "kid", true)
-	local kidThrows = 0
-	for _, t in ipairs(k.throws) do
-		expect.truthy(t.action.how ~= "baton" or t.action.launch.tip == nil, "no lean in a Kid match")
-		expect.truthy(check.throw(session.restore(t.before), t.action).ok, "a Kid match's throw checks")
-		if not t.cpu and t.action.how == "baton" then
-			kidThrows = kidThrows + 1
-			local bad = copy(t.action)
-			bad.launch.tip = 0.5
-			expect.eq(check.throw(session.restore(t.before), bad).ok, false, "a lean on the Kid meter")
-		end
-	end
-	expect.truthy(kidThrows > 3, "the child's batons: " .. kidThrows)
 	-- and the log replays hash for hash
-	for _, g in ipairs { m, k } do
+	for _, g in ipairs { m } do
 		local s = session.restore(g.start, replay.NOBODY)
 		for i, e in ipairs(g.log) do
 			s:apply(copy(e.a))

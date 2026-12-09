@@ -30,7 +30,7 @@ local versus = {}
 local pitch = tw.pitch
 local huge = math.huge
 
-versus.LEVELS = { kid = true, beginner = true, club = true, pro = true }
+versus.LEVELS = { beginner = true, club = true, pro = true }
 versus.THROWERS = { cpu = true, human = true }
 
 -- Gym-only raising policies (the engine's are tw.raising.policies). Each keeps a row
@@ -71,7 +71,7 @@ function versus.parse(str, label)
 			if seen[k] then error("versus: team " .. label .. ": " .. k .. " given twice", 0) end
 			seen[k] = true
 			if k == "level" then
-				if not versus.LEVELS[v] then error("versus: team " .. label .. ": level kid, beginner, club or pro, got " .. v, 0) end
+				if not versus.LEVELS[v] then error("versus: team " .. label .. ": level beginner, club or pro, got " .. v, 0) end
 				spec.level = v
 			elseif k == "thrower" then
 				if not versus.THROWERS[v] then error("versus: team " .. label .. ": thrower cpu or human, got " .. v, 0) end
@@ -89,7 +89,7 @@ function versus.parse(str, label)
 				local levels = {}
 				for lv in v:gmatch("[^+]+") do
 					lv = trim(lv)
-					if not versus.LEVELS[lv] or lv == "kid" then
+					if not versus.LEVELS[lv] then
 						error("versus: team " .. label .. ": team is beginner, club or pro players joined by +, got " .. v, 0)
 					end
 					levels[#levels + 1] = lv

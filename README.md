@@ -76,7 +76,7 @@ Needs Lua 5.4 and Node; run `npm ci` once (wasmoon, for the wasm tests).
   `make golden-native`: how far desktop Lua agrees with them.
 - `make bundle`: the engine as one JSON file in `build/`.
 - `make manifest`: rewrite `engine.json`'s hashes after an intended change.
-- `make games`: 500 seeded rules-only games and 15 physics matches (5 standard, 5 Kid, 5
+- `make games`: 500 seeded rules-only games and 10 physics matches (5 standard, 5
   with computer players in teams at mixed levels), every one gated.
 - `make physfuzz`: the physics fuzzer (a measuring tool).
 - `make realgames`: optional; needs a pk-kubb-score checkout (`PK_KUBB_SCORE`).

@@ -1,6 +1,6 @@
--- Two fixes from the web's QA pass (0.17.0), both output only: a Kid match's early king is
--- no kubb down in the recording's result, and a rethrown kubb is counted in its own round
--- ("rethrow 1 of 1", not "kubb 3 of 3"). The throws' outcomes are set by hand (a world
+-- A fix from the web's QA pass (0.17.0), output only: a rethrown kubb is counted in its own
+-- round ("rethrow 1 of 1", not "kubb 3 of 3"). (Its other fix, a Kid match's early king,
+-- went with Kid mode in 2.1.1.) The throws' outcomes are set by hand (a world
 -- result made up here), so each case is exactly the one named; the session then sets up
 -- the next throw from the match as it always does.
 import "session/session"
@@ -31,14 +31,13 @@ local function result(s, toppled, rest)
 end
 
 -- Apply a made-up throw to the session's match and set up the next, as applyThrow does.
--- Returns the recording result's flag and down as session.kingUpResult leaves them, from
--- what throw.fire would have given (down counts every piece toppled).
+-- Returns the recording result's flag and down, as throw.fire would have given them (down
+-- counts every piece toppled).
 local function throwIt(s, toppled, rest)
 	local res = result(s, toppled, rest)
 	local drill = s.setup.kind == "toss"
 	local r = { toppled = toppled, down = #toppled, flag = (not drill) and (#toppled > 0 and (#toppled .. " DOWN") or "MISS") or nil }
 	cmatch.resolve(s.m, res, false)
-	session.kingUpResult(r, s.m.ruling)
 	local short = session.short(s.m.text)
 	s:advance()
 	return r, short, s.m.text
@@ -55,34 +54,10 @@ local function toInkast(s, toppled)
 	assert(s.setup and s.setup.kind == "toss", "an inkast set up")
 end
 
-test("a Kid baton that fells a kubb and the king early: 1 DOWN, the king not counted", function()
-	local s = new { rules = "kid" }
-	local r, short, text = throwIt(s, { "b1", "king" })
-	expect.truthy(text:find("stood back up", 1, true), text)
-	expect.eq(r.down, 1, "the kubb only")
-	expect.eq(r.flag, "1 DOWN")
-	expect.eq(short, "1 DOWN", "the session's short flag agrees")
-end)
-
-test("a Kid baton that fells only the king early: KING BACK UP, nothing down", function()
-	local s = new { rules = "kid" }
-	local r, short = throwIt(s, { "king" })
-	expect.eq(r.down, 0)
-	expect.eq(r.flag, "KING BACK UP")
-	expect.eq(short, "KING BACK UP")
-end)
-
-test("a Kid kubb thrown in that knocks the king down: no kubb down, no flag", function()
-	local s = new { rules = "kid" }
-	toInkast(s, { "b1" })
-	local r, short = throwIt(s, { "king" }, { 0, 6 })
-	expect.eq(r.down, 0)
-	expect.eq(r.flag, nil, "a kubb's throw keeps its rest text, no flag")
-	expect.eq(short, "KING BACK UP")
-	-- the standard rules: a king felled early is the end, and the result is untouched
+test("the standard rules: a king felled early is the end, and the result is untouched", function()
 	local t = new {}
 	local r2 = throwIt(t, { "king" })
-	expect.eq(r2.flag, "1 DOWN", "as before: no kingUp, nothing changed")
+	expect.eq(r2.flag, "1 DOWN")
 	expect.eq(r2.down, 1)
 end)
 
@@ -157,11 +132,4 @@ test("a kubb out twice: no third throw; the punishment kubb, then the batons", f
 	-- raised automatically, the punishment kubb placed: the batons follow
 	expect.eq(s.setup.kind, "baton")
 	expect.eq(s:need().setup.n, 1)
-	-- by the Kid rules, stood at the fair spot
-	local k = new { rules = "kid" }
-	toInkast(k, { "b1", "b2" })
-	throwIt(k, {}, IN); throwIt(k, {}, OUT)
-	local _, short2 = throwIt(k, {}, OUT)
-	expect.eq(short2, "OUT TWICE: PLACED")
-	expect.eq(k.setup.kind, "baton")
 end)

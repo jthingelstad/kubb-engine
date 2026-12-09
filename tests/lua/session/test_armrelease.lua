@@ -41,9 +41,8 @@ local function arrive(sol, L, d)
 	return att, w.byId.k.toppled
 end
 
-test("arm: on for a person's Easy, Standard and Hard meters only, never the Kid meter or a computer", function()
+test("arm: on for a person's Easy, Standard and Hard meters only, never a computer", function()
 	for _, n in ipairs { "easy", "standard", "hard" } do expect.truthy(plan.armFor(plan.meters[n]), n) end
-	expect.truthy(not plan.armFor(plan.meters.kid), "kid meter")
 	for _, n in ipairs(plan.LEVELS) do expect.truthy(not plan.armFor(plan.levels[n]), n) end
 end)
 

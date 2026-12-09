@@ -94,11 +94,11 @@ test("throw level: the person throws on their level's meter, before and after a 
 	-- the computer's throw is not on a person's meter
 	local s = vs("hard")
 	expect.eq(s:need().kind, "throw")
-	-- a Kid match: every person on the Kid meter, whatever their level
+	-- (2.1.1) no Kid match: the Kid computer is club, and the person keeps their own meter
 	local k = vs("hard", { computer = "kid" })
-	expect.eq(k.opts.rules, "kid")
+	expect.eq(k.opts.rules, nil)
 	expect.truthy(toPerson(k), "the person's throw")
-	expect.eq(k.ts.sol.level.meter, plan.meters.kid)
+	expect.eq(k.ts.sol.level.meter, plan.meters.hard)
 end)
 
 test("throw level: two people on a team, each on their own meter, the thrower action switching it", function()
@@ -165,9 +165,8 @@ test("throw level: a replay plays the level, and the game file names easy and ha
 	expect.eq(info.outOfBounds, false, tostring(info.outOfBoundsWhy))
 	local levels = s:sheet().text:match('%[Throw Levels "([^"]*)"%]')
 	expect.eq(levels, "ada hard, computer club")
-	-- standard is not written, nor any person in a Kid match
+	-- standard is not written
 	expect.eq(vs(nil):sheet().text:match('%[Throw Levels "([^"]*)"%]'), "computer club")
-	expect.eq(vs("easy", { computer = "kid" }):sheet().text:match('%[Throw Levels "([^"]*)"%]'), "computer kid")
 	-- pass and play with one easy person
 	local pp = session.new { mode = "match", seed = 4, start = START,
 		teams = { A = { players = { { name = "Ada", throw = "easy" } } }, B = { players = { { name = "Bo" } } } } }

@@ -32,11 +32,10 @@
 --
 --   lua5.4 tools/meterprobe.lua [--n 400] [--ranges 4,6,8]
 --     [--parts perfect,honest,hand,drill,corners] (corners only when named)
---     [--meters easy,standard,hard,kid] (the corners part's meters) [--corner-ranges 4,8]
+--     [--meters easy,standard,hard] (the corners part's meters) [--corner-ranges 4,8]
 --     [--corner-step 0.5] (metres between its ranges, 3 to 10) [--corner-yaw 15] (degrees
 --     between the kubb's turns, 0 to 90) [--hand club] [--seed 1]
---     [--meter kid] (a meter of plan.meters; the Kid meter, 0.15.0, also counts a helicopter
---     as thrown, as the Kid rules do) [--hands 2,1,0.5] (the hand scales the hand part draws)
+--     [--meter hard] (a meter of plan.meters) [--hands 2,1,0.5] (the hand scales the hand part draws)
 --     [--set plan.meters.standard.powerHalf8=4] (one tune a --set; a surface's number as
 --     world.surfaces.grid.mu=0.5) [--surface grass|sand|snow|grid]
 --     [--scene ID] [--pitches 20] (1.8.0: the drill part's
@@ -123,7 +122,6 @@ end
 local law = tw.scenes.get(SCENE).law
 local PY = 1
 local METER = plan.meter(meterName)
-local KID = meterName == "kid"   -- the Kid rules: a helicopter counts as thrown
 local STEADY = plan.tune.steadyBelow
 
 local function throwAt(d, yaw, L)
@@ -242,14 +240,14 @@ if parts.hand then
 				local L = plan.launch(sol, sw, { nerves = nr }, {})
 				if L.powerV == 0 and L.releaseV == 0 and L.steady then I = I + 1 end
 				local yaw = yr.next() * math.pi / 2
-				if L.legal or KID then
+				if L.legal then
 					local _, f = throwAt(d, yaw, L)
 					if f then F = F + 1 end
 				end
 			end
 			line = line .. fmt(" %3.0f%% (%2.0f) |", pct(F, n), pct(I, n))
 		end
-		local tg = not KID and TARGETS[hk[2]]
+		local tg = TARGETS[hk[2]]
 		if tg then line = line .. fmt("  target at 4 / 6 / 8 m: %d / %d / %d", tg[1], tg[2], tg[3]) end
 		print(line)
 	end
@@ -353,7 +351,7 @@ if parts.corners then
 	-- the bars' corners and edges (1.3.0): a steady (shake 0), full-flick swing at each of
 	-- the four corners of both bars and the four midpoints of their edges, 0.999 of each
 	-- half width, at a lone kubb turned 0, 15, .. 90 degrees, every half metre from 3 to
-	-- 10 m, on each meter named (--meters; the one --meter names by default). Each meter uses the recorded swing directly, including Kid mode.
+	-- 10 m, on each meter named (--meters; the one --meter names by default). Each meter uses the recorded swing directly.
 	local F = 0.999
 	local SW = { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 	local NAME = { ["-1,-1"] = "short+early", ["-1,1"] = "short+late", ["1,-1"] = "long+early",

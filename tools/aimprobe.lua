@@ -4,7 +4,7 @@
 -- degrees, the ground's texture seeded per throw), n throws at each range by
 --   clean     the computer's plan with a clean swing (autothrow.swing at scale 0, no nerves):
 --             club's level (every square level plans the same throw), its arc
---   kid, beginner, club, pro   the computer: its level's arc (plan.arcFor where
+--   beginner, club, pro   the computer: its level's arc (plan.arcFor where
 --             cpu.tune.drive knows it, else plan.sharedArcFor), autothrow.swing with the
 --             level's swingScale, plan.launch with the level's nerves
 --   centre    a person's dead-centre swing on the standard meter
@@ -25,7 +25,7 @@
 -- A measuring tool: it changes nothing in the engine.
 --
 --   lua5.4 tools/aimprobe.lua [--n 100] [--seed 11] [--ranges 1,2,3,4,5,5.27,6,7,8]
---     [--who clean,kid,beginner,club,pro,centre,hand] [--core | --pieces] [--release <deg>]
+--     [--who clean,beginner,club,pro,centre,hand] [--core | --pieces] [--release <deg>]
 --     [--set plan.name=value] [--trace] (--trace: the clean throw's path, a line every 10 ms)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
@@ -50,7 +50,7 @@ local function list(s, num)
 end
 local n, seed = 100, 11
 local ranges = { 1, 2, 3, 4, 5, 5.27, 6, 7, 8 }
-local who = { "clean", "kid", "beginner", "club", "pro", "centre", "hand" }
+local who = { "clean", "beginner", "club", "pro", "centre", "hand" }
 local piecesMode = dofile(here .. "/pieces.lua")(arg, sourceDir)
 local faithful, planTune = piecesMode ~= "core", piecesMode == "web"
 local release, trace = nil, false
@@ -77,7 +77,7 @@ end
 
 local K = body.kinds.kubb
 local PY = 1
-local CPU = { kid = true, beginner = true, club = true, pro = true }
+local CPU = { beginner = true, club = true, pro = true }
 local handPart = human.part(model, "club", "baton")
 
 local function planFor(name, d)

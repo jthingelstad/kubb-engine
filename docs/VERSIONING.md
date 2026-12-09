@@ -59,7 +59,12 @@ fails when `hashes.json` moves a hash without that bump or claims a version newe
 engine. So while `main` carries an unreleased minor (1.5.0 over v1.4.2) each pull request
 into it may move hashes, and once v1.5.0 is tagged a 1.5.x patch may not. The corpus's `"version"` is the engine that last
 moved a hash, so it may be older than the engine: 1.4.0 added without moving one, and 1.4.x
-passes on the 1.3.0 corpus. Adding a golden match moves no hash.
+passes on the 1.3.0 corpus. Adding a golden match moves no hash; removing one does, with
+one exception the owner made: a match `rule.mjs` lists in `RETIRED`, retired with a feature
+the engine no longer has, is dropped without moving a hash when every other match plays as
+recorded. Its one use: 2.1.1 removed Kid mode (Jamie, 2026-12-09) and with it m18 and m19,
+the Kid matches; no 2.1 client could share a Kid match, so 2.1.0 and 2.1.1 still agree on
+every match they share. It is not a way to make a change look hash-neutral.
 
 ## Playing together
 

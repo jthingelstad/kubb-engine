@@ -134,8 +134,8 @@ test("faithful pieces: the square arrival still meets the kubb first, level and 
 	end
 end))
 
-test("faithful pieces: the upright plan (kid, beginner) is unchanged by them and still sane", withFaithful(function()
-	for _, name in ipairs { "kid", "beginner" } do
+test("faithful pieces: the upright plan (beginner) is unchanged by them and still sane", withFaithful(function()
+	for _, name in ipairs { "beginner" } do
 		local sol = plan.solve({ projectile = "baton", px = 0, py = PY, tx = 0, ty = PY + 5, aimZ = plan.aimZFor("kubb"),
 			level = autothrow.cpuLevel(name), release = plan.sharedArcFor(5) }, {})
 		expect.truthy(not sol.square, name .. ": not square")

@@ -91,7 +91,7 @@ same neighbours on two phones (though it can: open them with the match's seed).
 - **Names and levels.** Each match draws two team names from `core/namegen` (the engine's
   content policy) and each team's level from the mix, by default beginner 3, club 5, pro
   2 (an open tournament: most club players, some newcomers, a few strong teams); Kid is
-  refused, since a neighbour plays the standard rules. Team sizes are 3 to 6.
+  refused. Team sizes are 3 to 6.
 - **Any scene.** `open` takes the scene, surface and set as `new` does since 0.14, the
   scene deciding (default Tournament: grass, `usa`).
 

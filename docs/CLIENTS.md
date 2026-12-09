@@ -38,11 +38,37 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v2.1.0)
+## Taking the newest release (v2.1.1)
 
-A client moving from 1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and
-reads "2.1.0": Kid mode moves to its own home-menu entry. A client on an earlier release
-also reads the intervening sections below.
+A client on 2.1.0 syncs the tag and reads "2.1.1": Kid mode is gone. A client moving from
+1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and reads "2.1.1" and
+"2.1.0" (skipping 2.1.0's Kid mode entry, which 2.1.1 takes back). A client on an earlier
+release also reads the intervening sections below.
+
+## 2.1.1
+
+Kid mode leaves the engine (Jamie, 2026-12-09: "remove kid mode from throwing wood
+entirely"). Every golden hash but the two Kid matches' holds, and those two are retired
+(docs/VERSIONING.md), so 2.1.1 shares every match with 2.1.0.
+
+- **Must, web and the Apple apps:** take Kid mode off home: `new { mode = "kid" }` is
+  refused ("Kid mode was removed"), and so is `newMatch` with `rules`. Drop the code that
+  reads `need.kid`, `setup.kidY`, `aim.kidY`, `minimap.kidY` and `wood.field`'s `kidY`
+  (none is sent), the Kid line's drawing and the `kingUp`, `helicopterCounts` and `placed`
+  ruling words (no ruling carries them). A Kid match a 2.1.0 build kept on the device
+  (`opts.rules: "kid"`) is refused by `restore`: show the client's plain "made on an
+  older version" sentence and drop it. `badges.facts` no longer gives `kid`.
+- **Must not, 1.13 beside it:** the 1.13 engine a client keeps for the App Store's 2.0
+  apps is unchanged and still has the Kid level. A 2.0 host's pitch set to Kid plays on
+  1.13 as before; a 2.1 client that hosts a pitch falling back to 1.13 hides Kid from that
+  engine's Computer row. The pitch server must keep taking what 2.0 sends: never refuse a
+  Kid pitch on 1.13.
+- **Kept on purpose through 2.1.x:** `wood.palette`'s `cone` (the Kid line's cones, now
+  unused), so a look a 2.1.1 site serves and a 2.1.0 app reads agree. It goes at the next
+  minor.
+- **Playdate:** Kid leaves `core/matchopts` (the COMPUTER row is Beginner, Club, Pro; a
+  kept choice of Kid reads back as Club) and `core/rules` when it next syncs. **Pitchside:**
+  nothing (record mode never had Kid rules).
 
 ## 2.1.0
 
