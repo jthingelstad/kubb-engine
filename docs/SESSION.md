@@ -2083,7 +2083,8 @@ does not refuse them. Nothing a match reads changes: no hash moves.
   `series` the pitch document's best of, with this game in it. Refused when the log does
   not rebuild on this engine or is not over at its end.
 - `kubbCall("badges.count", { matches, season? })` -> `{ badges = [ { id, family, count,
-  level?, next? } ], levels, adornment }`: one player's badges from their records.
+  level?, next? } ], levels, adornment }`: one player's badges from their records,
+  oldest first (Win streak reads the order; since 2.1.2).
 - `kubbCall("badges.diff", { before, after })` -> `{ changes = [ { id, family, name, from?,
   to } ], adornment = { from, to } }`: the levels gained (never lost).
 - `kubbCall("badges.season", { date } | { season })` -> `{ ok, season, start, ends }`: a season

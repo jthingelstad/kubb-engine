@@ -38,12 +38,28 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v2.1.1)
+## Taking the newest release (v2.1.2)
 
-A client on 2.1.0 syncs the tag and reads "2.1.1": Kid mode is gone. A client moving from
-1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and reads "2.1.1" and
-"2.1.0" (skipping 2.1.0's Kid mode entry, which 2.1.1 takes back). A client on an earlier
-release also reads the intervening sections below.
+A client on 2.1.1 syncs the tag and reads "2.1.2": Win streak takes Best of five's place.
+A client moving from 1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and
+reads "2.1.2", "2.1.1" and "2.1.0" (skipping 2.1.0's Kid mode entry, which 2.1.1 takes
+back). A client on an earlier release also reads the intervening sections below.
+
+## 2.1.2
+
+The engine of app 2.1.2, the same number (Jamie, 2026-12-09: "Lets use 2.1.2 to get the
+game and engine in sync"), so a client's label is one number, "2.1.2". Play is unchanged:
+every golden hash holds, and 2.1.2 shares every match with 2.1.0 and 2.1.1.
+
+- **Must, the api:** `badges.count` reads a player's records in the order they were
+  played, oldest first, for Win streak. Sort them before the call (the accounts table
+  keeps them by pitch, not by time).
+- **Must, web and the Apple apps:** the badge list has `winStreak` ("Win streak", "Win
+  matches in a row.", levels 3, 5 and 10) where `bestOfFive` was. Anything that names
+  `bestOfFive` (art, a lookup) drops it; read the list from `badges.list` as before.
+  `badges.facts` still gives `seriesOf` and `seriesWon` for a 2.0 best of; no badge reads
+  them now.
+- **Playdate, Pitchside:** nothing (no badges).
 
 ## 2.1.1
 
