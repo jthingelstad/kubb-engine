@@ -392,7 +392,10 @@ test("a best of five's deciding game", function()
 	end
 	d.series.games[#d.series.games + 1] = { n = 5, win = l }
 	f = call("facts", d)
-	expect.eq(f.seats[1].seriesWon, false, "a game after the series was decided is not its decider")
+	expect.eq(f.match.series.decidedNow, false, "a game after the series was decided is not its decider")
+	for _, s in ipairs(f.seats) do
+		expect.eq(s.seriesWon, false, "a game after the series was decided is not its decider")
+	end
 end)
 
 test("a Kid match's facts say so, and count to nothing", function()

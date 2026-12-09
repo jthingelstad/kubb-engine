@@ -76,16 +76,20 @@ local function seriesOf(sr)
 	if type(sr) ~= "table" then return nil end
 	local of = sr.of
 	if math.type(of) ~= "integer" or (of ~= 3 and of ~= 5 and of ~= 7) or type(sr.games) ~= "table" then return nil end
-	local need, wins, last = (of + 1) // 2, { A = 0, B = 0 }, nil
+	-- the series is decided by the game that first gives a side `need` wins; this match
+	-- decided it only when that game is the last one played (a game after it decides nothing)
+	local need, wins, played, decider = (of + 1) // 2, { A = 0, B = 0 }, 0, nil
 	for _, e in ipairs(sr.games) do
 		if type(e) == "table" and (e.win == "A" or e.win == "B") then
-			if wins.A >= need or wins.B >= need then break end
-			wins[e.win] = wins[e.win] + 1
-			last = e.win
+			played = played + 1
+			if not decider then
+				wins[e.win] = wins[e.win] + 1
+				if wins[e.win] >= need then decider = played end
+			end
 		end
 	end
 	local winner = (wins.A >= need and "A") or (wins.B >= need and "B") or nil
-	return { of = of, wins = wins, winner = winner, decidedNow = winner ~= nil and last == winner }
+	return { of = of, wins = wins, winner = winner, decidedNow = decider ~= nil and decider == played }
 end
 
 function badgefacts.of(d)
