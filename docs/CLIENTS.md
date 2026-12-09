@@ -38,12 +38,13 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v1.13.13)
+## Taking the newest release (v2.1.0)
 
-A client moving from 1.13.12 syncs the tag and reads "1.13.13": nothing must change. A
-client on an earlier release also reads the intervening sections below.
+A client moving from 1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and
+reads "2.1.0": Kid mode moves to its own home-menu entry. A client on an earlier release
+also reads the intervening sections below.
 
-## 2.1.0 (unreleased: app 2.1)
+## 2.1.0
 
 Play is unchanged (the hashes moved with the version alone); a match on 2.1 is shared only with 2.1.x, so every client keeps 1.13 beside
 it for the 2.0 apps in people's hands.

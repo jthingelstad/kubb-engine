@@ -16,7 +16,7 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 2.1.0 (unreleased)
+## 2.1.0 (2026-12-09)
 
 - **Throws**: the same play. Every golden hash moved at the start only because a match
   carries its engine's major.minor; with 1.13.13's version every hash holds as recorded.
@@ -25,8 +25,8 @@ the tagged commit's.
 - **For clients**: offer Kid mode from the home menu, not the level row; the new name,
   pitch-name and badge doors are there to use; docs/CLIENTS.md "2.1.0".
 
-The engine of app 2.1, the social release (Jamie, 2026-12-08). It collects on `main` and
-is tagged when 2.1 is cut.
+The engine of app 2.1, the social release (Jamie, 2026-12-08). Tagged ahead of the apps so
+the web builds the 2.1 screens on it first (Jamie, 2026-12-09); later fixes are 2.1.x.
 
 - **Badges** (docs/BADGES.md): `badges.facts` rebuilds a finished match and gives each
   seat's facts (field kubbs per throw, baseline kubbs, the king, clean turns, comebacks,
