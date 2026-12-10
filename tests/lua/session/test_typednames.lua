@@ -40,7 +40,7 @@ test("typed names: what is refused, and why", function()
 		{ " Ann", "clean" }, { "Ann ", "clean" }, { "Jo  Ann", "clean" }, { "O\u{2019}Brien", "clean" }, { "Jo\tAnn", "clean" },
 		{ "Al", "short" }, { "", "short" }, { ("a"):rep(25), "long" },
 		{ "ann@home", "handle" }, { "@ann", "handle" }, { "me@x.com", "handle" },
-		{ "http kubb", "link" }, { "www kubb", "link" }, { "kubb.com", "link" }, { "x.co", "link" }, { "St.Paul", "link" },
+		{ "http kubb", "link" }, { "www kubb", "link" }, { "kubb.com", "link" }, { "x.co", "link" }, { "St.Paul", "link" }, { "café.fr", "link" }, { "Zoë.Ån", "link" }, { "9.éé", "link" },
 		{ "Ann!", "character" }, { "A_B_C", "character" }, { "Ann\u{1F642}", "character" }, { "\u{410}dmin", "character" },
 		{ "Ann\u{0301}", "character" }, { "Bob, Ann", "character" }, { "Ann (pro)", "character" }, { "Ann:Bob", "character" },
 		{ "A\u{01C3}B", "character" }, { "Ann\u{200B}", "character" },
