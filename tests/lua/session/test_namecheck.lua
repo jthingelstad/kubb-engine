@@ -211,7 +211,7 @@ end)
 test("names.check: the reviewer's forgery (generated opts, typed save) is caught", function()
 	local d = base()
 	d.save.game.teams.A.name = "Rude Words Here"
-	for i, p in ipairs(d.save.game.teams.A.players) do p.name = "Typed " .. i end
+	for i, p in ipairs(d.save.game.teams.A.players) do p.name = "Typed! " .. i end
 	local rep = forged(d, "save.game.teams.A.name", "typed save names")
 	expect.truthy(refusedAt(rep, "save.game.teams.A.players[0].name"), "a typed player")
 	expect.truthy(mismatchAt(rep, "save.game.teams.A.name"), "opts and save disagree")
@@ -222,7 +222,7 @@ test("names.check: the reviewer's forgery (generated opts, typed save) is caught
 	end
 	-- and with the ids made to match the typed names, still caught
 	local e = base()
-	e.save.game.teams.A.players[1].name = "Typed Name"
+	e.save.game.teams.A.players[1].name = "Typed Name!"
 	e.save.game.teams.A.players[1].id = "typed_name"
 	forged(e, "save.game.teams.A.players[0].name", "a typed name with its id")
 end)
@@ -297,13 +297,13 @@ end)
 test("names.check: a forged name or text in each place is refused", function()
 	local cases = {
 		{ "save.game.teams.B.players[0].name", "a player's name (the thrower, the rail)",
-			function(d) d.save.game.teams.B.players[1].name = "Hello There" end },
+			function(d) d.save.game.teams.B.players[1].name = "Hello There!" end },
 		{ "save.game.teams.A.name", "the rail's team name, valid in opts",
-			function(d) d.save.game.teams.A.name = "Big Fan" end },
+			function(d) d.save.game.teams.A.name = "Big Fan!" end },
 		{ "opts.teams.B.name", "the options' team name (a replay's, a rename's)",
-			function(d) d.opts.teams.B.name = "Big Fan" end },
+			function(d) d.opts.teams.B.name = "Big Fan!" end },
 		{ "opts.teams.A.players[2].name", "an options' player name",
-			function(d) d.opts.teams.A.players[3].name = "Big Fan" end },
+			function(d) d.opts.teams.A.players[3].name = "Big Fan!" end },
 		{ "save.game.teams.A.players[1].id", "a player's id (the sheet writes it)",
 			function(d) d.save.game.teams.A.players[2].id = "rude" end },
 		{ "save.game.sheet.turns[0].batons[0].player", "a turn line's player id",
@@ -354,7 +354,7 @@ end)
 
 test("names.check: an old match with typed names is not allowed, and still restores without the check", function()
 	local r = play({ seed = 9, cpu = "B", maxTurns = 4,
-		teams = { A = team("Riverside", { "Ann" }), B = team("Computer", { "Computer" }) } }, 6)
+		teams = { A = team("Riverside!", { "Ann!" }), B = team("Computer", { "Computer" }) } }, 6)
 	local snap = r.snaps[#r.snaps]
 	local rep = check(snap)
 	expect.eq(rep.allowed, false)
@@ -378,7 +378,7 @@ test("strict restore: an honest snapshot restores to the same hash; a refused on
 	call("restore", { snap = honest, names = "check" })
 	expect.eq(call("hash").hash, session.fnv(honest))
 	local d = json.decode(honest)
-	d.save.game.teams.A.name = "Big Fan"
+	d.save.game.teams.A.name = "Big Fan!"
 	expect.truthy(refused("restore", { snap = json.encode(d), names = "check" }))
 	expect.eq(call("hash").hash, session.fnv(honest), "the session is the one before")
 	-- Lua callers: session.restore(text, control, { names = "check" })
@@ -396,7 +396,7 @@ test("names.check changes no state: the session, the snapshot, the setup", funct
 	local before = json.encode(obj)
 	call("names.check", { snap = honest })
 	local d = json.decode(honest)
-	d.save.game.teams.A.name = "Big Fan"
+	d.save.game.teams.A.name = "Big Fan!"
 	call("names.check", { snap = json.encode(d) })
 	local r = runs()[3]
 	local setup = copy(r.setup)
@@ -418,14 +418,14 @@ test("names.check: a replay (setup or start, snap, players, log) and replayLoad'
 	local fromStart = call("names.check", { replay = { start = r.snaps[1], log = r.log } })
 	expect.truthy(fromStart.allowed, why(fromStart))
 	local cases = {
-		{ "setup.teams.A.name", function(x) x.setup = copy(x.setup); x.setup.teams.A.name = "Big Fan" end },
-		{ "setup.teams.B.players[0].name", function(x) x.setup = copy(x.setup); x.setup.teams.B.players[1] = "Big Fan" end },
+		{ "setup.teams.A.name", function(x) x.setup = copy(x.setup); x.setup.teams.A.name = "Big Fan!" end },
+		{ "setup.teams.B.players[0].name", function(x) x.setup = copy(x.setup); x.setup.teams.B.players[1] = "Big Fan!" end },
 		{ "setup.mode", function(x) x.setup = copy(x.setup); x.setup.modeName = "Rude Mode" end },
-		{ "players.A[0].name", function(x) x.players = { A = { { id = "m1", name = "Big Fan" } } } end },
+		{ "players.A[0].name", function(x) x.players = { A = { { id = "m1", name = "Big Fan!" } } } end },
 		{ "snap.save.game.teams.A.name", function(x)
-			local d = json.decode(x.snap); d.save.game.teams.A.name = "Big Fan"; x.snap = json.encode(d) end },
+			local d = json.decode(x.snap); d.save.game.teams.A.name = "Big Fan!"; x.snap = json.encode(d) end },
 		{ "start.save.game.teams.B.name", function(x)
-			local d = json.decode(r.snaps[1]); d.save.game.teams.B.name = "Big Fan"
+			local d = json.decode(r.snaps[1]); d.save.game.teams.B.name = "Big Fan!"
 			x.setup = nil; x.start = json.encode(d) end },
 	}
 	for _, c in ipairs(cases) do
@@ -444,7 +444,7 @@ test("names.check: a replay (setup or start, snap, players, log) and replayLoad'
 	local v = call("replayLoad", { setup = r.setup, h0 = r.h0, log = r.log, names = "check" })
 	expect.eq(v.replay.differs, false)
 	local bad = copy(r.setup)
-	bad.teams.A.name = "Big Fan"
+	bad.teams.A.name = "Big Fan!"
 	expect.truthy(refused("replayLoad", { setup = bad, h0 = r.h0, log = r.log, names = "check" }))
 	-- and the refusal left the replay already loaded where it was: it still steps
 	expect.truthy(call("replayStep").replay, "the honest replay is still loaded after a refused one")
@@ -467,11 +467,11 @@ test("names.check: a pitch's document, its team names, its match and its members
 	expect.eq(rep.what, "document")
 	expect.truthy(rep.allowed, why(rep))
 	local cases = {
-		{ "teamNames.A", function(d) d.teamNames.A = "Big Fan" end },
-		{ "match.players.B[0].name", function(d) d.match.players.B[1].name = "Big Fan" end },
+		{ "teamNames.A", function(d) d.teamNames.A = "Big Fan!" end },
+		{ "match.players.B[0].name", function(d) d.match.players.B[1].name = "Big Fan!" end },
 		{ "match.snap.save.game.teams.A.players[0].name", function(d)
-			local s = json.decode(d.match.snap); s.save.game.teams.A.players[1].name = "Big Fan"; d.match.snap = json.encode(s) end },
-		{ "members[1].me.name", function(_, m) m[2].me.name = "Big Fan" end },
+			local s = json.decode(d.match.snap); s.save.game.teams.A.players[1].name = "Big Fan!"; d.match.snap = json.encode(s) end },
+		{ "members[1].me.name", function(_, m) m[2].me.name = "Big Fan!" end },
 	}
 	for _, c in ipairs(cases) do
 		local d, m = copy(doc), copy(members)

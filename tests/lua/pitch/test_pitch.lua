@@ -144,7 +144,7 @@ end)
 
 test("names are trimmed and capped", function()
 	expect.eq(pitch("cleanName", { name = "  Jo   Ann  " }), "Jo Ann")
-	expect.eq(#pitch("cleanName", { name = ("x"):rep(40) }), 16)
+	expect.eq(#pitch("cleanName", { name = ("x"):rep(40) }), 24) -- 16 to 3.0.0 (difference 15)
 	expect.eq(pitch("cleanName", { name = 7 }), "")
 end)
 
@@ -404,9 +404,9 @@ test("mayPlay: major.minor equal; unknown only when lenient", function()
 end)
 
 test("cleanName never leaves half a character beyond U+FFFF", function()
-	-- 15 ASCII then an emoji: the JavaScript's 16-unit cut splits the pair
-	expect.eq(pitch("cleanName", { name = ("a"):rep(15) .. "🙂" }), ("a"):rep(15))
-	expect.eq(pitch("cleanName", { name = ("a"):rep(14) .. "🙂" }), ("a"):rep(14) .. "🙂")
+	-- 23 ASCII then an emoji: the 24-unit cut (16 in the JavaScript) splits the pair
+	expect.eq(pitch("cleanName", { name = ("a"):rep(23) .. "🙂" }), ("a"):rep(23))
+	expect.eq(pitch("cleanName", { name = ("a"):rep(22) .. "🙂" }), ("a"):rep(22) .. "🙂")
 	expect.eq(pitch("cleanName", { name = "名前テスト" }), "名前テスト")
 end)
 

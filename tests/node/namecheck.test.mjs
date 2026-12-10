@@ -44,14 +44,14 @@ test('names.check: an honest match is allowed at every snapshot, as text or as t
   const rep = call('names.check', { snap: JSON.parse(run.snaps.at(-1)) });
   assert.equal(rep.allowed, true);
   const solo = rep.names.find((n) => n.from === 'save.game.teams.B.name');
-  assert.deepEqual(solo, { text: 'Jolly Juniper', from: 'save.game.teams.B.name', kind: 'team', as: 'player', ok: true, default: false });
+  assert.deepEqual(solo, { text: 'Jolly Juniper', from: 'save.game.teams.B.name', kind: 'team', as: 'player', ok: true, default: false, typed: false });
 });
 
 test("names.check: the reviewer's forgery is caught, and the strict restore refuses it", () => {
   const before = call('hash').hash;
   const d = JSON.parse(run.snaps[10]);
-  d.save.game.teams.A.name = 'Anything Typed';
-  d.save.game.teams.A.players[0].name = 'Typed Too';
+  d.save.game.teams.A.name = 'Anything Typed!'; // ! : no typed name's shape (3.0.1)
+  d.save.game.teams.A.players[0].name = 'Typed Too!';
   const forged = JSON.stringify(d);
   const rep = call('names.check', { snap: forged });
   assert.equal(rep.allowed, false);
@@ -73,7 +73,7 @@ test("names.check: the reviewer's forgery is caught, and the strict restore refu
 });
 
 test('an old match with typed names is not allowed, and still restores without the check', () => {
-  const old = play({ ...SETUP, maxTurns: 2, teams: { A: { name: 'Riverside', players: [{ name: 'Ann' }] }, B: { name: 'Oak', players: [{ name: 'Cy' }] } } });
+  const old = play({ ...SETUP, maxTurns: 2, teams: { A: { name: 'Riverside!', players: [{ name: 'Ann!' }] }, B: { name: 'Oak!', players: [{ name: 'Cy!' }] } } });
   const snap = old.snaps.at(-1);
   assert.equal(call('names.check', { snap }).allowed, false);
   assert.ok(restoreRaw({ snap, names: 'check' }).error);
@@ -86,7 +86,7 @@ test('names.check on a replay and a document; replayLoad with names = "check"', 
   const v = call('replayLoad', { setup: SETUP, h0: run.h0, log: run.log, names: 'check' });
   assert.equal(v.replay.differs, false);
   const bad = structuredClone(SETUP);
-  bad.teams.B.players[0].name = 'Typed';
+  bad.teams.B.players[0].name = 'Typed!';
   const rep = call('names.check', { replay: { ...replay, setup: bad } });
   assert.ok(rep.refused.some((r) => r.from === 'setup.teams.B.players[0].name'));
   assert.throws(() => call('replayLoad', { setup: bad, log: run.log, names: 'check' }), /names not allowed/);

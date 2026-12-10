@@ -16,6 +16,38 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.1 (2026-12-10)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 3.0.x. A 3.0.0 engine refuses a typed name, so every client of
+  3.0 takes 3.0.1 (none has shipped 3.0.0).
+- **For clients**: a signed-in player's name and a pitch's name may be typed; check them
+  with `names.typed`, send an older engine's pitch `names.fallback`'s name; docs/CLIENTS.md
+  "3.0.1".
+
+Typed names (Jamie, 2026-12-10): in 3.0 a signed-in player types their own name and the name
+of each pitch they make. The api judges the words (fixed rules and Claude Haiku) and vouches
+for them; the engine checks the shape (docs/NAMES.md section 13).
+
+- **`core/typednames`**: 3 to 24 characters of Latin letters (accents included), digits,
+  space and `' - . &`, in the clean form (one space between words, trimmed, plain
+  apostrophes and hyphens), at least one letter, at most 4 digits, punctuation only between
+  letters or digits (a full stop may end it), no `@`, no link, never one of the engine's own
+  names, a bot's word, a staff word, the game's name, a house pitch's name (for a pitch) or
+  a name the generators never make.
+- **`names.typed { kind, text }`** (kind `player` or `pitch`) -> `{ ok, text, why,
+  generated }`: the clean form and its check. **`names.typedRules {}`**: the same rules as
+  data for a port (the api, the pitch server).
+- **The checks take a typed name** where a player's name is shown (`names.check`, the
+  strict `restore` and `replayLoad`, each name in the report marked `typed`) and where a
+  pitch's is (`pitch.checkName`'s new `typed`, `setPitch`, `pitchOf`). A team's name and a
+  bot's stay generated.
+- **`names.fallback`** gives a typed player's name a classic generated one and (kind
+  `pitch`, with an optional `scene`) a typed pitch's a made pitch name, the same on every
+  client, for a pitch on 1.13 or 2.1; its result gains `typed`.
+- **A member's name keeps 24 UTF-16 units** (`NAME_MAX`, 16 before), a typed name's
+  longest (docs/PITCH.md, difference 15).
+
 ## 3.0.0 (2026-12-10)
 
 - **Throws**: the same play. Every golden hash moved only because a match carries its

@@ -42,6 +42,7 @@ import "core/scenes"
 import "core/namegen"
 import "core/throwplan"
 import "core/pitchnames"
+import "core/typednames"
 
 local json, js, scenes, namegen, plan = tw.web.json, tw.shared.js, tw.scenes, tw.namegen, tw.plan
 local NULL, object = json.null, json.object
@@ -54,7 +55,9 @@ lobby.TEAM_MAX = 6
 -- An open game's places, as the home page's list shows them: both teams full.
 lobby.SEATS = 2 * lobby.TEAM_MAX
 lobby.SIDES = { "A", "B" }
-lobby.NAME_MAX = 16
+-- A member's longest name, in UTF-16 units: 16 to 3.0.0; 24 since 3.0.1, a typed name's
+-- longest (core/typednames.MAX), so a typed name is never cut.
+lobby.NAME_MAX = 24
 -- The computer's levels, the Computer row's (2.1.0: Beginner, Club and Pro, the badges'
 -- three). Kid was the first from 0.15 to 1.13; 2.1.0 took it off the row, and 2.1.1 took
 -- Kid mode out of the engine (Jamie, 2026-12-09; docs/notes/kid-mode.md).
@@ -679,8 +682,10 @@ lobby.PITCH_FIELDS = {
 -- (addComputer and the seat calls). surface, set and wind follow the pitch's scene.
 lobby.GAME_OPTIONS = { "opening", "raising", "togo", "computer", "wind", "surface", "set" }
 
+-- A pitch's name: one the engine makes (core/pitchnames) or (3.0) one its maker typed, in
+-- the shape core/typednames allows; the api vouched for it in the pitch record.
 local function pitchName(name)
-	return type(name) == "string" and tw.pitchnames.parse(name) ~= nil
+	return type(name) == "string" and (tw.pitchnames.parse(name) ~= nil or tw.typednames.valid("pitch", name))
 end
 
 -- The pitch's fields as the document holds them: { scene, open, name, house }. scene: the

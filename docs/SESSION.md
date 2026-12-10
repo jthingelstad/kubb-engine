@@ -650,7 +650,9 @@ text; parts are for a picker.
 | `names.spin`    | `{ kind, seed, parts?, lock?, theme?, surprise? }` | `{ text, parts, reels, spun }`: since 2.1.0. A turn of the reels, from the whole lists (classic and themed words), drawn from `seed` as `roll` is. `parts` is the name the reels show now: its shape is kept and each slot not in `lock` (0-based slots) gets another word where one fits. Spin all: `lock` empty. Spin one: lock the others. `theme`: a theme's id; the open slots draw that theme's words where it has one that fits. `surprise`: a whole new name of any shape, nothing held (also what no `parts` gives). `spun`: the slots whose word changed. A held word that is not a word of its list is drawn again. Every result passes `valid` and `max`. All null and `spun` empty when the held words leave no name. A theme the engine does not have, or a lock without `parts`, is an error. |
 | `names.themes`  | `{}`                         | `{ version, themes }`: since 2.1.0. `themes` is `[{ id, name, lists: { adjectives, woods, teams } }]`, in order, each list present (empty where the theme has none). |
 | `names.bot`     | `{ pitch, match, seat }`     | `{ name, parts, king }`: since 2.1.0. A house pitch's bot: a player name from the whole lists and a king, one of the nine scenes' ids, from the pitch's code (a string), the match's number (0 or more) and the seat (1 to 99, or its id `"cpu:n"`), with no seed, so every client and the replay agree. No two seats of a match share a name, no bot has the name of a bot in the match before or after, and a seat's king changes every match. |
-| `names.fallback` | `{ kind, text }`            | `{ text, changed }`: since 2.1.0. The name in classic words alone: each themed word is put in place by a classic word of its list, the same on every client. For a pitch shared with an engine that has only the classic words (1.13.10, the App Store's 2.0) (docs/NAMES.md "Older clients"). `changed` false and the same text for a classic name; `text` null when `text` is not a name of `kind`. |
+| `names.fallback` | `{ kind, text, scene? }`    | `{ text, changed, typed }`: since 2.1.0. The name in classic words alone: each themed word is put in place by a classic word of its list, the same on every client. For a pitch shared with an engine that has only the classic words (1.13.10, the App Store's 2.0) (docs/NAMES.md "Older clients"). `changed` false and the same text for a classic name; `text` null when `text` is not a name of `kind`. Since 3.0.1: a typed player name (`names.typed`) gives a classic player name from the text's FNV-1a, and kind `pitch` gives a typed pitch name a made pitch name of `scene` (any scene's when none), a made or house pitch name as it is; `typed` true for those (docs/NAMES.md section 13). |
+| `names.typed`    | `{ kind, text }`            | `{ ok, text, why, generated }`: since 3.0.1. `kind` is `player` or `pitch`. `text` the clean form (white space made one space and trimmed, curly apostrophes and dashes plain; null when not UTF-8 text), `ok` and `why` (a code of `names.typedRules`' `why`, null when ok) its check, `generated` whether it is a name the engine makes of the kind. The shape alone: the api judges the words (docs/NAMES.md section 13). |
+| `names.typedRules` | `{}`                      | Since 3.0.1. The rules `names.typed` holds a name to, as data, for a port outside Lua: `{ rules, kinds, min, max, maxDigits, letters, digits, punctuation, fold, botWords, staffWords, gameRuns, linkRuns, why, house, never, defaults }` (ranges as `[low, high]` code points, `fold` as `[from, to]`). |
 
 `names.step` and `names.choices` take `whole: true` (since 2.1.0) to step through and offer
 the themes' words too, after the classic words; without it they offer the classic words, as
@@ -806,6 +808,11 @@ on every resync, a kept replay, a share's start) and the plain ones for the devi
 kept match, which may hold typed names from before generated names and is shown only to
 its owner. Neither changes a hash.
 
+Since 3.0.1 a player's name may be one a person typed (docs/NAMES.md section 13): a name in
+the shape `names.typed` allows passes wherever a player's name is checked, and the report
+marks it `"typed": true`. A team of several and a bot's seat stay generated. The example's
+`!` is a character no typed name holds.
+
 ```
 names.check {"snap": "<an honest snapshot>"}
   -> {"allowed":true,"what":"snapshot","refused":[],"mismatches":[],
@@ -815,13 +822,13 @@ names.check {"snap": "<an honest snapshot>"}
       "ids":[{"from":"save.game.teams.A.players[0].id","name":"Mighty Maple","text":"mighty_maple","ok":true}, ...],
       "lines":[{"from":"save.mode","kind":"mode","text":"Computer vs Computer","ok":true},
                {"from":"save.text","kind":"ruling","text":"field kubb down","ok":true}]}
-names.check {"snap": "<the same, save.game.teams.A typed>"}
+names.check {"snap": "<the same, save.game.teams.A forged>"}
   -> {"allowed":false,
-      "refused":[{"from":"save.game.teams.A.name","kind":"team","text":"Anything Typed","why":"not a generated name"},
-                 {"from":"save.game.teams.A.players[0].name","kind":"player","text":"Typed Too","why":"not a generated name"},
+      "refused":[{"from":"save.game.teams.A.name","kind":"team","text":"Anything Typed!","why":"not a generated name"},
+                 {"from":"save.game.teams.A.players[0].name","kind":"player","text":"Typed Too!","why":"not a generated name"},
                  {"from":"save.game.teams.A.players[0].id","kind":"id","text":"mighty_maple","why":"not the id the engine makes from the name"}],
-      "mismatches":[{"from":"save.game.teams.A.name","other":"opts.teams.A.name","text":"Anything Typed","otherText":"Wobbly Towers"},
-                    {"from":"save.game.teams.A.players[0].name","other":"opts.teams.A.players[0].name","text":"Typed Too","otherText":"Mighty Maple"}], ...}
+      "mismatches":[{"from":"save.game.teams.A.name","other":"opts.teams.A.name","text":"Anything Typed!","otherText":"Wobbly Towers"},
+                    {"from":"save.game.teams.A.players[0].name","other":"opts.teams.A.players[0].name","text":"Typed Too!","otherText":"Mighty Maple"}], ...}
 restore {"snap": "<that snapshot>", "names": "check"}
   -> {"error":"restore: names not allowed: save.game.teams.A.name, save.game.teams.A.players[0].name, ..."}
 ```
