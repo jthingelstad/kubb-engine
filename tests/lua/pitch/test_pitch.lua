@@ -105,7 +105,7 @@ test("a retired Minnesota pitch keeps its settings until the host chooses a play
 	expect.eq(ok, false); expect.truthy(err:find("Minnesota", 1, true))
 	local a = { doc = d, snap = "s", hash = "h", players = lu.players, cpu = lu.cpu, host = "m1" }
 	expect.eq(pitch("startMatch", a), nil)
-	d = pitch("setOptions", { doc = d, options = { scene = "snow" } })
+	d = pitch("setPitch", { doc = d, pitch = { scene = "snow" } })
 	a.doc, a.setup = d, { scene = "minnesota" }
 	expect.eq(pitch("startMatch", a), nil, "a stale setup still cannot start")
 	a.setup = pitch("matchOptions", { doc = d, lineup = lu, seed = 17 })

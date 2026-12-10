@@ -108,13 +108,14 @@ test("the pitch carries the host's scene to the match; a pitch without one is as
 	local doc = pitch("joinTeam", { doc = NULL, id = "m1", side = "A" })
 	expect.eq(doc.settings, nil, "no settings until the host sets one")
 	expect.eq(pitch("optionsOf", { doc = doc }).scene, "day", "absent: the default")
-	doc = pitch("setOptions", { doc = doc, options = { scene = "night" } })
+	doc = pitch("setPitch", { doc = doc, pitch = { scene = "night" } })
 	expect.eq(doc.settings.scene, "night")
 	expect.eq(doc.options.scene, nil, "not in options, which an older engine rebuilds")
 	expect.eq(pitch("optionsOf", { doc = doc }).scene, "night")
-	expect.eq(pitch("setOptions", { doc = doc, options = { scene = "Not One" } }), nil, "refused: nothing changes")
-	expect.eq(pitch("setOptions", { doc = doc, options = { scene = "dusk" } }), nil,
-		"since 0.14 only a scene the engine lists is taken")
+	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "Not One" } }), nil, "refused: nothing changes")
+	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "dusk" } }), nil,
+		"only a scene the engine lists is taken")
+	expect.eq(pitch("setOptions", { doc = doc, options = { scene = "beach" } }), nil, "3.0: the scene is the pitch's")
 	local d2 = pitch("setOptions", { doc = doc, options = { wind = "light" } })
 	expect.eq(d2.settings.scene, "night", "an update without the scene keeps it")
 	expect.eq(pitch("cleanOptions", { options = { scene = "night" } }).scene, nil, "cleanOptions is the JavaScript's")

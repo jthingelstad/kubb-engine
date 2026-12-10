@@ -38,12 +38,30 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v2.1.2)
+## Taking the newest release (v3.0.0)
 
-A client on 2.1.1 syncs the tag and reads "2.1.2": Win streak takes Best of five's place.
-A client moving from 1.13.13 syncs the tag, keeps 1.13 beside it for the 2.0 apps, and
-reads "2.1.2", "2.1.1" and "2.1.0" (skipping 2.1.0's Kid mode entry, which 2.1.1 takes
-back). A client on an earlier release also reads the intervening sections below.
+A client on 2.1.2 syncs the tag, keeps 2.1 and 1.13 beside it for overlap (the web; 1.13
+for the App Store's 2.0 apps), and reads "3.0.0". A client on an earlier release also
+reads the intervening sections below.
+
+## 3.0.0
+
+The engine of app 3.0, the same number. Play is unchanged: the hashes moved with the
+version alone. A match on 3.0 is shared only with 3.0.x.
+
+- **Must, web and the Apple apps:** the pitch's scene, who can join and its name are set
+  when the pitch is made and never change. Write them with `pitch.setPitch { doc, pitch =
+  { scene, open, name } }` on the document's first write (the pitch server writes them
+  from the api's record when it opens the pitch); read them with `pitch.pitchOf { doc }`
+  (`{ scene, open, name, house }`). Send no `scene` to `setOptions` (3.0 ignores it) and no
+  `setAccess`. Show the scene, who can join and the PIN read only in the lobby; the game
+  options (`constants().GAME_OPTIONS` and the bot seats) stay the host's.
+- **Must, the pitch server:** to write a pitch's fields from its record, use `setPitch` on
+  a 3.0 document, or write `settings.scene`, `open` and `pitchName` where
+  `constants().PITCH_FIELDS` says, which is where 1.13 and 2.1 read them too. Keep taking
+  a 2.0 host's `setAccess` on 1.13. The PIN is never in the document.
+- **Keep:** `optionRows` is unchanged; its Scene row is the lobby's read-only plate.
+- **Playdate, Pitchside:** nothing (no pitches).
 
 ## 2.1.2
 
