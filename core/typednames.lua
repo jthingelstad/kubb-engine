@@ -158,7 +158,16 @@ function typednames.check(kind, s)
 	for _, r in ipairs(typednames.LINK_RUNS) do
 		if runs:find(r, 1, true) then return false, "link" end
 	end
-	if lower:find("[%w]%.[a-z][a-z]") then return false, "link" end
+	-- a full stop between a letter or digit and two letters (x.co, café.fr), by code point:
+	-- LETTERS' letters, accented ones too
+	local cps = {}
+	for _, cp in utf8.codes(s) do cps[#cps + 1] = cp end
+	for i = 2, #cps - 2 do
+		if cps[i] == 0x2E and (isLetter(cps[i - 1]) or isDigit(cps[i - 1]))
+			and isLetter(cps[i + 1]) and isLetter(cps[i + 2]) then
+			return false, "link"
+		end
+	end
 	local letters, digits, prev, last = 0, 0, nil, nil
 	for _, cp in utf8.codes(s) do
 		local p = cp < 0x80 and PUNCT[cp]

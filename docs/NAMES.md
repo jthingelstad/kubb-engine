@@ -565,7 +565,7 @@ form, and it is what the api keeps. Then, in this order, each refusal a code (`w
 | already in its clean form                                                                  | `clean`       |
 | 3 to 24 characters                                                                         | `short`, `long` |
 | no `@` (an email or a handle)                                                              | `handle`      |
-| no link: `http` or `www` in its letters, or a full stop between a word and two letters (`x.co`) | `link`   |
+| no link: `http` or `www` in its letters, or a full stop between a letter or digit and two letters, accented ones too (`x.co`, `café.fr`) | `link`   |
 | only Latin letters (accents included: U+00C0 to U+024F, U+1E00 to U+1EFF, less × ÷ and the click letters), digits, space and `' - . &` | `character` |
 | at least one letter                                                                        | `letter`      |
 | at most 4 digits                                                                           | `digits`      |
