@@ -84,6 +84,7 @@ or junk as a fresh lobby.
   again?:   true,             since 1.13.1, between matches: PLAY AGAIN, the host starts
   open:     false | true,     true lists the pitch under Open games; since 3.0 the pitch's
   pitchName?: "...",          since 2.1, the pitch's name (pitch.checkName takes it)
+  pitchTag?: "#K7QM3RXT",    since 3.0.2, a lasting pitch's tag (setPitch, once)
   house?:   { level, ... },   since 2.1, a house pitch (the pitch server's)
   started:  false | true,
   n:        0,                matches started on this pitch
@@ -114,6 +115,8 @@ host's `meta` (what a replay needs besides the log), and sends them beside the d
 - Since 3.0 the scene, `open` and `pitchName` are the pitch's (difference 14, "The pitch
   and the game" below): written by `setPitch` when the pitch is made or opened, read by
   `pitchOf`, never by `setOptions`. They stay where engine 1.13 reads them.
+- Since 3.0.2 a lasting pitch's tag is the top-level `pitchTag` ("The pitch and the game"
+  below), a key engines before 3.0.2 do not know and keep untouched.
 - The reducers keep `match` as they find it, so a header reads, writes and survives
   `lobbyOf`, `joinTeam` and the rest unchanged; `backToLobby` drops it.
 
@@ -262,8 +265,8 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `joinTeam`     | `doc, id, side`                                                | Put `id` on `side` (`"A"`, `"B"`), or take them off both (`side: null`: sit out). Nothing while a match runs, for another side, when already there, or when the side holds six.                                                 |
 | `setOptions`   | `doc, options`                                                 | The host's game options merged in (unknown values ignored); `computer` and `togo` go to `settings`. With a scene named in the document the surface and the set are held to the scene's (difference 10). Since 3.0 a `scene` here is ignored: the scene is the pitch's (`setPitch`). Nothing while a match runs or when nothing changes. |
 | `setAccess`    | `doc, open`                                                    | Open (listed) or invite only. Nothing when unchanged. Since 3.0 no client sends it (who can join is the pitch's, `setPitch`); it stays for a 2.0 host's switch, which the pitch server takes on 1.13. |
-| `setPitch`     | `doc, pitch`                                                   | Since 3.0: the pitch's fields written, `pitch` `{ scene?, open?, name? }` (below, "The pitch and the game"). Each taken only when valid; nothing when nothing would change. |
-| `pitchOf`      | `doc`                                                          | Since 3.0: `{ scene, open, name, house }` as the document holds them: `scene` as written (none: `"day"`), `name` the `pitchName` when `checkName` takes it (else null), `house` a house pitch's level or null. |
+| `setPitch`     | `doc, pitch`                                                   | Since 3.0: the pitch's fields written, `pitch` `{ scene?, open?, name?, tag? }` (below, "The pitch and the game"; `tag` since 3.0.2). Each taken only when valid; a tag only while the document holds none; nothing when nothing would change. |
+| `pitchOf`      | `doc`                                                          | Since 3.0: `{ scene, open, name, tag, house }` as the document holds them: `scene` as written (none: `"day"`), `name` the `pitchName` when `checkName` takes it (else null), `tag` (since 3.0.2) the `pitchTag` in its one form when it is a tag (else null), `house` a house pitch's level or null. |
 | `openListing`  | `doc, members, over`                                           | What the host lists for an open pitch: `{ players, seats, state: "waiting" \| "playing" \| "over" }`, or null while invite only. The pitch server counts players itself; the web sends `seats` and `state`.                     |
 | `pruneTeams`   | `doc, present`                                                 | Forget members no longer on the pitch (`present`: their ids). Between matches only; nothing when nobody went.                                                                                                                   |
 | `lineup`       | `doc, members`                                                 | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`, since 0.17), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard` (since 1.3). Null when nobody is on a team.                  |
@@ -288,7 +291,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...] }`. Since 0.8.1.                                                               |
 | `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`. Since 0.8.1.                                                                                     |
 | `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version. Since 0.8.1.                                                                                                       |
-| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels, since 0.17) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`, since 1.3) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, computer, wind, surface, set`).                       |
+| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels, since 0.17) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`, since 1.3) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `tag` at `pitchTag` (since 3.0.2), `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, computer, wind, surface, set`).                       |
 
 The 1.8 engine retires the scene id `minnesota`. A stored lobby keeps its scene,
 surface and set on reads and unrelated writes. Its `optionRows` returns the Scene row
@@ -392,6 +395,7 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
 | `scene` | `settings.scene` | `setPitch`: one the engine lists and has not retired                        |
 | `open`  | `open`           | `setPitch`: true for Open and Open, nearby; false for Invite only           |
 | `name`  | `pitchName`      | `setPitch`: a name `checkName` takes (since 3.0.1 a typed one too)          |
+| `tag`   | `pitchTag`       | `setPitch` (since 3.0.2): a tag `names.tag` takes, once                     |
 | `pin`   | (not there)      | the pitch server, which keeps its salted hash                               |
 
 - **Where they stay.** The places are engine 1.13's, so the App Store's 2.0 apps see the
@@ -402,8 +406,20 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
   sends no scene to `setOptions` and no `setAccess`; the lobby shows the three as read
   only. `setPitch` works at any time, because what it writes is not read by a running
   match.
+- **The tag** (3.0.2; docs/NAMES.md section 14). A lasting pitch's tag, "#" and 8
+  characters (#K7QM3RXT), never changes and no two pitches share it, unlike its name. The
+  api makes it with the pitch record; the pitch server writes it with `setPitch` when the
+  pitch opens. `setPitch` keeps it in its one form ("#" and capitals) and writes it only
+  while the document holds no tag: a bad tag is dropped, and a second tag is ignored.
+  `setOptions` and the other reducers never write it; they keep it, as engines 1.13, 2.1,
+  3.0.0 and 3.0.1 do, since it is a top-level key they do not know
+  (tests/lua/pitch/test_pitch_tags.lua runs 1.13.10's own reducers over it). A Quick
+  Pitch has none: `pitchOf`'s `tag` is null. A pitch's tag is not its
+  code. A player's tag is in their signed card, which the pitch server relays with the
+  member; `lineup` copies a member's name, level and throw alone, so a tag in `me` never
+  reaches the document, a match or its hashes.
 - **What the engine does not carry.** Open against Open, nearby, the place, the owner, and
-  whether the pitch is lasting (made by a signed-in owner) or a couch pitch (no owner,
+  whether the pitch is lasting (made by a signed-in owner) or a Quick Pitch (no owner,
   Invite only, never listed) are the api's pitch record. No reducer decides by them.
 - **The game's options** are `GAME_OPTIONS`, set by `setOptions`, and the bot seats
   (`addComputer` and the rest). Surface, set and wind follow the scene (difference 10).
@@ -693,6 +709,8 @@ are where the Lua decides otherwise, each deliberate and tested
     a `scene`; the document's scene is kept as it stands. `setPitch` writes the pitch's
     scene, `open` and `pitchName`, and `pitchOf` reads them ("The pitch and the game").
     The JavaScript had neither; no vector names a scene, so every vector decides as before.
+    Since 3.0.2 `setPitch` writes a tag to `pitchTag` too and `pitchOf` reads it; no vector
+    has one.
 
 15. **A member's name keeps 24 UTF-16 units** (since 3.0.1; typed names, docs/NAMES.md
     section 13). The JavaScript cut at 16. Every vector step that cleans a name longer

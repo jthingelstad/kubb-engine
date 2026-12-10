@@ -23,6 +23,9 @@
 -- 3.0.1, typed names (docs/NAMES.md section 13, core/typednames):
 --   names.typed      { kind, text }                       -> { ok, text, why, generated }
 --   names.typedRules {}                                   -> { rules, min, max, maxDigits, letters, ... }
+-- 3.0.2, tags (docs/NAMES.md section 14, core/tags):
+--   names.tag        { text }                             -> { ok, tag }
+--   names.tagRules   {}                                   -> { prefix, alphabet, length }
 -- names.step and names.choices take `whole = true` to offer the themes' words too.
 --
 -- parts is { shape, words = [word, ...] }: the shape's id (namegen.shapes) and a word per
@@ -36,6 +39,7 @@ import "core/tw"
 import "core/namegen"
 import "core/namewords"
 import "core/typednames"
+import "core/tags"
 import "core/pitchnames"
 import "core/throwplan"
 import "core/scenes"
@@ -673,6 +677,23 @@ function R.typedRules()
 		defaults = { table.unpack(DEFAULTS) },
 	}
 	return TYPED
+end
+
+-- 3.0.2: tags (docs/NAMES.md section 14, core/tags).
+
+-- A player's or a pitch's tag checked: "#" and 8 characters of the alphabet, given with or
+-- without the "#" and in any case. tag is its one form ("#" and capitals), null when the
+-- text is not a tag. The api makes tags and keeps them unique; this checks the form alone.
+-- { ok, tag }.
+function R.tag(a)
+	local t = tw.tags.check(a.text)
+	return object { ok = t ~= nil, tag = t or NULL }
+end
+
+-- The form names.tag holds a tag to, as data, for a check or a maker written outside Lua
+-- (the api, the pitch server, the JavaScript and Swift clients).
+function R.tagRules()
+	return object { prefix = tw.tags.PREFIX, alphabet = tw.tags.ALPHABET, length = tw.tags.LENGTH }
 end
 
 names.calls = R

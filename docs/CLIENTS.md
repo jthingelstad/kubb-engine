@@ -38,11 +38,39 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.1)
+## Taking the newest release (v3.0.2)
 
 A client on 2.1.2 syncs the tag, keeps 2.1 and 1.13 beside it for overlap (the web; 1.13
-for the App Store's 2.0 apps), and reads "3.0.1" and "3.0.0". A client on an earlier
+for the App Store's 2.0 apps), and reads "3.0.2", "3.0.1" and "3.0.0". A client on an earlier
 release also reads the intervening sections below.
+
+## 3.0.2
+
+Tags (docs/NAMES.md section 14). Play is unchanged: every hash holds. A tag is "#" and 8
+characters of `23456789ABCDEFGHJKMNPQRSTVWXYZ` (#K7QM3RXT), never changes and is unique
+across players, pitches and games. Guests, bots and Quick Pitches have none. A pitch's tag
+is not its code.
+
+- **Must, the api:** make every tag and keep it unique across the one pool (the engine
+  never makes one). Draw from `names.tagRules {}`' `alphabet` and `length`, store and sign
+  the one form, "#" and capitals, and check any tag it is sent with `names.tag { text }`
+  (or a port of `tagRules`), using its `tag`. Put a signed-in player's tag in their signed
+  card and a lasting pitch's in its pitch record; a game's when the game is kept.
+- **Must, the pitch server:** on a 3.0 pitch, write the record's tag with the other
+  fields: `pitch.setPitch { doc, pitch = { scene, open, name, tag } }`, or write it as
+  `pitchTag` where `constants().PITCH_FIELDS` says. It is written once: `setPitch` ignores
+  a second tag and drops a bad one. Write no tag on a 1.13 or 2.1 pitch (their apps have
+  nowhere to show it; their reducers would keep it untouched). Relay each member's card
+  with its tag as today; the document carries no player's tag.
+- **Must, web and the Apple apps:**
+  - Read the pitch's tag with `pitch.pitchOf { doc }`'s `tag` (null on a Quick Pitch) and
+    a player's from their card; show both in the one form, beside the name, never in its
+    place. Never put a tag in `me` for the lineup: `lineup` ignores it.
+  - Check a tag a player types (a lookup by tag) with `names.tag { text }` and send its
+    `tag`; it takes the tag with or without the "#" and in any case.
+  - A JavaScript or Swift check outside the engine ports `names.tagRules {}`.
+  - Send no tag in `setPitch` from a client: the pitch server writes it from the record.
+- **Playdate, Pitchside:** nothing.
 
 ## 3.0.1
 
