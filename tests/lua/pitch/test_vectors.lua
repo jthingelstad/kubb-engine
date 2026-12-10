@@ -66,9 +66,15 @@ test("the vectors were recorded from the web commit engine.json names", function
 	expect.eq(manifest.pitchFrom and manifest.pitchFrom.commit, index.web, "engine.json pitchFrom.commit")
 end)
 
+-- Difference 15 (3.0.1): a member's name keeps 24 UTF-16 units, a typed name's longest;
+-- the JavaScript cut at 16, and the corpus is replayed with its cut.
+local lobby = tw.shared.lobby
+local NAME_MAX = lobby.NAME_MAX
+
 local total = 0
 for _, file in ipairs(index.scenarios) do
 	test("vectors " .. file, function()
+		lobby.NAME_MAX = 16
 		local sc = json.decode(readFile(DIR .. file), true)
 		local doc = sc.start
 		for i, step in ipairs(sc.steps) do
@@ -89,6 +95,7 @@ for _, file in ipairs(index.scenarios) do
 			if step.keep and not rawequal(res.value, NULL) then doc = res.value end
 			total = total + 1
 		end
+		lobby.NAME_MAX = NAME_MAX
 	end)
 end
 

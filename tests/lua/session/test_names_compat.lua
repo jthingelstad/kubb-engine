@@ -73,3 +73,20 @@ test("1.13.10 (the App Store's 2.0) takes no served words, but takes every name'
 	end
 	expect.truthy(themed > 1000, "the themed names are many: " .. themed)
 end)
+
+test("1.13.10 takes a typed player name's fallback (3.0.1), the same on every call", function()
+	local old = engine { ["core/namegen"] = "namegen-1.13.10.lua", ["core/namewords"] = "namewords-1.lua" }
+	old.import "core/namegen"
+	local ng = old.tw.namegen
+	local typed = { "Ann", "Zoë Ångström", "O'Brien", "Mary-Kate", "Sam & Max", "J.R. Smith", "Team 2026",
+		"Kubb Queen", "Lars Ølstad", "Nguyễn Văn An" }
+	for i = 1, 200 do typed[#typed + 1] = "Player Name " .. i end
+	for _, s in ipairs(typed) do
+		local f = json.decode(_G.kubbCall("names.fallback", json.encode { kind = "player", text = s }))
+		expect.eq(f.typed, true, s)
+		expect.eq(f.changed, true, s)
+		expect.truthy(ng.valid("player", f.text), s .. " -> " .. tostring(f.text))
+		local again = json.decode(_G.kubbCall("names.fallback", json.encode { kind = "player", text = s }))
+		expect.eq(again.text, f.text, s)
+	end
+end)

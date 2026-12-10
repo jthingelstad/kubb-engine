@@ -1,4 +1,4 @@
-# Generated names
+# Generated and typed names
 
 Plan of 2026-11-21, with its first part built (and, in 2.1, themes, the reels, bots and
 pitch names: section 12): `core/namewords.lua` (the words),
@@ -534,3 +534,65 @@ caught "Chalk Lane", "klan", now a never pair). The lists, for Jamie's read:
 
 The three house pitches' names are proposed, for Jamie's word: Beginner "Sapling Meadow",
 Club "Clubhouse Green", Pro "Baseline Grounds". None is a name the generator makes.
+
+## 13. Typed names (3.0.1)
+
+In 3.0 a signed-in player types their own name and the name of each pitch they make
+(Jamie, 2026-12-10: the picker "removes a really important thing from players' control").
+Guests, couch pitches, team names and bots keep generated names, and SHUFFLE stays the easy
+way. The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
+
+### Who checks what
+
+Only the api judges a typed name's words: fixed rules, a word list that catches look-alike
+spellings, then Claude Haiku, which answers OK or not and offers three names close to what
+was typed (each checked again). It vouches for a player's name in their signed card and for
+a pitch's name in its record, and the pitch server writes only those into a document. The
+engine cannot ask the api, so its check is the shape, the same everywhere: `core/typednames`,
+behind `names.typed` and `names.typedRules` (docs/SESSION.md "Names"). Every boundary of
+section 6 that takes a player's name now takes one in this shape too (`names.check` marks
+it `typed`), and `pitch.checkName`, `setPitch` and `pitchOf` take a pitch's.
+
+### The shape
+
+A name is checked in its clean form: white space made one space and trimmed, and the curly
+apostrophes and dashes a phone types made plain (`'` and `-`). `names.typed` returns that
+form, and it is what the api keeps. Then, in this order, each refusal a code (`why`):
+
+| Rule                                                                                       | Code          |
+| ------------------------------------------------------------------------------------------ | ------------- |
+| UTF-8 text                                                                                 | `text`        |
+| already in its clean form                                                                  | `clean`       |
+| 3 to 24 characters                                                                         | `short`, `long` |
+| no `@` (an email or a handle)                                                              | `handle`      |
+| no link: `http` or `www` in its letters, or a full stop between a word and two letters (`x.co`) | `link`   |
+| only Latin letters (accents included: U+00C0 to U+024F, U+1E00 to U+1EFF, less × ÷ and the click letters), digits, space and `' - . &` | `character` |
+| at least one letter                                                                        | `letter`      |
+| at most 4 digits                                                                           | `digits`      |
+| punctuation only after a letter, digit or space, never two together, never last but a full stop | `punctuation` |
+| not one of the engine's own names: Computer, Team A, Team B, Player and a number           | `default`     |
+| no word that poses as a bot: bot, bots, robot, robots, computer, computers, cpu           | `bot`         |
+| no word that poses as the game's people: admin, administrator, moderator, official, staff  | `staff`       |
+| not the game: throwingwood, pitchside, planetkubb, kubbengine in its letters               | `game`        |
+| a pitch: not a house pitch's name                                                          | `house`       |
+| not a name the generators never make (section 5, `never`), in any case                    | `never`       |
+
+Only Latin letters: a look-alike from another alphabet (a Cyrillic А in "Аdmin") cannot get
+in, and the api's word list and Haiku read the rest. A decomposed accent (a letter and a
+combining mark) is a character the rules refuse: clients normalise to NFC first. A typed
+name may be a generated one (a player keeping the name they had): `names.typed` says
+`generated`, and every check took it already.
+
+`NAME_MAX`, a member's longest name, is 24 since 3.0.1 (16 before), so the pitch never cuts a
+typed name (docs/PITCH.md, difference 15). The notation's header keeps every allowed
+character; a player's id is made from the ASCII letters as before ("Zoë" is `zo`, a name
+with none `p`).
+
+### Older engines
+
+Engines 1.13 (the App Store's 2.0) and 2.1 take generated names alone. A pitch that plays
+either keeps generated names: a 3.0 client sends `names.fallback { kind: "player", text }`
+for a typed player's name (a classic player name, from the text's FNV-1a, which 1.13.10's
+own `namegen` takes; `test_names_compat`) and `names.fallback { kind: "pitch", text, scene }`
+for a typed pitch's (a made name of that scene, from 2.1's lists). Both are the same on
+every client, so a 2.0 or 2.1 app never receives a typed name.

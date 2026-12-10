@@ -46,7 +46,7 @@ test("setPitch writes the pitch's fields where 1.13 reads them", function()
 	-- nothing changes: null
 	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "snow", open = true, name = NAME } }), nil)
 	-- invalid values are ignored, valid ones in the same call taken
-	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "moon", open = "yes", name = "Typed Name" } }), nil)
+	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "moon", open = "yes", name = "Typed Name!" } }), nil)
 	local d2 = wire(pitch("setPitch", { doc = doc, pitch = { scene = "moon", open = false } }))
 	expect.eq(d2.open, false); expect.eq(d2.settings.scene, "snow")
 	expect.eq(pitch("setPitch", { doc = doc, pitch = { scene = "minnesota" } }), nil, "a retired scene")
@@ -55,9 +55,11 @@ end)
 test("pitchOf: defaults, a typed name and a fresh pitch", function()
 	local p = pitch("pitchOf", { doc = NULL })
 	expect.eq(p.scene, "day"); expect.eq(p.open, false); expect.eq(p.name, NULL); expect.eq(p.house, NULL)
-	local typed = { v = 1, teams = { A = {}, B = {} }, pitchName = "Anything I Like", settings = { scene = "dusk" } }
+	local typed = { v = 1, teams = { A = {}, B = {} }, pitchName = "Anything I Like!", settings = { scene = "dusk" } }
 	p = pitch("pitchOf", { doc = typed })
 	expect.eq(p.name, NULL, "a name the engine does not take is not shown")
+	typed.pitchName = "Anything I Like"
+	expect.eq(pitch("pitchOf", { doc = typed }).name, "Anything I Like", "a typed name (3.0.1) is shown")
 	expect.eq(p.scene, "dusk", "a well formed id a newer engine wrote, as written")
 end)
 

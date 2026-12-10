@@ -38,11 +38,52 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.0)
+## Taking the newest release (v3.0.1)
 
 A client on 2.1.2 syncs the tag, keeps 2.1 and 1.13 beside it for overlap (the web; 1.13
-for the App Store's 2.0 apps), and reads "3.0.0". A client on an earlier release also
-reads the intervening sections below.
+for the App Store's 2.0 apps), and reads "3.0.1" and "3.0.0". A client on an earlier
+release also reads the intervening sections below.
+
+## 3.0.1
+
+Typed names (docs/NAMES.md section 13). Play is unchanged: every hash holds. A 3.0.0 engine
+refuses a typed name, so no client ships 3.0.0: take 3.0.1 in its place.
+
+- **Who checks what.** Only the api judges a typed name's words (its fixed rules, then
+  Claude Haiku). It vouches for a player's name in the signed card and for a pitch's name
+  in the pitch record. The pitch server writes only those into a document. The engine and
+  every client check the shape alone, with the same rules: `names.typed`, or a port of
+  `names.typedRules` (its `rules` number changes with any change to them).
+- **Must, the api:** before anything else, run the text through `names.typed { kind,
+  text }` (kind `player` or `pitch`) and keep its `text`, the clean form, never what was
+  sent; refuse when `ok` is false (`why` is a code of `typedRules().why`: say it in your
+  own words). Then the word list and Haiku. Check each of Haiku's suggestions with
+  `names.typed` too. A name `generated` is true for is one the engine makes: it needs no
+  Haiku. A pitch name is checked once, when the pitch is made. Store and sign the clean
+  form; the card and the pitch record carry it unchanged.
+- **Must, the pitch server:** write a player's typed name only from their signed card and a
+  pitch's only from its record, on 3.0 pitches only. A member's `me.name` that is not the
+  card's is dropped to "Player n" as today. Hold names to `cleanName`'s 24 units on 3.0
+  (`constants().NAME_MAX`), 16 on 1.13 and 2.1 (their own engines). On a pitch that plays
+  1.13 or 2.1 nothing typed reaches the document: use `names.fallback` (below), or keep
+  generated names as today.
+- **Must, web and the Apple apps:**
+  - Normalise to NFC before checking (JavaScript `normalize("NFC")`, Swift
+    `precomposedStringWithCanonicalMapping`): a decomposed accent is a character the
+    rules refuse.
+  - Check as the player types with `names.typed` and show `why` in your own words; send
+    `text` (the clean form) to the api.
+  - Lay out for 24 characters: a typed name is longer than any generated one (`names.words`'
+    `max`) and may hold accents, `'`, `-`, `.` and `&`.
+  - On a pitch that plays 1.13 or 2.1, a signed-in player sends
+    `names.fallback { kind: "player", text }`'s `text` as their member name, and a maker's
+    pitch name is `names.fallback { kind: "pitch", text, scene }`'s, so a 2.0 or 2.1 app
+    never receives a typed name. Both are the same on every client.
+  - Guests, team names and bots keep generated names: `names.check` refuses a typed name for
+    a team of several or a bot's seat.
+  - `names.check`'s report marks each name it took as typed (`typed: true`), and
+    `pitch.checkName` says `typed`; show a typed name as it is, never as words to spin.
+- **Playdate, Pitchside:** nothing.
 
 ## 3.0.0
 

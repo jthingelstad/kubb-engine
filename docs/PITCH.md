@@ -272,7 +272,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `moveComputer` | `doc, id, side, index`                                         | Since 0.17: a seat to `side` at place `index` in its throwing order (0 first; absent, null or past the end: last); the same side reorders. Nothing for a full side, while a match runs, or when it would not move.             |
 | `removeComputer` | `doc, id`                                                    | Since 0.17: a seat taken off its team and out of `computers` (which goes when the last does). Nothing for an unknown seat or while a match runs.                                                                              |
 | `isSeat`       | `id`                                                           | Since 0.17: is `id` a computer seat's id?                                                                                                                                                                                      |
-| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most 16 UTF-16 units. `""` for a non-string or (1.4.2) a string that is not UTF-8; control, bidirectional and zero-width characters left out (Differences 6).                                                                                                                                                  |
+| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most `NAME_MAX` UTF-16 units (24 since 3.0.1, a typed name's longest; 16 before). `""` for a non-string or (1.4.2) a string that is not UTF-8; control, bidirectional and zero-width characters left out (Differences 6).                                                                                                                                                  |
 | `cleanOptions` | `options`                                                      | Known keys with known values; the rest the defaults.                                                                                                                                                                            |
 | `optionsOf`    | `doc`                                                          | Every match option the pitch holds, defaults filled in: `options`' five and `computer` and `scene` from `settings`. The one place a client reads them all. Since 0.9. Since 0.14, with a scene named, its surface and set as the scene allows (a kept id this engine does not list reads as `day`). |
 | `optionLabel`  | `key, value`                                                   | The label shown for an option's value, or the value as text.                                                                                                                                                                    |
@@ -377,7 +377,7 @@ api's.
 | Call         | Fields                          | Value                                                                                                                                                                                                                                         |
 | ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`       | `scene, seed, parts?, lock?`    | `{ name, scene, parts: { first, second } }`: a name for `scene` (a scene id) drawn from `seed` through the engine's stream (`plan.rng`), the same on every client. `parts` is the name the maker sees now; `lock` holds slots (0 the first word, 1 the second), and every open word changes where another fits. Null for a scene with no lists or a seed that is not a whole number. |
-| `checkName`  | `name`                          | `{ ok, scene, house }`: whether `name` is a pitch's name: one scene's two words (any scene: a pitch keeps its name when its scene changes; `scene` is the first whose words make it) or a house pitch's (`house` its level). Typed text is never `ok`. |
+| `checkName`  | `name`                          | `{ ok, scene, house, typed }`: whether `name` is a pitch's name: one scene's two words (any scene: a pitch keeps its name when its scene changes; `scene` is the first whose words make it) or a house pitch's (`house` its level). Since 3.0.1 a name in the shape a maker may type (`names.typed`, docs/NAMES.md section 13) is `ok` too, with `typed` true and `scene` null; before, typed text was never `ok`. |
 | `houseNames` | (none)                          | `{ beginner, club, pro }`: the house pitches' fixed names.                                                                                                                                                                                    |
 
 ### The pitch and the game (3.0)
@@ -391,7 +391,7 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
 | ------- | ---------------- | -------------------------------------------------------------------------- |
 | `scene` | `settings.scene` | `setPitch`: one the engine lists and has not retired                        |
 | `open`  | `open`           | `setPitch`: true for Open and Open, nearby; false for Invite only           |
-| `name`  | `pitchName`      | `setPitch`: a name `checkName` takes                                        |
+| `name`  | `pitchName`      | `setPitch`: a name `checkName` takes (since 3.0.1 a typed one too)          |
 | `pin`   | (not there)      | the pitch server, which keeps its salted hash                               |
 
 - **Where they stay.** The places are engine 1.13's, so the App Store's 2.0 apps see the
@@ -693,6 +693,12 @@ are where the Lua decides otherwise, each deliberate and tested
     a `scene`; the document's scene is kept as it stands. `setPitch` writes the pitch's
     scene, `open` and `pitchName`, and `pitchOf` reads them ("The pitch and the game").
     The JavaScript had neither; no vector names a scene, so every vector decides as before.
+
+15. **A member's name keeps 24 UTF-16 units** (since 3.0.1; typed names, docs/NAMES.md
+    section 13). The JavaScript cut at 16. Every vector step that cleans a name longer
+    than 16 (the long-name and emoji scenarios, and the lineups and starts made from
+    them) would change, so both runners replay the corpus with `NAME_MAX` set to the
+    JavaScript's 16; outside the corpus it is 24.
 
 Beyond these the calls decide exactly as the JavaScript did on the same JSON, odd input
 included: `===` (so `"3"` is not `3`), JavaScript truthiness (`0`, `""` and `null` are

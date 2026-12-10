@@ -32,7 +32,7 @@ test("pitch.name: a scene's name from a seed, the same on every client, spun wit
 	expect.eq(pitch("name", { scene = "beach", seed = 1.5 }), nil)
 end)
 
-test("pitch.checkName: any scene's name (a pitch keeps its name), a house pitch's, nothing typed", function()
+test("pitch.checkName: any scene's name (a pitch keeps its name), a house pitch's, a typed one", function()
 	local c = pitch("checkName", { name = "Driftwood Cove" })
 	expect.eq(c.ok, true)
 	expect.eq(c.scene, "beach")
@@ -43,8 +43,17 @@ test("pitch.checkName: any scene's name (a pitch keeps its name), a house pitch'
 		expect.eq(hc.ok, true, h[level])
 		expect.eq(hc.house, level)
 	end
-	for _, typed in ipairs { "Kim's Yard", "driftwood cove", "Driftwood Flats", "Chalk Lane", "", 5 } do
-		expect.eq(pitch("checkName", { name = typed }).ok, false, tostring(typed))
+	-- (3.0.1) a name in the shape a maker may type is ok, marked typed; a never pair, a
+	-- house pitch's name in other letters and what is no name are not
+	for _, typed in ipairs { "Kim's Yard", "driftwood cove", "Driftwood Flats" } do
+		local t = pitch("checkName", { name = typed })
+		expect.eq(t.ok, true, typed)
+		expect.eq(t.typed, true, typed)
+		expect.truthy(rawequal(t.scene, NULL), typed)
+	end
+	expect.eq(pitch("checkName", { name = "Driftwood Cove" }).typed, false, "a made name is not typed")
+	for _, bad in ipairs { "Chalk Lane", "chalk lane", "clubhouse green", "", 5, "Kim's Yard!" } do
+		expect.eq(pitch("checkName", { name = bad }).ok, false, tostring(bad))
 	end
 	-- each never pair is one the lists could otherwise make
 	for _, s in ipairs(pitchnames.never) do

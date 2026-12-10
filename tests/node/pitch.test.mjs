@@ -77,6 +77,13 @@ function subst(v, doc) {
   return v;
 }
 
+// Difference 15 (3.0.1): a member's name keeps 24 UTF-16 units, a typed name's longest;
+// the JavaScript cut at 16, and the corpus is replayed with its cut.
+async function withJavaScriptNames(fn) {
+  await engine.lua.doString('tw.shared.lobby.NAME_MAX = 16');
+  try { return fn(); } finally { await engine.lua.doString(`tw.shared.lobby.NAME_MAX = ${constants.NAME_MAX}`); }
+}
+
 function run(sc) {
   let doc = sc.start ?? null;
   sc.steps.forEach((step, i) => {
@@ -100,10 +107,13 @@ test('the vectors name the web commit engine.json records', () => {
   assert.equal(m.pitchFrom.commit, index.web);
 });
 
-test('every committed vector matches under wasmoon', () => {
+test('every committed vector matches under wasmoon', async () => {
   let n = 0;
-  for (const file of index.scenarios) n += run(JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8')));
+  await withJavaScriptNames(() => {
+    for (const file of index.scenarios) n += run(JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8')));
+  });
   assert.equal(n, index.steps);
+  assert.equal(constants.NAME_MAX, 24, 'a typed name\'s longest, outside the corpus');
 });
 
 // (1.5.0) the engine's own vectors beside the frozen corpus: decide's verify

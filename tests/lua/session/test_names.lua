@@ -305,9 +305,9 @@ end)
 
 test("names.extend: a snapshot's check and the strict doors take the served words", function()
 	local nc = tw.web.namecheck
-	expect.eq(select(1, nc.judge("player", "Plinky Zelkova")), false)
+	expect.eq(select(1, nc.judge("player", "Plinky Zelkova", true)), false)
 	call("names.extend", { words = newer() })
-	expect.eq(select(1, nc.judge("player", "Plinky Zelkova")), true)
+	expect.eq(select(1, nc.judge("player", "Plinky Zelkova", true)), true)
 	call("names.extend", {})
 	local ev = call("engineVersion")
 	local has = false
@@ -395,7 +395,8 @@ test("names.fallback: a themed name in classic words, a classic name as it is", 
 	local same = call("names.fallback", { kind = "team", text = "The Lumberjacks" })
 	expect.eq(same.text, "The Lumberjacks")
 	expect.eq(same.changed, false)
-	expect.eq(call("names.fallback", { kind = "player", text = "Kim" }).text, nil)
+	expect.eq(call("names.fallback", { kind = "player", text = "Kim!" }).text, nil)
+	expect.eq(call("names.fallback", { kind = "team", text = "Kim" }).text, nil, "a team name is never typed")
 end)
 
 test("names.spin, names.bot and pitch.name: the fingerprint tests/node/names.test.mjs checks", function()
