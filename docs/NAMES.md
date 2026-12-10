@@ -539,7 +539,7 @@ Club "Clubhouse Green", Pro "Baseline Grounds". None is a name the generator mak
 
 In 3.0 a signed-in player types their own name and the name of each pitch they make
 (Jamie, 2026-12-10: the picker "removes a really important thing from players' control").
-Guests, couch pitches, team names and bots keep generated names, and SHUFFLE stays the easy
+Guests, Quick Pitches, team names and bots keep generated names, and SHUFFLE stays the easy
 way. The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
 
 ### Who checks what
@@ -596,3 +596,26 @@ for a typed player's name (a classic player name, from the text's FNV-1a, which 
 own `namegen` takes; `test_names_compat`) and `names.fallback { kind: "pitch", text, scene }`
 for a typed pitch's (a made name of that scene, from 2.1's lists). Both are the same on
 every client, so a 2.0 or 2.1 app never receives a typed name.
+
+## 14. Tags (3.0.2)
+
+Names can be changed and are not unique, so players and pitches each carry a tag that is
+both (Jamie, 2026-12-10: "those tags are immutable and guaranteed unique"). Since then games
+have tags too: one pool serves players, pitches and games, and a tag is their public id.
+
+- **The form.** "#" and 8 characters of `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O
+  or U), for example #K7QM3RXT. `core/tags` checks it, behind `names.tag { text }` ->
+  `{ ok, tag }` (with or without the "#", any case; `tag` is the one form, "#" and
+  capitals) and `names.tagRules {}` -> `{ prefix, alphabet, length }` for the JavaScript
+  and Swift ports (docs/SESSION.md "Names"). Shown and stored in the one form.
+- **Who makes it.** The api, which keeps every tag unique across the pool. The engine
+  never makes one: it checks the form and carries a pitch's tag.
+- **Who has none.** Guests, bots and Quick Pitches.
+- **Not the code.** A pitch's tag is not its code (the link a player joins by).
+- **A pitch's** is in its document's `pitchTag`, written once by `pitch.setPitch` and read
+  by `pitch.pitchOf` (docs/PITCH.md "The pitch and the game").
+- **A player's** rides in their signed card, which the pitch server relays with the member.
+  The engine needs nothing for it beyond the check: `lineup` takes a member's name, level
+  and throw alone, so a tag in `me` never reaches the document, a match, a replay or a
+  hash.
+- **A game's** is the api's, given when the game is kept; the engine carries nothing for it.

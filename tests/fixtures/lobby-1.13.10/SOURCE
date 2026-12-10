@@ -1,0 +1,2 @@
+pitch/lobby.lua at Kubb Engine 1.13.10 (commit 2ba3d74), the App Store's 2.0, verbatim, for
+tests/lua/pitch/test_pitch_tags.lua: a 2.0 app's reducers keep a 3.0 pitch's pitchTag. Never edit it.

@@ -16,6 +16,29 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.2 (2026-12-10)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 3.0.x. A 3.0.0 or 3.0.1 engine keeps a pitch's tag as an
+  unknown key; every client of 3.0 takes 3.0.2 to show it.
+- **For clients**: check a tag with `names.tag`; the pitch server writes a pitch's tag with
+  `setPitch`, clients read it with `pitchOf`; docs/CLIENTS.md "3.0.2".
+
+Tags (Jamie, 2026-12-10): names can be changed and are not unique, so players and pitches
+(and, since, games) carry a tag that never changes and no two share: "#" and 8 characters,
+from one pool the api keeps (docs/NAMES.md section 14). The engine never makes a tag.
+
+- **`core/tags`**: the form, "#" and 8 characters of `23456789ABCDEFGHJKMNPQRSTVWXYZ`.
+- **`names.tag { text }`** -> `{ ok, tag }`: with or without the "#", any case; `tag` the one
+  form. **`names.tagRules {}`** -> `{ prefix, alphabet, length }` for a port.
+- **A pitch's tag**: `pitch.setPitch` takes `tag` and writes it to the new top-level
+  `pitchTag`, once (a bad one is dropped, a second ignored); `pitch.pitchOf` returns `tag`;
+  `PITCH_FIELDS` names it. `setOptions` never writes it. Engine 1.13.10's own reducers keep
+  it (tests/lua/pitch/test_pitch_tags.lua, against a verbatim copy in
+  tests/fixtures/lobby-1.13.10).
+- **A player's tag** is in the signed card, not the document: `lineup` never copies it, so
+  no match or hash carries it.
+
 ## 3.0.1 (2026-12-10)
 
 - **Throws**: the same. Every golden hash holds.
