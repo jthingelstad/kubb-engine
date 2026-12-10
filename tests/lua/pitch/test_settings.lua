@@ -39,7 +39,8 @@ end
 
 test("a 0.9 host's computer level and scene survive a 0.8 client's joinTeam and setAccess", function()
 	local doc = wire(lobby.joinTeam(nil, "host", "A"))
-	doc = wire(lobby.setOptions(doc, { computer = "pro", scene = "night", wind = "light" }))
+	doc = wire(lobby.setOptions(doc, { computer = "pro", wind = "light" }))
+	doc = wire(lobby.setPitch(doc, { scene = "night" }))
 	expect.eq(doc.settings.computer, "pro")
 	expect.eq(doc.settings.scene, "night")
 	-- the 0.8 client joins, then sets the pitch open
@@ -81,7 +82,7 @@ test("settings: an invalid value is dropped, an absent one is the default, none 
 	expect.eq(bad.settings.scene, "dusk")
 	expect.eq(lobby.lobbyOf({ v = 1, settings = { computer = 3 } }).settings, nil, "none valid: no key")
 	-- one set, the other stays absent; a later update without it keeps it
-	doc = wire(lobby.setOptions(doc, { scene = "night" }))
+	doc = wire(lobby.setPitch(doc, { scene = "night" }))
 	expect.eq(doc.settings.scene, "night")
 	expect.eq(doc.settings.computer, nil)
 	doc = wire(lobby.setOptions(doc, { wind = "light" }))
@@ -114,9 +115,9 @@ test("Kid: off the Computer row, refused by setOptions, an older document's Kid 
 	end
 	local doc = wire(lobby.joinTeam(nil, "host", "A"))
 	expect.eq(lobby.setOptions(doc, { computer = "kid" }), nil, "refused: nothing changes")
-	local set = wire(lobby.setOptions(doc, { computer = "kid", scene = "night" }))
+	local set = wire(lobby.setOptions(doc, { computer = "kid", togo = "on" }))
 	expect.eq(set.settings.computer, nil, "Kid is not taken")
-	expect.eq(set.settings.scene, "night", "the rest is")
+	expect.eq(set.settings.togo, "on", "the rest is")
 	-- as an older engine wrote it
 	local older = wire(lobby.lobbyOf { v = 1, teams = { A = { "host" }, B = {} }, settings = { computer = "kid", togo = "on" } })
 	expect.eq(older.settings.computer, "kid", "a valid document: kept as written")

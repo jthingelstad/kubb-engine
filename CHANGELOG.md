@@ -16,6 +16,29 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.0 (2026-12-10)
+
+- **Throws**: the same play. Every golden hash moved only because a match carries its
+  engine's major.minor; with 2.1.2's version every hash holds as recorded.
+- **Shares a match with**: 3.0.x. Not with 2.1 or 1.13: the web carries both beside it for
+  overlap, 1.13 for the App Store's 2.0 apps.
+- **For clients**: the pitch's scene, who can join and its name come from `setPitch`, not
+  `setOptions` or `setAccess`; docs/CLIENTS.md "3.0.0".
+
+The engine of app 3.0, the social release (Jamie, 2026-12-10: 2.1.2 becomes 3.0). Its nouns
+are players, pitches and games: a pitch's scene, mode and PIN are set when it is made and
+never change; a game's options are the host's, set before each START.
+
+- **The pitch and the game** (docs/PITCH.md): `pitch.setPitch { doc, pitch = { scene?,
+  open?, name? } }` writes the pitch's fields, `pitch.pitchOf { doc }` reads them, and
+  `constants` names them (`PITCH_FIELDS`, with where the document keeps each) and the
+  game's (`GAME_OPTIONS`). Feature `pitchFixed`.
+- **`setOptions` takes no scene.** A document's scene is kept as it stands; surface, set
+  and wind still follow it.
+- **The document's shape is unchanged.** The scene stays in `settings.scene`, who can join
+  in `open` and the name in `pitchName`, where engine 1.13 reads them; unknown top-level
+  keys survive as before. `setAccess` stays for a 2.0 host's switch.
+
 ## 2.1.2 (2026-12-09)
 
 - **Throws**: the same. Every golden hash holds.
