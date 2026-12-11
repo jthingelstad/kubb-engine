@@ -635,7 +635,9 @@ account holders use their own (section 13).
   `names.botName { level, n? }` and `names.botRules {}` (docs/SESSION.md "Names"). There is
   no "Club Bot 1".
 - **Who names a seat.** The pitch's `lineup`, from the seat's level and its place on its
-  side in throwing order, so re-levelling, moving or removing a seat renames the seats by
+  side in throwing order, when every member on the pitch (watchers too) announces
+  `"botNames"` in `me.features`; with any member that does not (3.0.0 to 3.0.2, which
+  refuse a bot name), a generated player name rolled from the seat's number instead, so re-levelling, moving or removing a seat renames the seats by
   the same rule and every client shows the same. `addComputer` keeps no name (its `seed` is
   no longer needed), unless it is given a generated name; a seat from before 3.0.3 keeps
   the generated name it was rolled. The document never stores a bot name: `lobbyOf` drops
@@ -660,5 +662,7 @@ account holders use their own (section 13).
   the host passes the pitch's engine to `lineup`, which then names a seat with none
   "Computer", a default every engine takes; and on such a pitch the host still passes a
   generated `name` to `addComputer` if it wants a seat named as before. 3.0.0 to 3.0.2 share
-  3.0's matches but refuse a bot name; 3.0 has not shipped, so every 3.0 client takes
-  3.0.3 before it does (docs/CLIENTS.md "3.0.3").
+  3.0's matches but refuse a bot name, and share 3.0's engine string: a 3.0.3 member
+  announces `"botNames"` in `me.features` (`pitch.announce` adds it), and the lineup gives
+  bot names only when every member does; else generated seat names, which every engine
+  takes (docs/CLIENTS.md "3.0.3").

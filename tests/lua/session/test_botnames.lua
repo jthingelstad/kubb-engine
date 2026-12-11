@@ -93,8 +93,8 @@ end)
 -- Jamie and two club seats against Tyler and a pro seat, through the pitch's own calls.
 local function pitchMatch()
 	local members = {
-		{ id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version } },
-		{ id = "tyler001", connected = true, me = { name = "Quiet Juniper", engine = tw.engine.version } },
+		{ id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version, features = { "botNames" } } },
+		{ id = "tyler001", connected = true, me = { name = "Quiet Juniper", engine = tw.engine.version, features = { "botNames" } } },
 	}
 	local doc = lobby.joinTeam(nil, "jamie001", "A")
 	doc = lobby.addComputer(doc, "A", "club")
@@ -207,7 +207,7 @@ end)
 test("an older document's seats with generated names still pass", function()
 	local doc = { teams = { A = { "jamie001" }, B = { "cpu:1", "cpu:2" } },
 		computers = { ["cpu:1"] = { level = "pro", name = "Proud Plum" }, ["cpu:2"] = { level = "club", name = "Bold Birch" } } }
-	local members = { { id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version } } }
+	local members = { { id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version, features = { "botNames" } } } }
 	expect.eq(call("names.check", { document = doc, members = members }).allowed, true)
 	local lu = lobby.lineup(doc, members)
 	expect.eq(lu.players.B[1].name, "Proud Plum")
