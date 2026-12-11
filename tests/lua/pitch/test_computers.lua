@@ -34,34 +34,77 @@ local function twoByTwo()
 	return d
 end
 
-test("addComputer: a seat with a level and a generated name", function()
+test("addComputer: a seat with a level and no name; the lineup names it by its level", function()
 	local d = twoByTwo()
 	expect.eq(d.teams.A[2], "cpu:1")
 	expect.eq(d.teams.B[2], "cpu:2")
 	expect.eq(d.computers["cpu:1"].level, "pro")
-	expect.truthy(namegen.valid("player", d.computers["cpu:1"].name))
-	expect.truthy(d.computers["cpu:1"].name ~= d.computers["cpu:2"].name, "no two seats share a name")
-	-- the same seed, the same name on every client
-	local e = pitch("addComputer", { doc = pitch("joinTeam", { doc = NULL, id = "jamie001", side = "A" }), side = "A",
-		level = "pro", seed = 11 })
-	expect.eq(e.computers["cpu:1"].name, d.computers["cpu:1"].name)
-	-- a name given is kept; refusals
+	expect.eq(d.computers["cpu:1"].name, nil, "3.0.3: no name is rolled, the seed is ignored")
+	local lu = pitch("lineup", { doc = d, members = members { "jamie001", "tyler001" } })
+	expect.eq(lu.players.A[2].name, "Pro Bot")
+	expect.eq(lu.players.B[2].name, "Pro Bot", "unique on its side, not across the two")
+	-- no seed is needed now
+	local s = pitch("addComputer", { doc = NULL, side = "B", level = "club" })
+	expect.eq(s.computers["cpu:1"].level, "club")
+	-- a generated name given is kept (as before 3.0.3); anything else is not kept
 	local n = pitch("addComputer", { doc = NULL, side = "B", level = "club", name = "Proud Plum" })
 	expect.eq(n.computers["cpu:1"].name, "Proud Plum")
+	local t = pitch("addComputer", { doc = NULL, side = "B", level = "club", name = "Typed Name", seed = 2.5 })
+	expect.eq(t.computers["cpu:1"].name, nil, "a typed name is not kept")
+	local b = pitch("addComputer", { doc = NULL, side = "B", level = "club", name = "Club Bot" })
+	expect.eq(b.computers["cpu:1"].name, nil, "nor a bot name: the lineup gives it")
 	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "kid", seed = 1 }), nil, "no Kid seat")
 	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "expert", seed = 1 }), nil)
 	expect.eq(pitch("addComputer", { doc = d, side = "C", level = "club", seed = 1 }), nil)
-	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "club" }), nil, "no seed and no name")
-	expect.eq(pitch("addComputer", { doc = d, side = "A", level = "club", name = "Typed Name", seed = 2.5 }), nil)
 	-- six a team, people and computers together
 	local f = d
 	for k = 1, 4 do f = pitch("addComputer", { doc = f, side = "A", level = "club", seed = k }) end
 	expect.eq(#f.teams.A, 6)
 	expect.eq(pitch("addComputer", { doc = f, side = "A", level = "club", seed = 9 }), nil, "a full side")
 	expect.eq(pitch("joinTeam", { doc = f, id = "other001", side = "A" }), nil, "a seat is a place")
+	local full = pitch("lineup", { doc = f, members = members { "jamie001", "tyler001" } })
+	local want = { "Mighty Maple", "Pro Bot", "Club Bot", "Club Bot 2", "Club Bot 3", "Club Bot 4" }
+	for i, w in ipairs(want) do expect.eq(full.players.A[i].name, w) end
 	-- a team of computers only is allowed
-	local t = pitch("addComputer", { doc = d, side = "B", level = "club", seed = 3 })
-	expect.truthy(t)
+	local t3 = pitch("addComputer", { doc = d, side = "B", level = "club", seed = 3 })
+	expect.truthy(t3)
+end)
+
+test("a seat's bot name follows its level and its place; a kept name stays", function()
+	local d = pitch("joinTeam", { doc = NULL, id = "jamie001", side = "A" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "club" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "club" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "pro", name = "Proud Plum" })
+	local mm = members { "jamie001" }
+	local function names(doc, engine)
+		local lu = pitch("lineup", { doc = doc, members = mm, engine = engine })
+		local out = {}
+		for i, p in ipairs(lu.players.B) do out[i] = p.name end
+		return table.concat(out, ", ")
+	end
+	expect.eq(names(d), "Club Bot, Club Bot 2, Proud Plum")
+	-- re-levelled: renamed, the other renumbered
+	local l = pitch("setComputerLevel", { doc = d, id = "cpu:1", level = "beginner" })
+	expect.eq(names(l), "Beginner Bot, Club Bot, Proud Plum")
+	-- a kept generated name is not a default: re-levelling keeps it
+	local k = pitch("setComputerLevel", { doc = d, id = "cpu:3", level = "club" })
+	expect.eq(names(k), "Club Bot, Club Bot 2, Proud Plum")
+	-- moved: numbered in throwing order
+	local m = pitch("moveComputer", { doc = d, id = "cpu:2", side = "B", index = 0 })
+	expect.eq(names(m), "Club Bot, Club Bot 2, Proud Plum")
+	expect.eq(m.teams.B[1], "cpu:2")
+	-- removed: the next takes the plain name
+	local r = pitch("removeComputer", { doc = d, id = "cpu:1" })
+	expect.eq(names(r), "Club Bot, Proud Plum")
+	-- a match on an engine before 3.0 takes no bot name: such a seat is "Computer" there
+	expect.eq(names(d, "2.1"), "Computer, Computer, Proud Plum")
+	expect.eq(names(d, "1.13+engines"), "Computer, Computer, Proud Plum")
+	expect.eq(names(d, "3.0"), "Club Bot, Club Bot 2, Proud Plum")
+	-- a document that stored a bot name (another client's) is read as no name: the lineup's
+	local stored = pitch("lobbyOf", { doc = { teams = { A = { "jamie001" }, B = { "cpu:1" } },
+		computers = { ["cpu:1"] = { level = "pro", name = "Club Bot" } } } })
+	expect.eq(stored.computers["cpu:1"].name, nil)
+	expect.eq(names(stored), "Pro Bot")
 end)
 
 test("setComputerLevel, moveComputer, removeComputer", function()
@@ -123,7 +166,7 @@ test("the lineup, matchOptions and the session take both of the owner's examples
 	expect.eq(lu.cpu, NULL, "no side is the computer's whole")
 	expect.eq(lu.players.A[2].cpu, true)
 	expect.eq(lu.players.A[2].level, "pro")
-	expect.eq(lu.players.A[2].name, d.computers["cpu:1"].name)
+	expect.eq(lu.players.A[2].name, "Pro Bot")
 	local o = pitch("matchOptions", { doc = d, lineup = lu, seed = 5, start = { year = 2026, month = 11, day = 22, hour = 9, min = 0 } })
 	expect.eq(o.teams.A.players[2].cpu, true)
 	expect.eq(o.teams.A.players[2].key, "cpu:1")
@@ -184,6 +227,7 @@ test("START refuses a lineup the session would refuse, with a reason", function(
 	expect.eq(s.match.players.A[1].cpu, nil)
 	local rep = json.decode(kubbCall("names.check", json.encode { document = d, members = mm }))
 	expect.eq(rep.allowed, true, json.encode(rep.refused))
+	expect.eq(s.match.players.A[2].name, "Pro Bot")
 	local bad = twoByTwo()
 	bad.computers["cpu:1"].name = "Typed Name"
 	local rep2 = json.decode(kubbCall("names.check", json.encode { document = bad }))

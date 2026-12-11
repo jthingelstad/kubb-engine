@@ -175,11 +175,18 @@ computers: { "cpu:1": { level: "pro", name: "Brisk Birch" },
   13), so a seat always throws at its own level; since 2.1.1 the engine has no Kid match
   at all. The document, `lineup`, `matchOptions`' setup, the match
   header's `players` and a replay's document keep the level the host gave the seat.
-- `name` is a generated player name, absent when none is kept (shown as `"Computer"`).
-  The host's `addComputer` rolls it from the host's own seed, so it is in the document
-  for the lobby to show and stays with the seat from match to match.
+- `name` is a generated player name, absent when none is kept. Since 3.0.3 a seat is
+  named by its level (Jamie, 2026-12-10; docs/NAMES.md section 15): `addComputer` keeps no
+  name unless it is given a generated one, and `lineup` names a seat with none "Beginner
+  Bot", "Club Bot" or "Pro Bot", numbered from the second of a level on a side, in
+  throwing order ("Club Bot", "Club Bot 2"). So re-levelling, moving or removing a seat
+  renames the seats by the same rule, and every client shows the same names. A kept
+  generated name (a seat from before 3.0.3, when `addComputer` rolled one from the host's
+  seed) stays with the seat. Given `engine` (the pitch's engine) before 3.0, `lineup`
+  names a seat with none `"Computer"`, as every engine before 3.0.3 did, since those
+  engines refuse a bot name in a match.
 - `lobbyOf` keeps a seat id only with a good record, once, on one team; a record no team
-  holds goes, and a name that is not generated goes. So a document never half-holds a
+  holds goes, and a name that is not generated goes (a bot name too: the lineup gives it). So a document never half-holds a
   seat. A document with no seat has no `computers` and reads, cleans and writes exactly
   as before (every vector).
 - Six a team, people and computers together: `joinTeam` and `addComputer` refuse a full
@@ -269,8 +276,8 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `pitchOf`      | `doc`                                                          | Since 3.0: `{ scene, open, name, tag, house }` as the document holds them: `scene` as written (none: `"day"`), `name` the `pitchName` when `checkName` takes it (else null), `tag` (since 3.0.2) the `pitchTag` in its one form when it is a tag (else null), `house` a house pitch's level or null. |
 | `openListing`  | `doc, members, over`                                           | What the host lists for an open pitch: `{ players, seats, state: "waiting" \| "playing" \| "over" }`, or null while invite only. The pitch server counts players itself; the web sends `seats` and `state`.                     |
 | `pruneTeams`   | `doc, present`                                                 | Forget members no longer on the pitch (`present`: their ids). Between matches only; nothing when nobody went.                                                                                                                   |
-| `lineup`       | `doc, members`                                                 | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`, since 0.17), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard` (since 1.3). Null when nobody is on a team.                  |
-| `addComputer`  | `doc, side, level, seed, name`                                 | Since 0.17, the host's: a computer seat on `side` at `level` (`beginner`, `club`, `pro`), last in the throwing order, named `name` when it is a generated player name, else rolled from `seed` (a whole number, the host's draw) and unlike every other seat's; its id the lowest `cpu:<n>` free. Nothing while a match runs, for a full side, a bad side or level, or no name and no seed. |
+| `lineup`       | `doc, members, engine?`                                        | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`, since 0.17), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard` (since 1.3). Null when nobody is on a team. Since 3.0.3 a seat with no kept name is named by its level ("Club Bot", "Club Bot 2"), or `"Computer"` when `engine` (the pitch's engine, from `engineFor`) is before 3.0. |
+| `addComputer`  | `doc, side, level, seed?, name?`                               | Since 0.17, the host's: a computer seat on `side` at `level` (`beginner`, `club`, `pro`), last in the throwing order; its id the lowest `cpu:<n>` free. Since 3.0.3 it keeps `name` only when it is a generated player name and otherwise none (the lineup names the seat by its level); `seed` is ignored (before 3.0.3 a name was rolled from it, and no name and no seed changed nothing). Nothing while a match runs, for a full side, or a bad side or level. |
 | `setComputerLevel` | `doc, id, level`                                           | Since 0.17: a seat's level. Nothing for an unknown seat, a bad level, while a match runs, or when unchanged.                                                                                                                 |
 | `moveComputer` | `doc, id, side, index`                                         | Since 0.17: a seat to `side` at place `index` in its throwing order (0 first; absent, null or past the end: last); the same side reorders. Nothing for a full side, while a match runs, or when it would not move.             |
 | `removeComputer` | `doc, id`                                                    | Since 0.17: a seat taken off its team and out of `computers` (which goes when the last does). Nothing for an unknown seat or while a match runs.                                                                              |
