@@ -16,6 +16,35 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.3 (2026-12-10)
+
+- **Throws**: the same. Every golden hash holds.
+- **Shares a match with**: 3.0.x, except that 3.0.0 to 3.0.2 refuse a match whose names
+  include a bot name. 3.0 has not shipped: every 3.0 client takes 3.0.3 before it does.
+- **For clients**: add a seat with no seed or name; pass the pitch's engine to `lineup`; the
+  pitch server takes bot names where they belong to a computer; docs/CLIENTS.md "3.0.3".
+
+Bot names (Jamie, 2026-12-10): bots are named by their level, "Beginner Bot", "Club Bot",
+"Pro Bot", numbered when a side has several ("Club Bot 2"), with no more rolled player
+names for a computer seat (docs/NAMES.md section 15).
+
+- **`core/botnames`**: the 18 names; `names.botName { level, n? }` and `names.botRules {}`
+  for clients and ports; `names.valid` says `bot`; feature `"botNames"`.
+- **The pitch**: `addComputer` keeps no name (its `seed` is no longer needed) unless given a
+  generated one; `lineup` names a seat with none by its level, in throwing order, so
+  re-levelling, moving or removing a seat renames it; with `engine` before 3.0 it names
+  such a seat "Computer", as before. `lobbyOf` drops a stored bot name (the lineup gives
+  it). A seat from before 3.0.3 keeps its generated name.
+- **The check**: `names.check`, the strict `restore` and `replayLoad` take a bot name only
+  where the name belongs to a computer (a seat's record, a header entry with `cpu` or a
+  seat id, a snapshot's or setup's computer player, a side the computer plays whole) and
+  mark it `bot`. A person's name, a member's and the host's team names refuse it, as typed
+  names with "bot" in them are refused already.
+- **Unchanged, for the hashes**: `newMatch` still rolls a name for a computer player given
+  none and names a side the computer plays whole "Computer"; the pitch's `matchOptions`
+  still names an empty side "Computer" (its frozen vectors). A client may name its solo
+  computer side with `names.botName`.
+
 ## 3.0.2 (2026-12-10)
 
 - **Throws**: the same. Every golden hash holds.

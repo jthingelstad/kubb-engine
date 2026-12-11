@@ -355,9 +355,11 @@ teams: {
   none). `"kid"`, or any other value, is refused: `newMatch` fails with an error that says
   so. (From 0.17 to 1.13, with the Kid computer chosen, a computer player made the match a
   Kid match; Kid mode left the engine in 2.1.1.) `name`: a
-  generated name, or absent; an absent name is made by core/namegen from the match's seed
-  and the seat (Team A's players 1 to 6, Team B's 7 to 12; `mix(seed, 4, seat)`), never
-  one another player of the match has, so every client makes the same. `key`: as for a
+  generated name, a bot name ("Club Bot", since 3.0.3: the pitch's lineup names a seat so;
+  docs/NAMES.md section 15), or absent; an absent name is made by core/namegen from the
+  match's seed and the seat (Team A's players 1 to 6, Team B's 7 to 12; `mix(seed, 4,
+  seat)`), never one another player of the match has, so every client makes the same
+  (kept so for the golden matches' hashes; a client names its computers instead). `key`: as for a
   person (on a pitch, the seat id). A team of one computer player and no team name is
   named for the player. Only computer entries carry `cpu`, so a match without one has the
   start, snapshot and hashes it always had; the old `cpu` option is unchanged and means
@@ -641,7 +643,7 @@ text; parts are for a picker.
 | `names.step`    | `{ kind, parts, slot, dir? }` | `{ text, parts, moved }`: the next word in `slot` (`dir` 1, the default, or -1) that makes a name with the other words, round the list: a picker's arrows, the crank. `moved` false, the parts as they came, when no other word fits. `parts` needs every word. |
 | `names.choices` | `{ kind, parts, slot }`      | `{ words }`: every word `slot` can take with the other words as they are, in `step`'s order: what a wheel or a list offers. The other slots need their words.                                                                                                  |
 | `names.make`    | `{ kind, parts }`            | `{ text, why }`: the text, or `text` null and `why`: `"word"` (missing, or not in its slot's list), `"long"`, `"never"` or `"repeat"` (a word that begins with the one before it).                                                                             |
-| `names.valid`   | `{ kind, text }`             | `{ ok, parts, default }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. |
+| `names.valid`   | `{ kind, text }`             | `{ ok, parts, default, bot }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. Since 3.0.3 `bot`: `text` is a bot name ("Club Bot", `names.botRules`), which a boundary takes only where the name belongs to a computer; `ok` stays false for it. |
 | `names.words`   | `{}`                         | `{ version, rules, max, lists, shapes, never, defaults, hash }`: everything a check outside Lua needs to give `valid`'s answer (below).                                                                                                                       |
 | `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 160 KB for teams since 2.1.0): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
 | `names.extend`  | `{ words }`                  | `{ ok, why, served, version, hash, added }`: since 1.13.11 (feature `"servedNames"`). `words` is a newer release's `names.words`, its JSON text or the object, as the web serves it; checked strictly (below), then `valid`, `make` and `check` (and the strict `restore` and `replayLoad`) also take names made from its added words. Generation does not change. `ok` false and `why` when the words fail: nothing changes. `{ words: null }` or `{}` goes back to the bundled words. `version` and `hash` are of the words the checks now use, `served` whether they are a host's, `added` the counts `{ adjectives, woods, teams, never }`. |
@@ -655,6 +657,8 @@ text; parts are for a picker.
 | `names.typedRules` | `{}`                      | Since 3.0.1. The rules `names.typed` holds a name to, as data, for a port outside Lua: `{ rules, kinds, min, max, maxDigits, letters, digits, punctuation, fold, botWords, staffWords, gameRuns, linkRuns, why, house, never, defaults }` (ranges as `[low, high]` code points, `fold` as `[from, to]`). |
 | `names.tag`      | `{ text }`                  | `{ ok, tag }`: since 3.0.2. A player's, pitch's or game's tag checked: "#" and 8 characters of `names.tagRules`' alphabet, given with or without the "#" and in any case; `tag` its one form ("#" and capitals), null when `text` is not a tag. The api makes tags and keeps them unique; the engine never makes one (docs/NAMES.md section 14). |
 | `names.tagRules` | `{}`                        | Since 3.0.2. `{ prefix, alphabet, length }`: `"#"`, `"23456789ABCDEFGHJKMNPQRSTVWXYZ"` and 8, for a check or a maker outside Lua. |
+| `names.botName`  | `{ level, n? }`             | `{ name }`: since 3.0.3 (feature `"botNames"`). A computer player's name: "Beginner Bot", "Club Bot" or "Pro Bot", and from the second of a level on a side numbered (`n` 2 to 6: "Club Bot 2"); `n` 1, the default, has no number. An error for another level or `n`. The pitch's `lineup` names its seats so itself; a client calls this for a computer it names (the solo card's side) (docs/NAMES.md section 15). |
+| `names.botRules` | `{}`                        | Since 3.0.3. `{ word, levels: [{ level, word }], max, names }`: `"Bot"`, the three levels and their words, 6, and every bot name, for a check outside Lua (the pitch server's START check). |
 
 `names.step` and `names.choices` take `whole: true` (since 2.1.0) to step through and offer
 the themes' words too, after the classic words; without it they offer the classic words, as

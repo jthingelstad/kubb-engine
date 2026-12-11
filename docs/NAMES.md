@@ -234,6 +234,9 @@ Two kinds of text pass a boundary besides generated names:
   `names.words` lists them. "Player n" stops at 6, a side's most (`lobby.TEAM_MAX`):
   "Player 7" is not a default, and a check that took any number would take typed text
   such as "Player 69".
+- **A bot's name** (3.0.3, section 15). "Club Bot", "Club Bot 2" and the rest, only where
+  the name belongs to a computer: a pitch's computer seat, a match's computer player, a
+  side the computer plays whole. A person's name never passes as one.
 - **A player's name as a team's.** A side of one player is named after that player (the
   pitch's `matchOptions`, `renameStart`), so a team name on such a side is checked as a
   player name.
@@ -539,8 +542,8 @@ Club "Clubhouse Green", Pro "Baseline Grounds". None is a name the generator mak
 
 In 3.0 a signed-in player types their own name and the name of each pitch they make
 (Jamie, 2026-12-10: the picker "removes a really important thing from players' control").
-Guests, Quick Pitches, team names and bots keep generated names, and SHUFFLE stays the easy
-way. The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
+Guests, Quick Pitches and team names keep generated names, and SHUFFLE stays the easy
+way. Bots are named by their level since 3.0.3 (section 15). The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
 
 ### Who checks what
 
@@ -619,3 +622,43 @@ have tags too: one pool serves players, pitches and games, and a tag is their pu
   and throw alone, so a tag in `me` never reaches the document, a match, a replay or a
   hash.
 - **A game's** is the api's, given when the game is kept; the engine carries nothing for it.
+
+## 15. Bot names (3.0.3)
+
+Jamie, 2026-12-10: bots are named "<Level> Bot", "Beginner Bot", "Club Bot", "Pro Bot", and
+numbered when a side has several ("Club Bot 2"), with no more rolled player names for a
+computer seat ("Plucky Poplar · bot · Pro"). Generated names are for anonymous players;
+account holders use their own (section 13).
+
+- **The names.** `core/botnames`: a level's word and "Bot"; the first of a level on a side
+  has no number, the next are 2 to 6 (a side's most). 18 names in all, behind
+  `names.botName { level, n? }` and `names.botRules {}` (docs/SESSION.md "Names"). There is
+  no "Club Bot 1".
+- **Who names a seat.** The pitch's `lineup`, from the seat's level and its place on its
+  side in throwing order, so re-levelling, moving or removing a seat renames the seats by
+  the same rule and every client shows the same. `addComputer` keeps no name (its `seed` is
+  no longer needed), unless it is given a generated name; a seat from before 3.0.3 keeps
+  the generated name it was rolled. The document never stores a bot name: `lobbyOf` drops
+  one, as it drops any name that is not generated, and the lineup gives it again.
+- **Where a bot name passes.** Only where the name belongs to a computer, wherever the
+  engine can tell: a pitch document's `computers.<id>.name`; a match header's `players`
+  entry with `cpu: true` or a seat id; in a snapshot (and a replay's setup or start), a
+  player whose options entry has `cpu: true` or a seat id as its key, every player and the
+  team of a side the computer plays whole (`cpu`), and the team of a side of one computer
+  player. `names.check` marks it `bot`. A member's `me.name`, the host's team names and a
+  person's place in a match refuse it ("not a generated name"), and a typed name with
+  "bot" in it is refused already (section 13, `bot`): nobody poses as a bot. The level word
+  is not held to the seat's level.
+- **What stays.** A side the computer plays whole is still "Computer" by default, in the
+  pitch (`matchOptions`, whose frozen vectors say so) and in `newMatch` (a computer player
+  with no name is still rolled from the match's seed there): those defaults are in the
+  golden matches' hashes. A client names its solo card's computer side itself
+  (`names.botName`, as `teams.<side>.name`); the check takes it there. A house pitch's
+  bots (`names.bot`, section 12) are unchanged while house pitches wait.
+- **Older engines.** An engine before 3.0.3 refuses a bot name in a match ("This match has
+  a name the game did not make"). A pitch that plays 1.13 or 2.1 keeps the old names:
+  the host passes the pitch's engine to `lineup`, which then names a seat with none
+  "Computer", a default every engine takes; and on such a pitch the host still passes a
+  generated `name` to `addComputer` if it wants a seat named as before. 3.0.0 to 3.0.2 share
+  3.0's matches but refuse a bot name; 3.0 has not shipped, so every 3.0 client takes
+  3.0.3 before it does (docs/CLIENTS.md "3.0.3").

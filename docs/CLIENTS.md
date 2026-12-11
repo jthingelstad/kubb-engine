@@ -38,11 +38,57 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.2)
+## Taking the newest release (v3.0.3)
 
 A client on 2.1.2 syncs the tag, keeps 2.1 and 1.13 beside it for overlap (the web; 1.13
-for the App Store's 2.0 apps), and reads "3.0.2", "3.0.1" and "3.0.0". A client on an earlier
-release also reads the intervening sections below.
+for the App Store's 2.0 apps), and reads "3.0.3", "3.0.2", "3.0.1" and "3.0.0". A client on
+an earlier release also reads the intervening sections below.
+
+## 3.0.3
+
+Bot names (Jamie, 2026-12-10; docs/NAMES.md section 15). Play is unchanged: every hash
+holds. A computer player is "Beginner Bot", "Club Bot" or "Pro Bot", numbered from the
+second of a level on a side ("Club Bot 2"); no client rolls a name for a computer seat
+any more.
+
+**3.0.0 to 3.0.2 refuse a bot name** in a match's snapshot, replay or header, though they
+share 3.0's matches. 3.0 has not shipped, so this is a patch on the condition that every
+3.0 client (web, iPhone, Apple TV, Vision Pro, and the pitch server's check) takes 3.0.3
+before 3.0 reaches the App Store, and the 3.0.2 build in review is replaced. Until then a
+TestFlight build on 3.0.2 in a pitch with a bot is told "This match has a name the game did
+not make".
+
+- **Must, the pitch server:** its START and lobby check (`badNames`) takes a bot name where
+  it belongs to a computer, and nowhere else: a `players` entry (the document's
+  `match.players` and a start's `meta.players`) with `cpu: true` or a seat id (`cpu:<n>`);
+  in a start's `meta.setup.teams`, a player with `cpu: true`,
+  every player and the team name of a side in `meta.setup.cpu`, and the team name of a
+  side of one such player; and `computers[id].name`. A member's name, `teamNames` and a
+  person's entry still refuse one. Port the names from `names.botRules {}` (`names`, or
+  `word`, `levels` and `max`). Take them on a 3.0 start only (`meta.engine` 3.0 or later);
+  a 1.13 or 2.1 start never carries one.
+- **Must, web and the Apple apps (the host):**
+  - Add a seat with `pitch.addComputer { doc, side, level }`: no `seed`, no `name`. Drop the
+    host's own name picking for seats (the web's `freshSeatName`). The seat has no name in
+    the document; show the lineup's name for it.
+  - Call `pitch.lineup { doc, members, engine }` with the pitch's engine (`engineFor`'s
+    `engine`, as `matchOptions` gets it). On 3.0 it names each seat with no kept name by its
+    level, in throwing order; on a 1.13 or 2.1 pitch it names such a seat "Computer", which
+    those engines take. A seat that kept a generated name (added before 3.0.3) keeps it.
+  - Wherever the lobby shows a seat's name before START, show the lineup's (the document
+    has none to show): re-levelling, moving or removing a seat renames the seats by the
+    same rule, with no write of a name.
+  - Show the name as it is: no "· bot ·" mark beside a name that already says Bot. The
+    level is in the name.
+- **Worth doing, web and the Apple apps:** the solo card's computer side can be named the
+  same: pass `teams.<side>.name` from `names.botName { level }` (the match's `computer`
+  level) to `new`, and `names.check` takes it there. Left alone it is "Computer", as before.
+- **Checks:** nothing to change. `names.check`, the strict `restore` and `replayLoad` take a
+  bot name where it belongs to a computer and mark it `bot`; `names.valid` says `bot` too
+  (with `ok` false: a bot name is never a person's). Feature `"botNames"` in
+  `engineVersion().features` says an engine has all of this.
+- **Playdate, Pitchside:** nothing. (`core/botnames` is in the core, for a Playdate that
+  wants to name its computer the same.)
 
 ## 3.0.2
 
