@@ -386,8 +386,8 @@ test("an older Kid pitch with a club and a pro seat: START at the seats' levels,
 		return json.decode(json.encode(v), true)
 	end
 	local members = {
-		{ id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version } },
-		{ id = "tyler001", connected = true, me = { name = "Quiet Juniper", engine = tw.engine.version } },
+		{ id = "jamie001", connected = true, me = { name = "Mighty Maple", engine = tw.engine.version, features = { "botNames" } } },
+		{ id = "tyler001", connected = true, me = { name = "Quiet Juniper", engine = tw.engine.version, features = { "botNames" } } },
 	}
 	local doc = lobby.joinTeam(nil, "jamie001", "A")
 	doc = lobby.addComputer(doc, "A", "club", 11)

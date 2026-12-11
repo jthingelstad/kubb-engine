@@ -19,10 +19,13 @@ the tagged commit's.
 ## 3.0.3 (2026-12-10)
 
 - **Throws**: the same. Every golden hash holds.
-- **Shares a match with**: 3.0.x, except that 3.0.0 to 3.0.2 refuse a match whose names
-  include a bot name. 3.0 has not shipped: every 3.0 client takes 3.0.3 before it does.
-- **For clients**: add a seat with no seed or name; pass the pitch's engine to `lineup`; the
-  pitch server takes bot names where they belong to a computer; docs/CLIENTS.md "3.0.3".
+- **Shares a match with**: 3.0.x. 3.0.0 to 3.0.2 refuse a bot name, so the lineup gives
+  one only when every member announces `"botNames"` in `me.features`; else a generated
+  name from the seat, which they take.
+- **For clients**: announce `"botNames"` (`pitch.announce` adds it); add a seat with no
+  seed or name; pass every member and the pitch's engine to `lineup`; the pitch server
+  takes bot names where they belong to a computer, deployed before or with the first
+  3.0.3 client; docs/CLIENTS.md "3.0.3".
 
 Bot names (Jamie, 2026-12-10): bots are named by their level, "Beginner Bot", "Club Bot",
 "Pro Bot", numbered when a side has several ("Club Bot 2"), with no more rolled player
@@ -32,8 +35,10 @@ names for a computer seat (docs/NAMES.md section 15).
   for clients and ports; `names.valid` says `bot`; feature `"botNames"`.
 - **The pitch**: `addComputer` keeps no name (its `seed` is no longer needed) unless given a
   generated one; `lineup` names a seat with none by its level, in throwing order, so
-  re-levelling, moving or removing a seat renames it; with `engine` before 3.0 it names
-  such a seat "Computer", as before. `lobbyOf` drops a stored bot name (the lineup gives
+  re-levelling, moving or removing a seat renames it, when every member announces
+  `"botNames"` in `me.features` (`announce` adds it to its fields); otherwise a generated
+  name rolled from the seat's number, the same on every client and unique on the pitch;
+  with `engine` before 3.0 it names such a seat "Computer", as before. `lobbyOf` drops a stored bot name (the lineup gives
   it). A seat from before 3.0.3 keeps its generated name.
 - **The check**: `names.check`, the strict `restore` and `replayLoad` take a bot name only
   where the name belongs to a computer (a seat's record, a header entry with `cpu` or a

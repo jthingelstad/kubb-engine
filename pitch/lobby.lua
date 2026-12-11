@@ -877,6 +877,13 @@ end
 -- as those engines did.
 lobby.BOT_NAMES_FROM = "3.0"
 
+-- What a client on this engine announces it takes beyond its engines, in `me.features`
+-- (since 3.0.3; pitch.announce adds it). "botNames": it takes "<Level> Bot" as a
+-- computer player's name. A 3.0.0 to 3.0.2 engine refuses that name in a match, and the
+-- engine string cannot tell those apart, so the lineup gives it only when every member
+-- announces it.
+lobby.FEATURES = { "botNames" }
+
 local function engineBefore(v, than)
 	local a, b = tostring(v):match("^(%d+)%.(%d+)$")
 	local c, d = than:match("^(%d+)%.(%d+)$")
@@ -885,16 +892,63 @@ local function engineBefore(v, than)
 	return a < c or (a == c and b < d)
 end
 
+-- Whether a member's `me` announces `feature` in its `features` list.
+function lobby.announces(me, feature)
+	local list = get(me, "features")
+	if type(list) ~= "table" then return false end
+	for _, f in ipairs(list) do
+		if f == feature then return true end
+	end
+	return false
+end
+
+-- Whether every member (players and watchers: a watcher restores the match too)
+-- announces `feature`. True for no members.
+function lobby.allAnnounce(members, feature)
+	for _, m in ipairs(members or {}) do
+		if not lobby.announces(get(m, "me"), feature) then return false end
+	end
+	return true
+end
+
+-- Names for the seats with no kept name while some member does not take bot names: a
+-- generated player name rolled from the seat's own number (core/namegen through
+-- plan.rng), the same on every client and every call, never one another seat holds. So
+-- a seat keeps its name while it stays, and an older engine takes it.
+local function seatNames(l)
+	local held, out = {}, {}
+	for _, r in pairs(l.computers or {}) do if r.name then held[r.name] = true end end
+	for k = 1, lobby.SEAT_MAX do
+		local id = "cpu:" .. k
+		local r = l.computers and l.computers[id]
+		if r and not r.name then
+			local g = plan.rng(k)
+			local function rand(n)
+				local i = math.floor(g.next() * n) + 1
+				if i > n then i = n end
+				return i
+			end
+			for _ = 1, 50 do
+				local text = namegen.roll("player", rand)
+				if text and not held[text] then out[id] = text held[text] = true break end
+			end
+		end
+	end
+	return out
+end
+
 -- Who plays: the lobby's teams with each member's name, the computer on an empty side.
 -- `members`: the pitch's [{ id, me }]; members no longer in the pitch are left out.
 -- Since 0.17 a team's computer seats are in it too, in their places, as { id, name,
 -- level, cpu: true }; a side with only computers is not empty. Returns { players, cpu }
 -- or nil when nobody is on a team.
--- A seat with no kept name is named by its level (since 3.0.3): the first of a level on a
--- side "Club Bot", the next "Club Bot 2", in throwing order. `engine` (3.0.3, optional):
--- the engine the match will run on (pitch.engineFor's); one before 3.0 names such a seat
--- "Computer", which every engine takes.
-function lobby.lineup(doc, members, engine)
+-- A seat with no kept name (since 3.0.3): named by its level when every member announces
+-- "botNames" (lobby.allAnnounce), the first of a level on a side "Club Bot", the next
+-- "Club Bot 2", in throwing order; else a generated name rolled from its seat number
+-- (seatNames), which 3.0.0 to 3.0.2 take. `botNames` (optional): true or false decides
+-- it instead of the members. `engine` (optional): the engine the match will run on
+-- (pitch.engineFor's); one before 3.0 names such a seat "Computer", as those did.
+function lobby.lineup(doc, members, engine, botNames)
 	local l = lobby.lobbyOf(doc)
 	local byId = {}
 	for _, m in ipairs(members or {}) do
@@ -903,7 +957,10 @@ function lobby.lineup(doc, members, engine)
 		if id ~= nil then byId[id] = m end
 	end
 	local mm = lobby.majorMinor(engine)
-	local botNames = not (mm and engineBefore(mm, lobby.BOT_NAMES_FROM))
+	local old = mm and engineBefore(mm, lobby.BOT_NAMES_FROM)
+	local bots = botNames
+	if type(bots) ~= "boolean" then bots = lobby.allAnnounce(members, "botNames") end
+	local rolled = (not old and not bots) and seatNames(l) or {}
 	local players = object { A = {}, B = {} }
 	for _, s in ipairs(lobby.SIDES) do
 		local count = {}
@@ -911,12 +968,14 @@ function lobby.lineup(doc, members, engine)
 			local m = byId[id]
 			if lobby.isSeat(id) then
 				-- a computer seat (since 0.17): its own name and level, cpu true; a seat with no
-				-- kept name is named by its level (3.0.3)
+				-- kept name is named as above (3.0.3)
 				local r = l.computers[id]
 				local name = r.name
 				if not name then
 					count[r.level] = (count[r.level] or 0) + 1
-					name = botNames and tw.botnames.name(r.level, count[r.level]) or "Computer"
+					if old then name = "Computer"
+					elseif bots then name = tw.botnames.name(r.level, count[r.level])
+					else name = rolled[id] or "Computer" end
 				end
 				players[s][#players[s] + 1] = object { id = id, name = name, level = r.level, cpu = true }
 			elseif m then

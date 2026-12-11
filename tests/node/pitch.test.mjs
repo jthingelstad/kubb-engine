@@ -149,7 +149,7 @@ test('engineFor, carried, announce and speakAs under wasmoon', () => {
   const doc = { v: 1, teams: { A: ['h'], B: ['p', 'i'] } };
   const members = [fresh('h'), fresh('p'), { id: 'i', connected: true, me: { name: 'i', engine: '0.7.4' } }];
   assert.equal(lua('announce', { carries: ['0.7.4', '0.8.1'], engine: '0.7' }).text,
-    '{"value":{"engine":"0.7+engines","engines":["0.8","0.7"]}}');
+    '{"value":{"engine":"0.7+engines","engines":["0.8","0.7"],"features":["botNames"]}}');
   assert.deepEqual(lua('carried', { me: { engine: '0.7', engines: both } }).value, ['0.7']);
   assert.deepEqual(lua('carried', { me: members[0].me }).value, both);
   assert.deepEqual(lua('engineFor', { doc, members, host: 'h' }).value, { engine: '0.7', missing: [], unknown: [] });

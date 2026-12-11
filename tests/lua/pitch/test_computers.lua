@@ -17,10 +17,14 @@ local function pitch(name, args)
 	return v
 end
 
-local function members(list)
+-- Members on this engine: each announces "botNames" (3.0.3), as pitch.announce gives.
+-- `old`: those that do not (a 3.0.0 to 3.0.2 client).
+local function members(list, old)
 	local out = {}
 	for _, id in ipairs(list) do
-		out[#out + 1] = { id = id, connected = true, me = { name = "Mighty Maple", level = "club", engine = tw.engine.version } }
+		local me = { name = "Mighty Maple", level = "club", engine = tw.engine.version, features = { "botNames" } }
+		if old and old[id] then me.features = nil end
+		out[#out + 1] = { id = id, connected = true, me = me }
 	end
 	return out
 end
@@ -105,6 +109,58 @@ test("a seat's bot name follows its level and its place; a kept name stays", fun
 		computers = { ["cpu:1"] = { level = "pro", name = "Club Bot" } } } })
 	expect.eq(stored.computers["cpu:1"].name, nil)
 	expect.eq(names(stored), "Pro Bot")
+end)
+
+test("bot names only when every member announces them; else a generated name from the seat", function()
+	local d = pitch("joinTeam", { doc = NULL, id = "jamie001", side = "A" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "club" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "club" })
+	d = pitch("addComputer", { doc = d, side = "B", level = "pro", name = "Proud Plum" })
+	d = pitch("addComputer", { doc = d, side = "A", level = "pro" })
+	local function names(mm, botNames)
+		local lu = pitch("lineup", { doc = d, members = mm, engine = "3.0", botNames = botNames })
+		return lu.players.B[1].name, lu.players.B[2].name, lu.players.B[3].name, lu.players.A[2].name
+	end
+	-- everyone on 3.0.3: bot names
+	local a, b, c, e = names(members { "jamie001", "watch001" })
+	expect.eq(a .. "|" .. b .. "|" .. c .. "|" .. e, "Club Bot|Club Bot 2|Proud Plum|Pro Bot")
+	-- a 3.0.2 watcher (a watcher restores the match too): generated names, the kept one kept
+	local old = members({ "jamie001", "watch001" }, { watch001 = true })
+	local g1, g2, g3, g4 = names(old)
+	expect.eq(g3, "Proud Plum")
+	for _, g in ipairs { g1, g2, g4 } do
+		expect.truthy(namegen.valid("player", g), g .. " is a generated player name")
+		expect.eq(g:find("Bot"), nil, g)
+	end
+	expect.truthy(g1 ~= g2 and g1 ~= g4 and g2 ~= g4 and g1 ~= g3, "no two seats share one")
+	-- the same on every call and every client: rolled from the seat's own number
+	local h1, h2, _, h4 = names(old)
+	expect.eq(h1 .. h2 .. h4, g1 .. g2 .. g4)
+	-- a seat keeps its name when others are moved, re-levelled or removed
+	local m = pitch("moveComputer", { doc = d, id = "cpu:2", side = "B", index = 0 })
+	m = pitch("setComputerLevel", { doc = m, id = "cpu:2", level = "beginner" })
+	m = pitch("removeComputer", { doc = m, id = "cpu:1" })
+	local lu = pitch("lineup", { doc = m, members = old, engine = "3.0" })
+	expect.eq(lu.players.B[1].id, "cpu:2")
+	expect.eq(lu.players.B[1].name, g2)
+	expect.eq(lu.players.A[2].name, g4)
+	-- a 3.0.2 player, or a member that announces nothing at all, the same
+	expect.eq(names(members({ "jamie001" }, { jamie001 = true })), g1)
+	expect.eq(names({ { id = "jamie001", me = { name = "Mighty Maple" } } }), g1)
+	-- the host's client may decide it instead
+	expect.eq(names(old, true), "Club Bot")
+	expect.eq(names(members { "jamie001" }, false), g1)
+	-- an engine before 3.0 still gives "Computer"
+	local lu2 = pitch("lineup", { doc = d, members = old, engine = "2.1" })
+	expect.eq(lu2.players.B[1].name, "Computer")
+	-- the generated lineup starts a match a 3.0.2 engine takes: names.check finds no bot name
+	local glu = pitch("lineup", { doc = d, members = old, engine = "3.0" })
+	for _, s in ipairs { "A", "B" } do
+		for _, p in ipairs(glu.players[s]) do
+			local v = json.decode(kubbCall("names.valid", json.encode { kind = "player", text = p.name }))
+			expect.truthy(not v.bot, p.name)
+		end
+	end
 end)
 
 test("setComputerLevel, moveComputer, removeComputer", function()

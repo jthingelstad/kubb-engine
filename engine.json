@@ -74,10 +74,10 @@
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
     "core/wood.lua": "5d025ab5314cfbe126617922dd969819fb59b68b4bed7e33aa10cd821e26c552",
     "core/world.lua": "644c04b8da32ba15b03d02d14e8ff199551667da1aba3510b73dd19fae5f54bd",
-    "pitch/api.lua": "dfb0d739ee6bfd33fc94aedcfa65d6d0bb1147b96d2a29d5364232030dbab60b",
-    "pitch/engines.lua": "c3e1cb876bb7b35b70d6daf703ce6b42224342e3a46799602f5f242168e1882c",
+    "pitch/api.lua": "f30c7ffbf442fe95ac77881a4ba428d9edfa25a106453ee7ba6d52f6fc20d9e7",
+    "pitch/engines.lua": "6ba73d140dcdaeaa25eed97f54e37bec42a76f6bc04f5a41761ebf22e1a8d49e",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
-    "pitch/lobby.lua": "20bd38c8907490a6e20822c3f1c2cb6155e3b56f34a57cc2d1912a475c1fc287",
+    "pitch/lobby.lua": "98b238c1615331db87962de27909e8c037374e90c344f4be78fc128bf0502cc4",
     "pitch/seats.lua": "dd3629e79b005681fe73ee2924b29f0599c7787aee77caf699a952199ea0af37",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
     "session/api.lua": "94963588cba4349b1e9477e2221ee6ffce677f1ff769f91a3fed185f6822002c",
@@ -110,6 +110,6 @@
     "version.lua": "6b0cb550d57ccd1bb45e213ddde766c9b3b6115d5cd6c7f548568c9406261066"
   },
   "bundle": {
-    "sha256": "4dfba3a4ec1e7fbc6dad3df366212760cd19b91e71c80ef952005594d5f26d03"
+    "sha256": "43da821f5ab6da4ff76875aa2b3a2794acbf2c5010004c4d0a62a06d5eaa0a6a"
   }
 }
