@@ -636,7 +636,8 @@ account holders use their own (section 13).
   no "Club Bot 1".
 - **Who names a seat.** The pitch's `lineup`, from the seat's level and its place on its
   side in throwing order, when every member on the pitch (watchers too) announces
-  `"botNames"` in `me.features`; with any member that does not (3.0.0 to 3.0.2, which
+  `"botNames"` in `me.features` (believed only while its `engine` names 3.0.3 or later);
+  with any member that does not (3.0.0 to 3.0.2, which
   refuse a bot name), a generated player name rolled from the seat's number instead, so re-levelling, moving or removing a seat renames the seats by
   the same rule and every client shows the same. `addComputer` keeps no name (its `seed` is
   no longer needed), unless it is given a generated name; a seat from before 3.0.3 keeps

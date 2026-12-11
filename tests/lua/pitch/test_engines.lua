@@ -66,8 +66,13 @@ test("announce: the pitch's engine marked, the list newest first", function()
 	same(pitch("announce", { carries = { "0.7", "0.8" } }), { engine = "0.8+engines", engines = { "0.8", "0.7" }, features = F })
 	same(pitch("announce", { carries = { "0.7", "0.8" }, engine = "0.6" }),
 		{ engine = "0.8+engines", engines = { "0.8", "0.7" }, features = F })
-	-- one engine announces too
-	same(pitch("announce", { carries = { "3.0.3" } }), { engine = "3.0+engines", engines = { "3.0" }, features = F })
+	-- one engine announces too; on this engine's own major.minor `engine` names its whole
+	-- version (3.0.3), which an older client's rejoin overwrites, and reads as its major.minor
+	local own = pitch("announce", { carries = { tw.engine.version } })
+	same(own, { engine = tw.engine.version .. "+engines", engines = { "3.0" }, features = F })
+	same(pitch("carried", { me = own }), { "3.0" })
+	same(pitch("announce", { carries = { "3.0", "2.1" }, engine = "2.1" }),
+		{ engine = "2.1+engines", engines = { "3.0", "2.1" }, features = F })
 	expect.eq(pitch("announce", { carries = {} }), nil)
 	-- what it announces reads back as what it carries
 	same(pitch("carried", { me = pitch("announce", { carries = { "0.8", "0.7" }, engine = "0.7" }) }), { "0.8", "0.7" })

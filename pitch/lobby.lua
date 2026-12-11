@@ -879,10 +879,17 @@ lobby.BOT_NAMES_FROM = "3.0"
 
 -- What a client on this engine announces it takes beyond its engines, in `me.features`
 -- (since 3.0.3; pitch.announce adds it). "botNames": it takes "<Level> Bot" as a
--- computer player's name. A 3.0.0 to 3.0.2 engine refuses that name in a match, and the
--- engine string cannot tell those apart, so the lineup gives it only when every member
+-- computer player's name. A 3.0.0 to 3.0.2 engine refuses that name in a match, and its
+-- major.minor cannot tell those apart, so the lineup gives it only when every member
 -- announces it.
 lobby.FEATURES = { "botNames" }
+-- The first engine whose `features` are believed. The pitch server merges `me` field by
+-- field, so an older client rejoining under the same member id leaves a stale `features`
+-- behind; but every client writes `engine` each time, and from 3.0.3 `engine` names the
+-- whole version ("3.0.3+engines", pitch.announce; "3.0.3" for one engine). So `features`
+-- is believed only while `engine` names a version from FEATURES_FROM on: an older client's
+-- "3.0+engines", "3.0" or "3.0.2" does not.
+lobby.FEATURES_FROM = "3.0.3"
 
 local function engineBefore(v, than)
 	local a, b = tostring(v):match("^(%d+)%.(%d+)$")
@@ -892,8 +899,26 @@ local function engineBefore(v, than)
 	return a < c or (a == c and b < d)
 end
 
--- Whether a member's `me` announces `feature` in its `features` list.
+local function versionParts(v)
+	if type(v) ~= "string" then return nil end
+	local a, b, c = v:match("^(%d+)%.(%d+)%.(%d+)")
+	if not a then return nil end
+	return tonumber(a), tonumber(b), tonumber(c)
+end
+
+-- Whether a member's `me` announces `feature` in its `features` list, written by an
+-- engine from FEATURES_FROM on (its `engine` says so; a stale list is not believed).
 function lobby.announces(me, feature)
+	local a, b, c = versionParts(get(me, "engine"))
+	if not a then return false end
+	local x, y, z = versionParts(lobby.FEATURES_FROM)
+	if a ~= x then
+		if a < x then return false end
+	elseif b ~= y then
+		if b < y then return false end
+	elseif c < z then
+		return false
+	end
 	local list = get(me, "features")
 	if type(list) ~= "table" then return false end
 	for _, f in ipairs(list) do

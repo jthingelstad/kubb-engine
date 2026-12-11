@@ -36,7 +36,9 @@ names for a computer seat (docs/NAMES.md section 15).
 - **The pitch**: `addComputer` keeps no name (its `seed` is no longer needed) unless given a
   generated one; `lineup` names a seat with none by its level, in throwing order, so
   re-levelling, moving or removing a seat renames it, when every member announces
-  `"botNames"` in `me.features` (`announce` adds it to its fields); otherwise a generated
+  `"botNames"` in `me.features` (`announce` adds it to its fields and, on 3.0, writes
+  `engine` as "3.0.3+engines"; a `features` is believed only while `engine` names 3.0.3 or
+  later, so an older client's rejoin cannot leave one behind); otherwise a generated
   name rolled from the seat's number, the same on every client and unique on the pitch;
   with `engine` before 3.0 it names such a seat "Computer", as before. `lobbyOf` drops a stored bot name (the lineup gives
   it). A seat from before 3.0.3 keeps its generated name.
