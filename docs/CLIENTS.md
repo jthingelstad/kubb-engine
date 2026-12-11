@@ -74,12 +74,18 @@ no write to the document.
   client**: a host on 3.0.3 in a pitch where everyone announces `"botNames"` starts with
   bot names, and a server without this change refuses that START (`bad-name`).
 - **Must, web and the Apple apps (every member):** announce `"botNames"` in `me.features`
-  on join and on every `me`. `pitch.announce { carries, engine }` returns it (`{ engine,
-  engines, features: ["botNames"] }`) for one engine carried as for several, so a client
-  that writes `announce`'s fields into `me` sends it with no more code. A client that
-  writes its own `{ engine }` for one engine (the web, and the Apple apps if they do the
-  same) adds `features: ["botNames"]` itself. The pitch server relays it as it is: `mergeMe`
-  keeps any `me` key within `meBytes`, so it needs no change for this.
+  on join and on every `me`, with `engine` naming the whole version. `pitch.announce
+  { carries, engine }` returns both for one engine carried as for several: `{ engine:
+  "3.0.3+engines", engines, features: ["botNames"] }` while the pitch is on 3.0 (another
+  pitch engine keeps its plain "2.1+engines"), so a client that writes `announce`'s fields
+  into `me` sends it with no more code. A client that writes its own `{ engine }` for one
+  engine writes the whole version ("3.0.3", `engineVersion().version`) and adds `features:
+  ["botNames"]` itself. Why the whole version: the pitch server merges `me` field by field,
+  so a 3.0.2 build rejoining under the same member id leaves a 3.0.3 `features` behind, but
+  it always rewrites `engine` ("3.0+engines", "3.0" or "3.0.2"); `features` is believed
+  only while `engine` names 3.0.3 or later. Every engine reads "3.0.3+engines" as 3.0 and
+  the mark. The pitch server relays both as they are (`mergeMe` keeps any `me` key within
+  `meBytes`; nothing there parses `me.engine`).
 - **Must, web and the Apple apps (the host):**
   - Add a seat with `pitch.addComputer { doc, side, level }`: no `seed`, no `name`. Drop the
     host's own name picking for seats (the web's `freshSeatName`). The seat has no name in
@@ -90,7 +96,8 @@ no write to the document.
     each seat with no kept name by its level, in throwing order; otherwise it gives the
     seat's generated name (above). On a 1.13 or 2.1 pitch it names such a seat "Computer",
     which those engines take. A seat that kept a generated name (added before 3.0.3) keeps
-    it. `botNames: true` or `false` decides instead of the members; leave it out.
+    it. Pass the pitch's own members, not `speakAs`'s (which writes each `engine` as a
+    major.minor). `botNames: true` or `false` decides instead of the members; leave it out.
   - Wherever the lobby shows a seat's name before START, show the lineup's (the document
     has none to show): re-levelling, moving or removing a seat renames the seats by the
     same rule, with no write of a name.

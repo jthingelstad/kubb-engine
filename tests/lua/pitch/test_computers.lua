@@ -147,6 +147,16 @@ test("bot names only when every member announces them; else a generated name fro
 	-- a 3.0.2 player, or a member that announces nothing at all, the same
 	expect.eq(names(members({ "jamie001" }, { jamie001 = true })), g1)
 	expect.eq(names({ { id = "jamie001", me = { name = "Mighty Maple" } } }), g1)
+	-- a stale `features` (a 3.0.3 client's, then a 3.0.2 one rejoined under the same id and
+	-- wrote its own `engine`) is not believed; what 3.0.3 announces is
+	for _, e in ipairs { "3.0+engines", "3.0", "3.0.2", "3.0.2+engines", "2.1.2" } do
+		local stale = members { "jamie001" }
+		stale[1].me.engine = e
+		expect.eq(names(stale), g1, e)
+	end
+	local fresh = members { "jamie001" }
+	fresh[1].me = pitch("announce", { carries = { tw.engine.version, "2.1" }, engine = "3.0" })
+	expect.eq(names(fresh), "Club Bot")
 	-- the host's client may decide it instead
 	expect.eq(names(old, true), "Club Bot")
 	expect.eq(names(members { "jamie001" }, false), g1)
