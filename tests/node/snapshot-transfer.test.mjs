@@ -51,6 +51,7 @@ test('large live snapshots keep the exact canonical bytes and normal previews', 
     assert.equal(e.call('names.check', { snap }).allowed, true);
     e.call('restore', { snap, names: 'check', strict: true });
     assert.equal(e.text('snapshot'), long);
+    assert.deepEqual(e.call('snapshotWithHash'), { snap: long, ...e.call('hash') });
     assert.equal(e.call('snapshotTransfer').snap, snap);
     const { hash } = e.call('hash');
     e.call('restore', { snap: long, names: 'check', strict: true });

@@ -31,6 +31,7 @@ test('decoding limits apply before dispatch and preserve a throw in progress', a
   for (let i = 0; i < 200 && !f?.action; i++)
     f = call('frame', { dt: 0.1, speed: 8, slice: { steps: 1 } });
   assert.ok(f.inFlight);
+  assert.throws(() => call('snapshotWithHash'), /in flight/i);
   assert.match(JSON.parse(text('restore', deep)).error, /nested too deep/);
   assert.ok(call('flight').inFlight);
   assert.ok(call('finish').recording);
@@ -94,4 +95,26 @@ test('standalone, embedded and held needs agree on automatic raises in every vie
   assert.deepEqual(call('view').need, expected);
   assert.deepEqual(call('apply', { type: 'resign' }).need, expected);
   assert.deepEqual(call('frameView').need, raw);
+});
+
+test('snapshotWithHash captures exactly one canonical state across actions and restore', async t => {
+  const { call, text, lua } = await createEngine();
+  t.after(() => lua.global.close());
+  assert.ok(call('engineVersion').features.includes('snapshotWithHash'));
+  call('useTune', { name: 'pointer' });
+  call('new', { mode: 'match', first: 'A', seed: 4001, cpu: 'both' });
+  function capture() {
+    const snap = text('snapshot');
+    const hash = call('hash');
+    assert.equal(hash.bytes, Buffer.byteLength(snap));
+    assert.deepEqual(call('snapshotWithHash'), { snap, ...hash });
+    return snap;
+  }
+  const start = capture();
+  let f;
+  for (let i = 0; i < 200 && !f?.action; i++) f = call('frame', { dt: 0.1, speed: 8 });
+  assert.ok(f.action);
+  assert.notEqual(capture(), start);
+  call('restore', { snap: start });
+  assert.equal(capture(), start);
 });

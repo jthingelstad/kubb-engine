@@ -16,6 +16,19 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.4 (2026-12-12)
+
+- **Throws** remain the same. Every golden hash holds.
+- **Shares a match with** 3.0.x, with the same bot name negotiation as 3.0.3.
+- **For clients** the paired snapshot and hash call is optional. Check
+  `engineVersion.features` for `"snapshotWithHash"`.
+
+The engine now bounds JSON decoding, excludes resignations from Played for both
+seats and returns raised kubbs in the selected view consistently. A single call
+can return a canonical save, its byte length and its hash. Projection, opening
+throws and recording assembly each have their own module. The sliced test runner
+rejects incomplete selections and checks the matches each worker actually ran.
+
 ## 3.0.3 (2026-12-10)
 
 - **Throws**: the same. Every golden hash holds.

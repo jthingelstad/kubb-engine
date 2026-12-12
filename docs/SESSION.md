@@ -31,7 +31,10 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `session/api.lua`     | The one door: the global `kubbCall(method, argJson) -> resultJson`, protected (`{"error": "..."}` on a Lua error). |
 | `session/session.lua` | `tw.web.session`: practice and match sessions, actions, snapshot, restore, hash, the tune and the client label.    |
-| `session/throw.lua`   | `tw.web.throw`: one throw: aim, dial, computer, launch, the recording, the playback camera.                        |
+| `session/throw.lua`   | `tw.web.throw`: one throw: aim, dial, computer, launch, the playback camera.                        |
+| `session/projection.lua` | Host camera settings and view transforms for API results, including held views. |
+| `session/togo.lua` | Opening throws, blind commitments, reveals, resolution and handoff to turn one. |
+| `session/recording.lua` | Public recording construction, pose conversion and ordered impact bursts. |
 | `session/replay.lua`  | `tw.web.replay`: a finished match played again from its options and its log, read only.                            |
 | `session/check.lua`   | `tw.web.check`: a shared match's throws checked: the computer's made again, a person's held to the dial.           |
 | `session/wide.lua`    | `tw.web.wide`: the wide view, one camera for the whole pitch.                                                      |
@@ -131,6 +134,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 | `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
 | `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`, an added field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `snapshotWithHash()` | `{ snap, hash, bytes }` | Since 3.0.4, feature `"snapshotWithHash"`. The exact canonical text and its hash and byte length in one call. |
 | `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, group, surfaces, surface, sets, set, dark, ring, mono, still?, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `setImpacts({ on })`         | `{ on }`          | Since 0.14: while on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `setControl({ sides, cpu, togo? })` | need       | Which sides this browser plays (`sides: ["A"]`, `[]` for a spectator) and whether it throws for the computer (`cpu`, default true). One browser on a pitch has `cpu: true`. `togo` (since 1.4.0): the sides whose baton to go this browser throws (a pitch's `controlFor` with a togo need); absent, every side in `sides`, A then B.                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -1368,6 +1372,18 @@ its commitment holds.
 - **What it cannot do**: tell a cheat who throws well inside the dial from a good player.
   The bounds are the largest the engine can give ("What a server can prove": "What it
   cannot prove").
+
+### Saving a match and checking its hash (3.0.4)
+
+When `engineVersion.features` includes `"snapshotWithHash"`, callers that need both
+values can capture them with one serialization. Save `snap` verbatim, including number
+spellings. The engine hashes those same bytes. A throw in flight must finish before
+the call can succeed. Use `hash()` alone for a comparison that needs no save.
+
+Run `node tools/snapshotbench.mjs` on an idle machine to compare separate calls with
+the paired call under wasmoon at 10 and 120 actions of the same seeded game. It
+alternates order, warms up for 20 pairs, checks every reply and reports median and
+95th percentile time for 120 pairs. Timing is informational.
 
 ### Snapshot transfers (1.9.0)
 
