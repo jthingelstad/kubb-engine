@@ -187,7 +187,7 @@ local viewSide, viewBox = nil, nil
 -- (1.13.2) the camera the other side's throws are watched through (session/watch.lua):
 -- "tv", "near", "side" or "target"; nil, the end camera
 local viewWatch = nil
-local VIEW = { need = true, cpuPlay = true }
+local VIEW = { need = true, setControl = true, cpuPlay = true }
 for k in pairs(WIDE) do VIEW[k] = true end
 
 -- setView { side = "A" | "B", box?, watch? } turns it on (box: the frame px the end camera
@@ -314,7 +314,7 @@ function viewOut(method, r)
 		return r
 	end
 	if method == "recording" then return (r.timeline and wide.recording(wide.T(S.recSide, viewSide), r)) or r end
-	if method == "need" then return wide.needTo(r, viewSide, viewBox) end
+	if method == "need" or method == "setControl" then return wide.needTo(r, viewSide, viewBox) end
 	if method == "cpuPlay" then
 		-- each step's recording is in its thrower's frame (step.side)
 		for _, st in ipairs(r.steps or {}) do
@@ -339,6 +339,10 @@ function wideOut(method, r)
 		if type(r.view) == "table" then r.view = wide.out(r.view, wideCam, S.frameSide, S.recSide) end
 		if type(r.need) == "table" then r.need = wide.out({ need = r.need }, wideCam, S.frameSide, S.recSide).need end
 		return r
+	end
+	if wideCam and (method == "need" or method == "setControl") then
+		-- Match the nested need in view(), without adding camera fields to the need.
+		return wide.out({ need = r }, wideCam, frameSide(method), S.recSide).need
 	end
 	if not wideCam or not S or not WIDE[method] or type(r) ~= "table" then return r end
 	if method == "showAt" then return wide.out(r, wideCam, S.recSide, S.recSide) end
@@ -726,7 +730,8 @@ local function call(method, arg)
 		-- calls, including snapshot and hash, return an error.
 		if J and not IN_FLIGHT_OK[method] then
 			if IN_FLIGHT_REFUSED[method] then
-				return json.encode { ok = false, inFlight = true, why = inFlightWhy(), need = J.view and J.view.need }
+				local n = J.view and wideOut("need", J.view.need)
+				return json.encode { ok = false, inFlight = true, why = inFlightWhy(), need = n }
 			end
 			error(inFlightWhy(), 0)
 		end

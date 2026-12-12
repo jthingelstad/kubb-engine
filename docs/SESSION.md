@@ -10,6 +10,12 @@ web's words: where it says a browser, read any client, and its examples use the 
 `Engine` wrapper (`newMatch(opts)` is `kubbCall("new", { mode = "match", ... })`, and so
 on). Code comments that cite `docs/CLIENT.md` mean the web repository's.
 
+The JSON reader accepts up to 64 nested containers, 1,000,000 values (including the
+root, repeated members and nulls) and 16 MiB per decoded text. These limits apply to
+both plain and pitch JSON, including separately decoded snapshot strings and expanded
+sheets. Documents still have their own tighter checks. A decode failure during restore
+leaves the current session and any active job intact.
+
 The Playdate's `source/scenes/match.lua`, `throw.lua` and `settle.lua` (in
 `playdate-kubb`) are what `session/session.lua` and `session/throw.lua` follow, line for
 line where they can; "Differences from the Playdate" says where they differ.
@@ -162,7 +168,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   raised (the defender; word it from that), `which` the end as a raise action names it,
   and every pose `{ x, y, standing, angle }` in that side's view frame: the frame and
   shape a person's raise by hand is given in (`raiseInfo`), so one path draws both. In
-  the wide view every pose is turned to the world frame (Team A's) whoever raised, and
+  the wide view (including standalone `need` and `setControl` replies) every pose is turned to the world frame (Team A's) whoever raised, and
   each entry says `frame: "world"`. A session restored from a snapshot after the raise
   hands out none (the kubbs already stand raised in its items); nothing of it is in a
   snapshot, an action or a hash. A raise the engine makes is shown from `setup.settled`:

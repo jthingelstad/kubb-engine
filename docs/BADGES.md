@@ -165,6 +165,8 @@ Kubb night the most weeks on one pitch that close a run of 4 in 6 (Monday to Sun
 missed week takes nothing away. Win streak is the most matches won in a row, in the order
 `badges.count` is given them (oldest first; the api sorts by when it kept each record): a
 loss ends a run, a resign is a loss, and a match with no result neither adds nor breaks.
+Played alone excludes both sides when the match ended by resignation (`how` is
+`resigned`). A record without `how` still counts by its result.
 It replaced Best of five in 2.1.2, when the apps dropped the Games setting (Jamie,
 2026-12-09: "Remove the games setting, replace it with win streaks").
 
