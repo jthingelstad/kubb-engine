@@ -196,7 +196,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash" }
 function M.engineVersion()
 	return { version = tw.engine.version, name = tw.engine.name, match = session.matchEngine,
 		snapshotVersion = session.snapshotVersion, features = { table.unpack(M.FEATURES) } }
@@ -356,7 +356,15 @@ function M.snapshotExpand(a)
 	return { snap = tw.web.snapshotTransfer.expand(a and a.snap) }
 end
 
-function M.hash() local text = need():snapshot(); return { hash = session.fnv(text), bytes = #text } end
+-- Hash exactly the text handed back to the host. A caller needing only the hash
+-- can still skip escaping and transferring the snapshot.
+local function snapshotResult(includeText)
+	local text = need():snapshot()
+	return { hash = session.fnv(text), bytes = #text, snap = includeText and text or nil }
+end
+function M.hash() return snapshotResult(false) end
+function M.snapshotWithHash() return snapshotResult(true) end
+
 -- ---------- a replay (session/replay.lua) ----------
 -- replayLoad { setup, h0, log } (or { start, ... }; options checkCpu, checkThrows and
 -- document: session/replay.lua) sets the match out again from its options; the view,

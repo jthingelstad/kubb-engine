@@ -38,11 +38,23 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.3)
+## Taking the newest release (v3.0.4)
 
-A client on 2.1.2 syncs the tag, keeps 2.1 and 1.13 beside it for overlap (the web; 1.13
-for the App Store's 2.0 apps), and reads "3.0.3", "3.0.2", "3.0.1" and "3.0.0". A client on
-an earlier release also reads the intervening sections below.
+A client on 3.0.3 reads just this section and 3.0.4 below. A client on an earlier
+release also reads the intervening sections below.
+
+## 3.0.4
+
+- **Web and Apple.** When `engineVersion.features` includes `"snapshotWithHash"`,
+  use `snapshotWithHash()` for a save and its hash together. The result has `snap`
+  (canonical text), `hash` and `bytes`. Keep the separate calls for older engines.
+  This feature is local to the host and needs no pitch announcement.
+- **Views.** Read automatic raises in the selected view directly from `need` or
+  `setControl`. A client that needs the thrower's original coordinates uses `frameView`.
+- **Badges.** A resignation no longer adds to Played for either seat when counting
+  match facts. Existing stores and previously granted awards are untouched by the upgrade.
+- **All clients.** Decoding allows 64 nested containers, one million values and
+  16 MiB per text. Existing smaller limits still apply. No core change for Playdate.
 
 ## 3.0.3
 
