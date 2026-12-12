@@ -6,7 +6,7 @@
 //
 //   node tests/slices/equivalence.mjs                 the sample (`make test`)
 //   node tests/slices/equivalence.mjs --all           every golden match (`make slices-all`)
-//   node tests/slices/equivalence.mjs --matches m01-grass-off-off-A,...  [--modes one,zero]
+//   node tests/slices/equivalence.mjs --matches m01-grass-off-A,...  [--modes one,zero]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,14 +51,25 @@ if (!isMainThread) {
     else if (args[i] === '--modes') modes = args[++i].split(',');
     else throw new Error(`unknown argument ${args[i]}`);
   }
+  const golden = JSON.parse(fs.readFileSync(path.join(repo, 'tests/golden/hashes.json'), 'utf8'));
+  const byName = new Map(golden.matches.map((m) => [m.name, m]));
+  // The Lua driver skips record mode because there are no simulated throws to slice.
+  const eligible = golden.matches.map(m => m.name).filter(n => n !== 'm27-record-game');
+  const expected = names ? eligible.filter(n => names.includes(n)) : eligible;
+  if (!expected.length || (names && expected.length !== names.length))
+    throw new Error(`invalid slice selection: expected unique simulated matches, got ${JSON.stringify(names)}`);
+  if (!modes.every(m => MODES.includes(m)) || new Set(modes).size !== modes.length)
+    throw new Error(`invalid slice modes: ${JSON.stringify(modes)}`);
   const run = (mode) => new Promise((resolve, reject) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mode, names } });
     w.once('message', resolve);
     w.once('error', reject);
   });
   const [ref, ...rest] = await Promise.all(['ref', ...modes].map(run));
-  const golden = JSON.parse(fs.readFileSync(path.join(repo, 'tests/golden/hashes.json'), 'utf8'));
-  const byName = new Map(golden.matches.map((m) => [m.name, m]));
+  for (const r of [ref, ...rest]) {
+    if (r.matches.length !== expected.length || r.matches.some((m, i) => m.name !== expected[i]))
+      throw new Error(`slices ${r.mode}: did not run the selected matches in corpus order`);
+  }
   let fail = 0, actions = 0, recordings = 0;
   for (const m of ref.matches) {
     const g = byName.get(m.name);

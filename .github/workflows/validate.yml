@@ -1,6 +1,6 @@
 name: validate
 
-# The engine's check, `make test` (less `make slices`, as before) and `make games`, split
+# The engine's check, `make test` and `make games`, split
 # into jobs that run side by side: the core's, the pitch's and the names' Lua tests with
 # the notation gate, engine.json and the play reference; the session's Lua tests in
 # shards; the Node tests under wasmoon (the strength gate among them) in shards; the golden

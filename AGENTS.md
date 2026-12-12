@@ -23,7 +23,7 @@ engine as an ordinary touch throw: the engine's meter and bars
   are deleted on merge.
 - Before opening a pull request run `npm ci` once, then `make test` (and `make games` for
   a change to the rules, notation or physics). CI (`.github/workflows/validate.yml`)
-  runs `make test` (less `make slices`) and `make games` as parallel jobs: the session's
+  runs `make test`, the terrain rest fixtures and `make games` as parallel jobs: the session's
   and the Node tests in shards. The strength gate has its own runner for its native
   worker pool. Other files are dealt from the sorted file list (`tests/ci/shard.mjs`, which
   also proves each file is in exactly one shard), the fuzz runs and the games folders under
@@ -178,8 +178,8 @@ engine as an ordinary touch throw: the engine's meter and bars
   plays), `--pieces` the pieces alone. Tools that go through the session get the set from
   the pointer tune. `make fuzz-check` and `make games` run both.
 - **Sliced throws** (docs/SESSION.md "Sliced throws"): `make slices` (in `make test`) plays
-  five golden matches with every throw sliced against the unsliced run; `make slices-all`
-  every golden match.
+  seven golden matches with every throw sliced against the unsliced run; `make slices-all`
+  every simulated golden match.
 - `docs/reference/PLAY.md` and `play-levels.json`: how kubb is played at beginner, club
   and pro, with a target range per Gym row and its basis (measured, owner, coach or
   estimate). `node tools/realtiers.mjs <real games dir> --json` reproduces the measured
@@ -199,7 +199,7 @@ engine as an ordinary touch throw: the engine's meter and bars
   `node --env-file=.env tools/watch.mjs ...`, where `.env` (ignored) is rendered from
   `.env.tpl` out of 1Password (docs/reference/README.md, "A video").
 - The strength gate (`tests/node/strength.test.mjs`, in `make test`): fixed Gym versus
-  seeds that fail if club stops beating beginner, pro club, or a child the Kid computer
+  seeds that fail if club stops beating beginner, or pro stops beating club
   (docs/notes/gym.md "The strength gate"). A change that trips it is re-measured, not
   loosened to pass.
 - The Kubb Gym (`make gym`, `node tools/gym.mjs`; docs/notes/gym.md): seeded matches by
