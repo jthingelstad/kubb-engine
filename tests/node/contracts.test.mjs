@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createEngine } from './wasm.mjs';
@@ -69,16 +70,22 @@ test('standalone, embedded and held needs agree on automatic raises in every vie
   const { call, lua } = await createEngine();
   t.after(() => lua.global.close());
   call('useTune', { name: 'pointer' });
-  call('new', { mode: 'match', cpu: 'both', seed: 4001, first: 'A', wind: 'off' });
-  for (let n = 0; n < 10; n++) {
+  // Public outputs captured on 3.0.3 under wasmoon. Compare the original embedded
+  // view as well as the paths that should agree with it, even when all paths change.
+  const fixture = JSON.parse(readFileSync(new URL('../fixtures/session-contract.json', import.meta.url)));
+  call('new', fixture.setup);
+  for (const expected of fixture.rulings) {
     let f;
     for (let i = 0; i < 200 && !f?.action; i++) f = call('frame', { dt: 0.1, speed: 8 });
     assert.ok(f.action);
+    const { flag, ruling } = f.recording.result;
+    assert.equal(flag, expected.flag);
+    assert.deepEqual(ruling, expected.ruling);
   }
   const hash = call('hash');
   const raw = call('frameView').need;
   assert.equal(raw.setup.settled.list[0].side, 'B');
-  const box = { left: 0, top: 0, right: 960, bottom: 540 };
+  const { box } = fixture;
   for (const side of ['A', 'B', 'wide']) {
     if (side === 'wide') call('setWide', { box });
     else call('setView', { side, box });
@@ -90,10 +97,13 @@ test('standalone, embedded and held needs agree on automatic raises in every vie
     assert.deepEqual(call('hash'), hash);
   }
   const expected = call('view').need;
+  const raised = expected.setup.settled.list[0];
+  for (const [key, value] of Object.entries(fixture.raise)) assert.deepEqual(raised[key], value);
   assert.ok(call('cpuPlay', { slice: { steps: 1 } }).inFlight);
   assert.deepEqual(call('need'), { ...expected, inFlight: true });
   assert.deepEqual(call('view').need, expected);
-  assert.deepEqual(call('apply', { type: 'resign' }).need, expected);
+  assert.deepEqual(call('apply', { type: 'resign' }),
+    { ok: false, inFlight: true, why: fixture.refusal, need: expected });
   assert.deepEqual(call('frameView').need, raw);
 });
 
@@ -117,4 +127,26 @@ test('snapshotWithHash captures exactly one canonical state across actions and r
   assert.notEqual(capture(), start);
   call('restore', { snap: start });
   assert.equal(capture(), start);
+});
+
+test('a queued resignation preserves the bot’s throws and skips Played on both sides', async t => {
+  const { call, text, lua } = await createEngine();
+  t.after(() => lua.global.close());
+  call('useTune', { name: 'pointer' });
+  call('new', { mode: 'match', first: 'A', cpu: 'A', seed: 4001 });
+  const start = text('snapshot');
+  const log = [{ a: { type: 'resign', side: 'B' } }];
+  assert.equal(call('apply', log[0].a).need.resignPending, 'B');
+  for (let i = 0; i < 200 && call('need').kind !== 'over'; i++) {
+    const frame = call('frame', { dt: 0.1, speed: 8 });
+    if (frame.action) log.push({ a: frame.action });
+  }
+  const facts = call('badges.facts', { start, log, where: 'pitch', date: '2026-12-12' });
+  assert.ok(facts.ok, facts.why);
+  assert.deepEqual(facts.seats.map(s => [s.side, s.how, s.throws, s.result]),
+    [['A', 'resigned', 2, 'won'], ['B', 'resigned', 0, 'lost']]);
+  for (const seat of facts.seats) {
+    const { badges } = call('badges.count', { matches: [seat] });
+    assert.equal(badges.find(b => b.id === 'played').count, 0);
+  }
 });

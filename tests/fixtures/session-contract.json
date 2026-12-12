@@ -1,0 +1,40 @@
+{
+  "setup": {"mode": "match", "cpu": "both", "seed": 4001, "first": "A", "wind": "off", "start": {"year": 2026, "month": 11, "day": 22, "hour": 12, "min": 0}},
+  "box": {"left": 0, "top": 0, "right": 960, "bottom": 540},
+  "rulings": [
+    {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
+    {"flag": "MISS", "ruling": {"code": "miss", "parts": [{"code": "miss"}], "short": "MISS", "text": "missed"}},
+    {"ruling": {"code": "in", "n": 1, "parts": [{"code": "in", "n": 1}], "short": "IN", "text": "kubb in"}},
+    {"flag": "1 DOWN", "ruling": {"code": "field", "n": 1, "parts": [{"code": "field", "n": 1}], "short": "1 DOWN", "text": "field kubb down"}},
+    {"flag": "MISS", "ruling": {"code": "miss", "parts": [{"code": "miss"}], "short": "MISS", "text": "missed"}},
+    {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
+    {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
+    {"ruling": {"code": "inForNow", "parts": [{"code": "inForNow"}], "short": "IN FOR NOW", "text": "kubb in for now"}},
+    {"ruling": {"code": "inForNow", "parts": [{"code": "inForNow"}], "short": "IN FOR NOW", "text": "kubb in for now"}},
+    {"ruling": {"code": "in", "n": 3, "parts": [{"code": "in", "n": 3}], "short": "ALL IN", "text": "all in"}}
+  ],
+  "raise": {
+    "id": "a1",
+    "frame": "world",
+    "side": "B",
+    "standing": {
+      "angle": -0.9793657941059237,
+      "standing": true,
+      "x": 1.9049015017551771,
+      "y": 4.514103726944979
+    },
+    "lying": {
+      "angle": -0.9793657941059237,
+      "standing": false,
+      "x": 1.843571096241185,
+      "y": 4.605419559961435
+    },
+    "seat": {
+      "qw": -0.88248205110254,
+      "qx": 0,
+      "qy": 0,
+      "qz": 0.4703460741643902
+    }
+  },
+  "refusal": "a cpuPlay is in flight: advance or finish it first"
+}
