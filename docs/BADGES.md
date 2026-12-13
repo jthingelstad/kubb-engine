@@ -22,6 +22,13 @@ Both are pure: no `os.*`, `io.*` or `math.random`. The day a match was played is
 
 No session is needed, and a job in flight does not refuse them.
 
+- `badges.verify` (3.0.5, feature `verifiedFacts`) takes the same inputs as
+  `badges.facts` plus required final `snap` and optional `players`. It enforces
+  name, computer and throw checks, validates a supplied start, checks the supplied
+  hashes and requires the exact final snapshot (canonical or transfer form).
+  Success returns the same facts. A refusal returns `ok = false` with `step` or
+  `why`. The host still checks the advertised computer and level. Both calls
+  make one forward pass without storing navigation snapshots.
 - `badges.facts { setup | start, h0?, log, engine?, names?, checkCpu?, checkThrows?, date,
   where, series? }` -> `{ ok = true, match, seats }` or `{ ok = false, why }`. The first
   fields are a replay's (`replayLoad`, docs/SESSION.md "The score sheet and replays").

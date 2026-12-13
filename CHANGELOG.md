@@ -16,6 +16,15 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.0.5 (2026-12-12)
+
+- **Throws** remain the same. Every golden hash holds.
+- **Shares a match with** 3.0.x.
+- **For clients** the renderer can collect badge facts during verification.
+
+Replays reuse their own canonical snapshots for computer checks. Badge processing
+skips the turn history used for interactive replay.
+
 ## 3.0.4 (2026-12-12)
 
 - **Throws** remain the same. Every golden hash holds.
