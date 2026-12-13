@@ -101,3 +101,21 @@ test('names.check on a replay and a document; replayLoad with names = "check"', 
   const out = call('names.check', { document: { ...doc, teamNames: { A: 'Typed' } } });
   assert.deepEqual(out.refused.map((r) => r.from), ['teamNames.A']);
 });
+
+test('verified facts require a complete checked replay ending at exactly the supplied state', () => {
+  const args = { setup: SETUP, h0: run.h0, log: run.log, snap: run.snaps.at(-1), date: '2026-12-12', where: 'pitch' };
+  const verify = changes => call('badges.verify', { ...args, ...changes });
+  assert.ok(call('engineVersion').features.includes('verifiedFacts'));
+  const expected = call('badges.facts', args);
+  assert.ok(expected.ok);
+  assert.deepEqual(verify({}), expected);
+  assert.deepEqual(verify({ setup: undefined, start: run.snaps[0] }), expected);
+  assert.equal(verify({ start: run.snaps[1] }).step, 'start');
+  assert.equal(verify({ snap: run.snaps[0] }).ok, false);
+  assert.equal(verify({ snap: undefined }).step, 'snap');
+  assert.equal(verify({ h0: 'wrong' }).step, 'hash');
+  assert.equal(verify({ log: run.log.slice(0, -1) }).ok, false);
+  const log = structuredClone(run.log);
+  log[0].a.launch.speed += 0.01;
+  assert.equal(verify({ log, checkCpu: false }).step, 'computer');
+});

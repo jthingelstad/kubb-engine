@@ -38,10 +38,17 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.4)
+## Taking the newest release (v3.0.5)
 
-A client on 3.0.3 reads just this section and 3.0.4 below. A client on an earlier
+A client on 3.0.4 reads just this section and 3.0.5 below. A client on an earlier
 release also reads the intervening sections below.
+
+## 3.0.5
+
+- **Web renderer.** Feature `verifiedFacts` allows the renderer to call
+  `badges.verify` once for the verdict and seat facts (docs/BADGES.md). Keep
+  checking the advertised computer side and level in the host. Keep the existing
+  two calls on older engines. No wire changes or Apple client changes required.
 
 ## 3.0.4
 
