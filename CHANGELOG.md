@@ -16,6 +16,16 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.1.0 (2026-12-14)
+
+- **Throws** change. A baton close to the line comes out low and hard.
+- **Shares a match with** 3.1.x.
+- **For clients** start new games on 3.1.0. Keep older matches on their own engine.
+
+Aim at a close group and hit both marks for a drive. Pull farther to put more
+speed behind it, or raise the arc for a softer shot. The same distance gives the
+same default for a single kubb. How the wood collides and scores stays the same.
+
 ## 3.0.5 (2026-12-12)
 
 - **Throws** remain the same. Every golden hash holds.

@@ -84,7 +84,7 @@ test("plan: the loft scale is the line through 5 and 3 o'clock, and inverts", fu
 	expect.eq(plan.arcFor("king", 4), plan.arcFor("field", 4), "the kind of target does not count")
 	expect.near(plan.arcFor("baton", 1.5), 6, 1e-9, "1.5 m: the drive")
 	expect.near(plan.arcFor("baton", 4), 13.6, 1e-9)
-	expect.eq(plan.arcFor("baton", 0.5), 15, "point blank: the short bowl, as before")
+	expect.eq(plan.arcFor("baton", 0.5), 6, "point blank: a drive")
 	expect.near(plan.arcFor("baton", 6), plan.sharedArcFor(5), 1e-9, "at 6 m the line before's 5 m")
 	expect.near(plan.arcFor("baton", 8), plan.sharedArcFor(8), 1e-9, "at 8 m as before")
 	expect.eq(plan.arcFor("baton", 30), plan.sharedArcFor(30), "past 8 m the line before")

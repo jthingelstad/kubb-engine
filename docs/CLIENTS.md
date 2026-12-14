@@ -38,10 +38,21 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.0.5)
+## Taking the newest release (v3.1.0)
 
-A client on 3.0.4 reads just this section and 3.0.5 below. A client on an earlier
+A client on 3.0.5 reads just this section and 3.1.0 below. A client on an earlier
 release also reads the intervening sections below.
+
+## 3.1.0
+
+- **Web and Apple** use the existing aim, power and release marks. Leave ARC
+  on its default when aiming at a new group. A player can pull harder on
+  that line or set a higher arc for touch. Move the golden corpus with the
+  tag. Keep older pitches, saves and replays on their original minor.
+- **Web** sync with `--keep` and include 3.1 in server verification.
+- **Playdate** gets the same plan with the next core sync. The crank can
+  still set the power and the player can adjust ARC as before.
+- **Pitchside** has no change to recording.
 
 ## 3.0.5
 
