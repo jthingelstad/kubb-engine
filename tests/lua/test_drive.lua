@@ -55,7 +55,7 @@ end)
 
 test("drive: the default is firm close in and as before at 8 m", function()
 	expect.eq(plan.arcFor("baton", 8), plan.sharedArcFor(8))
-	expect.eq(plan.arcFor("baton", 0.6), plan.sharedArcFor(0.6), "point blank: as before")
+	expect.eq(plan.arcFor("baton", 0.6), 6, "point blank: a drive")
 	local near = solve(1.5, plan.arcFor("baton", 1.5))
 	local old = solve(1.5, plan.sharedArcFor(1.5))
 	expect.truthy(near.loft < 0, "a drive at 1.5 m: down, loft " .. near.loft)
@@ -140,7 +140,7 @@ test("drive: a kept drive raised to a new floor runs no carry that returns nan",
 	expect.eq(bad, 0, "carries that returned nan (" .. calls .. " in all)")
 	-- the floors as docs/notes/throw.md gives them (a kubb's aim height, the person's meter; 3 and 4 m
 	-- lower from 1.3.0, the aim by how the baton arrives)
-	for d, f in pairs { [1.5] = 0.3, [2] = 5.0, [3] = 8.9, [4] = 11.6, [5] = 14.8 } do
+	for d, f in pairs { [1.5] = 1.46, [2] = 5.0, [3] = 8.9, [4] = 11.6, [5] = 14.8 } do
 		expect.near(solve(d, 0).release, f, 0.05, "the floor at " .. d .. " m")
 	end
 end) end)
@@ -178,3 +178,16 @@ for _, name in ipairs { "group1", "group2" } do
 		expect.truthy(new >= old + 0.15, string.format("%s: %.2f a baton against %.2f", name, new, old))
 	end))
 end
+
+test("drive: the low hand gives a makeable default from a short step away", function()
+	local ft = flight.tune
+	expect.near(ft.nearAimRef, plan.aimZFor("kubb"))
+	expect.near(ft.nearLoftDeg, plan.loftFor(plan.arcFor("baton", 1)))
+	for _, d in ipairs { 0.35, 0.5, 0.65, 0.75, 0.97, 1, 1.25, 1.5 } do
+		local p = solve(d, plan.arcFor("baton", d))
+		expect.near(p.speed, 7, 0.01, "speed at " .. d)
+		expect.near(p.tumble, 0, 1e-9)
+		local range = flight.carry(p.speed, math.rad(p.loft), p.handZ - p.aimZ, ft.dragK.baton)
+		expect.near(range + p.handFwd, d, 0.0001, "through the face at " .. d)
+	end
+end)

@@ -201,7 +201,12 @@ local sweep
 function ref.sweep(opts)
 	local was = {}
 	for name, lv in pairs(plan.levels) do was[name] = lv.square; lv.square = 0 end
+	-- The historical hand at the historical tune, before the 3.1 drive.
+	local ft = flight.tune
+	local pace, loft, aim = ft.nearDriveSpeed, ft.nearLoftDeg, ft.nearAimRef
+	ft.nearDriveSpeed, ft.nearLoftDeg, ft.nearAimRef = ft.nearSpeed, 7, 0.203
 	local ok, cases, first = pcall(sweep, opts)
+	ft.nearDriveSpeed, ft.nearLoftDeg, ft.nearAimRef = pace, loft, aim
 	for name, lv in pairs(plan.levels) do lv.square = was[name] end
 	if not ok then error(cases, 0) end
 	return cases, first

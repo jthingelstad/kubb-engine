@@ -126,10 +126,12 @@ test("field.line never throws through the king or past a kubb in front", functio
 	-- own kubb too, tests/lua/test_cpu_king.lua)
 	with("king", "pro", 0, function() with("line", "pro", 1, function()
 		local d = cpu.decide(s, rng(1), "pro")
-		expect.eq(d.why.play, "field.roles", "no stance clears it: field.roles' throw")
+		expect.eq(d.why.play, "field.drive", "no stance clears it: the default close throw")
+		expect.near(d.intent.stance.x, 1.9, 1e-12)
 		own[2].x = 1.4
 		d = cpu.decide(s, rng(1), "pro")
-		expect.eq(d.why.play, "field.roles", "clear: straight behind")
+		expect.eq(d.why.play, "field.drive", "clear: the default close throw")
+		expect.near(d.intent.stance.x, 1.9, 1e-12)
 		-- an own kubb just in front of the straight stance, the target far: a step aside
 		s = baton({ k("t", "B", 1.9, 5.0), k("o", "A", 1.9, 3.1) }, { "t" }, 3.0)
 		d = cpu.decide(s, rng(1), "pro")
