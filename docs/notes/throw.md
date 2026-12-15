@@ -820,7 +820,16 @@ any of them.
 | standard | 2.0 / 5.0 | 3.8 / 9.5 | 5.6 / 14.0 | 0.1 | 0.3 |
 | hard | 2.0 / 3.5 | 3.8 / 6.6 | 5.6 / 9.8 | 0.1 | 0.3 |
 
-Easy's gains are lower because its bars are wide: at the standard gains a steady swing
+**Easy is standard's meter (3.1.1).** Jamie, 2026-12-14: "the diff between easy and
+standard should be the speed of the throw with easy slower. And then standard to hard should
+be the targets are smaller." So `plan.meters.easy` now has standard's bars and gains, and
+the clients slow Easy's timed release instead: a tap's timing error times the ring's speed
+is its error in degrees, so a slower ring is the wider bar, felt in the hand rather than
+drawn. Hard keeps its narrower release bar. The easy row in the table below, and the
+measurements after it, are the meter from 1.3.0 to 3.1.0, kept for the record; on 3.1.1
+easy's numbers are standard's.
+
+Easy's gains were lower because its bars were wide: at the standard gains a steady swing
 anywhere inside easy's bars drilled only 61% of kubbs within 0.3 m and felled 96 to 99% of
 lone kubbs, which breaks "an easier level never makes a good throw fail". A Kid match keeps
 the Kid meter for every person, whatever their level.

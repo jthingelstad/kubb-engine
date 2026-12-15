@@ -194,19 +194,23 @@ test("meter: no hidden draw: the same swing gives the same throw, nerves asked o
 	for _, name in ipairs(plan.LEVELS) do expect.truthy(plan.levels[name].nervesDeg > 0, name) end
 end)
 
-test("meter: easy's bars are wider than standard's and hard's no wider, at every range and for both", function()
+test("meter: easy's bars are standard's (3.1.1) and hard's no wider, at every range and for both", function()
 	for _, projectile in ipairs { "baton", "kubb" } do
 		for _, d in ipairs { 2, 3, 4, 6, 8, 10 } do
 			local e = plan.meterLevel(plan.meter("easy"), d, projectile)
 			local st = plan.meterLevel(plan.meter("standard"), d, projectile)
 			local h = plan.meterLevel(plan.meter("hard"), d, projectile)
 			local at = projectile .. " " .. d .. " m"
+			-- easy differs from standard in the client's tempo, not the meter (Jamie, 2026-12-14)
+			for _, k in ipairs { "powerHalf", "releaseHalf", "inGain" } do expect.eq(e[k], st[k], at .. ": easy " .. k) end
 			-- hard's power bar is standard's (1.3.0: the 2-degree floor at 8 m), its release narrower
-			expect.truthy(e.powerHalf > st.powerHalf and st.powerHalf >= h.powerHalf, at .. ": power")
-			expect.truthy(e.releaseHalf > st.releaseHalf and st.releaseHalf > h.releaseHalf, at .. ": release")
-			-- an easier level never lets more of an error inside a bar through
-			expect.truthy(e.inGain <= st.inGain and st.inGain <= h.inGain, at .. ": inGain")
+			expect.truthy(st.powerHalf >= h.powerHalf, at .. ": power")
+			expect.truthy(st.releaseHalf > h.releaseHalf, at .. ": release")
+			expect.truthy(st.inGain <= h.inGain, at .. ": inGain")
 		end
+	end
+	for k, v in pairs(plan.meters.standard) do
+		if k ~= "arm" then expect.eq(plan.meters.easy[k], v, "easy." .. k) end
 	end
 	-- no meter's power bar is drawn thinner than 2 degrees either side at 8 m (docs/notes/
 	-- throw.md: usable on a phone and a crank)

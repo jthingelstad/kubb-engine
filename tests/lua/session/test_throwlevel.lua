@@ -87,7 +87,7 @@ test("throw level: the person throws on their level's meter, before and after a 
 		expect.eq(s:need().setup.thrower.throw, tl ~= "standard" and tl or nil, "the thrower says so")
 		local r = session.restore(s:snapshot())
 		expect.eq(r.ts.sol.level.meter, plan.meters[tl], tl .. ": restored")
-		-- the bars are the meter's: easy's wider, hard's narrower
+		-- the bars are the meter's: easy's standard's (3.1.1), hard's narrower
 		local d = s.ts.sol.dist
 		expect.near(s.ts.sol.powerHi - s.ts.sol.powerLo, 2 * plan.meterLevel(plan.meters[tl], d, "baton").powerHalf, 1e-9)
 	end
