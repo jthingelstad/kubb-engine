@@ -38,10 +38,20 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.1.0)
+## Taking the newest release (v3.1.1)
 
-A client on 3.0.5 reads just this section and 3.1.0 below. A client on an earlier
-release also reads the intervening sections below.
+A client on 3.1.0 reads just this section and 3.1.1 below. A client on 3.0.5 also reads
+3.1.0, and one on an earlier release the intervening sections below.
+
+## 3.1.1
+
+- **Web and Apple.** The Easy meter is Standard's: same bars, same gains (Jamie,
+  2026-12-14: Easy is a slower throw, Hard smaller targets). Make Easy easier in the
+  client: swing its timed release slower (the web: `timedTune`'s Easy `sweep` and
+  `descent`). Hard is unchanged. A patch: sync without `--keep`.
+- **Playdate.** Its Easy throws on Standard's bars after the next core sync; give its
+  Easy swing a slower tempo in the same sync, or it plays as Standard.
+- **Pitchside** records real throws and has no meter: no change.
 
 ## 3.1.0
 

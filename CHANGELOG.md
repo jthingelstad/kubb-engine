@@ -16,6 +16,14 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.1.1 (2026-12-14)
+
+- **Throws** remain the same on Standard and Hard. Every golden hash holds.
+- **Shares a match with** 3.1.x.
+- **For clients** swing Easy's timed release slower; the engine no longer widens it.
+
+Easy now aims on Standard's targets. Hard keeps its smaller ones.
+
 ## 3.1.0 (2026-12-14)
 
 - **Throws** change. A baton close to the line comes out low and hard.

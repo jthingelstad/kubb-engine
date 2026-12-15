@@ -332,8 +332,9 @@ view, as it already does; there is no new field.
 **A person's throw level** (since 1.3.0; docs/notes/throw.md "The honest meter (1.3.0)").
 A person's player entry in `newMatch`'s teams takes `throw`: `"easy"`, `"standard"` or
 `"hard"`, the meter that person throws on (`plan.meters`); absent is `"standard"`. The
-levels differ only in their bars (wider on easy, narrower on hard) and in how much an error
-inside a bar counts, never in randomness: since 1.3.0 a person's throw has no nerves, so
+levels differ only in their bars and in how much an error inside a bar counts (since 3.1.1
+easy's meter is standard's, and a client swings Easy slower; hard's bars are narrower),
+never in randomness: since 1.3.0 a person's throw has no nerves, so
 the same swing gives the same throw. `"standard"` is not kept, so a match without the field
 (or with `"standard"`) has the start, snapshot and hashes it would have had; `"easy"` and
 `"hard"` are kept on the entry in the start (`opts.teams.<side>.players[i].throw`) and in
