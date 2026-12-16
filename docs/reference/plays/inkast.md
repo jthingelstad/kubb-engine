@@ -9,10 +9,10 @@ Every `Levels` line is a proposal of ours, not a source's, until Jamie settles i
 
 ## inkast.corner: Build in the basket
 
-The experimental six or seven play combines this corner, `inkast.first`
+The six or seven play combines this corner, `inkast.first`
 and `inkast.roll` with a safer rethrow. The distances and group limits
 are hypotheses. See [the matched starts](../../notes/computer-player.md#six-or-seven-on-grass-32).
-The switch `autothrow.tune.inkast.pro.corner` is off at every level.
+See the [paired comparison](../../notes/computer-player.md#paired-pro-comparison).
 
 - **When:** inkast, two or more kubbs in hand.
 - **Play:** Put the group in the basket: the corner where the centre line meets a
@@ -37,7 +37,9 @@ The switch `autothrow.tune.inkast.pro.corner` is off at every level.
   inkastare stands to build it is another choice (`inkast.stance`, Q17). For one kubb see
   `inkast.single`.
 - **Levels:** Proposed: pro and club always. Beginner and kid do not aim for a corner.
-- **Engine:** modelled in part (`cpu.basket`; `autothrow.basket` until 0.11.1). It picks the
+- **Engine:** In 3.2 the faithful tune enables `autothrow.tune.inkast.pro.corner`
+  for Pro on grass with six or seven expected field kubbs. The core keeps it off.
+  Otherwise modelled in part (`cpu.basket`; `autothrow.basket` until 0.11.1). It picks the
   corner that already holds more field kubbs and flips a coin on a tie. It does not know
   the thrower's hand, and it stays 0.6 m inside the sideline (`basketX`) and, from 1.2.0,
   0.45 m past the centre line at club and 0.3 m at pro (`inkast.<level>.basketY`; 0.75 m

@@ -18,7 +18,7 @@ the tagged commit's.
 
 ## 3.2.0 (unreleased)
 
-- **Throws** change for ARC and automatic stance. The match
+- **Throws** change for ARC, automatic stance and Pro grass inkasts. The match
   version moves the golden hashes.
 - **Shares a match with** 3.2.x.
 - **For clients** keep 3.1 matches on 3.1. Check a throw with its own engine.
@@ -34,8 +34,11 @@ the ordinary release would overlap a standing field kubb on their side
 or the line runs too close to a centre stake, if the step clears both
 and the king. Walking the stance still takes priority.
 
-The experimental Pro grass inkast for six or seven field kubbs is off
-at every level pending the paired Gym comparison.
+On grass, when six or seven field kubbs are expected, Pro on the faithful
+pieces opens near the corner and builds against a raiseable marker. A retry
+aims further in. Other levels and the Playdate keep their existing choices.
+A missed baton can now leave an optional aim marker on the fallen kubb it
+struck first. The marker only describes the lane. Collision response is unchanged.
 
 ## 3.1.1 (2026-12-14)
 

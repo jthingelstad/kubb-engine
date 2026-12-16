@@ -555,7 +555,7 @@
       ]
     },
     {
-      "name":"m14-grass-off-B-auto-pro","start":"84ea37c6","turns":9,"winner":{"hits":20,"thrown":25,"turns":9,"winner":"B","winnerName":"Computer"},
+      "name":"m14-grass-off-B-auto-pro","start":"84ea37c6","turns":9,"winner":{"hits":21,"thrown":26,"turns":9,"winner":"B","winnerName":"Computer"},
       "actions": [
         {"hash":"e95dce01","type":"throw"},
         {"hash":"70a45ada","type":"throw"},
@@ -628,18 +628,20 @@
         {"hash":"2ede7970","type":"throw"},
         {"hash":"904c25ef","type":"throw"},
         {"hash":"bb065465","type":"throw"},
-        {"hash":"07be3b9e","type":"throw"},
-        {"hash":"ce266335","type":"throw"},
-        {"hash":"f550056c","type":"throw"},
-        {"hash":"04bb75da","type":"throw"},
-        {"hash":"5b8a6fd1","type":"throw"},
-        {"hash":"9e2e130f","type":"throw"},
-        {"hash":"a48d44ce","type":"throw"},
-        {"hash":"cf3f749a","type":"throw"},
-        {"hash":"b76148f0","type":"throw"},
-        {"hash":"5017081e","type":"throw"},
-        {"hash":"aa23baca","type":"throw"},
-        {"hash":"50fcef84","type":"throw"}
+        {"hash":"8d3bf604","type":"throw"},
+        {"hash":"2b35a5d0","type":"throw"},
+        {"hash":"b457e08e","type":"throw"},
+        {"hash":"b689593c","type":"throw"},
+        {"hash":"ef4c40b3","type":"throw"},
+        {"hash":"3f096678","type":"throw"},
+        {"hash":"7930a1a3","type":"throw"},
+        {"hash":"888b748c","type":"throw"},
+        {"hash":"35997c74","type":"throw"},
+        {"hash":"b2a7f100","type":"throw"},
+        {"hash":"126f6601","type":"throw"},
+        {"hash":"067bedd4","type":"throw"},
+        {"hash":"56d39bfb","type":"throw"},
+        {"hash":"06622fd1","type":"throw"}
       ]
     },
     {
