@@ -796,7 +796,7 @@ language model, and for what.
 
 ## Six or seven on grass (3.2)
 
-In the trial with the faithful pieces Pro plays `inkast.corner`, `inkast.first` and
+With the faithful pieces Pro plays `inkast.corner`, `inkast.first` and
 `inkast.roll` on grass when the number on the far field plus the number
 left in hand is six or seven. This includes carryover and counts rethrows
 once. Keep the usual basket choice and the same hand. In that corner the
@@ -805,8 +805,8 @@ Use the closest raiseable lying kubb within 30 cm of that mark. Aim 7 cm
 inside it, bounded to 20–34 cm inside the sideline and 12–20 cm past
 midfield. For rethrows aim 55 cm in and 55 cm past midfield, regardless
 of the marker. Other group sizes retain the previous play, including
-`inkast.depth`. The switch `autothrow.tune.inkast.pro.corner` defaults to 0
-in both the core and the faithful tune.
+`inkast.depth`. The switch `autothrow.tune.inkast.pro.corner` is 1
+with the faithful tune and 0 in the core.
 
 On 429 matched grass starts (desktop Lua, seed 7919 × 950 plus game
 201–360 to find the turns, then game × 100000 + turn × 100 plus toss
@@ -818,3 +818,29 @@ clears from 225 to 229. On the 42 with a line, 40 clears became 39,
 while spare batons rose from 62 to 83. Several starts share a game.
 This measures computer turns with matched swing errors. Human game
 length remains unmeasured.
+
+### Paired Pro comparison
+
+From the off state at ebfaa86, run
+
+    node tools/gym.mjs versus --a 'level=pro;autothrow.tune.inkast.pro.corner=1' --b 'level=pro' --n 300 --seed 1 --probe 0 --jobs 5 --surfaces Grass
+
+The Gym checked the active setting on each team's turn. Each seed was
+played in both orders, with a 40-turn limit. All 600 games ended on the
+king. With the switch on, Pro won 315 games (170 starting and 145 going
+second), against 285 with it off. The paired score was 52.5% with a 95%
+interval of 49.4–55.6%. The win advantage is uncertain.
+
+| Grass, Pro | On | Off |
+| --- | ---: | ---: |
+| Field batons taking three or more | 8.5% | 6.9% |
+| Field batons missing | 8.4% | 8.0% |
+| Field kubbs taken per field baton | 1.34 | 1.32 |
+| Field turns cleared | 90.6% | 89.3% |
+| Kubbs rethrown per kubb thrown in | 5.7% | 0.9% |
+| Punishment kubbs per kubb thrown in, rounded | 0.1% | 0.1% |
+
+Use the play for the increase in multiples and the observed trade of
+more retries for a tighter group. The penalty rates round to the same
+value. The grouped turns share games and the extra throws take time.
+This comparison does not establish faster human matches.
