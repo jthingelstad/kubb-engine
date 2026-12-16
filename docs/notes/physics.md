@@ -2395,3 +2395,21 @@ throws; the session's unsliced release call median 11.6 ms, worst 44.4 (12.4 and
 over each version's own 2 computer matches). Building a pitch: about 10 ms natively, once a
 match (cached). A whole-throw computation (a client that does not slice, or a check) roughly
 doubles where pieces touch; not reduced here.
+
+## One-metre groups (3.2)
+
+Run `node --test tests/node/groupimpact.test.mjs` for the Wasmoon regression
+and `lua5.4 tools/groupimpact.lua pointer` for a local diagnostic. To compare
+Apple, run the same file with the Apple Lua/musl host and `touch`, then
+compare stdout with `tests/fixtures/groupimpact.csv`. Use a fresh Lua state.
+Five layouts at three offsets use the same clean human swing through
+`playerLaunch`. The second pass doubles the island substep cap and halves
+the speed per substep in the diagnostic process alone.
+
+The columns are resolution factor, layout, lateral offset (mm), first body
+hit, scored bits in kubb index order, peak kinetic energy (mJ) per kubb and
+contact pairs in recording order with milliseconds from release. Pair order
+within one contact is the solver's body order. It does not imply which body
+drove the other. Energies sampled at world-step boundaries can peak at
+different times. Use the rows as a repeatability test. Neither resolution
+establishes the correct physical answer.
