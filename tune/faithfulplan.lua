@@ -95,8 +95,6 @@ function tune.apply()
 		local m = assert(plan.meters[name], "no plan.meters." .. name)
 		m.arm = 1
 	end
-	-- Only the faithful hand has been measured on the six/seven corner play.
-	autothrow.tune.inkast.pro.corner = 1
 	local ap = autothrow.tune.apart
 	for name, byLevel in pairs(tune.hand) do
 		local t = assert(ap[name], "no autothrow.tune.apart." .. name)

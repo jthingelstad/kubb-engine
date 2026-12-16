@@ -796,7 +796,7 @@ language model, and for what.
 
 ## Six or seven on grass (3.2)
 
-With the faithful pieces Pro plays `inkast.corner`, `inkast.first` and
+In the trial with the faithful pieces Pro plays `inkast.corner`, `inkast.first` and
 `inkast.roll` on grass when the number on the far field plus the number
 left in hand is six or seven. This includes carryover and counts rethrows
 once. Keep the usual basket choice and the same hand. In that corner the
@@ -805,8 +805,8 @@ Use the closest raiseable lying kubb within 30 cm of that mark. Aim 7 cm
 inside it, bounded to 20–34 cm inside the sideline and 12–20 cm past
 midfield. For rethrows aim 55 cm in and 55 cm past midfield, regardless
 of the marker. Other group sizes retain the previous play, including
-`inkast.depth`. The faithful plan enables `autothrow.tune.inkast.pro.corner`.
-The core default is 0.
+`inkast.depth`. The switch `autothrow.tune.inkast.pro.corner` defaults to 0
+in both the core and the faithful tune.
 
 On 429 matched grass starts (desktop Lua, seed 7919 × 950 plus game
 201–360 to find the turns, then game × 100000 + turn × 100 plus toss

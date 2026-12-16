@@ -51,7 +51,7 @@ A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the interven
   point through lift on either engine. No new action fields. In the web,
   iPhone and iPad aiming lens, project the optional `aim.marker.blocker`
   onto the ground. Keep the warning clear of the reticle. Omit it when
-  absent, including on 3.1. The engine selects Pro’s grass play.
+  absent, including on 3.1. The experimental Pro grass play stays off.
   For generated constant-speed swings, send `timed: true` on the first
   `down` sample so the last fractional tick cannot add shake. Omit the
   flag for measured strokes. ARC determines launch elevation on batons
