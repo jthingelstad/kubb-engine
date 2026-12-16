@@ -502,6 +502,15 @@ practice is as before, and a circle or stance a person sets is never moved.
   keep the king out of it: from the stance as walked when it is set, else from some spot on
   the line. Only when no field kubb can is it the nearest, as before, and then
   `need.setup.kingInLine` is true.
+- **Fallen wood on a retry** (3.2.0). On the next human baton of the same
+  turn, `aim.marker.blocker` may give `{ id, x, y, z }` in the current view.
+  The previous legal miss hit this already fallen kubb first. The marker
+  uses the new resting position and follows changes of aim, stance and arc.
+  The check compares the projected width with the line from hand to marker,
+  and the drawn height there with the box top plus half a baton. It is a
+  conservative reminder. It cannot predict the player's swing or the next
+  contact. It changes no action, stance, validator or score. Restoring a
+  snapshot clears this transient cue. Replaying the action derives it anew.
 - **The stance not set** (`throw.autoStance`): straight behind the circle (`plan.stance`) as
   before, unless that lines the king up with a field kubb the circle is on; then the nearest
   spot along the line that keeps the king out of the line (scanned a centimetre at a time,

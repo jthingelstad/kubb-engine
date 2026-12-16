@@ -257,3 +257,49 @@ test("autothrow.choose throws the decision and leaves the reason on cpu.last onl
 	expect.eq(cpu.levelName({ thrower = { level = "pro" } }, "beginner"), "beginner")
 	expect.eq(cpu.levelName({ thrower = { level = 3 } }), autothrow.tune.level)
 end))
+
+test("Pro grass corner builds against an in-bounds marker and backs off on a retry", function()
+	local ik = { corner = 1, group = 1, row = 1, basketY = 4.3 }
+	for _, side in ipairs { -1, 1 } do
+		local s = toss({}, 6)
+		s.roundN, s.roundOf = 1, 6
+		local x, y = cpu.spot(s, side, ik, "pro")
+		expect.eq(x, side * 2.30)
+		expect.eq(y, 4.12)
+		s.pieces = { k("a", "B", side * 2.32, 4.15, true), k("own", "A", side * 2.3, 4.12, true) }
+		s.roundN = 2
+		local u, v, how, p = cpu.spot(s, side, ik, "pro")
+		expect.near(u, side * 2.25, 1e-9)
+		expect.eq(v, 4.15)
+		expect.eq(how, "row")
+		expect.eq(p.id, "a")
+		s.pieces[1].x = 2.56 * side
+		expect.eq(cpu.spot(s, side, ik, "pro"), x)
+		s.pieces[1].x = side * 2.32
+		s.roundOf, s.roundN, s.rethrow = 1, 1, true
+		for i = 2, 6 do s.pieces[#s.pieces + 1] = k("f"..i, "B", 1, 4 + i * 0.2) end
+		local rx, ry = cpu.spot(s, side, ik, "pro")
+		expect.eq(rx, side * 1.95)
+		expect.eq(ry, 4.55)
+	end
+end)
+
+test("ordinary inkasts retain their existing plan outside the Pro trial", function()
+	for _, level in ipairs { "beginner", "club", "pro" } do
+		local original = autothrow.tune.inkast[level]
+		local candidate = setmetatable({ corner = 1 }, { __index = original })
+		for _, count in ipairs { 1, 5, 6, 7, 8 } do
+			for _, surface in ipairs { "grass", "snow" } do
+				local s = toss({}, count)
+				s.roundN, s.roundOf, s.surface = 1, count, surface
+				if level ~= "pro" or surface ~= "grass" or count < 6 or count > 7 then
+					local x, y, how = cpu.spot(s, 1, original, level)
+					local u, v, intent = cpu.spot(s, 1, candidate, level)
+					expect.eq(u, x)
+					expect.eq(v, y)
+					expect.eq(intent, how)
+				end
+			end
+		end
+	end
+end)

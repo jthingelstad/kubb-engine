@@ -800,8 +800,39 @@ function throw.new(opts)
 	return s
 end
 
+-- A reminder of a previous miss, never a prediction or a change to the shot.
+-- Project the fallen box onto the across-lane and vertical axes at its new
+-- pose. Check the drawn arc there, including the reach of a turning baton.
+function throw.laneBlocker(s)
+	if not s.lastBlocker or s.watching or s.projectile ~= "baton" then return end
+	local p = itemById(s, s.lastBlocker)
+	if not p or not p.debris or not p.toppled or p.kind ~= "kubb" then return end
+	local x, y, h = arcOrigin(s)
+	local dx, dy = s.markerX - x, s.markerY - y
+	local length = sqrt(dx * dx + dy * dy)
+	if length < 0.001 then return end
+	dx, dy = dx / length, dy / length
+	local u, v = p.x - x, p.y - y
+	local along = u * dx + v * dy
+	if along <= 0 or along >= length then return end
+	local box, baton = body.kinds.kubb, body.kinds.baton
+	local function extent(nx, ny, nz)
+		local a, b, c = quat.rotate(p.qw, -p.qx, -p.qy, -p.qz, nx, ny, nz)
+		return abs(a) * box.hx + abs(b) * box.hy + abs(c) * box.hz
+	end
+	if abs(u * dy - v * dx) > extent(dy, -dx, 0) + baton.r then return end
+	local vx, vy, vz, duration = arcLaunch(s)
+	local speed = sqrt(vx * vx + vy * vy)
+	if speed <= 0 then return end
+	local t = min(along / speed, duration)
+	local z = h + vz * t - 0.5 * (s.law and s.law.g or flight.tune.g) * t * t
+	if z > p.z + extent(0, 0, 1) + baton.length / 2 then return end
+	return { id = p.id, x = p.x, y = p.y, z = p.z }
+end
+
 -- The match: set the next throw up (scenes/throw.lua throw.prepare).
 function throw.prepare(s, setup)
+	s.lastBlocker = nil
 	if setup.surface then s.surface = setup.surface end
 	s.side = setup.side
 	throw.setPieces(s, setup.pieces, setup.debris)

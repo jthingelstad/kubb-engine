@@ -793,3 +793,28 @@ team of 1, 2, 3 or 6, and a computer cannot be handed the kubbs by the `thrower`
 When each client takes a new tag. (The Kid level and mode were decided and built in 0.15.0:
 docs/notes/kid-mode.md.) Whether a surface uses a
 language model, and for what.
+
+## Six or seven on grass (3.2)
+
+With the faithful pieces Pro plays `inkast.corner`, `inkast.first` and
+`inkast.roll` on grass when the number on the far field plus the number
+left in hand is six or seven. This includes carryover and counts rethrows
+once. Keep the usual basket choice and the same hand. In that corner the
+first rest target is 20 cm inside the sideline and 12 cm beyond midfield.
+Use the closest raiseable lying kubb within 30 cm of that mark. Aim 7 cm
+inside it, bounded to 20–34 cm inside the sideline and 12–20 cm past
+midfield. For rethrows aim 55 cm in and 55 cm past midfield, regardless
+of the marker. Other group sizes retain the previous play, including
+`inkast.depth`. The faithful plan enables `autothrow.tune.inkast.pro.corner`.
+The core default is 0.
+
+On 429 matched grass starts (desktop Lua, seed 7919 × 950 plus game
+201–360 to find the turns, then game × 100000 + turn × 100 plus toss
+number or 50 plus baton number), opening with three or more rose from
+100 to 178. A closer retry target cost 40 penalties in 2791 first throws.
+The safer one cost four against two for the old play. On 256 separate
+starts (games 701–780) three or more rose from 62 to 108 and six-baton
+clears from 225 to 229. On the 42 with a line, 40 clears became 39,
+while spare batons rose from 62 to 83. Several starts share a game.
+This measures computer turns with matched swing errors. Human game
+length remains unmeasured.

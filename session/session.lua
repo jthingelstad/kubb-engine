@@ -1066,6 +1066,7 @@ function Session:aimView()
 	end
 	return {
 		marker = { x = ts.markerX, y = ts.markerY, r = throw.tune.markerRadius, on = ts.markerOnId,
+			blocker = throw.laneBlocker(ts),
 			set = ts.markerSet, kind = ts.markerKind, shown = not (ts.watching and not ts.cpuTarget) },
 		thrower = { x = ts.playerX, y = ts.playerY, swivel = ts.swivel, set = ts.stanceSet },
 		plan = {
@@ -1423,6 +1424,16 @@ function Session:applyThrow(a)
 		ts.mode = "aim"
 	else
 		local m = self.m
+		-- Only a previous piece of debris can explain a blocked retry.
+		-- A newly fallen target can also be in the next setup's debris.
+		local blocker
+		if not cpuSide and self.setup.kind == "baton" and not self.setup.kingShot
+			and rec.result.legal and rec.result.down == 0 and rec.result.hit then
+			for _, p in ipairs(self.setup.debris or {}) do
+				if p.id == rec.result.hit and p.kind == "kubb" then blocker = p.id end
+			end
+		end
+		local turn = m.game.turn
 		cmatch.resolve(m, ts.result, not rec.result.legal)
 		rec.result.ruling = session.ruling(m)
 		ts.flagText = session.short(m.text)
@@ -1439,6 +1450,11 @@ function Session:applyThrow(a)
 			end
 		end
 		self:advance()
+		if blocker and m.game.turn == turn and m.ruling.parts[1].code == "miss"
+			and self.setup and self.setup.kind == "baton"
+			and not self.setup.kingShot and not ts.watching then
+			ts.lastBlocker = blocker
+		end
 	end
 	rec.input = a.input
 	rec.seq = self.throws - 1
