@@ -272,6 +272,21 @@ one frame. Only measured arm motion while winding or swinging counts. A reset,
 lift without motion, stationary frame, remote aim or computer animation emits
 no crossing. Read once from the frame response, including a release frame.
 
+### ARC and timed release (3.2)
+
+For a person's baton or drilled kubb, the launch angle is exactly
+`aim.plan.loft`. The plan still accounts for distance and the ARC floor.
+Power changes speed. An early stop pulls right and a late stop pulls left.
+The timing error never changes the launch elevation or the planned baton lean.
+The three recording words for `verdicts.release` are EARLY, ON TIME and LATE.
+Older recordings and computer throws retain their own words.
+
+On a generated constant-speed sweep, set `timed: true` on the first
+`phase: "down"` sample. This keeps the partial tick at lift from introducing
+false shake. Measured swipes omit this flag and retain their shake and cant.
+The action still records the actual stop and the planned ARC separately.
+Replay and check each action under its own engine minor.
+
 ### Touch pendulum
 
 Send `frame({ dt, touch: [sample, ...] })` for a local human throw. Samples belong
@@ -611,18 +626,20 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   keeps the swing's back and stop but not its flick, shake or pull, and the nerves' draws
   are seeded from them. `checkThrow` holds it to bounds worked out from the code that
   makes a throw (`session/check.lua` lists each with its source): the plan solved again
-  for the stance and target with every release and tilt (or spin) a player can choose
-  (since 0.9 any value in range, the action's `plan` tried first), on the person's meter
-  (from 0.13; every level before; since 1.3.0 the thrower's own `throw` meter); the loft pinned by the stop (since 0.8.0, a baton planned under 2 m with the
-  plan's flatter share of it and the heave of a swing past the power target, as
-  `plan.launch` gives them); the tilt pinning the shake and the pull; the
+  for the stance, target and declared ARC on the person's meter. A planless
+  action still searches possible releases. Since 3.2, the solved loft must
+  match the launch. The stop sets the release verdict and lateral pull.
+  The tilt pins the shake and the pull. The checker also tests the
   swivel, speed and tumble within the nerves' largest draw (since 1.3.0 a person's meter has
   no nerves, so these are pinned to what the swing gives, the release's pull on a baton and
   a thrown kubb included, within rounding; and never under the floors
   the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
   about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
   `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`; a kubb's nose, spin and wobble
-  exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
+  exactly as in `drill.body`. The baton's `launch.tip` must equal the planned
+  lean (`sol.squareTip`) for arm and square throws and be absent otherwise.
+  With the arm's release the checker requires the planned wrist angle
+  and checks that the baton's `tumble` equals the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target, or since 1.13.0 where the aim
   offered stands to clear the king and, since 3.2.0, the release and centre stakes, `throw.autoStance`); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and

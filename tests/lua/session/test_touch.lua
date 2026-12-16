@@ -14,6 +14,7 @@ local function swipe(hz, forwardTime, opts)
 	end
 	local wind = opts.wind or 0.2
 	add(0, 0, 0, "down")
+	points[1].timed = opts.timed
 	for i = 1, hz / 2 do add(i / hz, 0, wind * i / (hz / 2)) end
 	local n = math.floor(forwardTime * hz + 0.5)
 	for i = 1, n do
@@ -47,7 +48,9 @@ test("a smaller pull stores less power; an easier flick delivers less of it", fu
 	expect.truthy(fast.launch.speed > easy.launch.speed)
 	expect.truthy(fast.launch.speed > short.launch.speed)
 	expect.eq(fast.swing.stop, easy.swing.stop)
-	expect.truthy(swipe(120, 1/6, { stop = 0.08 }).action.launch.loft < fast.launch.loft)
+	local earlier = swipe(120, 1/6, { stop = 0.08 }).action.launch
+	expect.eq(earlier.loft, fast.launch.loft)
+	expect.truthy(earlier.swivel > fast.launch.swivel)
 end)
 
 test("a lateral stutter costs steadiness in the core swing", function()
@@ -74,4 +77,20 @@ test("the core releases a sky ball before lift", function()
 	expect.eq(out.event, "release")
 	expect.truthy(out.action.swing.stop >= 180)
 	expect.eq(s:frame { touch = { { phase = "up", t = 0.51, x = 0, y = 0.65 } } }.action, nil)
+end)
+
+test("a generated sweep reports timing with no hand shake from the last tick", function()
+	local last
+	for _, stop in ipairs { 20, 60, 100 } do
+		local o = swipe(120, 0.09, { timed = true, stop = stop / 600, batch = true })
+		local L = o.action.launch
+		expect.eq(L.tilt, o.action.plan.tilt)
+		expect.eq(o.recording.result.verdicts.release, stop == 20 and "EARLY" or stop == 60 and "ON TIME" or "LATE")
+		if last then
+			expect.eq(L.loft, last.loft)
+			expect.eq(L.tip, last.tip)
+			expect.truthy(L.swivel < last.swivel)
+		end
+		last = L
+	end
 end)

@@ -1393,18 +1393,20 @@ end
 -- The launch for swing result `r` against the solution `sol`. r: back,
 -- releaseAngle, flickFrac, smoothness, shake, pull (+1 / -1), how ("stopped"
 -- or "sky"). opts = { projectile, tilt (planned degrees, a baton), spin
--- (planned taps, a kubb: + rolls right), level, nerves, handTilt } (projectile and
+-- (planned taps, a kubb: + rolls right), level, nerves, handTilt, arcOnly } (projectile and
 -- level default to the solution's; nerves: nil or false none, true draws
 -- them from a stream seeded by the swing and the plan (plan.swingSeed: a
 -- player's throw), or a stream (plan.rng: the computer's own) to draw them
 -- from; two normals either way; handTilt: nil, or a baton's sideways tilt in degrees
 -- that replaces the shake's, the computer's hand with its tilt apart, 2026-11-28; a
--- person's throw never has one). Fills and returns `out`:
+-- person's throw never has one). With arcOnly, use the solved loft and
+-- release pose at every power and stop. Timing moves the line only.
+-- Fills and returns `out`:
 --   speed, loft, swivel, tilt, tumble   the launch (world.launchBaton's arguments)
 --   legal      false for a helicopter: |tilt| over legalTiltDeg (a baton; a kubb is always legal)
 --   powerV     -1 short, 0 on, 1 long: the power the throw got (backswing times flick)
 --              against the power target; -2 slow: the backswing was enough, the flick was not
---   releaseV   -1 low, 0 on, 1 high: where the crank stopped against the release target
+--   releaseV   -1 early, 0 on, 1 late (low/on/high on the crank)
 --   steady     shake under steadyBelow
 --   over       how much overpowering multiplied the shake's costs (0 = none)
 --   back, release   the effective backswing and release after the target's forgiveness
@@ -1439,18 +1441,22 @@ function plan.launch(sol, r, opts, out)
 	-- flick delivers its share of it
 	local effBack = sol.back + shrink(back - sol.back, lv.powerHalf, lv.inGain)
 	out.speed = plan.speedFor(effBack) * flick
-	-- release: where the crank stopped, forgiven inside the target, sets the
-	-- loft; a sky ball counts skyExtraDeg past 12 o'clock or where it stopped
+	-- A crank sets elevation at the stop. With a separate ARC slider the
+	-- stop is timing alone. Keep it for the lateral pull and the verdict.
 	local rel = r.releaseAngle or sol.release
 	if r.how == "sky" then
 		if rel < 180 then rel = 180 end
 		rel = rel + t.skyExtraDeg
 	end
 	if rel < 0 then rel = 0 end
-	local effRel = sol.release + shrink(rel - sol.release, lv.releaseHalf, lv.inGain)
-	out.loft = plan.launchLoft(sol.release, effRel, kubb)
-	-- a short baton's flatter release (flight.handAt, plan.solve's loftShare)
-	if not kubb then out.loft = plan.shortLoft(sol, out.loft, back) end
+	local effRel = sol.release
+	if opts.arcOnly then
+		out.loft = sol.loft
+	else
+		effRel = sol.release + shrink(rel - sol.release, lv.releaseHalf, lv.inGain)
+		out.loft = plan.launchLoft(sol.release, effRel, kubb)
+		if not kubb then out.loft = plan.shortLoft(sol, out.loft, back) end
+	end
 	-- overpower: every 30 degrees past the power target multiplies the shake's costs
 	local past = back - sol.powerHi
 	local m = 1 + lv.overGain * (past > 0 and past or 0) / t.overPerDeg
@@ -1537,7 +1543,8 @@ function plan.launch(sol, r, opts, out)
 			-- the turn the arm's rate for the speed the baton leaves with, each plus the wrist's
 			-- setting the plan chose (sol.wristAngle, sol.wristRate). Nothing forgiven, no
 			-- draw: the same swing, the same baton
-			local stop = r.releaseAngle or sol.release
+			-- ARC also fixes the planned wrist pose, so timing cannot change the tip.
+			local stop = opts.arcOnly and sol.release or r.releaseAngle or sol.release
 			if stop < 0 then stop = 0 end
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
 			out.tumble, out.sdTurns = plan.armRate(out.speed) + (sol.wristRate or 0), 0
@@ -1548,15 +1555,17 @@ function plan.launch(sol, r, opts, out)
 end
 
 local POWER = { [-2] = "SLOW", [-1] = "SHORT", [0] = "ON", [1] = "LONG" }
+local TIMING = { [-1] = "EARLY", [0] = "ON TIME", [1] = "LATE" }
 local RELEASE = { [-1] = "LOW", [0] = "ON", [1] = "HIGH" }
 
 local SIDE = { [-1] = "PULLED LEFT", [0] = "STRAIGHT", [1] = "PULLED RIGHT" }
 
 -- The HUD's verdicts after a throw, a word each: power (SLOW, SHORT, ON, LONG),
--- release (LOW, ON, HIGH), steadiness (STEADY, SHAKY) and which way it went
+-- release (EARLY, ON TIME, LATE or crank LOW, ON, HIGH), steadiness (STEADY, SHAKY) and which way it went
 -- (plan.sideText).
-function plan.verdictText(out)
-	return POWER[out.powerV or 0], RELEASE[out.releaseV or 0], out.steady and "STEADY" or "SHAKY",
+function plan.verdictText(out, arcOnly)
+	local release = arcOnly and TIMING or RELEASE
+	return POWER[out.powerV or 0], release[out.releaseV or 0], out.steady and "STEADY" or "SHAKY",
 		SIDE[out.sideV or 0]
 end
 

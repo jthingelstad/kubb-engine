@@ -1012,6 +1012,10 @@ test("check: a person's drive fits at any release down to the floor, and under i
 	local a = json.decode(json.encode(swingTo(s1, (p.powerLo + p.powerHi) / 2, p.release + 3)))
 	local res0 = check.throw(at(4, 0), a)
 	expect.truthy(res0.ok, "on the floor it fits: " .. tostring(res0.why))
+	local saved = a.plan.release
+	a.plan.release = 60
+	expect.eq(check.throw(at(4, 0), a).ok, false, "the action names a different ARC")
+	a.plan.release = saved
 	a.launch.loft = plan.loftFor(0)
 	expect.eq(check.throw(at(4, 0), a).ok, false, "a loft under the floor")
 end)

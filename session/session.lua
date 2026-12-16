@@ -1409,7 +1409,7 @@ function Session:applyThrow(a)
 	self.lastCpu = cpuSide and { setup = self.setup, throws = self.throws, side = self.setup.side } or nil
 	ts.watching, ts.cpuTarget = cpuSide, cpuSide
 	ts.camMix = 0
-	local rec = throw.fire(ts, L, how, { verdicts = verdicts, back = back, stop = stop })
+	local rec = throw.fire(ts, L, how, { scripted = ts.scripted, verdicts = verdicts, back = back, stop = stop })
 	ts.lastBack, ts.lastStop = back, stop
 	ts.verdicts = rec.result.verdicts
 	ts.showVerdicts = (not ts.scripted) and verdicts ~= nil
