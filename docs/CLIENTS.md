@@ -52,6 +52,11 @@ A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the interven
   iPhone and iPad aiming lens, project the optional `aim.marker.blocker`
   onto the ground. Keep the warning clear of the reticle. Omit it when
   absent, including on 3.1. The engine selects Pro’s grass play.
+  For generated constant-speed swings, send `timed: true` on the first
+  `down` sample so the last fractional tick cannot add shake. Omit the
+  flag for measured strokes. ARC determines launch elevation on batons
+  and drills. Show EARLY, ON TIME and LATE as timing verdicts. Keep the
+  previous LOW, ON and HIGH labels for older recordings.
 - **Playdate and Pitchside.** The core keeps the corner option off. No recording changes.
 
 ## 3.1.1
