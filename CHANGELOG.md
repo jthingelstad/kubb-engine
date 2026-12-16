@@ -29,6 +29,10 @@ tap nor excess power changes the planned elevation. Timed clients mark the
 first sample with `timed: true` and show EARLY, ON TIME or LATE. The crank and
 computer keep their own launch rules.
 
+The web and Apple meters blend a person's short baton into the ordinary
+arm from 1.5 to 2 metres. The change removes the abrupt switch in speed
+and spin at two metres. Ground and wood contacts are unchanged.
+
 A player aiming from the line steps half a metre in toward centre when
 the ordinary release would overlap a standing field kubb on their side
 or the line runs too close to a centre stake, if the step clears both

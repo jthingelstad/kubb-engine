@@ -281,6 +281,13 @@ The timing error never changes the launch elevation or the planned baton lean.
 The three recording words for `verdicts.release` are EARLY, ON TIME and LATE.
 Older recordings and computer throws retain their own words.
 
+With the web and Apple meters, a person's baton changes from the short
+bowl to the ordinary arm from 1.5 through 2 metres. Over that distance
+the arm's share rises smoothly from zero to one. It changes the line
+to the face, lean, turn and response to cant. The validator uses the
+same plan, speed and permitted flick. No new action fields or controls.
+Core-only meters, computer throws and inkasts retain their existing plans.
+
 On a generated constant-speed sweep, set `timed: true` on the first
 `phase: "down"` sample. This keeps the partial tick at lift from introducing
 false shake. Measured swipes omit this flag and retain their shake and cant.

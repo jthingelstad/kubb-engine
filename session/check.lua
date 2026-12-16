@@ -186,7 +186,7 @@ local function tryTilt(ctx, sol, ptilt, taps)
 	-- carried as swing.cant; with the arm's release only)
 	local d = kubb and L.tilt or (L.tilt - ptilt)
 	if not kubb and sol.arm then
-		d = d - ctx.cant
+		d = d - ctx.cant * (sol.armShare or 1)
 	elseif ctx.cant ~= 0 then
 		return false, 3, "a swing.cant on a plan that takes none"
 	end
@@ -239,12 +239,12 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		hi = min(hi, ratio / sqrt(1 + lenLo))
 	end
 	if not kubb and sol.arm then
-		-- the arm's release (plan.armFor, 1.8.0): the turn is the arm's rate for the launch's
-		-- own speed (plan.armRate) plus the wrist's the plan chose (sol.wristRate: the plan is
-		-- solved again from the action's fields), so it is pinned by the speed and says
-		-- nothing more about the flick
-		local want = plan.armRate(L.speed) + (sol.wristRate or 0)
-		if abs(L.tumble - want) > TOL * max(1, abs(want)) then
+		-- A person's speed pins the flick except at zero power. The turn
+		-- increases with the flick in the bowl part and is constant otherwise.
+		local slow = plan.armLaunchRate(sol, L.speed, lo)
+		local fast = plan.armLaunchRate(sol, L.speed, hi)
+		local tol = TOL * max(1, abs(slow), abs(fast))
+		if L.tumble < slow - tol or L.tumble > fast + tol then
 			return false, 6, "the turn is not the arm's for the baton's speed and the plan's wrist"
 		end
 	elseif not kubb then

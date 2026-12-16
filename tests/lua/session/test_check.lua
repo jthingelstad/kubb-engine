@@ -901,10 +901,8 @@ end)
 
 -- ---------- 0.8.0: a person's baton planned under flight.tune.nearM ----------
 
--- A short baton's loft is the release's loft times the plan's loftShare, plus the
--- overpower heave (nearOverLoft) past the power target: a server must hold it to that,
--- not to the release's loft. A play-made advantage line rarely stands this near a
--- kubb, so the set-up's advantage line is moved up by hand, in both sessions alike.
+-- The plan sets the loft even on an overpower. Move both sessions'
+-- advantage lines up to check the short hand and its join to the arm.
 test("check: a person's short baton fits, on the band, long, at any arc and level", function()
 	local function at(d, level, arc)
 		local s = session.new { mode = "match", seed = 7, cpu = "B", start = START, maxTurns = 4,
@@ -933,7 +931,7 @@ test("check: a person's short baton fits, on the band, long, at any arc and leve
 	end
 	local r = autothrow.rng(808)
 	local cases = {}
-	for _, d in ipairs { 0.35, 0.75, 1.25, 1.9 } do
+	for _, d in ipairs { 0.35, 0.75, 1.25, 1.75, 1.9, 1.999 } do
 		for over = 0, 1 do cases[#cases + 1] = { d = d, over = over } end
 	end
 	for _ = 1, 16 do
@@ -950,6 +948,13 @@ test("check: a person's short baton fits, on the band, long, at any arc and leve
 		expect.truthy(a, "the swing threw")
 		local res = check.throw(at(c.d, c.level, c.arc), json.decode(json.encode(a)))
 		expect.truthy(res.ok, string.format("%.2f m: %s", c.d, tostring(res.why)))
+		if c.d == 1.75 then
+			for _, field in ipairs { "tumble", "tip" } do
+				local altered = json.decode(json.encode(a))
+				altered.launch[field] = altered.launch[field] + 0.1
+				expect.eq(check.throw(at(c.d), altered).ok, false, "altered " .. field)
+			end
+		end
 	end
 	-- and a launch no swing gives is still refused
 	local s1 = at(0.35)
