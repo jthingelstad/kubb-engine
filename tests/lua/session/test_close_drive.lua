@@ -63,5 +63,5 @@ test("a deeper pull adds pace on the default line and a raised arc still offers 
 	throw.setArc(s, 30)
 	local touch = swing()
 	expect.truthy(touch.speed < plain.speed - 1 and touch.loft > 0)
-	expect.truthy(swing(s.sol.powerHi + 20).loft > touch.loft)
+	expect.near(swing(s.sol.powerHi + 20).loft, touch.loft)
 end)

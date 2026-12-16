@@ -18,10 +18,16 @@ the tagged commit's.
 
 ## 3.2.0 (unreleased)
 
-- **Throws** change for automatic stance and Pro grass inkasts. The match
+- **Throws** change for ARC, automatic stance and Pro grass inkasts. The match
   version moves the golden hashes.
 - **Shares a match with** 3.2.x.
 - **For clients** keep 3.1 matches on 3.1. Check a throw with its own engine.
+
+In a session, ARC sets the launch angle for a person's baton or drilled kubb.
+A release before the mark pulls right and one after pulls left. Neither the
+tap nor excess power changes the planned elevation. Timed clients mark the
+first sample with `timed: true` and show EARLY, ON TIME or LATE. The crank and
+computer keep their own launch rules.
 
 A player aiming from the line steps half a metre in toward centre when
 the ordinary release would overlap a standing field kubb on their side
