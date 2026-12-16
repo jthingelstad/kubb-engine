@@ -9,6 +9,11 @@ Every `Levels` line is a proposal of ours, not a source's, until Jamie settles i
 
 ## inkast.corner: Build in the basket
 
+The experimental six or seven play combines this corner, `inkast.first`
+and `inkast.roll` with a safer rethrow. The distances and group limits
+are hypotheses. See [the matched starts](../../notes/computer-player.md#six-or-seven-on-grass-32).
+The switch `autothrow.tune.inkast.pro.corner` is off at every level.
+
 - **When:** inkast, two or more kubbs in hand.
 - **Play:** Put the group in the basket: the corner where the centre line meets a
   sideline. A right-hander uses the right corner.
