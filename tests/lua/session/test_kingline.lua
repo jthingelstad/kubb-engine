@@ -214,3 +214,41 @@ test("an advantage-line step and precise target survive validation and replay", 
 	remote:apply(action)
 	expect.eq(remote:hash(), s:hash())
 end)
+
+test("an earlier hit leaves a fallen kubb in the lane", function()
+	local s = toField { { -1.25, 4.89 }, { -1, 4.7 } }
+	local h = math.sqrt(0.5)
+	cmatch.resolve(s.m, { toppled = { "b2" }, touched = {}, kingToppled = false, bodies = {
+		b2 = { x = -1.25, y = 4.7, z = 0.035, qw = h, qx = h, qy = 0, qz = 0, toppled = true },
+	} }, false)
+	s:advance()
+	local ts = s.ts
+	s:setTarget(-1.25, 5, true)
+	expect.eq(s:aimView().marker.blocker, nil)
+	local L, how = throw.playerLaunch(ts, { back = ts.sol.back - 10, releaseAngle = ts.sol.release,
+		flickFrac = 1, smoothness = 1, shake = 0, pull = 1, how = "stopped" })
+	local rec = s:applyThrow(s:throwAction(L, how, {}))
+	s:setTarget(-1.25, 5, true)
+	local b = s:aimView().marker.blocker
+	expect.eq(rec.result.hit, "b2")
+	expect.eq(rec.result.down, 0)
+	expect.eq(b.id, "b2")
+	expect.near(b.y, s.setup.debris[1].y, 1e-8)
+	-- It moved after contact. The warning follows the new pose, not the old one.
+	expect.truthy(b.y > 4.71)
+	throw.setStance(ts, 2.4, 0)
+	expect.eq(s:aimView().marker.blocker, nil)
+	throw.setStance(ts, -1.25, 0)
+	expect.truthy(s:aimView().marker.blocker)
+	s:setTarget(-0.85, 5, false)
+	expect.eq(s:aimView().marker.blocker, nil)
+	s:setTarget(-1.25, 5, true)
+	-- At this range even a high arc ends close to the fallen kubb.
+	-- A longer throw that clears its full height removes the warning.
+	throw.setArc(ts, 60)
+	expect.truthy(s:aimView().marker.blocker)
+	s:setTarget(-1.25, 5.55, false)
+	expect.eq(s:aimView().marker.blocker, nil)
+	throw.prepare(ts, s.setup)
+	expect.eq(ts.lastBlocker, nil)
+end)

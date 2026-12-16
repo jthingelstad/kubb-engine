@@ -146,7 +146,8 @@ autothrow.tune = {
 	inkast = {
 		beginner = { spin = 0, hand = 0.5, group = 0, row = 0 },
 		club = { spin = 1, hand = 0.26, group = 1, row = 1, basketY = 4.45, rowCap = 1, rowPast = 0.15 },
-		pro = { spin = 1, hand = 0.06, group = 1, row = 1, basketY = 4.3, rowCap = 1, rowPast = 0.15 },
+		-- Grass, six or seven. The faithful hand opts in (tune/faithfulplan).
+		pro = { corner = 0, spin = 1, hand = 0.06, group = 1, row = 1, basketY = 4.3, rowCap = 1, rowPast = 0.15 },
 	},
 	rowStep = 0.075,         -- m across between kubbs lying flank to flank in a row
 	drillScale = 0.2,        -- a drilled kubb's swing mistakes are this much of a baton's, for a

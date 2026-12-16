@@ -48,8 +48,11 @@ A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the interven
   for its existing matches and replays. The new automatic position is checked
   by the 3.2 validator. Send the engine's stance and target as returned.
   A tap can call `setTarget` with snap. A drag can keep its last unsnapped
-  point through lift on either engine. No new action fields.
-- **Playdate and Pitchside.** No core or recording changes.
+  point through lift on either engine. No new action fields. In the web,
+  iPhone and iPad aiming lens, project the optional `aim.marker.blocker`
+  onto the ground. Keep the warning clear of the reticle. Omit it when
+  absent, including on 3.1. The engine selects Pro’s grass play.
+- **Playdate and Pitchside.** The core keeps the corner option off. No recording changes.
 
 ## 3.1.1
 
