@@ -38,10 +38,18 @@ is new and optional.
   client has no supported engine is told to update; ship both clients close together so
   that is brief. The Playdate shares no match, and Pitchside plays none.
 
-## Taking the newest release (v3.1.1)
+## Taking the newest release (v3.2.0)
 
-A client on 3.1.0 reads just this section and 3.1.1 below. A client on 3.0.5 also reads
-3.1.0, and one on an earlier release the intervening sections below.
+A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the intervening sections.
+
+## 3.2.0
+
+- **Web and Apple.** Take the tag together for new matches. Preserve 3.1
+  for its existing matches and replays. The new automatic position is checked
+  by the 3.2 validator. Send the engine's stance and target as returned.
+  A tap can call `setTarget` with snap. A drag can keep its last unsnapped
+  point through lift on either engine. No new action fields.
+- **Playdate and Pitchside.** No core or recording changes.
 
 ## 3.1.1
 

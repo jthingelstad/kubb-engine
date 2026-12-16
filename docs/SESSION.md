@@ -505,7 +505,13 @@ practice is as before, and a circle or stance a person sets is never moved.
 - **The stance not set** (`throw.autoStance`): straight behind the circle (`plan.stance`) as
   before, unless that lines the king up with a field kubb the circle is on; then the nearest
   spot along the line that keeps the king out of the line (scanned a centimetre at a time,
-  toward the target's side of the king first). It is still a stance not set
+  toward the target's side of the king first). Since 3.2.0, on an advantage line
+  short of midfield, check this spot for overlap of the ordinary untilted release
+  with an upright field kubb on the throwing side. Also check the ground line to
+  the marker against either centre stake, allowing one baton radius plus 5 mm
+  clearance from the post. If obstructed, try a single 50 cm step toward centre.
+  Use it only if it clears those obstacles and the king. A player's chosen arc,
+  tilt and actual swing can still produce contact. It is still a stance not set
   (`aim.thrower.set` false; the action's `stance.set` false): it follows the circle, and
   the team's next baton does not keep it. The live check (`check.throw`) takes a stance not
   set at either spot.
@@ -609,7 +615,7 @@ log. A server (a highlight reel) can replay it in the engine and check this much
   `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`; a kubb's nose, spin and wobble
   exactly `drill.body`'s; a baton's `launch.tip`, with the square arrival switched on, exactly `plan.releaseTip` of the release as the meter forgives it, and absent otherwise; with the arm's release (1.8.0, `plan.armFor`: a person's Easy, Standard and Hard meters on the web and the iPhone) exactly the arm's angle at the swing's `stop` (`plan.armTip`) plus the plan's wrist angle, and the baton's `tumble` exactly the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
   rules allow (an unset stance straight behind the target, or since 1.13.0 where the aim
-  offered stands to keep the king out of the line, `throw.autoStance`); the target in the marker's
+  offered stands to clear the king and, since 3.2.0, the release and centre stakes, `throw.autoStance`); the target in the marker's
   area or on a piece. Touch, the linear meter and STAND feed the same swing and
   `setStance`, so they need no bounds of their own.
 

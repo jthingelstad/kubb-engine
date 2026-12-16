@@ -185,3 +185,32 @@ test("kubbs thrown in group with field kubbs already standing on the left", func
 	local x = s:aimView().marker.x
 	expect.near(x, -(throw.kingReach() + throw.tune.inkastSpread), 1e-9, "the left, with it")
 end)
+
+test("an advantage-line step and precise target survive validation and replay", function()
+	-- B fells one field kubb and leaves the other for A to stand by.
+	local s = toField { { -1.25, 4.89 }, { -1, 4.7 } }
+	throwIt(s, { "b2" })
+	for _ = 1, 12 do
+		if s.setup.kind == "toss" then break end
+		throwIt(s, {})
+	end
+	expect.eq(s.setup.kind, "toss")
+	throwIt(s, {}, { 1.25, 4.12 })
+	s:setTarget(1.26, 4.1, false)
+	local before = s:snapshot()
+	local action
+	for i = 1, 70 do
+		local arm = i <= 15 and -i * 6 or math.min(60, -90 + (i - 15) * 15)
+		local f = s:frame { dt = 1 / 60, arm = arm }
+		if f.action then action = f.action; break end
+	end
+	expect.truthy(action)
+	expect.eq(action.stance.set, false)
+	expect.near(action.stance.x, 0.76, 1e-8)
+	expect.near(action.target.x, 1.26, 1e-8)
+	local remote = session.restore(before)
+	local result = check.throw(remote, action)
+	expect.truthy(result.ok, result.why)
+	remote:apply(action)
+	expect.eq(remote:hash(), s:hash())
+end)

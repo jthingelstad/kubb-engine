@@ -16,6 +16,18 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.2.0 (unreleased)
+
+- **Throws** change for automatic stance on the advantage line. The match
+  version moves the golden hashes.
+- **Shares a match with** 3.2.x.
+- **For clients** keep 3.1 matches on 3.1. Check a throw with its own engine.
+
+A player aiming from the line steps half a metre in toward centre when
+the ordinary release would overlap a standing field kubb on their side
+or the line runs too close to a centre stake, if the step clears both
+and the king. Walking the stance still takes priority.
+
 ## 3.1.1 (2026-12-14)
 
 - **Throws** remain the same on Standard and Hard. Every golden hash holds.
