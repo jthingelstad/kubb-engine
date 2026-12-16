@@ -78,3 +78,15 @@ test("the default baton reaches a clear standing target before grass throughout 
 		end
 	end
 end)
+
+test("the transition projects the face from the actual planned arrival", function()
+	local s = solve(1.8, nil, "kubb")
+	local L = release(s)
+	local angle = L.tip + L.turn * s.touchT
+	expect.near(s.arrival, angle, 1e-8)
+	local z = P.aimZFor("kubb")
+	local bowl = z + (tw.flight.tune.nearAimZ - z) * s.nearShare
+	local mid = 2 * tw.body.kinds.kubb.hz * P.tune.squareMidShare
+	local face = mid + (z - mid) * math.abs(math.cos(angle))
+	expect.near(s.aimZ, bowl + s.armShare * (face - bowl), 1e-6)
+end)

@@ -17,3 +17,22 @@ test('one-metre group contacts and peak energies on the reference runtime', asyn
     lua.global.close();
   }
 });
+
+test('at 1.8 m the default drive reaches wood and topples at least one across the five layouts', async () => {
+  const source = readFileSync(new URL('../../tools/groupimpact.lua', import.meta.url), 'utf8');
+  const { lua } = await createEngine();
+  try {
+    const csv = await lua.doString('local arg = {"pointer", "return", "transition"}\n' + source);
+    const cases = new Set();
+    for (const row of csv.split('\n')) {
+      const [, layout, mm, hit, down, , , side, first] = row.split(',');
+      cases.add([layout, mm, side].join('/'));
+      assert.match(first, /^k\d+$/, row);
+      assert.equal(hit, first, row);
+      assert.match(down, /1/, row);
+    }
+    assert.equal(cases.size, 30);
+  } finally {
+    lua.global.close();
+  }
+});

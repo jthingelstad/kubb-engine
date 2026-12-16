@@ -2,6 +2,8 @@
 -- in a fresh Wasmoon state. An Apple Lua/musl host can pass touch.
 -- CSV: resolution, layout, offset mm, first hit, down bits, peak kinetic
 -- energy per kubb (mJ), first pressing contact of each pair (ms).
+-- With arg[3] = "transition", use both sides at 1.8 m, one resolution,
+-- and append side and first contact (including ground) after the CSV fields.
 if not import then
 	local loaded = {}
 	function import(name)
@@ -22,7 +24,9 @@ local layouts = {
 	{ "seven", { {-135,0}, {-45,0}, {45,0}, {135,0}, {-48,95}, {48,95}, {0,190} } },
 }
 
-local function measure(layout, offset, resolution)
+local transition = arg[3] == "transition"
+local function measure(layout, offset, resolution, side)
+	local line = transition and 4.15 - 1.8 or 3.15
 	local s = T.new { surface = "grass" }
 	local pieces, ids, peaks = {}, {}, {}
 	for i, xy in ipairs(layout[2]) do
@@ -32,11 +36,11 @@ local function measure(layout, offset, resolution)
 			x = 1.32 + xy[1] / 1000, y = 4.15 + xy[2] / 1000, yaw = math.rad(xy[3] or 0) }
 	end
 	pieces[#pieces + 1] = { id = "king", kind = "king", x = 0, y = 4 }
-	pieces[#pieces + 1] = { id = "own", kind = "kubb", half = "A", role = "field", x = -1.3, y = 3.15 }
-	T.prepare(s, { side = "A", lineY = 0, forwardY = 3.15, advY = 3.15,
+	pieces[#pieces + 1] = { id = "own", kind = "kubb", half = "A", role = "field", x = -1.3, y = line }
+	T.prepare(s, { side = side or "A", lineY = 0, forwardY = line, advY = line,
 		projectile = "baton", pieces = pieces, targets = ids, batonId = "b" })
 	T.setTarget(s, 1.32 + offset / 1000, 4.15, false)
-	T.setStance(s, 1.32, 3.15)
+	T.setStance(s, 1.32, line)
 	local L, how = T.playerLaunch(s, { back = s.sol.back, releaseAngle = s.sol.release,
 		flickFrac = 1, smoothness = 1, shake = 0, pull = 1, how = "stopped" })
 	-- Sample at world-step boundaries. Separate peaks are not additive.
@@ -68,19 +72,22 @@ local function measure(layout, offset, resolution)
 	for _, hit in ipairs(rec.timeline.contacts) do
 		contacts[#contacts + 1] = string.format("%s>%s@%.1f", hit.idA, hit.idB, hit.t * 1000)
 	end
-	return table.concat({ resolution, layout[1], offset, res.firstHit and res.firstHit.with or "-",
+	local row = table.concat({ resolution, layout[1], offset, res.firstHit and res.firstHit.with or "-",
 		table.concat(bits), table.concat(peaks, "/"), table.concat(contacts, "/") }, ",")
+	if transition then return row .. "," .. side .. "," .. res.firstContact.with end
+	return row
 end
 
 local t, rows = world.tune, {}
 local islands, sub = t.islands, t.islandSub
 assert(islands == 8 and sub == 0.5)
 local ok, err = pcall(function()
-	for _, factor in ipairs { 1, 2 } do
+	for factor = 1, transition and 1 or 2 do
 		t.islands, t.islandSub = islands * factor, sub / factor
 		for _, layout in ipairs(layouts) do
 			for offset = -20, 20, 20 do
-				rows[#rows + 1] = measure(layout, offset, factor)
+				rows[#rows + 1] = measure(layout, offset, factor, "A")
+				if transition then rows[#rows + 1] = measure(layout, offset, factor, "B") end
 			end
 		end
 	end

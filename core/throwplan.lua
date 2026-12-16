@@ -1044,6 +1044,19 @@ function plan.armLaunchRate(sol, speed, flick)
 	return rate
 end
 
+-- Solve the same lean and spin that launch will give a centered swing.
+-- The short hand contributes to the arrival before we project the face.
+local function plannedArm(sol, tip, rate, time, dist)
+	local wa, wr = plan.wristFor(tip, rate, time, dist)
+	local turn = rate + wr
+	if sol.bowlRate then
+		local share = sol.armShare
+		wa = (sol.handTip - tip) * (1 - share) + wa * share
+		turn = sol.bowlRate * (1 - share) + share * turn
+	end
+	return wa, wr, turn, tip + wa + turn * time
+end
+
 -- Solve the plan. q = { projectile = "baton" | "kubb", px, py (the stance),
 -- tx, ty (the target), release (planned degrees, clamped to the plan's
 -- range), level (name or table: the computer's standard, plan.levels) or meter (a
@@ -1166,33 +1179,32 @@ function plan.solve(q, out)
 			-- Use the ordinary hand's first available distance throughout the
 			-- blend. Otherwise the wrist can select another half-turn mid-blend.
 			local armDist = math.max(d, ft.nearM)
-			local wa, wr = plan.wristFor(tip, r, Tc, armDist)
-			local A = tip + wa + (r + wr) * Tc
+			local wa, wr, turn, A = plannedArm(out, tip, r, Tc, armDist)
 			if z > 0 then
-				local face = q.aimZ or z
+				local face, bowlZ = q.aimZ or z, z
 				local mid = (face - B.hl) / pt.aimHeightShare * pt.squareMidShare
 				if mid > 0 and mid < face then
-					local c, sn = cos(A), sin(A)
-					if c < 0 then c = -c end
-					if sn < 0 then sn = -sn end
-					local R2 = R - share * lead * sn
-					if R2 < 0.1 then R2 = 0.1 end
-					local aim = mid + (face - mid) * c
-					z = share == 1 and aim or z + share * (aim - z)
-					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
-					Tc = T
-					tip, r = plan.armTip(rel), plan.armRate(speed)
-					wa, wr = plan.wristFor(tip, r, Tc, armDist)
-					A = tip + wa + (r + wr) * Tc
+					-- In the transition the contact time also changes the short
+					-- hand's arrival. Reproject from the original aim each pass.
+					for _ = 1, out.bowlRate and 6 or 1 do
+						local previous = A
+						local c, sn = cos(A), sin(A)
+						if c < 0 then c = -c end
+						if sn < 0 then sn = -sn end
+						local R2 = R - share * lead * sn
+						if R2 < 0.1 then R2 = 0.1 end
+						local aim = mid + (face - mid) * c
+						z = share == 1 and aim or bowlZ + share * (aim - bowlZ)
+						rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
+						Tc = T
+						tip, r = plan.armTip(rel), plan.armRate(speed)
+						wa, wr, turn, A = plannedArm(out, tip, r, Tc, armDist)
+						if math.abs(A - previous) < 1e-8 then break end
+					end
 					out.loft, out.aimZ, out.speed = loft, z, speed
 				end
 			end
-			out.tumble, out.flightT = r + wr, T
-			if out.bowlRate then
-				wa = (out.handTip - tip) * (1 - share) + wa * share
-				out.tumble = out.bowlRate * (1 - share) + share * out.tumble
-				A = tip + wa + out.tumble * Tc
-			end
+			out.tumble, out.flightT = turn, T
 			out.arm, out.arrival, out.touchT = true, A, Tc
 			out.wristAngle, out.wristRate = wa, wr
 			out.squareTip, out.squareTurn = tip + wa, out.tumble * Tc
