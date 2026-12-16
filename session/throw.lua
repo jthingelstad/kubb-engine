@@ -480,17 +480,71 @@ local function clearX(s, tx, ty, y, king)
 	return nil
 end
 
--- Where a stance not set stands for a circle at (tx, ty): plan.stance's, straight behind
--- the target, unless that lines the king up with a guarded field kubb and another spot
--- on the line does not (session/check holds a stance not set to this). Returns x, y.
+-- Distance from the release capsule to an upright own kubb, in the kubb's
+-- local axes. As in collide.capsuleBox, shrink the box by its edge rounding
+-- and add it to the radius. The squared distance along the segment is
+-- convex. Bisect its slope to within 4 microns, stopping at any overlap.
+-- No world, contact buffer or forward simulation while dragging the aim.
+local function overlaps(it, x, y, z, ax, ay, az)
+	local w, i, j, k = it.qw, -it.qx, -it.qy, -it.qz
+	x, y, z = quat.rotate(w, i, j, k, x - it.x, y - it.y, z - it.z)
+	ax, ay, az = quat.rotate(w, i, j, k, ax, ay, az)
+	local box, baton, br = body.kinds.kubb, body.kinds.baton, tw.collide.tune.batonRound
+	local hx, hy, hz = box.hx - br, box.hy - br, box.hz - br
+	local r = baton.r + br
+	local lo, hi = -baton.hl, baton.hl
+	for _ = 1, 17 do
+		local t = (lo + hi) * 0.5
+		local u, v, a = x + ax * t, y + ay * t, z + az * t
+		local dx, dy, dz = u - max(-hx, min(hx, u)), v - max(-hy, min(hy, v)), a - max(-hz, min(hz, a))
+		if dx * dx + dy * dy + dz * dz < r * r then return true end
+		if dx * ax + dy * ay + dz * az < 0 then lo = t else hi = t end
+	end
+	return false
+end
+
+-- The nominal, untilted hand before the swing. This is a choice of feet,
+-- independent of the later release errors, arc and tilt (also in check.lua).
+local function obstructed(s, x, y, tx, ty)
+	local dx, dy = tx - x, ty - y
+	local d = sqrt(dx * dx + dy * dy)
+	local baton = body.kinds.baton
+	-- Allow 5 mm of clearance beside either centre stake.
+	local gap = pitch.stakeRadius + baton.r + 0.005
+	for i = 3, 4 do
+		local stake = pitch.stakes[i]
+		if gapTo(x, y, tx, ty, stake.x, stake.y) < gap then return true end
+	end
+	if d >= flight.tune.nearM then return false end
+	local reach = flight.tune.nearReach + baton.length / 2 + body.kinds.kubb.hx * 2
+	for _, it in ipairs(s.items) do
+		if it.kind == "kubb" and it.role == "field" and it.half == s.side and not it.toppled
+			and abs(it.x - x) < reach and abs(it.y - y) < reach then
+			local h, fwd, _, _, tip = flight.handAt(d, s.law)
+			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
+			if overlaps(it, px, py, pz, quat.rotate(w, i, j, k, 0, 0, 1)) then return true end
+		end
+	end
+	return false
+end
+
+-- Keep king avoidance first. For an automatic advantage-line field shot,
+-- try one half-metre step inwards only if the original line is obstructed.
+-- Keep the original when the alternative is also blocked.
 function throw.autoStance(s, tx, ty)
 	local o = plan.stance(tx, ty, s.lineY, forwardLimit(s), throw.tune.halfWidth, {})
-	local king = guardedOn(s, tx, ty) and kingOf(s)
-	if king then
-		local x = clearX(s, tx, ty, o.y, king)
-		if x then return x, o.y end
+	if not guardedOn(s, tx, ty) then return o.x, o.y end
+	local king = kingOf(s)
+	local x = king and clearX(s, tx, ty, o.y, king) or o.x
+	if o.y > s.lineY and o.y < pitch.king.y and obstructed(s, x, o.y, tx, ty) then
+		local step = x + (x >= 0 and -0.50 or 0.50)
+		if abs(step) <= throw.tune.halfWidth
+			and (not king or gapTo(step, o.y, tx, ty, king.x, king.y) >= throw.kingReach())
+			and not obstructed(s, step, o.y, tx, ty) then
+			return step, o.y
+		end
 	end
-	return o.x, o.y
+	return x, o.y
 end
 
 -- The line from the stance to the circle passes within the king's reach, for a guarded
