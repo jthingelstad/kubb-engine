@@ -116,3 +116,48 @@ test('both client tunes play the same timed shot on the offline field', async t 
     }
   }
 });
+
+test('low gravity gives the longest returning drill enough time to settle', () => {
+  execFileSync(process.execPath, ['tools/geometrycheck.mjs', 'development', 'terrain'], {
+    cwd: new URL('../../', import.meta.url),
+  });
+});
+
+test('both field tunes plan drills from measured surfaces and continuous signed spin', async () => {
+  for (const name of ['pointer', 'touch']) {
+    const { call, lua } = await createEngine({ sources: developmentSources({field: true}) });
+    try {
+      call('useTune', { name });
+      await lua.doString(`
+        local D = tw.drill
+        local m = D.tune.measuredAim
+        assert(m == tw.tune.fieldaim and m ~= tw.tune.drillaim)
+        assert(tw.autothrow.tune.sharedHand == 1 and tw.world.tune.contactMomentum == 1)
+        assert(D.launchSpin(0) == 0 and D.launchSpin(-11) == -12.5)
+        for _,surface in ipairs{"grass","sand","snow","grid","foam","regolith"} do
+          local t = assert(m.bySurface[surface])
+          assert(#t.slideR == (surface == "grass" and 38 or 8))
+          for i,spin in ipairs(t.slideSpins) do
+            for j,loft in ipairs(t.slideLofts) do
+              for k,r in ipairs(t.slideR) do
+                local ahead, right = t.slide[surface][i][j][k], t.roll[surface][i][j][k]
+                assert(math.abs(D.slideFor(loft,surface,-spin,r)-ahead)<1e-9)
+                assert(math.abs(D.rollFor(loft,surface,spin,r)-right)<1e-9)
+                assert(math.abs(D.rollFor(loft,surface,-spin,r)+right)<1e-9)
+              end
+            end
+          end
+          for _,spin in ipairs{0,0.001,2.75,11,22,33,66} do
+            local r = D.landFor(5.5,47,surface,spin)
+            assert(r == D.landFor(5.5,47,surface,-spin))
+            local along = r + D.slideFor(47,surface,spin,r)
+            local side = D.rollFor(47,surface,spin,r)
+            assert(math.abs(math.sqrt(along*along+side*side)-5.5)<1e-8, surface)
+          end
+        end
+      `);
+    } finally {
+      lua.global.close();
+    }
+  }
+});

@@ -11,6 +11,7 @@ const sha = text => createHash('sha256').update(text).digest('hex');
 
 export function developmentSources({ field = false } = {}) {
   const sources = bundleLua();
+  sources['tools/fieldaim'] = read('tools/fieldaim.lua');
   const profile = read('tools/development-profile.lua');
   sources['tune/pointer'] += `
 -- Local development build. The touch tune also applies this tune.

@@ -5,6 +5,8 @@ tw.tune.faithfulplan.refreshDrag()
 tw.plan.tune.flatHand = 1
 tw.autothrow.tune.sharedHand = 1
 tw.drill.tune.zeroSpin = 1
+import "tools/fieldaim"
+tw.drill.tune.measuredAim = tw.tune.fieldaim
 tw.body.tune.rounded = 1
 tw.body.tune.crown = 1
 tw.body.tune.profileInertia = 1
@@ -12,6 +14,7 @@ tw.body.tune.recoverContact = 1
 tw.world.tune.contactOnPressure = 1
 tw.world.tune.contactFrame = 1
 tw.world.tune.contactMomentum = 1
+tw.world.tune.gravityClock = 1
 tw.world.tune.freeTurn = 1
 tw.world.tune.airSplit = 1
 tw.web.throw.tune.fixedAimHeight = true

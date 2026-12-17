@@ -12,7 +12,7 @@ if (!['control','rounded','development'].includes(model) ||
   throw Error('node tools/geometrycheck.mjs control|rounded|development groups|sweep|ticks|drive|contacts|player|flat|drops|spin|matches|terrain|resume|rulings [--held-out (drops) | --legacy-masses (development sweep) | --paired (matches) | --hundred (rulings)]');
 }
 const sources = bundleLua();
-for (const name of ['tools/development-profile','tests/fixtures/terrain-rest','tests/lua/session/helpers']) {
+for (const name of ['tools/development-profile','tools/fieldaim','tests/fixtures/terrain-rest','tests/lua/session/helpers']) {
   sources[name] = readFileSync(name + '.lua','utf8');
 }
 const {lua} = await createEngine({sources});
