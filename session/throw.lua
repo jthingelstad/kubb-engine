@@ -537,6 +537,10 @@ local function obstructed(s, x, y, tx, ty)
 		if it.kind == "kubb" and it.role == "field" and it.half == s.side and not it.toppled
 			and abs(it.x - x) < reach and abs(it.y - y) < reach then
 			local h, fwd, _, _, tip = flight.handAt(d, s.law)
+			if plan.tune.flatHand == 1 and plan.armFor(throw.meterFor(s)) then
+				local share = plan.armShare(d)
+				tip = math.pi/2 + share*(tip-math.pi/2)
+			end
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
 			if overlaps(it, px, py, pz, w, i, j, k) then return true end
 		end

@@ -42,6 +42,9 @@ local plan = {}
 local flight, drill, body = tw.flight, tw.drill, tw.body
 
 plan.tune = {
+	-- A locked horizontal grip for short human throws. Off in the control.
+	flatHand = 0,
+	flatUntil = 1.10, -- m, includes lateral aim across a group at one metre
 	-- the power scale (plan.reach): reach = a u + c u^2 with u = back - reachZeroDeg,
 	-- a and c fitted through the two anchors below. A quadratic through
 	-- (30, 0), (90, 4), (120, 8) has a = 1/45 and c = 1/1350, both positive, so
@@ -1012,6 +1015,32 @@ local function driveTurn(rate, rel)
 	return rate * (1 - driveEase(rel))
 end
 
+-- Share of the regular arm motion. A short blast translates the baton
+-- horizontally. Rotate progressively into the ordinary release, with a
+-- zero slope at both joins. The arm turns about its original axis.
+function plan.armShare(d)
+	local lo, hi = plan.tune.flatUntil, flight.tune.nearM
+	if d <= lo then return 0 end
+	if d >= hi then return 1 end
+	local t = (d-lo)/(hi-lo)
+	return t*t*(3-2*t)
+end
+
+-- A firm grip cancels the arm's turn at *actual* release speed. The
+-- validator must use this same function for weak and overpowered swings.
+function plan.launchRate(sol,speed)
+	local rate = plan.armRate(speed) + (sol.wristRate or 0)
+	if sol.armShare then return rate * sol.armShare end
+	return rate
+end
+
+local function armPose(tip,rate,T,d,share)
+	local a,w = plan.wristFor(tip,rate,T,d)
+	if not share then return a,w,rate+w end
+	local locked = pi/2-tip
+	return locked+share*(a-locked),w,(rate+w)*share
+end
+
 -- Solve the plan. q = { projectile = "baton" | "kubb", px, py (the stance),
 -- tx, ty (the target), release (planned degrees, clamped to the plan's
 -- range), level (name or table: the computer's standard, plan.levels) or meter (a
@@ -1047,6 +1076,7 @@ end
 --              wristAngle, wristRate the wrist's setting (plan.wristFor); else nil
 -- For a kubb also drill.solveAt's x, band and T.
 function plan.solve(q, out)
+	out.armShare = nil
 	local law = q.law
 	out.law = law
 	local lv = q.meter or levelOf(q.level)
@@ -1111,7 +1141,12 @@ function plan.solve(q, out)
 		out.speed = speed
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
-		if plan.armFor(lv) and near == 0 and T and T > 0 then
+		if plan.armFor(lv) and (near == 0 or pt.flatHand == 1) and T and T > 0 then
+			local share
+			if near > 0 then
+				share = plan.armShare(d)
+				out.armShare = share
+			end
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
@@ -1124,29 +1159,36 @@ function plan.solve(q, out)
 			local Tc = T
 			if z > 0 and R > lead then Tc = T * (R - lead) / R end
 			local tip, r = plan.armTip(rel), plan.armRate(speed)
-			local wa, wr = plan.wristFor(tip, r, Tc, d)
-			local A = tip + wa + (r + wr) * Tc
-			if z > 0 then
-				local mid = (z - B.hl) / pt.aimHeightShare * pt.squareMidShare
-				if mid > 0 and mid < z then
+			-- Use the ordinary wrist's shortest range for the moving part.
+			-- Do not switch to another half-turn inside the transition.
+			local armD = share and math.max(d,ft.nearM) or d
+			local wa, wr, turn = armPose(tip,r,Tc,armD,share)
+			local A = tip + wa + turn * Tc
+			if z > 0 and share ~= 0 then
+				local face = q.aimZ or z
+				local mid = (face - B.hl) / pt.aimHeightShare * pt.squareMidShare
+				if mid > 0 and mid < face then
 					local c, sn = cos(A), sin(A)
 					if c < 0 then c = -c end
 					if sn < 0 then sn = -sn end
-					local R2 = R - lead * sn
+					-- Blend the *point of aim* before solving the trajectory.
+					-- At full reach use exactly the old arm solution.
+					local R2 = R - (share or 1) * lead * sn
 					if R2 < 0.1 then R2 = 0.1 end
-					z = mid + (z - mid) * c
+					local aim = mid + (face - mid) * c
+					z = share and z + share*(aim-z) or aim
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)
-					wa, wr = plan.wristFor(tip, r, Tc, d)
-					A = tip + wa + (r + wr) * Tc
+					wa, wr, turn = armPose(tip,r,Tc,armD,share)
+					A = tip + wa + turn * Tc
 					out.loft, out.aimZ, out.speed = loft, z, speed
 				end
 			end
-			out.tumble, out.flightT = r + wr, T
+			out.tumble, out.flightT = turn, T
 			out.arm, out.arrival, out.touchT = true, A, Tc
 			out.wristAngle, out.wristRate = wa, wr
-			out.squareTip, out.squareTurn = tip + wa, (r + wr) * Tc
+			out.squareTip, out.squareTurn = tip + wa, turn * Tc
 		elseif plan.squareFor(lv) and near == 0 and T and T > 0 then
 			-- the square arrival (plan.squareFor, the level's or the meter's): the release's lean and the turn to a
 			-- level arrival; at a piece, the line solved again so the leading end meets the
@@ -1187,7 +1229,7 @@ function plan.solve(q, out)
 		else
 			out.tumble, out.flightT = plan.tumbleFor(speed, loft, T, lv), T
 		end
-		if near > 0 and T > 0 then
+		if near > 0 and not out.arm and T > 0 then
 			-- the turn it arrives with (flight.nearTurn): a share of the way from
 			-- the level's own rate to the one that makes it; flat into the face is
 			-- kept inside the wrist's range (plan.tumbleFor's)
@@ -1547,7 +1589,7 @@ function plan.launch(sol, r, opts, out)
 			local stop = opts.arcOnly and sol.release or r.releaseAngle or sol.release
 			if stop < 0 then stop = 0 end
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
-			out.tumble, out.sdTurns = plan.armRate(out.speed) + (sol.wristRate or 0), 0
+			out.tumble, out.sdTurns = plan.launchRate(sol,out.speed), 0
 		end
 	end
 	if kubb then out.tip = nil end

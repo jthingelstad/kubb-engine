@@ -55,6 +55,9 @@ local function measure(side,mm,layout,dx,arc)
     if mode == "flat" then
         assert(L.tumble==0 and not L.tip and s.sol.handTip==math.pi/2)
     end
+    if mode=="player" then
+        assert(math.abs(L.tip-math.pi/2)<1e-9 and L.tumble==0)
+    end
     local step,peaks=W.step,{}
     W.step=function(w)
         local done=step(w)
@@ -78,10 +81,15 @@ local function measure(side,mm,layout,dx,arc)
         res.firstHit and res.firstHit.with or "-",table.concat(bits),
         table.concat(peaks,"/"),table.concat(contacts,"/")},","))
 end
-if mode=="flat" or mode=="groups" then
+if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
     -- Change just the release orientation. Keep height, reach, loft and pace.
     -- Restrict this counterfactual to the one-metre default throws.
     local ds,arcs={1000,1500,1750,1800,1850,1999,2001},{0,45}
+    if mode=="sweep" then tw.plan.tune.flatHand=1 end
+    if mode=="player" then
+        ds,arcs={1000},{0}
+        tw.plan.tune.flatHand=1
+    end
     if mode=="flat" then
         ds,arcs={1000},{0}
         local handAt=tw.flight.handAt

@@ -243,7 +243,7 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		-- own speed (plan.armRate) plus the wrist's the plan chose (sol.wristRate: the plan is
 		-- solved again from the action's fields), so it is pinned by the speed and says
 		-- nothing more about the flick
-		local want = plan.armRate(L.speed) + (sol.wristRate or 0)
+		local want = plan.launchRate(sol,L.speed)
 		if abs(L.tumble - want) > TOL * max(1, abs(want)) then
 			return false, 6, "the turn is not the arm's for the baton's speed and the plan's wrist"
 		end
