@@ -137,6 +137,40 @@ trial("aiming through a row does not start a throw in the front Kubb",function()
 	end
 end)
 
+trial("a retracted hand must pass our own line Kubb after release",function()
+	for _,side in ipairs{"A","B"} do
+		local x=side=="A" and 1.32 or -1.32
+		local other=side=="A" and "B" or "A"
+		for _,line in ipairs{3.8,3.9,3.99} do
+			for _,aim in ipairs{4.15,4.31,4.85} do
+				local s=T.new{surface="grass"}
+				s.kingGuard=true
+				T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+					batonId="b",targets={"k1","k2","k3"},pieces={
+						{kind="kubb",id="own",x=x,y=line,half=side,role="field"},
+						{kind="kubb",id="k1",x=x,y=4.15,half=other,role="field"},
+						{kind="kubb",id="k2",x=x,y=4.23,half=other,role="field"},
+						{kind="kubb",id="k3",x=x,y=math.max(aim,4.31),half=other,role="field"},
+					}})
+				T.setTarget(s,x,aim,false)
+				T.freeStance(s)
+				expect.eq(s.markerX,x)
+				expect.eq(s.markerY,aim)
+				-- A longer throw clears the line without the step.
+				expect.near(math.abs(s.playerX),aim==4.85 and 1.32 or 0.82,1e-8)
+				local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+					flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+				local _,r=T.fire(s,L,how)
+				local hit=r.firstContact.with
+				expect.truthy(hit=="k1" or hit=="k2" or hit=="k3","hit "..tostring(hit))
+				expect.eq(r.completion,"rest")
+				T.setStance(s,x,line)
+				expect.eq(s.playerX,x)
+			end
+		end
+	end
+end)
+
 trial("the leading end meets the face throughout the arm transition",function()
 	-- A wood-first check alone also accepts a glancing touch above the top.
 	-- Test the contact on the actual piece, without requiring a score.
