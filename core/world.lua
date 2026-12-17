@@ -1024,7 +1024,7 @@ local groundTangent  -- shared by the single-point and patch solvers below
 -- square on the ground was pushed aside (0.57 m/s from a plumb drop; docs/notes/physics.md
 -- "The real pieces"). Returns the largest change it made to any impulse.
 local MF_EPS <const> = 1e-6
-local MK, MS, MB, MF, MV, ML, ML0, MA, MI = {}, {}, {}, {}, {}, {}, {}, {}, {}   -- (reused: no tables a step)
+local MS, MB, MF, MV, ML, ML0, MA, MI = { pivots = {} }, {}, {}, {}, {}, {}, {}, {}   -- (reused: no tables a step)
 -- A contact's arms and inverse inertia are fixed at preparation. The
 -- integrator advances the bodies before relaxation and restitution.
 -- Use that same frame for the centre of pressure and the twist too.
@@ -1034,6 +1034,65 @@ local function manifoldFrame(b)
 	f.x, f.y, f.z = b.x, b.y, b.z
 	f.i11, f.i12, f.i13 = b.i11, b.i12, b.i13
 	f.i22, f.i23, f.i33 = b.i22, b.i23, b.i33
+end
+
+-- Factor the active contact matrix with partial pivoting. The lower
+-- triangle stores multipliers in the order applied. A later pivot swaps
+-- only the remaining columns, leaving earlier operations in place.
+local function factorPatch(matrix, lu, n)
+	for row = 1, n do
+		local dst, src = (row-1)*MF_MAX, (MI[row]-1)*MF_MAX
+		for col = 1, n do lu[dst+col] = matrix[src+MI[col]] end
+		lu[dst+row] = lu[dst+row] * (1 + MF_EPS) + 1e-12
+	end
+	for c = 1, n do
+		local base = (c-1)*MF_MAX
+		local p, pv = c, abs(lu[base+c])
+		for row = c+1, n do
+			local v = abs(lu[(row-1)*MF_MAX+c])
+			if v > pv then p, pv = row, v end
+		end
+		lu.pivots[c] = p
+		if p ~= c then
+			local other = (p-1)*MF_MAX
+			for j = c, n do lu[base+j], lu[other+j] = lu[other+j], lu[base+j] end
+		end
+		local d = lu[base+c]
+		for row = c+1, n do
+			local off = (row-1)*MF_MAX
+			local f = lu[off+c] / d
+			lu[off+c] = f
+			if f ~= 0 then
+				for j = c+1, n do lu[off+j] = lu[off+j] - f * lu[base+j] end
+			end
+		end
+	end
+end
+
+-- The arms, normals and inverse masses belong to the prepared contact
+-- frame. Only the right-hand side changes between solver passes. Reuse
+-- storage on the pooled head record, rebuilding it at every preparation.
+local function preparePatch(h)
+	local n = h[K_GN]
+	local b = h[K_KIND] == 2 and h[K_B]
+	local MK = h.matrix
+	if not MK then
+		MK = { full = { pivots = {} } }
+		h.matrix = MK
+	end
+	local im2 = h[K_A].im + (b and b.im or 0)
+	for k = 1, n do
+		local rk = REC[h[K_G1 + k - 1]]
+		for j = k, n do
+			local rj = REC[h[K_G1 + j - 1]]
+			local v = im2 * (rk[K_NX] * rj[K_NX] + rk[K_NY] * rj[K_NY] + rk[K_NZ] * rj[K_NZ])
+				+ rk[K_ANX] * rj[K_WANX] + rk[K_ANY] * rj[K_WANY] + rk[K_ANZ] * rj[K_WANZ]
+			if b then v = v + rk[K_BNX] * rj[K_WBNX] + rk[K_BNY] * rj[K_WBNY] + rk[K_BNZ] * rj[K_WBNZ] end
+			MK[(k - 1) * MF_MAX + j], MK[(j - 1) * MF_MAX + k] = v, v
+		end
+	end
+	for k = 1, n do MI[k] = k end
+	factorPatch(MK, MK.full, n)
 end
 
 local function solveManifold(tk, h)
@@ -1066,17 +1125,7 @@ local function solveManifold(tk, h)
 		end
 		MV[q + 1], ML0[q + 1] = vn, r[K_LN]
 	end
-	local im2 = ima + imb
-	for k = 1, n do
-		local rk = REC[h[K_G1 + k - 1]]
-		for j = k, n do
-			local rj = REC[h[K_G1 + j - 1]]
-			local v = im2 * (rk[K_NX] * rj[K_NX] + rk[K_NY] * rj[K_NY] + rk[K_NZ] * rj[K_NZ])
-				+ rk[K_ANX] * rj[K_WANX] + rk[K_ANY] * rj[K_WANY] + rk[K_ANZ] * rj[K_WANZ]
-			if b then v = v + rk[K_BNX] * rj[K_WBNX] + rk[K_BNY] * rj[K_WBNY] + rk[K_BNZ] * rj[K_WBNZ] end
-			MK[(k - 1) * MF_MAX + j], MK[(j - 1) * MF_MAX + k] = v, v
-		end
-	end
+	local MK = h.matrix
 	-- the velocity each point would have with none of the manifold's pushes, less its target
 	for k = 1, n do
 		local v = MV[k]
@@ -1085,42 +1134,31 @@ local function solveManifold(tk, h)
 		MA[k] = true
 	end
 	for _ = 1, 2 * n + 2 do
-		-- solve the active set (Gaussian elimination with partial pivoting, on MS / MB)
+		-- solve the active set (apply the recorded row operations to MB)
 		local na = 0
 		for k = 1, n do
 			if MA[k] then na = na + 1; MI[na] = k end
 		end
-		for a1 = 1, na do
-			local k = MI[a1]
-			for a2 = 1, na do MS[(a1 - 1) * MF_MAX + a2] = MK[(k - 1) * MF_MAX + MI[a2]] end
-			MS[(a1 - 1) * MF_MAX + a1] = MS[(a1 - 1) * MF_MAX + a1] * (1 + MF_EPS) + 1e-12
-			MB[a1] = MF[k]
+		-- The first pass uses every point. A reduced system has its own
+		-- scratch, so it cannot overwrite the next pass's full factor.
+		local lu = MK.full
+		if na ~= n then
+			lu = MS
+			factorPatch(MK, lu, na)
 		end
+		for c = 1, na do MB[c] = MF[MI[c]] end
 		for c = 1, na do
-			local p, pv = c, abs(MS[(c - 1) * MF_MAX + c])
-			for r2 = c + 1, na do
-				local v = abs(MS[(r2 - 1) * MF_MAX + c])
-				if v > pv then p, pv = r2, v end
-			end
-			if p ~= c then
-				for c2 = 1, na do
-					MS[(c - 1) * MF_MAX + c2], MS[(p - 1) * MF_MAX + c2] = MS[(p - 1) * MF_MAX + c2], MS[(c - 1) * MF_MAX + c2]
-				end
-				MB[c], MB[p] = MB[p], MB[c]
-			end
-			local d = MS[(c - 1) * MF_MAX + c]
-			for r2 = c + 1, na do
-				local f = MS[(r2 - 1) * MF_MAX + c] / d
-				if f ~= 0 then
-					for c2 = c, na do MS[(r2 - 1) * MF_MAX + c2] = MS[(r2 - 1) * MF_MAX + c2] - f * MS[(c - 1) * MF_MAX + c2] end
-					MB[r2] = MB[r2] - f * MB[c]
-				end
+			local p = lu.pivots[c]
+			if p ~= c then MB[c], MB[p] = MB[p], MB[c] end
+			for row = c + 1, na do
+				local f = lu[(row - 1) * MF_MAX + c]
+				if f ~= 0 then MB[row] = MB[row] - f * MB[c] end
 			end
 		end
 		for c = na, 1, -1 do
 			local v = MB[c]
-			for c2 = c + 1, na do v = v - MS[(c - 1) * MF_MAX + c2] * MB[c2] end
-			MB[c] = v / MS[(c - 1) * MF_MAX + c]
+			for c2 = c + 1, na do v = v - lu[(c - 1) * MF_MAX + c2] * MB[c2] end
+			MB[c] = v / lu[(c - 1) * MF_MAX + c]
 		end
 		for k = 1, n do ML[k] = 0 end
 		local worst, wk = 0, 0
@@ -2685,9 +2723,12 @@ local function run(w, t, dt, stamp, P)
 			local h = REC[GH[g]]
 			if h[K_GN] == 1 then
 				h[K_GN] = 0
-			elseif t.contactFrame > 0 and GE[g] ~= 3 then
-				manifoldFrame(h[K_A])
-				if h[K_KIND] == 2 then manifoldFrame(h[K_B]) end
+			else
+				preparePatch(h)
+				if t.contactFrame > 0 and GE[g] ~= 3 then
+					manifoldFrame(h[K_A])
+					if h[K_KIND] == 2 then manifoldFrame(h[K_B]) end
+				end
 			end
 		end
 	end

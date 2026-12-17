@@ -78,9 +78,8 @@ local function edge(i,j,B,margin,r,feature,sign,prune)
 	-- distance from below. Weight them by b and -a to eliminate t.
 	-- If even this bound misses, there is no need to bisect the edge.
 	if prune and b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
-	local t = piece.nearest(B,x,y,z,u,v,w,0,1)
+	local t,d,nx,ny,nz = piece.nearest(B,x,y,z,u,v,w,0,1)
 	x,y,z = x+t*u, y+t*v, z+t*w
-	local d,nx,ny,nz = piece.distance(B,x,y,z)
 	if d-r < margin then candidate(B,x,y,z,d-r,nx,ny,nz,r,feature,sign) end
 end
 

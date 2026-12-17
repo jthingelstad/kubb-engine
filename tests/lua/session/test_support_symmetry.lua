@@ -86,3 +86,27 @@ patch("a speculative corner unloaded during rebound cannot report a hit",functio
 	expect.truthy(events>0)
 	expect.eq(w.firstContact.with,"ground")
 end)
+
+patch("separate ground patches keep their own contact geometry between passes",function(t)
+	t.dt,t.islands=1/1920,0
+	-- The flat baton end and the spinning block have different contact
+	-- arms and inertias. Swap the order of the pooled solver records.
+	local function drop(first,second)
+		local w=W.new{stakes=false,ground=tw.ground.build(0)}
+		for _,kind in ipairs{first,second} do
+			local x=kind=="kubb" and -1 or 1
+			local b=W.addPiece(w,{id=kind,kind=kind,x=x,y=0,qw=1,qx=0,qy=0,qz=0})
+			b.awake=true
+			b.vx,b.vy,b.vz,b.wx,b.wy,b.wz=x,-0.2,-1,0.5,x,12
+		end
+		W.step(w)
+		for _,kind in ipairs{first,second} do expect.truthy(w.byId[kind].groundImpulse>0) end
+		return w
+	end
+	local a,b=drop("baton","kubb"),drop("kubb","baton")
+	for _,kind in ipairs{"baton","kubb"} do
+		for _,k in ipairs{"vx","vy","vz","wx","wy","wz","groundImpulse"} do
+			expect.eq(a.byId[kind][k],b.byId[kind][k],kind.." "..k)
+		end
+	end
+end)

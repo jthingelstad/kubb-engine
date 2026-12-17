@@ -16,12 +16,13 @@ test('development group contacts follow the baton and respect the energy limit',
   });
 });
 
-test('both client tunes play the same timed shot on the offline field', async () => {
+test('both client tunes play the same timed shot on the offline field', async t => {
   const sources = developmentSources({ field: true });
   let first;
   for (const name of ['pointer', 'touch']) {
     const { call, lua } = await createEngine({ sources });
     try {
+      lua.global.set('__kubbClock', () => performance.now());
       call('useTune', { name });
       assert.ok(call('engineVersion').features.includes('pieceGeometry'));
       assert.ok(call('wood.geometry').kubb.outline.length > 16);
@@ -34,7 +35,21 @@ test('both client tunes play the same timed shot on the offline field', async ()
         assert.equal(rail.r1, 'FIELD 5');
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);
         assert.equal(plan.flatBaton, true);
-        const { action, recording } = call('frame', stroke);
+        // Compare the unsliced reference with single physics steps
+        // and the web's 4 ms budget. Only the work schedule
+        // can depend on the clock. Timings are diagnostic, never a gate.
+        const slice = deg < 0 ? { steps: 1 } : deg > 0 ? { budgetMs: 4 } : null;
+        let frame = call('frame', slice ? { ...stroke, slice } : stroke);
+        if (slice) {
+          while (frame.inFlight) frame = call('advance', slice);
+          assert.equal(frame.flight.done, true);
+          if (slice.steps) assert.ok(frame.flight.slices > 1);
+          if (slice.budgetMs) {
+            const { slices, totalMs, worstMs } = frame.flight;
+            t.diagnostic(`${name} 1 m, ${slices} slices, ${totalMs.toFixed(1)} ms total, ${worstMs.toFixed(1)} ms longest`);
+          }
+        }
+        const { action, recording } = frame;
         const { launch } = action;
         assert.equal(launch.tilt, deg);
         assert.equal(launch.tip, Math.PI / 2);

@@ -44,6 +44,20 @@ profile("profile, rules, support and drawing use the same sizes", function()
 	end
 end)
 
+profile("a line search returns the surface normal at the chosen point", function()
+	local b = body.new("kubb")
+	for _,x in ipairs{-0.12,-0.035,0,0.02,0.12} do
+		for _,z in ipairs{0,b.hz,b.hz+0.001} do
+			local t,d,u,v,w = piece.nearest(b,x,0.038,z,0.08,-0.014,0.003,0,1)
+			local gap,nx,ny,nz = piece.distance(b,x+t*0.08,0.038-t*0.014,z+t*0.003)
+			expect.eq(d,gap)
+			expect.eq(u,nx)
+			expect.eq(v,ny)
+			expect.eq(w,nz)
+		end
+	end
+end)
+
 profile("every visible Kubb vertex and triangle follows its contact surface", function()
 	local b,m = body.new("kubb"),tw.wood.piece("kubb").mesh
 	local function pos(i) return m.positions[3*i+1],m.positions[3*i+2],m.positions[3*i+3] end

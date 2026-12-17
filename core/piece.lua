@@ -51,9 +51,8 @@ end
 
 -- Signed gap to the surface and its outward unit normal. On the medial
 -- axis choose x, then y, then z. The nearest point is p - gap * normal.
-function piece.distance(b, x, y, z)
-	local r, e = b.sideRadius or 0, b.endRadius or 0
-	local u, v, w = abs(x) - (b.hx - r), abs(y) - (b.hy - r), abs(z) - (b.hz - e)
+local function distance(x, y, z, hx, hy, hz, dr, e)
+	local u, v, w = abs(x) - hx, abs(y) - hy, abs(z) - hz
 	local a, c, d = 0, 0, 0
 	if u > 0 and v > 0 then
 		d = sqrt(u*u + v*v)
@@ -63,7 +62,7 @@ function piece.distance(b, x, y, z)
 	else
 		d, c = v, 1
 	end
-	d = d - (r - e)
+	d = d - dr
 	if x < 0 then a = -a end
 	if y < 0 then c = -c end
 	local s = z < 0 and -1 or 1
@@ -75,23 +74,32 @@ function piece.distance(b, x, y, z)
 	return d - e, a, c, 0
 end
 
--- Minimum signed distance along p + t*u, t in [lo,hi]. A convex distance
+function piece.distance(b, x, y, z)
+	local r, e = b.sideRadius or 0, b.endRadius or 0
+	return distance(x, y, z, b.hx-r, b.hy-r, b.hz-e, r-e, e)
+end
+
+-- Minimum along p + t*u, t in [lo,hi]. Return t, distance and normal
+-- together so contact generation needs no second surface query. Hold the
+-- inset dimensions fixed through the search. A convex distance
 -- field has monotone directional derivative. For a baton the interval is
 -- at most 300 mm, so 17 halvings localise a change in slope within 3 µm.
 function piece.nearest(b, x, y, z, ux, uy, uz, lo, hi)
-	local d, a, c, f = piece.distance(b, x+lo*ux, y+lo*uy, z+lo*uz)
-	if a*ux + c*uy + f*uz >= 0 then return lo,d end
-	d, a, c, f = piece.distance(b, x+hi*ux, y+hi*uy, z+hi*uz)
-	if a*ux + c*uy + f*uz <= 0 then return hi,d end
+	local r, e = b.sideRadius or 0, b.endRadius or 0
+	local hx, hy, hz, dr = b.hx-r, b.hy-r, b.hz-e, r-e
+	local d, a, c, f = distance(x+lo*ux, y+lo*uy, z+lo*uz, hx, hy, hz, dr, e)
+	if a*ux + c*uy + f*uz >= 0 then return lo,d,a,c,f end
+	d, a, c, f = distance(x+hi*ux, y+hi*uy, z+hi*uz, hx, hy, hz, dr, e)
+	if a*ux + c*uy + f*uz <= 0 then return hi,d,a,c,f end
 	for _ = 1, 17 do
 		local t = (lo + hi) / 2
-		d, a, c, f = piece.distance(b, x+t*ux, y+t*uy, z+t*uz)
+		d, a, c, f = distance(x+t*ux, y+t*uy, z+t*uz, hx, hy, hz, dr, e)
 		local slope = a*ux + c*uy + f*uz
-		if slope == 0 then return t,d end
+		if slope == 0 then return t,d,a,c,f end
 		if slope < 0 then lo = t else hi = t end
 	end
 	local t = (lo + hi) / 2
-	return t, (piece.distance(b, x+t*ux, y+t*uy, z+t*uz))
+	return t, distance(x+t*ux, y+t*uy, z+t*uz, hx, hy, hz, dr, e)
 end
 
 -- Boundary of the rounded rectangle at a given distance from the end.

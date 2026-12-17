@@ -274,6 +274,18 @@ one-meter median fell from 272–279 ms to 203–204 ms. At 1.8 m it fell from
 278 ms to 214 ms. Individual slices still exceeded the 4 ms target. These
 figures measure solve time on one machine, with other tests running.
 
+Within one contact step, the normals, lever arms and inverse masses are
+fixed. Build the pressure matrix and factor it once. Solve a smaller
+system separately when a point lifts. A rounded edge search also returns
+its normal with the distance, using the same inset sizes throughout.
+The full-precision body states matched the previous solver at every step
+of the 12 contact cases and the three Pro matches. In two paired desktop
+runs of five timed throws per build, the 1.8 m median went from 181–183
+to 165–170 ms on default and from 127–128 to 108–110 ms at ARC 90.
+These are compute times, excluding the screen's wait between frames.
+The Node development test reports the one-meter solve with a 4 ms
+budget and compares its timeline to single steps and uninterrupted play.
+
 ### Impact and ground contact
 
 Relaxation and rebound run after the pose update. The individual points
