@@ -555,7 +555,7 @@ local function obstructed(s, x, y, tx, ty)
 	for _, it in ipairs(s.items) do
 		if it.kind == "kubb" and it.role == "field" and it.half == s.side and not it.toppled
 			and abs(it.x - x) < reach and abs(it.y - y) < reach then
-			local h, fwd, _, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)))
+			local h, fwd, _, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
 			if overlaps(it, px, py, pz, w, i, j, k) then return true end
 		end
@@ -1478,7 +1478,7 @@ function throw.fire(s, L, how, info)
 	local handZ, handFwd, handTip = nil, nil, nil
 	if not kubb then
 		local _
-		handZ, handFwd, _, _, handTip = plan.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law, L.tip ~= nil)
+		handZ, handFwd, _, _, handTip = plan.handAt(sqrt((s.markerX - s.playerX) ^ 2 + (s.markerY - s.playerY) ^ 2), s.law, L.tip ~= nil, s.playerY)
 		-- the square arrival (plan.squareFor): the launch says how the baton leaned as the
 		-- hand let go (L.tip, the action's launch.tip); a launch without it, the hand's own
 		if L.tip ~= nil then handTip = L.tip end
