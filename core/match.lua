@@ -539,10 +539,13 @@ function match.settleStanding(m, s)
 		local e, k = d.exact[p.id], body.kinds[p.kind]
 		if e and e.standing and not p.toppled and p.z and k then
 			local cosTol = p.kind == "kubb" and cosKubb or cosTol
-			-- the long axis (column 3 of the rotation) and the lowest corner
+			-- Height of the lowest point along the local vertical. Preserve
+			-- the control's square corner even on the old cut profile.
 			local qw, qx, qy, qz = p.qw, p.qx, p.qy, p.qz
 			local r31, r32, r33 = 2 * (qx * qz - qw * qy), 2 * (qy * qz + qw * qx), 1 - 2 * (qx * qx + qy * qy)
-			local gap = p.z - (k.hx * math.abs(r31) + k.hy * math.abs(r32) + k.hz * math.abs(r33))
+			local extent = body.tune.rounded > 0 and tw.piece.extent(k, r31, r32, r33)
+				or (k.hx * math.abs(r31) + k.hy * math.abs(r32) + k.hz * math.abs(r33))
+			local gap = p.z - extent
 			if math.abs(r33) < cosTol or gap > gapTol then
 				wake = wake or {}
 				wake[#wake + 1] = p.id
@@ -727,6 +730,10 @@ end
 -- exact poses (core/debris); the game over: nothing.
 function match.carryDebris(m, s, res, turn, batonRec)
 	local g, d = m.game, m.debris
+	local putBack = batonRec and batonRec.token == "Z"
+	-- An annulled blow does not dislodge planted wood, even if a
+	-- piece returned to its initial location before the ruling.
+	local restoreGrip = putBack and world.tune.seatHistory > 0
 	if g.phase == "over" then
 		debris.clear(d)
 		return
@@ -734,7 +741,7 @@ function match.carryDebris(m, s, res, turn, batonRec)
 	if g.turn ~= turn then
 		-- the turn is over: its debris is picked up, but the standing
 		-- pieces stay as this throw left them
-		debris.recordExact(d, g, res, s.side)
+		if not restoreGrip then debris.recordExact(d, g, res, s.side) end
 		debris.begin(d, g.turn)
 		return
 	end
@@ -743,7 +750,7 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		-- judged (out ones too), and any it struck: only their exact rest
 		-- poses are carried. A kubb whose support was picked up at the
 		-- judgment lies flat where it is, not floating at its old height.
-		debris.recordExact(d, g, res, s.side)
+		debris.recordExact(d, g, res, s.side, world.tune.seatHistory > 0)
 		local j = g.judgment
 		for _, id in ipairs(j and j.lifted or {}) do
 			d.exact[id] = nil
@@ -756,7 +763,6 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		end
 		return
 	end
-	local putBack = batonRec and batonRec.token == "Z"
 	if not putBack then
 		debris.carry(d, res, s.side)
 		for _, id in ipairs(res.toppled or {}) do
@@ -765,7 +771,7 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		end
 	end
 	if s.batonId then debris.add(d, s.batonId, "baton", res, s.side) end
-	debris.recordExact(d, g, res, s.side)
+	if not restoreGrip then debris.recordExact(d, g, res, s.side) end
 end
 
 -- Resign: the team on turn gives up (DESIGN 7: `G` on its own turn).

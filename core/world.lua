@@ -154,6 +154,7 @@ world.tune = {
 	                       -- (docs/notes/physics.md "The real pieces")
 	seatSlide = 0.005,     -- m the base slides before the turf lets it go
 	seatLift = 0.003,      -- m it lifts
+	seatHistory = 0,      -- carry the original grip or its loss across throws
 	seatOn = 1,            -- 1 (as shipped from 1.0.0): a kubb standing plumb leans in its seat in
 	                       -- the turf, up to its surface's `seat` (world.seat). 0: kubbs stand
 	                       -- plumb, as before 1.0. The owner, 2026-11-22: "yes turn on the kubbs
@@ -456,7 +457,10 @@ end
 -- while nothing plays) use the same, so a kubb does not jump when a throw's world is built.
 local COS_SEAT <const> = 0.866   -- cos 30 degrees: a kubb standing within this of upright is seated (tune.seatHold)
 
-function world.seat(surface, kind, x, y, qw, qx, qy, qz, pitch)
+function world.seat(surface, kind, x, y, qw, qx, qy, qz, pitch, anchor)
+	-- A new placement can lean or seat in the turf. Restoring an
+	-- existing contact must not move it, even if it is exactly upright.
+	if world.tune.seatHistory > 0 and anchor ~= nil then return qw, qx, qy, qz, false end
 	if type(surface) == "string" then surface = world.surfaces[surface] end
 	if pitch then
 		return qw, qx, qy, qz, (kind == "kubb" or kind == "king") and qx == 0 and qy == 0
@@ -495,7 +499,9 @@ function world.addPiece(w, p)
 		end
 	end
 	local seated
-	qw, qx, qy, qz, seated = world.seat(w.surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, w.pitch)
+	local anchor = p.seatAnchor
+	if world.tune.seatHistory <= 0 then anchor = nil end
+	qw, qx, qy, qz, seated = world.seat(w.surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, w.pitch, anchor)
 	body.setPose(b, p.x or 0, p.y or 0, 0, qw, qx, qy, qz)
 	if p.z and not seated then
 		b.z = p.z
@@ -510,14 +516,18 @@ function world.addPiece(w, p)
 	-- the ground, and that end's ground contact slots (core/collide: a box's corners 1 to 4
 	-- at local -z and 5 to 8 at +z; a bevelled box's ring 1 to 8 and 9 to 16)
 	local sm = w.surface.seatMu or 0
-	if world.tune.seatHold > 0 and p.kind == "kubb" and sm > 0 and not b.toppled and abs(b.r33) > COS_SEAT then
+	if anchor ~= false and world.tune.seatHold > 0 and p.kind == "kubb" and sm > 0 and not b.toppled and abs(b.r33) > COS_SEAT then
 		local s = (b.r33 > 0) and 1 or -1
 		local per = (b.bevel > 0) and 8 or 4
 		b.seated = true
 		b.seatLo = (s > 0) and 1 or (per + 1)
 		b.seatHi = b.seatLo + per - 1
 		b.seatS = s
-		b.seatX, b.seatY, b.seatZ = b.x - s * b.hz * b.r13, b.y - s * b.hz * b.r23, b.z - s * b.hz * b.r33
+		if anchor then
+			b.seatX, b.seatY, b.seatZ = anchor.x, anchor.y, anchor.z
+		else
+			b.seatX, b.seatY, b.seatZ = b.x - s * b.hz * b.r13, b.y - s * b.hz * b.r23, b.z - s * b.hz * b.r33
+		end
 	end
 	return b
 end
@@ -3687,6 +3697,11 @@ function world.result(w)
 			kind = b.kind, x = b.x, y = b.y, z = b.z, qw = b.qw, qx = b.qx, qy = b.qy, qz = b.qz,
 			toppled = b.toppled, touched = b.touched, out = out, leftPitch = b.leftPitch,
 		}
+		if world.tune.seatHistory > 0 and b.kind == "kubb" then
+			-- nil means a new placement. A loose or thrown piece has no
+			-- anchor, even if it came to rest on an end.
+			r.bodies[b.id].seatAnchor = b.seated and {x=b.seatX,y=b.seatY,z=b.seatZ} or false
+		end
 		if b.touched then
 			if b.kind == "stake" then r.stakesTouched[#r.stakesTouched + 1] = b.id
 			elseif not b.static then r.touched[#r.touched + 1] = b.id end

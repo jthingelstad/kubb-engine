@@ -40,6 +40,44 @@ if mode == "terrain" then
     return
 end
 local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
+if mode=="resume" then
+    -- Check each transition from cold storage, including the first
+    -- action after a player raises or replaces a piece. Pass the
+    -- same serialized input to both sessions before comparing results.
+    import "tests/lua/session/helpers"
+    local session,json=tw.web.session,tw.web.json
+    for _,seed in ipairs{739,991} do
+        local s=session.new{mode="match",seed=seed,teams=matchTeams(1,2),
+            first=seed==739 and "A" or "B",raising="hand",wind="light",maxTurns=10,
+            start={year=2026,month=12,day=16,hour=10,min=42}}
+        local rng=A.rng(500+seed)
+        local step,toss=0,0
+        while s:need().kind~="over" do
+            step=step+1
+            assert(step<400,"match did not finish")
+            local snap=s:snapshot()
+            local replay=session.restore(snap,nil,{strict=true})
+            assert(replay:snapshot()==snap,"snapshot "..step)
+            local n=s:need()
+            local action
+            if n.kind=="throw" then
+                local drill=n.setup.kind=="toss"
+                if drill then toss=toss+1 end
+                action=scriptedAction(s,rng,drill and 4/A.tune.drillScale or 1)
+            elseif n.kind=="raise" then action={type="raise",choice=#n.choices}
+            elseif n.kind=="punish" then action={type="punish",x=n.cursor.x,y=n.cursor.y}
+            else error(n.kind) end
+            local wire=json.encode(action)
+            local actual=s:apply(json.decode(wire))
+            local copy=replay:apply(json.decode(wire))
+            assert(actual.ok~=false and copy.ok~=false)
+            assert(s:snapshot()==replay:snapshot(),"resume "..step)
+            assert(json.encode(actual.recording)==json.encode(copy.recording),"recording "..step)
+            print(seed,step,toss,n.kind,s:hash(),#snap)
+        end
+    end
+    return
+end
 local function prepare(side, mm, layout, dx, dy, arc, snap, ground)
     local line = 4.15 - mm / 1000
     local s = T.new {surface="grass",ground=ground}

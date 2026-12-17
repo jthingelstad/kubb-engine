@@ -472,3 +472,36 @@ seed 903, including two related outcomes in the same group. Another
 piece rested at 44.2° roll against a neighbor. Restarting the pose with
 that support left it at 44.17°. Removing the support let it roll flat.
 Treat these as reproducible cases to inspect, not independent samples.
+
+### What survives the next throw
+
+The grass model grants extra grip to a Kubb pressed into the ground.
+It used to grant that grip again whenever a new throw started with an
+upright Kubb. An inkast that rolled onto its end acquired the same grip
+as a hand placement. A base that had slid 19 mm could also get the grip
+back. The current profile keeps the original seat position until the
+base moves 5 mm or lifts 3 mm. A fresh placement starts a new seat.
+A loose piece stays loose. This uses the existing coefficients.
+
+The seat now travels with the exact pose through changes of ends,
+match saves and practice replay. Even a shift below the rules' 2 mm
+movement threshold can contribute to tearing the seat loose. A throw
+that the rules put back preserves the original support. An early base
+stood up again gets a new seat. The saved tipping and ground clearance
+checks use the same rounded shape as the live contacts.
+
+With that history enabled the three Pro games took a different path.
+Four of 87 inkasts stood on end. The paired releases produced one end
+on empty grass. All 174 rows matched on both hosts. Seed 901, turn 9
+deserves a closer look. At 33.8° nose down it passed through the grass
+model's 30° cutoff for drag on a lying block. This is a material
+assumption to measure. The three other ends involved surrounding wood.
+Paired throws can establish the effect of the surroundings in a given
+case. Changing a coefficient to eliminate every end would conceal that.
+
+Run `node tools/geometrycheck.mjs development resume` or use the native
+harness with `tools/geometrycheck.lua touch development resume`.
+Two scripted matches on seeds 739 and 991 restored a strict snapshot
+before each action. Across 154 throws, 26 raises and six penalties
+the uninterrupted and restored recordings and states agreed. Web and
+Apple math hosts produced the same hash after every action.

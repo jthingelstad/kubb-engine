@@ -1268,6 +1268,7 @@ function Session:setSurface(name)
 		for _, k in ipairs(e.surfaces) do if k == key then ok = true end end
 		if not ok then key = self.opts.surface end
 	end
+	if self.opts.surface == key and tw.world.tune.seatHistory > 0 then return self:view() end
 	if self.opts.surface ~= key then
 		self.opts.surface = key
 		self.ground = newGround(self)
@@ -1365,6 +1366,7 @@ end
 
 function session.restorePractice(text)
 	local c = json.decode(text)
+	assert(tw.web.shape.validSeats(c.items), "invalid practice seat anchor")
 	local s = session.new { mode = "practice", surface = c.surface, set = c.set, scene = c.scene, level = c.level,
 		throw = c.throw }
 	local ts = s.ts

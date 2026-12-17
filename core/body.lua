@@ -265,10 +265,12 @@ end
 
 -- Would a box fall if whatever it leans on were taken away? True when the
 -- plumb line through its centre lands outside the end face it stands on.
--- (A kubb goes at about 25 degrees from upright, the king at about 17.)
-function body.wouldFall(b)
-	local up = math.abs(b.r33)
-	local a, e = math.abs(b.r31), math.abs(b.r32)
+-- A saved pose may pass the shape and the last row of its rotation
+-- instead of constructing a live body.
+function body.wouldFall(b, r31, r32, r33)
+	if not r31 then r31, r32, r33 = b.r31, b.r32, b.r33 end
+	local up = math.abs(r33)
+	local a, e = math.abs(r31), math.abs(r32)
 	if b.sideRadius then
 		-- The moment about the support point changes sign when the
 		-- vertical through the centre passes the centre of the end arc.

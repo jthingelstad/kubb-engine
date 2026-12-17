@@ -202,6 +202,25 @@ local function stampSame(a)
 	return true
 end
 
+function shape.validSeats(items)
+	if not tbl(items) then return false end
+	for _, item in pairs(items) do
+		if not tbl(item) then return false end
+		local a = item.seatAnchor
+		if a ~= nil then
+			if not tw.world or tw.world.tune.seatHistory <= 0 then return false end
+			if a ~= false then
+				if not tbl(a) then return false end
+				for k in pairs(a) do if k ~= "x" and k ~= "y" and k ~= "z" then return false end end
+				for _, k in ipairs{"x","y","z"} do
+					if type(a[k]) ~= "number" or not (math.abs(a[k]) < math.huge) then return false end
+				end
+			end
+		end
+	end
+	return true
+end
+
 function shape.snapshot(d, strict)
 	local session = tw.web.session
 	if not tbl(d) then return "not a snapshot" end
@@ -268,6 +287,9 @@ function shape.snapshot(d, strict)
 	if why then return why end
 	local sv = d.save
 	if not tbl(sv) or sv.v ~= tw.save.version then return "no saved match of this version" end
+	if tbl(sv.debris) and sv.debris.exact ~= nil and not shape.validSeats(sv.debris.exact) then
+		return "invalid seat anchor in the saved pitch"
+	end
 	why = game(sv.game)
 	if why then return why end
 	return nil
