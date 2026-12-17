@@ -429,6 +429,7 @@ function world.addStakes(w)
 		b.r = r
 		b.hl = h / 2 - r
 		b.radius = h / 2
+		if b.rim > 0 then body.rodRim(b, b.rim) end
 		body.setPose(b, s.x, s.y, h / 2, 1, 0, 0, 0)
 		b.awake = false
 	end
@@ -2454,6 +2455,13 @@ local function run(w, t, dt, stamp, P)
 				if b then b.cStep = stamp end
 			end
 			local px, py, pz = cPx[i], cPy[i], cPz[i]
+			if cA[i].static and cA[i].rim > 0 then
+				-- The pin supplied a point on its own surface. After
+				-- swapping sides, take moments at the moving wood.
+				local gap = cSep[i]
+				px, py, pz = px + gap*nx, py + gap*ny, pz + gap*nz
+				cPx[i], cPy[i], cPz[i] = px, py, pz
+			end
 			local ax, ay, az = a.x, a.y, a.z
 			local rax, ray, raz = px - ax, py - ay, pz - az
 			local ima = a.im
@@ -2790,7 +2798,12 @@ local function run(w, t, dt, stamp, P)
 				local head = nil
 				for g = 1, nGH do
 					local h = REC[GH[g]]
+					-- An end slot belongs to the original rim and its
+					-- partner, even where both static partners become false.
+					local j = h[K_IDX]
 					if GE[g] == e and h[K_A] == a and h[K_B] == b and h[K_GN] < MF_MAX
+						and (body.tune.rounded <= 0 or
+							(cA[j] == cA[idx] and cB[j] == cB[idx]))
 						and h[K_KIND] == r[K_KIND]
 						and h[K_NX] * nx + h[K_NY] * ny + h[K_NZ] * nz > 0.9999 then
 						head = h

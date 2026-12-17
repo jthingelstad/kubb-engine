@@ -10,7 +10,7 @@ Photos inform the profiles where the rules leave them open.
 | Kubb | 70 × 70 × 150 | 300–500 | 460 | 6 mm long edges, 1.5 mm returns at the ends |
 | Baton | Ø44 × 300 | 200–300 | 320 | flat ends, 7 mm rim |
 | King | 90 × 90 × 300 | 800–1,300 | ~1,521 | nine tips, legacy 7.3% groove depth |
-| Pin | Ø19 × 150 exposed in control | — | fixed | estimated exposed length 130–135 mm on one set |
+| Pin | Ø19 × 150 exposed | — | fixed | 2 mm rim, estimated exposed length 130–135 mm on one set |
 
 The radius estimates still need verification. The control values were wrongly described
 as scale readings. The King uses the Kubb density over a full box. Keep mass fixed
@@ -31,12 +31,26 @@ in the shape comparison. The baton and King control weights exceed the recommend
 - `core/wood.lua` tessellates the profile for `wood.piece`. The flat clients can
   project the same vertices through `wood.geometry`. A convex silhouette bounds
   the paint and shadows. Crown grooves still require drawing detail.
-- Known approximations include the King's uncut contact top, a fixed capsule for
-  the pin, sampled baton rims and a capsule in parts of baton pair contact. Inertia
+- The rounded profile uses a cylinder with flat ends and a circular lip for
+  batons and pins. The field sets the pin height before the final bounding
+  radius is computed. Both client meshes use the same dimensions.
+- Known approximations include the King's uncut contact top and the finite
+  sampling of the lips after searching for the deepest contact. Inertia
   still uses uniform boxes and a cylinder. Mass centers are at the model origins.
   The inspector shows ideal surfaces. It does not claim a perfect collision mesh.
 
 ## Reproduce from the engine root
+
+Run `lua5.4 tests/lua/run.lua tests/lua/session/test_pin_contacts.lua`.
+The old pin was domed in the solver. A direct substitution of the visible
+lip still missed contact when the pin fit inside the flat baton end.
+Rod pairs now test both lips against the actual surface of the other rod.
+A level shaft across an end rests along a chord clipped to both pieces.
+The checks include a 0.1 mm gap and overlap in both orders, a custom
+pin height override, every mesh vertex and centered drops at four headings.
+On 168 drops of a baton or Kubb onto a pin, both math hosts reported the
+same results at logged precision. All settled without a timeout. The
+largest observed single-step energy gain was 2.6 mJ.
 
 Run `lua5.4 tools/inspect-pieces.lua > build/pieces.html` after creating build/.
 Open the result locally. The end view queries the solver at one-degree intervals.
@@ -490,12 +504,16 @@ that the rules put back preserves the original support. An early base
 stood up again gets a new seat. The saved tipping and ground clearance
 checks use the same rounded shape as the live contacts.
 
-With that history enabled the three Pro games took a different path.
-Four of 87 inkasts stood on end. The paired releases produced one end
-on empty grass. All 174 rows matched on both hosts. Seed 901, turn 9
+With that history enabled at ecbb54b, four of 87 Pro inkasts stood
+on end. The first change in the drill log with the new rod contacts
+is the strike against the third pin in turn 5 of seed 902. This time
+there were 105 inkasts across the same three seeds. Three stood on
+end, just one on empty grass. All 210 rows matched on both hosts.
+These match paths differ, so the counts cannot measure improvement.
+The 672 shots and 224 power checks were unchanged. Seed 901, turn 9
 deserves a closer look. At 33.8° nose down it passed through the grass
 model's 30° cutoff for drag on a lying block. This is a material
-assumption to measure. The three other ends involved surrounding wood.
+assumption to measure. The two other ends involved surrounding wood.
 Paired throws can establish the effect of the surroundings in a given
 case. Changing a coefficient to eliminate every end would conceal that.
 
