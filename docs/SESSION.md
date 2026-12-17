@@ -541,7 +541,11 @@ practice is as before, and a circle or stance a person sets is never moved.
   with an upright field kubb on the throwing side. Also check the ground line to
   the marker against either centre stake, allowing one baton radius plus 5 mm
   clearance from the post. If obstructed, try a single 50 cm step toward centre.
-  Use it only if it clears those obstacles and the king. A player's chosen arc,
+  Use it only if it clears those obstacles and the king. The [development
+  hand](PIECES.md#play-the-development-build) also checks the descending
+  tail and tries a 50 cm step outwards if needed. When both steps leave
+  the king in the way, it can take a clear step that increases an already
+  unsafe king gap. The warning stays on. A player's chosen arc,
   tilt and actual swing can still produce contact. It is still a stance not set
   (`aim.thrower.set` false; the action's `stance.set` false): it follows the circle, and
   the team's next baton does not keep it. The live check (`check.throw`) takes a stance not

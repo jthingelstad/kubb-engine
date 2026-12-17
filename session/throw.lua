@@ -539,6 +539,12 @@ local function overlaps(it, x, y, z, qw, qx, qy, qz)
 	return false
 end
 
+-- Project an upright or leaning line Kubb onto a world axis. Its
+-- diagonal can be wider than its face even with rounded edges.
+local function lineExtent(it, x, y, z)
+	return tw.piece.extent(body.kinds.kubb, quat.rotate(it.qw, -it.qx, -it.qy, -it.qz, x, y, z))
+end
+
 -- The nominal, untilted hand before the swing. This is a choice of feet,
 -- independent of the later release errors, arc and tilt (also in check.lua).
 local function obstructed(s, x, y, tx, ty)
@@ -559,38 +565,52 @@ local function obstructed(s, x, y, tx, ty)
 			local h, fwd, flat, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
 			if overlaps(it, px, py, pz, w, i, j, k) then return true end
-			-- A level baton released behind the line can descend onto
-			-- our own Kubb. Check its footprint at the line, then use
-			-- the planner's carry to see if the tail clears the top.
-			if fwd < 0 and d <= plan.tune.flatUntil and overlaps(it, x, y, it.z, w, i, j, k) then
-				local drop = h - (it.z + body.kinds.kubb.hz + baton.r + phys.tune.margin)
-				if drop <= 0 then return true end
-				local loft = rad(plan.loftFor(plan.arcFor("baton",d)) * flat)
-				local ft = flight.tune
-				local travel = flight.carry(ft.nearDriveSpeed, loft, drop, ft.dragK.baton, s.law)
-				local along = d > 0 and ((it.x - x)*dx + (it.y - y)*dy)/d or 0
-				if fwd + travel <= along + baton.length / 2 + body.kinds.kubb.hx then return true end
+			-- Even with the centre ahead of the line, the tail of a
+			-- level baton can descend onto a corner before it clears.
+			if plan.tune.flatHand == 1 and body.tune.rounded > 0 and d > 0 and d <= plan.tune.flatUntil then
+				local ux, uy = dx/d, dy/d
+				local along = (it.x-x)*ux + (it.y-y)*uy
+				local across = abs((it.x-x)*uy - (it.y-y)*ux)
+				local exit = along + lineExtent(it,ux,uy,0) + baton.length/2 - fwd
+				if exit > 0 and across < lineExtent(it,uy,-ux,0) + baton.r then
+					local drop = h - (it.z + lineExtent(it,0,0,1) + baton.r + phys.tune.margin)
+					if drop <= 0 then return true end
+					local loft = rad(plan.loftFor(plan.arcFor("baton",d)) * flat)
+					local ft = flight.tune
+					if flight.carry(ft.nearDriveSpeed, loft, drop, ft.dragK.baton, s.law) <= exit then return true end
+				end
 			end
 		end
 	end
 	return false
 end
 
--- Keep king avoidance first. For an automatic advantage-line field shot,
--- try one half-metre step inwards only if the original line is obstructed.
--- Keep the original when the alternative is also blocked.
+-- Keep king avoidance first. Prefer the inward half-metre step. In
+-- the development hand, check the other direction before leaving the
+-- player in an obstructed stance. Never move a clear line into danger.
 function throw.autoStance(s, tx, ty)
 	local o = plan.stance(tx, ty, s.lineY, forwardLimit(s), throw.tune.halfWidth, {})
 	if not guardedOn(s, tx, ty) then return o.x, o.y end
 	local king = kingOf(s)
 	local x = king and clearX(s, tx, ty, o.y, king) or o.x
 	if o.y > s.lineY and o.y < pitch.king.y and obstructed(s, x, o.y, tx, ty) then
-		local step = x + (x >= 0 and -0.50 or 0.50)
-		if abs(step) <= throw.tune.halfWidth
-			and (not king or gapTo(step, o.y, tx, ty, king.x, king.y) >= throw.kingReach())
-			and not obstructed(s, step, o.y, tx, ty) then
-			return step, o.y
+		local delta = x >= 0 and -0.50 or 0.50
+		local reach = throw.kingReach()
+		local best = king and gapTo(x, o.y, tx, ty, king.x, king.y) or reach
+		local choice = x
+		local attempts = plan.tune.flatHand == 1 and 2 or 1
+		for _ = 1, attempts do
+			local step = x + delta
+			delta = -delta
+			if abs(step) <= throw.tune.halfWidth and not obstructed(s, step, o.y, tx, ty) then
+				local gap = king and gapTo(step, o.y, tx, ty, king.x, king.y) or reach
+				if gap >= reach then return step, o.y end
+				-- Some targets are themselves inside the warning radius.
+				-- Only improve clearance there. The warning stays on.
+				if attempts == 2 and best < reach and gap > best then choice, best = step, gap end
+			end
 		end
+		return choice, o.y
 	end
 	return x, o.y
 end
