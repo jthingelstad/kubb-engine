@@ -83,9 +83,15 @@ In the web preview checkout, run `npm run build`, then
 Open http://127.0.0.1:4392/practice/ in a fresh browser profile. The five
 field Kubbs have 10 mm gaps. Throw normally from the advantage line.
 RESET restores the group. KUBBS switches to drills and BATONS brings it back.
-For the Apple host, from ThrowingWoodKit run
+For the Apple package host, from ThrowingWoodKit run
 `KUBB_DEVELOPMENT_ENGINE=/path/to/build/development KUBB_FIELD_PRACTICE=1 swift test --filter developmentPieceProfile`.
-Neither host changes the vendored engine.
+For the web checkout use the same two variables with
+`node --test tests/game/field-practice.test.mjs`. Both hosts exercise
+timed release, sliced flight and playback from the saved practice
+checkpoint. Check the first wood contact against the separate ground
+time. A list of piece contacts alone cannot rule out a skip.
+The Apple test uses PitchSession on macOS. The iOS app still loads its
+bundled release. Neither host changes the vendored engine.
 
 The ordinary hand and the short hand use the same ARC input. The short
 hand holds a level baton with zero turn through 1.1 m, including on a
@@ -158,6 +164,17 @@ Keep the comparisons separate. Commit 88d933c took 159 at 1 m and 104 at
 were 159 and 131. Solving ground friction in both directions and correcting
 contact history reduced them to 137 and 130. Retain the physical invariants
 below and investigate the remaining variation in transfer between neighbors.
+
+Read `peak_mJ` as sampled kinetic energy for each Kubb, in layout order.
+Sampling only at 240 Hz missed fast transfers. The probe now also samples
+after the solver on substeps with a pair contact. For example, the first
+two impacts of the centered A-side packed row at 1.999 m were only 2.1 ms
+apart. The higher sampling rate captured 2,925 mJ in the first Kubb where
+the previous probe saw 914 mJ. The 2.001 m shot reached 2,922 mJ. Their
+final counts still differed (five and one). Check sensitivity to the
+solver step before attributing this to a change in launch power.
+`first_wood_z_mm` is the first reported contact point. The axis and
+the rest of the contact patch may be at other heights.
 
 ### Ground contact
 

@@ -73,7 +73,26 @@ local function measure(side,mm,layout,dx,arc)
         assert(math.abs(L.tip-math.pi/2)<1e-9 and L.tumble==0)
     end
     local step,peaks=W.step,{}
+    local seen
+    local function sample(w)
+        for i,id in ipairs(ids) do
+            local energy=body.kinetic(w.byId[id])
+            assert(energy>=0 and energy<math.huge)
+            peaks[i]=math.max(peaks[i] or 0, math.floor(energy*1000+0.5))
+        end
+    end
     W.step=function(w)
+        -- A second Kubb can be struck before the next full step.
+        -- Also sample after each substep with a pair contact, preserving
+        -- the session listener and its recording of the original impulses.
+        if w~=seen then
+            seen=w
+            local listener=w.onContact
+            w.onContact=function(time,a,b,peak,net)
+                if b then sample(w) end
+                if listener then listener(time,a,b,peak,net) end
+            end
+        end
         -- onContact observes the body after the solver. A collision can
         -- already have turned the baton. Check every incoming pose instead.
         if (mode=="player" or (mode=="sweep" and mm==1000)) and not w.firstContact then
@@ -83,11 +102,7 @@ local function measure(side,mm,layout,dx,arc)
                 "baton left the line before contact")
         end
         local done=step(w)
-        for i,id in ipairs(ids) do
-            local energy=body.kinetic(w.byId[id])
-            assert(energy>=0 and energy<math.huge)
-            peaks[i]=math.max(peaks[i] or 0, math.floor(energy*1000+0.5))
-        end
+        sample(w)
         return done
     end
     local ok,rec,res=pcall(T.fire,s,L,how)
@@ -104,7 +119,8 @@ local function measure(side,mm,layout,dx,arc)
     end
     print(table.concat({side,mm,layout[1],dx,arc,res.firstContact.with,
         res.firstHit and res.firstHit.with or "-",table.concat(bits),
-        table.concat(peaks,"/"),table.concat(contacts,"/")},","))
+        table.concat(peaks,"/"),table.concat(contacts,"/"),
+        res.firstHit and string.format("%.2f",1000*res.firstHit.z) or "-"},","))
 end
 if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
     -- Change just the release orientation. Keep height, reach, loft and pace.
@@ -122,7 +138,7 @@ if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
             return h,f,flat,n,math.pi/2
         end
     end
-    print("side,mm,layout,dx,arc,first,wood,down,peak_mJ,contacts_ms")
+    print("side,mm,layout,dx,arc,first,wood,down,peak_mJ,contacts_ms,first_wood_z_mm")
     for _,layout in ipairs(layouts) do
         for _,mm in ipairs(ds) do
             for _,arc in ipairs(arcs) do
