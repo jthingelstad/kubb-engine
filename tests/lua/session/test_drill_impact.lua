@@ -82,3 +82,42 @@ test("a bounce leaves the previous turf resistance behind", function()
 	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,W.loneFlight,t.releaseDig=table.unpack(saved)
 	if not ok then error(err,0) end
 end)
+
+-- The two lower corners are in the swept margin. Only one can reach
+-- the pitch after its pressure arrests the descent. Check the actual
+-- support at the end of the impact step, without specifying a final lie.
+test("a trial impulse cannot make a separated corner bounce",function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded=1,1,1,1,1
+	local ok,err=pcall(function()
+		for _,toss in ipairs{
+			{276,1.3778012956751522,-0.013055782469655114,6.613385114610039,25},
+			{368,1.5074120690183825,0.021210488000321943,6.127203749408342,-25}
+		} do
+			local seed,x,yaw,speed,spin=table.unpack(toss)
+			local w=W.new{surface="grass",ground=tw.web.session.groundFor(seed,"day","grass"),
+				side="B",stakes=false}
+			local b=W.launchDrill(w,"k",x,0,yaw,47,speed,43,0,spin,0,0)
+			local events=0
+			w.onGround=function() events=events+1 end
+			for _=1,350 do
+				expect.near(b.r13*b.wx+b.r23*b.wy+b.r33*b.wz,spin,1e-8)
+				W.step(w)
+				if w.firstContact then break end
+			end
+			expect.eq(w.firstContact.with,"ground")
+			expect.truthy(b.groundImpulse>0)
+			tw.collide.reset()
+			tw.collide.groundBox(b,t.margin)
+			expect.eq(tw.collide.C.n,1)
+			local k=tw.collide.C.slot[1]
+			expect.near(b.gN[k],b.groundImpulse,1e-9,"seed "..seed.." only the touching corner can press")
+			expect.eq(events,1)
+			W.run(w)
+			expect.eq(W.completion(w),"rest")
+		end
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded=table.unpack(saved)
+	if not ok then error(err,0) end
+end)

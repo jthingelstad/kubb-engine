@@ -2733,6 +2733,12 @@ local function run(w, t, dt, stamp, P)
 	local any, pair, row = false, false, false
 	for i = 1, m do
 		local r = REC[i]
+		-- A farther corner can lose its entire trial pressure after a
+		-- nearer corner is solved. A peak from an abandoned speculative
+		-- impulse cannot generate a new bounce or a ground event.
+		if pressure and r[K_KIND] == 1 and r[K_LN] == 0 and cSep[r[K_IDX]] > 0 then
+			r[K_LNMAX] = 0
+		end
 		if r[K_V0] < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
 			any = true
 			local kind = r[K_KIND]
