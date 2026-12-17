@@ -555,9 +555,21 @@ local function obstructed(s, x, y, tx, ty)
 	for _, it in ipairs(s.items) do
 		if it.kind == "kubb" and it.role == "field" and it.half == s.side and not it.toppled
 			and abs(it.x - x) < reach and abs(it.y - y) < reach then
-			local h, fwd, _, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
+			local h, fwd, flat, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
 			if overlaps(it, px, py, pz, w, i, j, k) then return true end
+			-- A level baton released behind the line can descend onto
+			-- our own Kubb. Check its footprint at the line, then use
+			-- the planner's carry to see if the tail clears the top.
+			if fwd < 0 and d <= plan.tune.flatUntil and overlaps(it, x, y, it.z, w, i, j, k) then
+				local drop = h - (it.z + body.kinds.kubb.hz + baton.r + phys.tune.margin)
+				if drop <= 0 then return true end
+				local loft = rad(plan.loftFor(plan.arcFor("baton",d)) * flat)
+				local ft = flight.tune
+				local travel = flight.carry(ft.nearDriveSpeed, loft, drop, ft.dragK.baton, s.law)
+				local along = d > 0 and ((it.x - x)*dx + (it.y - y)*dy)/d or 0
+				if fwd + travel <= along + baton.length / 2 + body.kinds.kubb.hx then return true end
+			end
 		end
 	end
 	return false
