@@ -84,6 +84,7 @@ world.tune = {
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	pairDisk = 0,         -- development: solve wood friction in the full contact plane
 	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
+	supportGraph = 0,     -- development: follow pressure through a stack before sleeping
 	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
 	supportDrag = 0,      -- development: share a ground load continuously between side and end
 	groundSplit = 0,      -- development: separate distinct fast ground arrivals within a substep
@@ -2252,6 +2253,33 @@ function DRAG.apply(b, i, tex, rate, gi, dt, g)
 	b.wx, b.wy, b.wz = wx + dwx, wy + dwy, wz + dwz
 end
 
+-- A sleeping piece or fixture can carry a load, as can a piece
+-- pressing on the turf. Follow the upward impulse through *all* the
+-- loaded pairs before any piece sleeps. Two neighbours pressing one
+-- another in midair have no such root. Each pass either reaches at
+-- least one more body or ends, independent of the contact order.
+function DRAG.markSupports(stamp, m, nPair)
+	local grew
+	repeat
+		grew = false
+		for i = 1, m do
+			local r = REC[i]
+			if r[K_IDX] > nPair then break end
+			if r[K_LN] > 0 then
+				-- Net push on A, including friction on an inclined face.
+				-- A discarded trial impulse cannot hold anything up.
+				local z = r[K_LN]*r[K_NZ] + r[K_LT1]*r[K_T1Z] + r[K_LT2]*r[K_T2Z]
+				local a, b = r[K_A], r[K_B]
+				if z < 0 then a, b = b, a end
+				if z ~= 0 and a and a.supportStep ~= stamp and a.groundImpulse == 0
+					and (not b or b.groundImpulse > 0 or b.supportStep == stamp) then
+					a.supportStep, grew = stamp, true
+				end
+			end
+		end
+	until not grew
+end
+
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
 local function run(w, t, dt, stamp, P, cut)
@@ -3447,6 +3475,8 @@ local function run(w, t, dt, stamp, P, cut)
 		end
 	end
 
+	if t.supportGraph > 0 and nPair > 0 then DRAG.markSupports(stamp, m, nPair) end
+
 	if ISL and WARMP then
 		-- (tune.islands) each pair contact's impulses, by its feature, on its A: next run's warm start
 		for i = 1, m do
@@ -3694,7 +3724,9 @@ local function run(w, t, dt, stamp, P, cut)
 			-- awake piece that is itself held up that way (a kubb lying on a
 			-- kubb never touches the ground; Physics fuzz, 2026-11-16)
 			local held = gi > 0 or b.restStep == stamp
-			if not held and b.propStep == stamp then
+			if t.supportGraph > 0 then
+				held = gi > 0 or b.supportStep == stamp
+			elseif not held and b.propStep == stamp then
 				local p = b.propBy
 				held = not p.awake or p.groundImpulse > 0 or p.restStep == stamp
 			end

@@ -27,3 +27,4 @@ tw.world.tune.supportDrag = 1
 tw.world.tune.pairDisk = 1
 tw.world.tune.coupledDig = 1
 tw.world.tune.groundSplit = 1
+tw.world.tune.supportGraph = 1
