@@ -85,7 +85,7 @@
     "session/api.lua": "43df954392360fbfa5cfbf6628f5f0ff1ad1eca95479603d28259c8b53fe51f7",
     "session/badgefacts.lua": "05399eeafb1a15d070c6294c696c56422ca98835210845f6e1c98717c4d24f70",
     "session/badges.lua": "9957c1fadabf84eaad3db56ac9aecdb8d31817d740cdb411a1741d03e1e34181",
-    "session/check.lua": "ba0676278890ed4989fd974e36cd5d85c476e8932b714835e7b5e2a040ef8173",
+    "session/check.lua": "a79e8327f21f2f5917c6e569c376f440d5c6ef4e4170a4692bd9ccc8549032eb",
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
     "session/json.lua": "8ffc45f74e880e9b5f0e963b773104985c62f22b0841bba105f41c0b44bd7904",
     "session/look.lua": "aba472941a209ef12dad38ac08ee8389131329d02dbfd6adedfbeb27bf5e4541",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "19c9a488c8c52911f507d7400fb425e32e00307c8208311c86f89382a0d8c638"
+    "sha256": "993a5e8f71b55d42c160af50372f3534eef892d150120b5e29a772d6f766d356"
   }
 }

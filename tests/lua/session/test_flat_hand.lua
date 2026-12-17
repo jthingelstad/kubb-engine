@@ -330,10 +330,35 @@ trial("the recorded cant can only tilt a turning baton on the advantage line",fu
 			expect.eq(check.throw(peer,a).ok,false)
 			a.launch.tip=L.tip
 			a.launch.legal=true
+			if d==1.5 and arc==90 and power==0 then
+				-- Here a full flick is just below the threshold for
+				-- rotation. A tiny overspeed cannot change the ruling.
+				local speed=a.launch.speed
+				a.launch.speed=p.speed+1e-10
+				a.launch.tumble=P.launchRate(p,a.launch.speed)
+				a.launch.legal=false
+				expect.truthy(a.launch.tumble>0)
+				expect.eq(check.throw(peer,a).ok,false,"impossible flick at the turn threshold")
+				a.launch.speed,a.launch.tumble,a.launch.legal=speed,0,true
+			end
 		end
 		a.launch.legal=not a.launch.legal
 		expect.eq(check.throw(peer,a).ok,false)
 	end
+	-- Conversely a minimum flick can just start the turn. Lowering its
+	-- speed by less than a normal range check's tolerance must not
+	-- turn a helicopter into a straight throw.
+	local s=at(1.2,"field")
+	s:setArc(165)
+	local p,back=s.ts.sol,173.08888201
+	local L,how=T.playerLaunch(s.ts,{back=back,releaseAngle=p.release,
+		flickFrac=tw.swing.tune.minFlickFrac,smoothness=1,pull=1,how="stopped",cantDeg=11})
+	local a=s:throwAction(L,how,{back=back,stop=p.release,input="touch",cant=L.cant,verdicts=L})
+	local peer=at(1.2,"field")
+	expect.truthy(L.tumble>0 and not L.legal)
+	expect.truthy(check.throw(peer,a).ok)
+	a.launch.speed,a.launch.tumble,a.launch.legal=p.speed,0,true
+	expect.eq(check.throw(peer,a).ok,false,"a flick below minimum cannot cancel the turn")
 end)
 
 -- The clients both submit a timed touch stroke. Check its wire form
