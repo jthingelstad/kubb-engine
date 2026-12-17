@@ -45,7 +45,7 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
   pressure loses the associated torque too.
 
 Run the focused checks with
-`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,support_graph,crowded_lower,long_baton}.lua`
+`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,flat_hand,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,support_graph,crowded_lower,long_baton}.lua`
 in a shell with brace expansion. For a visual comparison generate the
 inspector below. The ordinary engine and its replays keep their old profile.
 Earlier results farther down are checkpoints in the development history.
@@ -152,8 +152,9 @@ app still loads its bundled release. Neither host changes the vendor.
 
 The ordinary hand and the short hand use the same ARC input. The short
 hand holds a level baton with zero turn through 1.1 m, including on a
-mistimed or weak release. Release timing still changes the line. The grip
-eases into the regular wrist by 2 m. These distances and a nominal speed
+mistimed or weak release. Release timing still changes the line. The hand stays low through 2 m. The grip
+allows more turn as the lower end gains clearance over standing wood.
+The hand returns to full height by about 2.89 m. These distances and a nominal speed
 of 7 m/s are design choices. At one meter the default line descends 3.1°.
 A horizontal baton can travel downward. No power mode has to be selected.
 The offline aim reports `plan.flatBaton` on baton throws. True means the
@@ -174,9 +175,8 @@ is aimed one rim radius below the top of a standing Kubb. This is a provisional
 high strike, independent of the number of pieces behind the first one.
 Keep this line through 2 m. The wrist transition previously lowered the
 reference from 143 to 105 mm and reduced the speed required to reach it.
-A centered 1.8 m throw now leaves at 7.04 m/s instead of 6.71 m/s.
-As the default throw rises to level near 2.89 m, the reference returns to
-105 mm. An overpowered drive can graze the top. Test different powers.
+At 1.8 m the default speed is about 7.05 m/s. As the hand rises
+back to full height, the reference returns to 105 mm. An overpowered drive can graze the top. Test different powers.
 
 Choose the number of half-turns from the default posture at this range.
 Holding the target fixed and adjusting ARC previously changed the leading
@@ -214,6 +214,55 @@ after the baton arrives, natural rest and the post-impact energy limit.
 Earlier solvers fail this check on the touching row at 1.8 m (10fe091)
 and the offset pairs at 1 m (f790d47).
 
+### A centered drive at 469397a
+
+A level baton can arrive with its leading end dropping fast. At 1.8 m
+the earlier throw hit the front of the row as hard as an isolated target.
+The next block pushed back. The tail hit grass soon enough that the
+baton then pressed low on the first block, helping it stand back up.
+In a row with 10 mm gaps the first four rocked back and the last fell.
+
+Use the release height at the end of the level grip (1.1 m) through 2 m.
+Solve the shallow launch angle for the existing speed, gravity and drag.
+That sets the initial ARC. Players can change it. A release tap adjusts
+direction only. Limit wrist travel so the baton clears the player's own
+standing wood. Neither target count nor spacing enters the calculation.
+The height is a model assumption. There is no change to mass, friction,
+the contact solver or the ruling for a fallen Kubb in this fix.
+
+Run `node tools/geometrycheck.mjs development drive` for 140 centered
+throws on both sides and two pitches. Read the five digits front to back,
+with 1 for down. On side A, practice seed 2086116039, 1.8 m, 10 mm gaps,
+nearest power tick and exact release, both versions reached wood at
+228.1 ms at the same launch speed of 7.0485 m/s.
+
+| Quantity | 9057793 | 469397a |
+|---|---:|---:|
+| Release height | 519 mm | 256 mm |
+| Initial trajectory | −4.38° | +5.10° |
+| Rotation | 5.55 rad/s | 1.39 rad/s |
+| First normal impulse | 1.239 N·s | 1.205 N·s |
+| Wood to grass | 31.8 ms | 49.5 ms |
+| Front block peak lean | 17.1° | 25.8° |
+| Fallen | 00001 | 11111 |
+
+Each gap below has 24 throws from 1.5 through 2 m at 10 cm intervals,
+excluding the 1 m control. Totals count fallen pieces.
+
+| Gap | Touching | 5 mm | 10 mm | 20 mm | 40 mm |
+|---|---:|---:|---:|---:|---:|
+| 9057793 | 24 | 24 | 24 | 24 | 104 |
+| 469397a | 24 | 26 | 68 | 95 | 113 |
+
+The touching row still moves together until the last piece separates.
+Small changes of pitch and release can change which pieces fall.
+In `development ticks`, 64 of the 96 longer 10 mm trials took multiple
+pieces, 32 took one. Total down rose from 96 to 258. The equivalent
+touching rows still took 96. The regression tests check clearance,
+impulses, ground timing and natural rest without awarding a multiple.
+
+### Group comparisons
+
 Run `node tools/geometrycheck.mjs development sweep` for the full profile,
 or use `development player` for one meter. Compare with `control groups`
 (original), `rounded groups` (shape only) and `control sweep` (hand only).
@@ -223,12 +272,17 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 | m | Control | Field | Control ARC 45 | Field ARC 45 |
 |---:|---:|---:|---:|---:|
 | 1 | 106 | 142 | 16 | 42 |
-| 1.5 | 130 | 129 | 58 | 40 |
-| 1.75 | 123 | 120 | 66 | 34 |
-| 1.8 | 128 | 127 | 78 | 30 |
-| 1.85 | 124 | 120 | 84 | 31 |
-| 1.999 | 120 | 116 | 23 | 41 |
-| 2.001 | 100 | 122 | 32 | 30 |
+| 1.5 | 130 | 129 | 58 | 55 |
+| 1.75 | 123 | 130 | 66 | 59 |
+| 1.8 | 128 | 146 | 78 | 62 |
+| 1.85 | 124 | 148 | 84 | 60 |
+| 1.999 | 120 | 137 | 23 | 66 |
+| 2.001 | 100 | 137 | 32 | 62 |
+
+At 469397a all 294 default group shots reached wood first. The 42 at
+one meter stayed at 142. The other 252 took 827, with at least three
+down on 188 throws. ARC 45 took 364 across the same longer layouts.
+The breakdown above includes misses and single knockdowns.
 
 At 9f81224 all 294 default group shots reached wood first. At 1 m,
 35/42 took at least three. The default took 142 at 1 m and 734 over
@@ -253,7 +307,11 @@ Run `node tools/geometrycheck.mjs development ticks` for 224 paired
 direct shots. Hold release fixed and compare ideal power with the nearest
 touch tick and its two neighbors. These probes isolate power rounding.
 Actual timed controls run in the two client tests. Compare the raw ground
-seed 0 and practice seed 2086116039 on both sides. On the latter from
+seed 0 and practice seed 2086116039 on both sides.
+
+### Earlier centered throws at 9f81224
+
+On practice seed 2086116039 from
 side A, 1 m, the three power ticks in increasing order took five, five
 and three. The earlier saved 7.0034 m/s throw clears five. At 1.8 m
 the centered packed throw took only the rear Kubb. On the raw pitch, impact propagated from the
