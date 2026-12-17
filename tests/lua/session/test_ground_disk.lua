@@ -52,3 +52,32 @@ test("turning a drill and steady wind together preserves the ground impulse",fun
 	W.tune.contactOnPressure,W.tune.groundDisk,W.tune.warmClosing,B.tune.rounded=pressure,disk,warm,rounded
 	if not ok then error(err,0) end
 end)
+
+-- Sand, physfuzz 9237:39 reduced to just its drilled kubb.
+test("the sliding corner of a drill cannot add energy on sand", function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig=1,1,1,1,1
+	local ok,err=pcall(function()
+		local w=W.new{surface="sand",stakes=false}
+		local b=W.launchDrill(w,"t1",-1.9,0,0.023719959368976407,52.078391786078193,
+			6.430963916972412,37.921608213921807,0,3,0,1)
+		for _=1,350 do
+			W.step(w)
+			if w.firstContact then break end
+		end
+		expect.eq(w.firstContact.with,"ground")
+		-- The third step of this slide used to integrate a loaded
+		-- contact and then drop it entirely in the relaxation pass.
+		for _=1,2 do
+			local before=W.energy(w)
+			W.step(w)
+			expect.truthy(W.energy(w)<before,"ground added energy during a slide")
+			expect.truthy(b.groundImpulse>0,"ground pressure cycled back to zero")
+		end
+		W.run(w)
+		expect.eq(W.completion(w),"rest")
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig=table.unpack(saved)
+	if not ok then error(err,0) end
+end)

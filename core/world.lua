@@ -1262,6 +1262,30 @@ local function groundTangent(k1, k2, c, o1, o2, v1, v2, cap)
 	return x*s,y*s
 end
 
+-- A previously unloaded point can enter a two-cycle: its new
+-- friction alone unloads the point next pass, so friction disappears
+-- too and the original load returns. The target normal speed then lies
+-- between zero impulse and the trial load with its own friction.
+local function groundLoad(r, lam, v1, v2, cross, l1, l2)
+	local ax, ay = r[K_ANX], r[K_ANY]
+	local cx = ax * r[K_WA1X] + ay * r[K_WA1Y]
+	local cy = ax * r[K_WA2X] + ay * r[K_WA2Y]
+	local kn = 1 / r[K_MN]
+	if cx * l1 + cy * l2 < kn * lam then return lam, l1, l2 end
+	local lo, hi = 0, lam
+	local k1, k2, mu = 1 / r[K_MT1], 1 / r[K_MT2], r[K_MU]
+	local n
+	for _ = 1, 48 do
+		n = (lo + hi) * 0.5
+		local d = n - lam
+		l1, l2 = groundTangent(k1, k2, cross, 0, 0, v1 + cx * d, v2 + cy * d, mu * n)
+		local gap = kn * d + cx * l1 + cy * l2
+		if abs(gap) < 1e-12 then break end
+		if gap > 0 then hi = n else lo = n end
+	end
+	return n, l1, l2
+end
+
 local function solve(tk, list, n)
 	local dm = 0
 	for i = 1, n do
@@ -1295,11 +1319,8 @@ local function solve(tk, list, n)
 			end
 			local lam = old - r[K_MN] * (vn - r[tk])
 			if lam < 0 then lam = 0 end
-			r[K_LN] = lam
-			if lam > r[K_LNMAX] then r[K_LNMAX] = lam end
 			local d = lam - old
 			if d ~= 0 then
-				if d > dm then dm = d elseif -d > dm then dm = -d end
 				avz = avz + ima * d
 				awx, awy, awz = awx + d * r[K_WANX], awy + d * r[K_WANY], awz + d * r[K_WANZ]
 			end
@@ -1311,6 +1332,15 @@ local function solve(tk, list, n)
 			if world.tune.groundDisk > 0 and a.shape == 1 then
 				local cross = a1y * r[K_WA2Y] + a1z * r[K_WA2Z]
 				l1, l2 = groundTangent(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2, v1, v2, r[K_MU] * lam)
+				if old == 0 and lam > 0 and o1 == 0 and o2 == 0 then
+					local prior = lam
+					lam, l1, l2 = groundLoad(r, lam, v1, v2, cross, l1, l2)
+					if lam ~= prior then
+						local dl = lam - prior
+						avz = avz + ima * dl
+						awx, awy, awz = awx + dl * r[K_WANX], awy + dl * r[K_WANY], awz + dl * r[K_WANZ]
+					end
+				end
 			else
 				l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
 				local cap = r[K_MU] * lam
@@ -1320,6 +1350,10 @@ local function solve(tk, list, n)
 					l1, l2 = l1 * s, l2 * s
 				end
 			end
+			d = lam - old
+			if d > dm then dm = d elseif -d > dm then dm = -d end
+			r[K_LN] = lam
+			if lam > r[K_LNMAX] then r[K_LNMAX] = lam end
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
 			if d1 ~= 0 or d2 ~= 0 then
