@@ -29,13 +29,14 @@ local function prepare(side, mm, layout, dx, dy, arc, snap)
     local line = 4.15 - mm / 1000
     local s = T.new {surface="grass"}
     local ids, pieces = {}, {}
+    local other = side=="A" and "B" or "A"
     for i, pair in ipairs(layout) do
         ids[i] = "k"..i
-        pieces[i] = {id=ids[i], kind="kubb", half="B", role="field",
+        pieces[i] = {id=ids[i], kind="kubb", half=other, role="field",
             x=1.32+pair[1]/1000, y=4.15+pair[2]/1000}
     end
     pieces[#pieces+1] = {id="king", kind="king", x=0, y=4}
-    pieces[#pieces+1] = {id="own", kind="kubb", half="A", role="field", x=-1.3, y=line}
+    pieces[#pieces+1] = {id="own", kind="kubb", half=side, role="field", x=-1.3, y=line}
     T.prepare(s, {side=side, lineY=0, forwardY=line, advY=line, projectile="baton",
         pieces=pieces, targets=ids, batonId="b"})
     T.setTarget(s, 1.32+dx/1000, 4.15+dy/1000, snap)
@@ -150,17 +151,21 @@ local function log(w,id,g,n,kind,level,side,spin,turn)
  print(string.format("%s,%s,%d,%d,%s,%s,%s,%s,%.4f,%.4f,%.4f,%.6f,%.2f,%.2f,%.4f,%.4f,%s,%s,%s,%d",
   kind,level,g,n,side,id,spin,state,b.x,b.y,b.z,b.bevel,roll,pitch,distance,w.time,W.completion(w),tostring(b.awake),tostring(w.firstHit and w.firstHit.with or "-"),turn))
 end
-assert(mode=="drops" or mode=="matches")
+assert(mode=="drops" or mode=="spin" or mode=="matches")
 local lo,hi=201,260
+local taps={-1,0,1}
+-- New marks, both spin directions and the full SPIN range. Reuse each swing
+-- across settings, including the planner's normal roll compensation.
+if mode=="spin" then lo,hi,taps=461,660,{-3,-2,-1,0,1,2,3} end
 if heldOut then lo,hi=261,460 end
 if mode=="matches" then lo,hi=901,903 end
 for g=lo,hi do
- if mode=="drops" then
+ if mode~="matches" then
   local side=g%2==1 and "A" or "B"
   local r=A.rng(12000+g)
   local x,y=0.85+1.1*r.next(),4.3+1.7*r.next()
   local back,release=8*r.next()-4,14*r.next()-7
-  for _,spin in ipairs{-1,0,1} do
+  for _,spin in ipairs(taps) do
    local s=T.new{surface="grass",scene="day",ground=tw.web.session.groundFor(g,"day","grass")}
    s.kingGuard=true
    T.prepare(s,{kind="toss",kubb="k",projectile="kubb",side=side,n=1,of=1,lineY=0,pieces={}})
