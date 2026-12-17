@@ -259,6 +259,17 @@ local function arcShown(s)
 	return throw.tune.arc and (s.drill or s.projectile ~= "kubb")
 end
 
+-- prepare solves the initial offer. A watched computer can choose a
+-- different lane, stance and ARC. Draw that plan before its hand errors.
+local function watchedBaton(s)
+	return s.watching and s.cpuTarget and s.cpuPlan and s.projectile == "baton"
+		and tw.autothrow.tune.sharedHand == 1
+end
+
+function throw.aimPlan(s)
+	return watchedBaton(s) and s.cpuPlan or s.sol
+end
+
 -- The carry of a baton's solved launch: how far its centre goes from the hand until it is
 -- down at the plan's aim height (flight.carry, with the baton's drag). The last one is
 -- kept (the aim draws the same plan many frames running).
@@ -283,7 +294,7 @@ end
 -- (replan's s.aimFace) the arc stops where it reaches the piece's near face,
 -- a hair above the aim height: the fourth value is the time drawn to.
 local function arcLaunch(s)
-	local sol = s.sol
+	local sol = throw.aimPlan(s)
 	local speed, loft, sw = sol.speed or 0, sol.loft or 32, sol.swivel or 0
 	local T, R, z1 = sol.T, sol.land, drill.tune.landZ
 	local Tdraw = nil
@@ -324,7 +335,7 @@ end
 -- Where the planned arc starts: the hand (x, y, z), ahead of the stance and
 -- lower on a short baton (plan.solve's handZ, handFwd).
 local function arcOrigin(s)
-	local sol = s.sol
+	local sol = throw.aimPlan(s)
 	local h, f = flight.tune.handHeight, 0
 	if s.projectile ~= "kubb" and sol and sol.handZ then h, f = sol.handZ, sol.handFwd or 0 end
 	local sw = sol and sol.swivel or 0
@@ -337,7 +348,7 @@ end
 -- Wind and errors in the stroke still belong to the throw, never the guide.
 local path = { r = {}, z = {} }
 local function carryArc(s)
-	local p = s.sol
+	local p = throw.aimPlan(s)
 	if not throw.tune.carryArc or s.projectile == "kubb" or s.aimFace
 		or not (p.flightT and p.flightT > 0 and p.handZ and p.speed and p.loft) then return end
 	local n, k = throw.tune.arcPoints, flight.tune.dragK.baton
@@ -360,7 +371,8 @@ local function sampleArc(s, xs, ys, zs)
 	local curve = carryArc(s)
 	local n = 0
 	if curve then
-		local dx, dy = math.sin(s.sol.swivel), math.cos(s.sol.swivel)
+		local sw = throw.aimPlan(s).swivel
+		local dx, dy = math.sin(sw), math.cos(sw)
 		for i = t.arcSkip, t.arcPoints do
 			n = n + 1
 			xs[n], ys[n], zs[n] = x0 + dx * curve.r[i], y0 + dy * curve.r[i], curve.z[i]
@@ -1394,6 +1406,13 @@ function throw.showAim(s, a)
 	-- computer aims at (a.on), not the one the circle was on before (a
 	-- play-test match: four batons of a turn labelled a4 were aimed at a3)
 	if s.cpuTarget then s.markerX, s.markerY, s.markerOnId = P.tx, P.ty, a.on end
+	if watchedBaton(s) then
+		-- Keep the camera and ARC on the same clean line. cpuLaunch still
+		-- plays the actual swing, including its miss.
+		s.swivel, s.release, s.aimFace = P.swivel, P.release, nil
+		s.arcMin = plan.arcFloor { projectile = "baton", px = a.x, py = a.y, tx = P.tx, ty = P.ty,
+			aimZ = plan.aimZFor(a.on == "king" and "king" or "kubb"), meter = P.level.meter, law = s.law }
+	end
 	aimCamera(s)
 end
 
