@@ -110,8 +110,8 @@ end
 -- Capsule b against the ground: its two end spheres. A baton with a real end
 -- (body.tune.batonEnd: b.rim > 0) meets it with its rims (groundRim, below).
 local groundRim
-function collide.groundCapsule(b, margin)
-	if (b.rim or 0) > 0 then return groundRim(b, margin) end
+function collide.groundCapsule(b, margin, track)
+	if (b.rim or 0) > 0 then return groundRim(b, margin, track) end
 	local hl, r = b.hl, b.r
 	local ax, ay, az = b.r13 * hl, b.r23 * hl, b.r33 * hl
 	local z1, z2 = b.z - az - r, b.z + az - r
@@ -1500,10 +1500,29 @@ local function rimDirs(b, ux, uy, uz, nx, ny, nz)
 end
 collide.rimDirs = rimDirs
 
--- A rim baton against the ground: each end's four rim points below the margin.
--- Slots: the lowest point of the end at -u is 1 and of the end at +u 2 (the capsule's
--- end spheres' slots), the other three 3, 4, 5 and 6, 7, 8.
-groundRim = function(b, margin)
+-- The lowest direction d can turn through half a circle as a baton rocks
+-- across vertical. Keep the previous d's ground slot on the nearest new
+-- sample. Both ends share this basis. Only the world advances the history.
+local halfSector = { [4] = math.cos(math.pi/4), [8] = math.cos(math.pi/8) }
+local function rimShift(b, dx, dy, dz, ex, ey, ez)
+	local x, y, z = b.rimDX, b.rimDY, b.rimDZ
+	if not x then return 0 end
+	local n, shift = b.rimN, b.rimShift
+	local d = x*dx + y*dy + z*dz
+	if d >= halfSector[n] then return shift end
+	local e = x*ex + y*ey + z*ez
+	local rc, rs = RIMC[n], RIMS[n]
+	local best, nearest = d, 0
+	for k = 1, n-1 do
+		local dot = d*rc[k+1] + e*rs[k+1]
+		if dot > best then best, nearest = dot, k end
+	end
+	return (shift - nearest) % n
+end
+
+-- Ground slots at -u are 1 and 3..N+1, at +u 2 and N+2..2N.
+-- Only the labels move. Test the exact lowest point first as before.
+groundRim = function(b, margin, track)
 	local ux, uy, uz = b.r13, b.r23, b.r33
 	local ec, rc, rho = b.ec, b.rc, b.rim
 	local q = 1 - uz * uz
@@ -1512,11 +1531,19 @@ groundRim = function(b, margin)
 	-- the lowest point of either rim is rc q below its circle's centre, less rho
 	local zc, dzc = b.z, ec * uz
 	if dzc < 0 then dzc = -dzc end
-	if zc - dzc - rc * q - rho >= margin then return end
+	if zc - dzc - rc * q - rho >= margin then
+		if track and b.rimDX then b.rimDX, b.rimDY, b.rimDZ, b.rimShift = nil, nil, nil, nil end
+		return
+	end
 	-- d: straight down across the end, (uz u - z) / q
 	local dx, dy, dz, ex, ey, ez = rimDirs(b, ux, uy, uz, 0, 0, 1)
 	local N = b.rimN
 	local RC, RS = RIMC[N], RIMS[N]
+	local shift = 0
+	if track and tw.body.tune.rounded > 0 then
+		shift = rimShift(b, dx, dy, dz, ex, ey, ez)
+		b.rimDX, b.rimDY, b.rimDZ, b.rimShift = dx, dy, dz, shift
+	end
 	local i = C.n
 	for a = -1, 1, 2 do
 		local cx, cy, cz = b.x + a * ec * ux, b.y + a * ec * uy, b.z + a * ec * uz
@@ -1533,7 +1560,8 @@ groundRim = function(b, margin)
 				end
 				if z < m2 then
 					i = i + 1
-					cA[i], cB[i], cSlot[i] = b, false, (k == 0) and s0 or (s1 + k)
+					local slot = shift == 0 and k or (k + shift) % N
+					cA[i], cB[i], cSlot[i] = b, false, (slot == 0) and s0 or (s1 + slot)
 					cPx[i], cPy[i], cPz[i] = cx + rc * px, cy + rc * py, z
 					cNx[i], cNy[i], cNz[i] = 0, 0, 1
 					cSep[i] = z

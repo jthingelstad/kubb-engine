@@ -1094,6 +1094,14 @@ function plan.launchRate(sol,speed)
 	return rate
 end
 
+-- A level grip can be locked, or the wrist can exactly cancel the arm
+-- at this speed. Nominal speed supplies the preview, measured speed the
+-- throw. Reconstruct both from the plan instead of a distance threshold.
+function plan.flatBaton(sol, speed)
+	return plan.tune.flatHand == 1 and sol.arm == true
+		and flight.levelGrip(plan.launchRate(sol, speed), sol.squareTip)
+end
+
 local function armPose(tip,rate,T,d,share,halfTurns)
 	local a,w = plan.wristFor(tip,rate,T,d,halfTurns)
 	if not share then return a,w,rate+w end
@@ -1502,7 +1510,7 @@ end
 -- pitch before the throw can establish this exception.
 function plan.batonLegal(sol, launch, setup)
 	if abs(launch.tilt) <= plan.tune.legalTiltDeg then return true end
-	if sol.armShare ~= 0 or not flight.levelGrip(launch.tumble, launch.tip) then return false end
+	if not plan.flatBaton(sol, launch.speed) or not flight.levelGrip(launch.tumble, launch.tip) then return false end
 	if not setup or not setup.forwardY or setup.forwardY <= setup.lineY then return false end
 	local other = setup.side == "A" and "B" or "A"
 	for _, p in ipairs(setup.items or setup.pieces) do
