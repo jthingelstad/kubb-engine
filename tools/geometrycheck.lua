@@ -60,6 +60,14 @@ local function measure(side,mm,layout,dx,arc)
     end
     local step,peaks=W.step,{}
     W.step=function(w)
+        -- onContact observes the body after the solver. A collision can
+        -- already have turned the baton. Check every incoming pose instead.
+        if (mode=="player" or (mode=="sweep" and mm==1000)) and not w.firstContact then
+            local b=w.projectile
+            assert(math.abs(b.r33)<1e-9,"baton turned before contact")
+            assert(math.abs(b.r13*math.sin(L.swivel)+b.r23*math.cos(L.swivel)-1)<1e-9,
+                "baton left the line before contact")
+        end
         local done=step(w)
         for i,id in ipairs(ids) do
             local energy=body.kinetic(w.byId[id])
@@ -71,6 +79,9 @@ local function measure(side,mm,layout,dx,arc)
     local ok,rec,res=pcall(T.fire,s,L,how)
     W.step=step
     assert(ok,rec)
+    if mode=="player" or (mode=="sweep" and mm==1000) then
+        assert(res.firstContact.with:match("^k%d+$"),"expected field wood first")
+    end
     assert(L.legal and res.completion=="rest" and not res.kingToppled)
     local bits,contacts={},{}
     for i,id in ipairs(ids) do bits[i]=res.bodies[id].toppled and "1" or "0" end
