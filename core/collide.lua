@@ -1204,6 +1204,9 @@ local INCORE = false   -- capsuleRim is running the capsule's own contacts (no t
 function collide.capsuleBox(A, B, margin)
 	if (A.rim or 0) > 0 and not INCORE then return capsuleRim(A, B, margin) end
 	local hl, r = A.hl, A.r
+	-- The straight shaft runs to the rim centres, beyond the ends of
+	-- the inner capsule. capsuleRim removes the temporary spherical caps.
+	if INCORE and B.sideRadius then hl = A.ec end
 	local ax, ay, az = A.r13 * hl, A.r23 * hl, A.r33 * hl
 	local x1, y1, z1 = A.x - ax, A.y - ay, A.z - az
 	local x2, y2, z2 = A.x + ax, A.y + ay, A.z + az
@@ -1580,6 +1583,33 @@ local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 	return nx, ny, nz, uy * nz - uz * ny, uz * nx - ux * nz, ux * ny - uy * nx
 end
 
+-- A rounded corner can meet the flat interior of a baton's end while
+-- the *entire* rim is clear. Look up the block's support toward the end,
+-- then check that it projects inside the disk. n points from B to A.
+local function flatEnd(A,B,ex,ey,ez,nx,ny,nz,margin,first)
+	local x,y,z = tw.piece.corner(B,B.r11*nx+B.r21*ny+B.r31*nz,
+		B.r12*nx+B.r22*ny+B.r32*nz,B.r13*nx+B.r23*ny+B.r33*nz)
+	if not x then return end
+	local px = B.x + B.r11*x + B.r12*y + B.r13*z
+	local py = B.y + B.r21*x + B.r22*y + B.r23*z
+	local pz = B.z + B.r31*x + B.r32*y + B.r33*z
+	local dx,dy,dz = ex-px,ey-py,ez-pz
+	local along = dx*nx+dy*ny+dz*nz
+	local gap = along-A.rim
+	-- Beyond the rim centre the corner is already inside the shaft.
+	if along < 0 or gap >= margin then return end
+	-- Give a point exactly on the seam to the rim, even after rotation.
+	if dx*dx+dy*dy+dz*dz-along*along >= A.rc*A.rc-1e-12 then return end
+	add(A,B,px+gap*nx,py+gap*ny,pz+gap*nz,nx,ny,nz,gap,0)
+	-- Stay within the solver's end manifold budget. Keep the deepest
+	-- point in place of the most distant potential rim contact.
+	if C.n-first > A.rimN then
+		local far = first+1
+		for i=far+1,C.n-1 do if cSep[i]>cSep[far] then far=i end end
+		keepDeeper(far)
+	end
+end
+
 -- A rim baton A against box B: the capsule's contacts less those on a dome's cap, then
 -- each end's rim.
 capsuleRim = function(A, B, margin)
@@ -1597,7 +1627,13 @@ capsuleRim = function(A, B, margin)
 		-- the ball's centre along the axis (the contact is r from it, against the normal)
 		local s = (cPx[i] + nx * r - X) * ux + (cPy[i] + ny * r - Y) * uy + (cPz[i] + nz * r - Z) * uz
 		local nu = nx * ux + ny * uy + nz * uz
-		if not ((s > edge and nu < -CAP_SIN) or (s < -edge and nu > CAP_SIN)) then
+		local cap = (s > edge and nu < -CAP_SIN) or (s < -edge and nu > CAP_SIN)
+		if B.sideRadius then
+			-- At the end plane the rim owns the contact. A temporary
+			-- end sphere must never hit wood outside the shaft.
+			cap = abs(s) >= A.ec-1e-9 or abs(s-r*nu) > A.ec
+		end
+		if not cap then
 			j = j + 1
 			if j ~= i then
 				cA[j], cB[j], cSlot[j] = cA[i], cB[i], cSlot[i]
@@ -1641,6 +1677,10 @@ capsuleRim = function(A, B, margin)
 					local c, s = RC[k + 1], RS[k + 1]
 					FEAT = fb + k
 					sphereBox(A, B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho, m2)
+				end
+				if B.sideRadius then
+					FEAT = fb+8
+					flatEnd(A,B,ex,ey,ez,-a*ux,-a*uy,-a*uz,margin,first)
 				end
 				-- the end's rim points are one manifold in the solver (core/world)
 				local sl = (a < 0) and RIM_SLOT1 or RIM_SLOT2
