@@ -145,25 +145,33 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 137 | 16 | 47 |
-| 1.5 | 130 | 148 | 58 | 48 |
-| 1.75 | 123 | 148 | 66 | 43 |
-| 1.8 | 128 | 130 | 78 | 49 |
-| 1.85 | 124 | 138 | 84 | 50 |
-| 1.999 | 120 | 154 | 23 | 51 |
-| 2.001 | 100 | 131 | 32 | 51 |
+| 1 | 106 | 137 | 16 | 49 |
+| 1.5 | 130 | 156 | 58 | 48 |
+| 1.75 | 123 | 154 | 66 | 35 |
+| 1.8 | 128 | 134 | 78 | 49 |
+| 1.85 | 124 | 139 | 84 | 50 |
+| 1.999 | 120 | 158 | 23 | 53 |
+| 2.001 | 100 | 130 | 32 | 51 |
 
 All 294 default group throws hit wood first and knocked at least one down.
-At one meter, 30/42 took at least three. The packed row took 22 of 30,
-up from 7 on control. The centered practice shot takes five. In a centered
-1.8 m practice shot the front row still resists and only one falls. ARC 45
-takes fewer from 1.5 to 1.85 m. These are repeatable stress cases.
+At one meter, 30/42 took at least three. The packed row took 21 of 30,
+up from 7 on control. The centered timed practice shot takes five.
+The direct sweep at the same nominal distance takes two down the center.
+At 1.8 m the centered sweep still takes only the last piece. Over the six
+longer distances, defaults took 871 vs 725 and ARC 45 took 286 vs 341.
+These are repeatable stress cases. Small input changes still matter.
+
+Both clients check POWER against the engine's 30° backswing threshold.
+The development dial supplies the last safe tick below 180° for accepted
+timed releases. At ARC 165 a stop of 179.9996° used to round onto the
+crank overrun. The emitted stroke now stays inside the band and launches
+at 51.3° from 1.8 m. Feedback still uses the tap time.
 
 Keep the comparisons separate. Commit 88d933c took 159 at 1 m and 104 at
 1.8 m. After the wrist and height changes alone (b4223ac), those totals
 were 159 and 131. Solving ground friction in both directions and correcting
-contact history reduced them to 137 and 130. Retain the physical invariants
-below and investigate the remaining variation in transfer between neighbors.
+contact history reduced them to 137 and 130 at 07a1859. The contact and
+landing fixes below left 137 and 134. Check transfer between neighbors.
 
 Read `peak_mJ` as sampled kinetic energy for each Kubb, in layout order.
 Sampling only at 240 Hz missed fast transfers. The probe now also samples
@@ -175,6 +183,15 @@ final counts still differed (five and one). Check sensitivity to the
 solver step before attributing this to a change in launch power.
 `first_wood_z_mm` is the first reported contact point. The axis and
 the rest of the contact patch may be at other heights.
+
+### Contact surfaces
+
+A block corner touching the flat end of a baton used to fall between
+sampled rim points. Test the block's support against the end disk and
+extend the shaft to the start of the rim. Discard the temporary capsule
+domes there. The checks include both ends, with 0.1 mm overlaps and gaps.
+For each block pair use each piece's own surface for the friction lever.
+A midpoint misplaced each lever by half the gap.
 
 ### Ground contact
 
@@ -201,15 +218,25 @@ reloading the corner. For this cycle, solve for the load between zero and
 the trial pressure, recomputing friction at each trial. The isolated drill
 previously gained 5.01 mJ in the step. It now loses 215 mJ and settles.
 
+Only a loaded corner can receive a bounce. In drill 276 a provisional
+solver pass had given 0.28 N·s of bounce to a corner still 8.7 mm up.
+Use the same adaptive stepping on fast approaches to the ground whether
+or not another piece is nearby. A stationary bystander 18 cm behind the
+drill used to change the remaining spin from −0.23 to −36.11 rad/s.
+The isolated and bystander cases now agree in 36 comparisons. Discard
+the cached impact when the step grows so it cannot be amplified on reset.
+
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
-All 2,100 cases passed the four checks after the fix. The development
-switches leave the control profile alone.
+All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
+750. Throw 154 exceeded the 20 m travel check on all three surfaces and
+settled naturally. Control also exceeded it on grass and snow. Leave that
+limit in place while investigating long throws.
 
 ```sh
 lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
   --set body.rounded=1 --set world.contactOnPressure=1 \
   --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
-  --only energy,penetration,rest,finite
+  --set world.groundSub=1 --only energy,penetration,rest,finite
 ```
 
 For a second sample, run `node tools/geometrycheck.mjs development drops --held-out`
@@ -221,7 +248,7 @@ bracket the first full step with ground pressure. The native harness takes
 |---|---:|---:|---:|
 | Control | 41 | 10 | 6 |
 | Rounded only | 0 | 12 | 10 |
-| Development | 0 | 9 | 9 |
+| Development | 0 | 2 | 0 |
 
 Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
 (seeds 461–660) at each whole SPIN setting. Both directions use the same
@@ -232,13 +259,14 @@ vertical at rest. The thresholds only classify the output.
 | Absolute SPIN setting | Initial rad/s | Throws | Control ends | Development ends |
 |---:|---:|---:|---:|---:|
 | 0 | 3 | 200 | 3 | 2 |
-| 1 | 25 | 400 | 9 | 7 |
+| 1 | 25 | 400 | 9 | 0 |
 | 2 | 47 | 400 | 0 | 0 |
 | 3 | 69 | 400 | 1 | 0 |
 
 All 1,400 settled. The control left 106 on edges, development zero.
-The 25 rad/s case remains a concern. The higher settings merit separate
-comparison with measured real spins before drawing any frequency conclusion.
+Across all three sets, all 1,720 nonzero dial throws lay on a broad face.
+Four of 460 with the dial at zero stood on end. No rest pose is forced.
+Compare with real spin measurements before inferring match frequencies.
 The web and native hosts agreed on the 672 group and single throws, the
 original 780 drill cases, these additional 1,400 drills, the six terrain
 fixtures and three Pro match traces at the probes' logged precision.
