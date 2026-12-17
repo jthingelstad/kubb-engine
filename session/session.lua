@@ -1042,7 +1042,7 @@ end
 -- The aim as drawn: the circle, the stance, the plan, the arc, the rail.
 function Session:aimView()
 	local ts = self.ts
-	local sol = ts.sol
+	local sol = throw.aimPlan(ts)
 	-- A level, non-rotating baton has no plane of rotation for TILT to
 	-- lean. A low ARC by itself says nothing about whether it turns.
 	local flatBaton
