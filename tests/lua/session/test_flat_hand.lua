@@ -110,6 +110,33 @@ trial("even at point blank the real baton travels before first contact",function
 	end
 end)
 
+trial("aiming through a row does not start a throw in the front Kubb",function()
+	for _,side in ipairs{"A","B"} do
+		for _,line in ipairs{3.8,3.9,3.99} do
+			local pieces,ids={},{}
+			for i=1,5 do
+				ids[i]="k"..i
+				pieces[i]={kind="kubb",id=ids[i],x=1.32,y=4.15+(i-1)*0.08,
+					half=side=="A" and "B" or "A",role="field"}
+			end
+			for _,index in ipairs{1,3,5} do
+				local s=T.new{surface="grass"}
+				T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+					batonId="b",targets=ids,pieces=pieces})
+				T.setTarget(s,1.32,pieces[index].y,false)
+				T.setStance(s,1.32,line)
+				expect.eq(s.markerY,pieces[index].y)
+				local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+					flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+				local _,r=T.fire(s,L,how)
+				expect.eq(r.firstContact.with,"k1")
+				expect.truthy(r.firstContact.t>0,"started in k1 aiming at "..ids[index].." from "..line)
+				expect.eq(r.completion,"rest")
+			end
+		end
+	end
+end)
+
 trial("the leading end meets the face throughout the arm transition",function()
 	-- A wood-first check alone also accepts a glancing touch above the top.
 	-- Test the contact on the actual piece, without requiring a score.

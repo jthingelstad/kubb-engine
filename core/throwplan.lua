@@ -32,6 +32,7 @@
 -- the scales) make no tables or closures: they fill an `out` table.
 import "core/tw"
 import "core/flight"
+import "core/pitch"
 import "core/drill"
 import "core/body"
 
@@ -1037,9 +1038,9 @@ local function strikeHeight(height,share)
 end
 
 -- Use the same nominal release for the planner, stance and actual throw.
--- The arm height is a property of distance and scene. Pick it for a
--- level default throw against the near face of a standing field piece.
-function plan.handAt(d,law,arm)
+-- The level hand needs clearance from the playing half even when the
+-- marker is behind the first row. No piece search or correction to aim.
+function plan.handAt(d,law,arm,py)
 	if not arm or plan.tune.flatHand ~= 1 or d >= flight.tune.nearM then
 		return flight.handAt(d,law)
 	end
@@ -1054,7 +1055,17 @@ function plan.handAt(d,law,arm)
 	pace = ft.nearDriveSpeed + share*(pace-ft.nearDriveSpeed)
 	local rel = plan.arcFor("baton",d)
 	local tip = pi/2 + share*(plan.armTip(rel)-pi/2)
-	return flight.handAt(d,law,reach,height,tip,plan.loftFor(rel),pace)
+	local h,fwd,flat,near = flight.handBounds(d)
+	-- Leave room for a real flight to the marker. Keep the low hand
+	-- on the thrower's side of the nearest possible wood (the King
+	-- straddles midfield). Give the reach back as the arm rises.
+	fwd = math.min(fwd,d-reach-flight.minCarry)
+	local line = math.max(0,tw.pitch.center-py)
+	local limit = line - body.kinds.king.hx - baton.length/2 - flight.minCarry
+	if limit < fwd then fwd = limit + share*(fwd-limit) end
+	local lo = math.max(flight.lowHand(tip),height)
+	h = flight.driveHeight(h,lo,d-fwd-reach,height,pace,rad(plan.loftFor(rel)*flat),law)
+	return h,fwd,flat,near,tip
 end
 
 -- A firm grip cancels the arm's turn at *actual* release speed. The
@@ -1129,7 +1140,7 @@ function plan.solve(q, out)
 		-- a short throw (flight.tune "The hand at a short throw"): the hand lower
 		-- and ahead of the feet, the loft flatter, and the centre aimed through a
 		-- piece's face rather than over its top
-		local h, fwd, flat, near, tip = plan.handAt(d, law, plan.armFor(lv))
+		local h, fwd, flat, near, tip = plan.handAt(d, law, plan.armFor(lv), py)
 		out.handZ, out.handFwd, out.loftShare, out.handTip, out.nearShare = h, fwd, flat, tip, near
 		if near > 0 and z > 0 then z = z + (ft.nearAimZ - z) * near end
 		if flat ~= 1 then loft = loft * flat end

@@ -219,40 +219,25 @@ end
 -- too, so a very short throw cannot start inside the target.
 flight.minCarry = 0.10
 
--- The hand for a baton planned d metres from the stance (tune "The hand at a
--- short throw"): its height (m), how far ahead of the feet along the throw it
--- lets go (m), the share of the loft kept, s (0 at nearM and over, 1 at d = 0:
--- how far into the short throw it is) and the tip (rad forward from upright).
--- It depends on d alone, so a throw's action (its stance and circle) gives the
--- same hand on every client. nil or d >= nearM: handHeight, 0, 1, 0 and 0,
--- exactly. No tables.
-function flight.handAt(d, law, lead, height, lean, fieldLoft, fieldSpeed)
+-- Range of motion before fitting the launch speed. Called below nearM.
+function flight.handBounds(d)
 	local t = flight.tune
-	if not d or d >= t.nearM then return t.handHeight, 0, 1, 0, 0 end
-	if d < 0 then d = 0 end
 	local s = 1 - d / t.nearM
-	local fwd = t.nearReach * s
-	if fwd > 0.5 * d then fwd = 0.5 * d end
-	-- The leading end reaches the near face before the center passes
-	-- the marker. At point blank let go behind the line if necessary.
-	if lead then fwd = math.min(fwd, d - lead - flight.minCarry) end
+	local fwd = math.min(t.nearReach * s, 0.5 * d)
 	local h = t.handHeight - (t.handHeight - t.nearHandHeight) * s
-	local tip = lean or t.nearTip * s
-	-- lower the hand until a release at the drive speed and the flattened
-	-- field loft carries just to the aim at the target, a kubb's (nearAimRef
-	-- toward nearAimZ, as plan.solve; bisection; the carry
-	-- grows with the height; the carry is never taken under 0.1 m, as plan.solve)
-	local R, z, k = d - fwd, t.nearAimRef + (t.nearAimZ - t.nearAimRef) * s, t.dragK.baton
-	-- A level baton reaches a face before its center gets to the marker.
-	-- Solve for the hand at that distance, independent of the actual ARC.
-	if lead then R, z = R - lead, height end
+	return h, fwd, 1 - t.nearFlatten * s, s
+end
+
+function flight.lowHand(tip)
+	local t = flight.tune
+	return (0.5 * t.batonLength - t.batonRadius) * cos(tip) + t.batonRadius + t.nearLow
+end
+
+-- Lower the hand within [lo,h] until the nominal drive at loft e
+-- (radians) carries R meters to height z. Carry grows with height.
+function flight.driveHeight(h, lo, R, z, pace, e, law)
+	local k = flight.tune.dragK.baton
 	if R < flight.minCarry then R = flight.minCarry end
-	local pace = fieldSpeed or flight.driveSpeed(s)
-	local e = rad((fieldLoft or t.nearLoftDeg) * (1 - t.nearFlatten * s))
-	local lo = (0.5 * t.batonLength - t.batonRadius) * cos(tip) + t.batonRadius + t.nearLow
-	-- The legacy bowl needs room for its later aim correction. A fixed
-	-- drive line can fall less than 5 mm over its whole flight.
-	lo = math.max(lo, lead and z or z + 0.005)
 	if h > lo and carry(pace, e, h - z, k, law) > R then
 		if carry(pace, e, lo - z, k, law) >= R then
 			h = lo
@@ -270,7 +255,27 @@ function flight.handAt(d, law, lead, height, lean, fieldLoft, fieldSpeed)
 			h = 0.5 * (a + b)
 		end
 	end
-	return h, fwd, 1 - t.nearFlatten * s, s, tip
+	return h
+end
+
+-- The hand for a baton planned d metres from the stance (tune "The hand at a
+-- short throw"): its height (m), how far ahead of the feet along the throw it
+-- lets go (m), the share of the loft kept, s (0 at nearM and over, 1 at d = 0:
+-- how far into the short throw it is) and the tip (rad forward from upright).
+-- It depends on d alone, so a throw's action (its stance and circle) gives the
+-- same hand on every client. nil or d >= nearM: handHeight, 0, 1, 0 and 0,
+-- exactly. No tables.
+function flight.handAt(d, law)
+	local t = flight.tune
+	if not d or d >= t.nearM then return t.handHeight, 0, 1, 0, 0 end
+	if d < 0 then d = 0 end
+	local h, fwd, flat, s = flight.handBounds(d)
+	local tip = t.nearTip * s
+	local z = t.nearAimRef + (t.nearAimZ - t.nearAimRef) * s
+	-- The legacy bowl leaves room for its later aim correction.
+	local lo = math.max(flight.lowHand(tip), z + 0.005)
+	h = flight.driveHeight(h, lo, d - fwd, z, flight.driveSpeed(s), rad(t.nearLoftDeg * flat), law)
+	return h, fwd, flat, s, tip
 end
 
 -- The turn (degrees from upright, the tip included) a baton planned d metres
