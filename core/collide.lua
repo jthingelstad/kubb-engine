@@ -1281,8 +1281,13 @@ function collide.capsuleBox(A, B, margin)
 	local hitMid = sphereBox(A, B, x1 + 2 * ax * t, y1 + 2 * ay * t, z1 + 2 * az * t, r, margin)
 	local mid = C.n
 	-- the stretch [lo, hi] of the segment within the feature's extent
+	-- A nearly parallel shaft reaches its minimum just onto a rounded lip.
+	-- Project each core span onto the local normal. If the whole span
+	-- fits within the remaining contact depth, also try the far support.
+	-- The endpoint still has to pass sphereBox with the original margin.
+	local span = B.sideRadius and hitMid and (margin - cSep[mid])
 	local lo, hi = 0, 1
-	if SNX == 0 then
+	if SNX == 0 or (span and 2 * hx * abs(SNX) <= span) then
 		local e = hx
 		if ux > 1e-12 or ux < -1e-12 then
 			local ta, tb = (-e - p1x) / ux, (e - p1x) / ux
@@ -1291,7 +1296,7 @@ function collide.capsuleBox(A, B, margin)
 			if tb < hi then hi = tb end
 		end
 	end
-	if SNY == 0 then
+	if SNY == 0 or (span and 2 * hy * abs(SNY) <= span) then
 		local e = hy
 		if uy > 1e-12 or uy < -1e-12 then
 			local ta, tb = (-e - p1y) / uy, (e - p1y) / uy
@@ -1300,7 +1305,7 @@ function collide.capsuleBox(A, B, margin)
 			if tb < hi then hi = tb end
 		end
 	end
-	if SNZ == 0 then
+	if SNZ == 0 or (span and 2 * hz * abs(SNZ) <= span) then
 		local e = hz
 		if uz > 1e-12 or uz < -1e-12 then
 			local ta, tb = (-e - p1z) / uz, (e - p1z) / uz
