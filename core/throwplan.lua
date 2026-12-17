@@ -1061,6 +1061,9 @@ end
 -- validator must use this same function for weak and overpowered swings.
 function plan.launchRate(sol,speed)
 	local rate = plan.armRate(speed) + (sol.wristRate or 0)
+	-- A weak swing can turn slower than the wrist was set to check.
+	-- Enforce the same forward limit the planner used at nominal speed.
+	if plan.tune.flatHand == 1 then rate = math.max(rate,plan.tune.tumbleMin) end
 	if sol.armShare then return rate * sol.armShare end
 	return rate
 end

@@ -40,6 +40,19 @@ trial("a blast is level through impact at any power, tap and meter",function()
 	end
 end)
 
+trial("checking a weak throw at the wrist cannot spin the baton backwards",function()
+	for _,d in ipairs{1,1.1,1.35,1.8,1.999,2,2.001,4,8} do
+		for _,arc in ipairs{false,45,89,90,135} do
+			local s=solve(d,arc,"kubb","standard")
+			for _,power in ipairs{35,50,s.back} do
+				local L=launch(s,power)
+				expect.truthy(L.tumble>=P.tune.tumbleMin,"backspin at "..d.." m, "..L.tumble)
+				expect.eq(L.tumble,P.launchRate(s,L.speed))
+			end
+		end
+	end
+end)
+
 trial("neither the old turn switch nor the hand joins jump in two millimetres",function()
 	for _,target in ipairs{"kubb","king",false} do
 		for _,arc in ipairs{false,1,6,8,15,45,90,135,165} do
