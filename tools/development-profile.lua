@@ -10,6 +10,7 @@ tw.world.tune.groundDisk = 1
 tw.world.tune.supportPatch = 1
 tw.world.tune.seatHistory = 1
 tw.raising.tune.clearPlacements = 1
+tw.outcome.tune.inkastLean = 1
 tw.world.tune.overlapIterations = 32
 tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1

@@ -341,6 +341,7 @@ end
 
 local function poseCopy(p)
 	if not p then return nil end
+	p = tw.raising.flat(p)
 	return { x = p.x, y = p.y, standing = p.standing and true or false, angle = p.angle or 0 }
 end
 
@@ -537,7 +538,11 @@ function match.settleStanding(m, s)
 	local wake = nil
 	for _, p in ipairs(s.pieces) do
 		local e, k = d.exact[p.id], body.kinds[p.kind]
-		if e and e.standing and not p.toppled and p.z and k then
+		if e and p.pose.lean and p.toppled and p.z then
+			-- A rethrow or a lowering may have taken away the prop.
+			wake = wake or {}
+			wake[#wake + 1] = p.id
+		elseif e and e.standing and not p.toppled and p.z and k then
 			local cosTol = p.kind == "kubb" and cosKubb or cosTol
 			-- Height of the lowest point along the local vertical. Preserve
 			-- the control's square corner even on the old cut profile.
@@ -566,7 +571,10 @@ function match.settleStanding(m, s)
 	local eps = debris.tune.matchEps
 	for _, p in ipairs(s.pieces) do
 		local rb = res.bodies[p.id]
-		if rb and not p.toppled then
+		if rb and p.toppled and p.role == "field" and tw.outcome.tune.inkastLean > 0
+			and (p.pose.lean or rb.touched) then
+			g.kubbs[p.id].pose = outcome.inkastPose(side,rb)
+		elseif rb and not p.toppled then
 			local piece = p.id == "king" and g.king or g.kubbs[p.id]
 			local wp = frame.pose(side, (outcome.poseOf(rb.x, rb.y, rb.z, rb.qw, rb.qx, rb.qy, rb.qz)))
 			local old = piece.pose
@@ -723,20 +731,6 @@ end
 -- A put-back is a placement by hand, outside the solver. Test the
 -- actual shapes, including tilted pieces, in a scratch world. A contact
 -- already within the ordinary rest tolerance is not an obstruction.
-local function intersects(a, b, tolerance)
-	if a == b or (a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2 >= (a.radius+b.radius)^2 then return false end
-	local c = tw.collide
-	c.reset()
-	if a.shape == 1 and b.shape == 1 then c.boxBox(a,b,0)
-	elseif a.shape == 1 then c.capsuleBox(b,a,0)
-	elseif b.shape == 1 then c.capsuleBox(a,b,0)
-	else c.capsuleCapsule(a,b,0) end
-	for i = 1, c.C.n do
-		if c.C.sep[i] < -tolerance then return true end
-	end
-	return false
-end
-
 local function reach(b, x, y)
 	if b.shape == 1 then return tw.collide.extent(b, x, y, 0) end
 	local u = math.abs(x*b.r13 + y*b.r23)
@@ -747,7 +741,7 @@ end
 local function replaceLoose(w, b, e)
 	local function blocker()
 		for _, other in ipairs(w.bodies) do
-			if intersects(b, other, 0) then return other end
+			if tw.collide.depth(b,other) > 0 then return other end
 		end
 	end
 	b.z = b.z - body.lowestZ(b)
@@ -782,7 +776,8 @@ end
 
 local function clearPutBack(m, s, res, annulled)
 	local d, g = m.debris, m.game
-	if #d.list == 0 then return end
+	local toss = s.kind == "toss"
+	if not toss and #d.list == 0 then return end
 	-- II.B.7 and II.B.4a can return a standing piece to a place
 	-- now occupied by fallen wood. On Z only the new baton is new.
 	local returned = {}
@@ -790,7 +785,11 @@ local function clearPutBack(m, s, res, annulled)
 		for _, p in ipairs(s.pieces) do
 			local rb = res.bodies[p.id]
 			local k = g.kubbs[p.id]
-			if rb and (p.id == "king" or (k and k.where == "pitch"))
+			if toss then
+				if rb and rb.touched and k and (k.kind == "base" or k.half == s.side) then
+					returned[#returned+1] = p.id
+				end
+			elseif rb and (p.id == "king" or (k and k.where == "pitch"))
 				and (rb.toppled or not pitch.onPitch(rb.x, rb.y)) then
 				returned[#returned+1] = p.id
 			end
@@ -805,14 +804,28 @@ local function clearPutBack(m, s, res, annulled)
 		if annulled then
 			if b.id ~= s.batonId then return false end
 			for _, other in ipairs(w.bodies) do
-				if intersects(b, other, world.tune.slop) then return true end
+				if tw.collide.depth(b,other) > world.tune.slop then return true end
 			end
 		else
 			for _, id in ipairs(returned) do
-				if intersects(b, w.byId[id], world.tune.slop) then return true end
+				if tw.collide.depth(b,w.byId[id]) > world.tune.slop then return true end
 			end
 		end
 		return false
+	end
+	if toss then
+		-- II.C.4b restores the home Kubb immediately. A fouled drill
+		-- stays out for scoring but is still wood on the field until
+		-- the round ends. Do not start the next throw inside the prop.
+		for _, k in ipairs(g:onPitch()) do
+			local e = d.exact[k.id]
+			if k.kind == "field" and k.half ~= s.side and e and blocked(w.byId[k.id]) then
+				replaceLoose(w, w.byId[k.id], e)
+				k.pose.x, k.pose.y = e.x, e.y
+				e.ex, e.ey = e.x, e.y
+			end
+		end
+		return
 	end
 	for _, e in ipairs(d.list) do
 		local b = w.byId[e.id]
@@ -823,7 +836,6 @@ local function clearPutBack(m, s, res, annulled)
 			replaceLoose(w, b, e)
 		end
 	end
-	tw.collide.reset()
 end
 
 -- After the engine has ruled on a throw: what stays lying on the pitch for
@@ -873,6 +885,7 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		if j and ((j.rethrow or 0) > 0 or (j.rescue or 0) > 0 or (j.punish or 0) > 0) then
 			d.settle = true
 		end
+		if tw.raising.tune.clearPlacements > 0 then clearPutBack(m, s, res, false) end
 		return
 	end
 	if not putBack then

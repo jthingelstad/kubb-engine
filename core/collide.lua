@@ -1942,4 +1942,19 @@ capsuleCapsuleRim = function(A, B, margin)
 	return C.n > before
 end
 
+-- Depth in metres at rest. For placements between throws only. Keep
+-- the solver's contact buffer intact even when probing a crowded pitch.
+function collide.depth(a,b)
+	if a == b or (a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2 >= (a.radius+b.radius)^2 then return 0 end
+	local before = C.n
+	if a.shape == 1 and b.shape == 1 then collide.boxBox(a,b,0)
+	elseif a.shape == 1 then collide.capsuleBox(b,a,0)
+	elseif b.shape == 1 then collide.capsuleBox(a,b,0)
+	else collide.capsuleCapsule(a,b,0) end
+	local depth = 0
+	for i = before+1, C.n do depth = math.max(depth,-C.sep[i]) end
+	C.n = before
+	return depth
+end
+
 tw.collide = collide

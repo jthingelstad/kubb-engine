@@ -298,7 +298,7 @@ session.fnv = tw.web.fnv
 
 local function viewPose(side, p)
 	if not p then return nil end
-	local v = frame.pose(side, p)
+	local v = frame.pose(side, raising.flat(p))
 	return { x = v.x, y = v.y, standing = v.standing and true or false, angle = v.angle }
 end
 
@@ -902,9 +902,15 @@ local function raiseEntry(self, side, id, pose, dec, ctx)
 		local e = dec.ends and dec.ends[i]
 		local ok = false
 		for _, c in ipairs(dec.choices) do if c.which == i then ok = true end end
+		local why
+		if not ok then
+			if e and not e.inBounds then why = "THAT END IS OUT"
+			elseif pose.lean and e and not e.obstructedBy then why = "RAISE THE LOWER END"
+			else why = "THAT END IS BLOCKED" end
+		end
 		ends[i] = { which = i, pose = viewPose(side, fps[i]), inBounds = e and e.inBounds or false,
 			obstructedBy = e and e.obstructedBy or nil, ok = ok,
-			why = (not ok) and ((e and not e.inBounds) and "THAT END IS OUT" or "THAT END IS BLOCKED") or nil }
+			why = why }
 	end
 	return { id = id, pose = viewPose(side, pose), mode = dec.mode, choices = choices, ends = ends, default = default }
 end
