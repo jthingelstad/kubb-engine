@@ -126,3 +126,30 @@ trial("only piece IDs can occur in a saved lowering or support removal", functio
 		j[key][1] = id
 	end
 end)
+
+trial("returning a pushed-out Kubb clears the standing neighbor it displaced",function()
+	for _,side in ipairs{"A","B"} do
+		local m,w,target,other=pitch(side)
+		local b,a=w.byId[target.id],w.byId[other.id]
+		-- The result is physically clear. Only the mandatory return of
+		-- the outside Kubb creates the 10 mm overlap.
+		tw.body.setPose(b,2.53,5,b.hz)
+		tw.body.setPose(a,2.42,5,a.hz)
+		local res=W.result(w)
+		M.resolve(m,res)
+		local s=M.setup(m)
+		w=W.new{side=side,pieces=M.worldPieces(s)}
+		b,a=w.byId[target.id],w.byId[other.id]
+		expect.near(b.x,2.48,1e-12)
+		expect.near(res.bodies[other.id].x,2.42,1e-12)
+		expect.near(a.x,2.41,2e-6)
+		expect.near(a.y,5,2e-6)
+		expect.eq(C.depth(a,b),0)
+		expect.eq(a.toppled,false)
+		expect.eq(other.where,"pitch")
+		local ex=m.debris.exact[other.id]
+		expect.eq(ex.x,other.pose.x)
+		expect.eq(ex.y,other.pose.y)
+		expect.truthy(tw.pitch.onPitch(ex.x,ex.y))
+	end
+end)

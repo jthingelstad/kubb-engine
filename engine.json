@@ -40,7 +40,7 @@
     "core/howto.lua": "943e1f7fe422251acab3b6b79e179bc944945c4bb0c58d177010d677c92c6ad2",
     "core/howtoplay.lua": "55bdc5519a010fe79ac94d9ce41f4a998f69bb2741154bd253f20a2a17d39feb",
     "core/lineup.lua": "c7c96c0c228d0e584a05dfa72508f998d8492a83af3770ca5db4cab178d11a48",
-    "core/match.lua": "97fb55ae6e45d9ca4a8bd72801f9f9650baced940ffc23a52ce1282073708792",
+    "core/match.lua": "926a8db0a097daf925a69d02e19b9bd30798a81a5cd4b4bf59cb31d23650c31a",
     "core/matchopts.lua": "7430a85064880c67872aa508c4105c5a1f48bc1a79f57ce5864139d5ec1355a1",
     "core/namegen.lua": "797f0d6a861416a626748a90cb86149a8267ac0274e22e580d1a9f848318c344",
     "core/names.lua": "faec8d960119704c95bd9a72f6462bc2b62daa30e19ff9cedc657a80e452848d",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "62b1ef9997119d41cb971106d8a72fbfd5929a3ff04b6c6f761d32e0647dbaff"
+    "sha256": "72499a0e1365531eca295cc02a2f66e7d1dd747f815c3c87d2b02682534b9497"
   }
 }
