@@ -23,3 +23,15 @@ test('fuzz replay commands and case provenance carry the active pieces', () => {
     assert.ok(pinned.split('\n')[0].includes(command), pinned);
   }
 });
+
+test('separating contacts do not inject energy into the rounded blocks', () => {
+  // The snow case catches a cached pressure impulse applied as the baton
+  // leaves the King. The grass and sand cases cover wake cycles and energy.
+  for (const [surface, n] of [['grass', 297], ['grass', 126], ['sand', 157], ['snow', 9]]) {
+    const out = fuzz('--repro', '1:' + n, '--surface', surface,
+      '--only', 'energy,penetration,rest,finite',
+      '--set', 'body.rounded=1', '--set', 'world.contactOnPressure=1',
+      '--set', 'world.groundDisk=1', '--set', 'world.warmClosing=1');
+    assert.match(out, /checks: all pass/, surface + ' 1:' + n + '\n' + out);
+  }
+});
