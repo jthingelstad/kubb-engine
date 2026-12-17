@@ -287,6 +287,13 @@ false shake. Measured swipes omit this flag and retain their shake and cant.
 The action still records the actual stop and the planned ARC separately.
 Replay and check each action under its own engine minor.
 
+Use `dial.deadDeg` as the minimum backswing for the POWER tap. The
+development dial also supplies an optional `timedStopMax`, the last
+representable tick below the crank's automatic sky release. When emitting
+samples for an accepted timed tap, limit the forward stop to that tick.
+Apply this only after rejecting a late tap. Preserve measured strokes,
+recorded actions and the previous behavior when the field is absent.
+
 ### Touch pendulum
 
 Send `frame({ dt, touch: [sample, ...] })` for a local human throw. Samples belong

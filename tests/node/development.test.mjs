@@ -18,7 +18,9 @@ test('both client tunes play the same timed shot on the offline field', async ()
       call('useTune', { name });
       assert.ok(call('engineVersion').features.includes('pieceGeometry'));
       assert.ok(call('wood.geometry').kubb.outline.length > 16);
-      call('new', { mode: 'practice', surface: 'grass' });
+      const { dial } = call('new', { mode: 'practice', surface: 'grass' });
+      assert.equal(dial.deadDeg, 30);
+      assert.equal(dial.timedStopMax, 180 - 1 / 1024);
       for (let trial = 0; trial < 2; trial++) {
         const { plan } = call('aim').aim;
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);

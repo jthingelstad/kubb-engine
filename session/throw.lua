@@ -56,6 +56,7 @@ throw.tune = {
 	backMax = 3.0,        -- m the player may step back from the throwing line
 	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near
 	fixedAimHeight = false, -- development: plan the same strike through gaps between targets
+	timedLimit = false, -- development: publish the last stop representable below sky
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
 	overDeg = 150,        -- backswing degrees past which the clock shows overpowered (11 o'clock)
@@ -1291,6 +1292,9 @@ function throw.dial(s, aiming)
 	st.powerLo, st.powerHi = P and P.powerLo, P and P.powerHi
 	st.releaseLo, st.releaseHi = P and P.releaseLo, P and P.releaseHi
 	st.deadDeg, st.overDeg = swing.tune.startBackDeg, throw.tune.overDeg
+	-- An accepted timed tap at the top of the sweep must not round up
+	-- to the crank's sky penalty when its samples enter the swing.
+	st.timedStopMax = throw.tune.timedLimit and (swing.tune.skyDeg - 1 / tw.tune.touch.precision) or nil
 	local stop = s.lastStop
 	if stop and stop > 180 then stop = 180 end
 	st.lastBack, st.lastStop, st.prompt = s.lastBack, stop, nil
