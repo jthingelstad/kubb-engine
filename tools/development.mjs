@@ -9,15 +9,13 @@ const sources = bundleLua();
 const dir = path.join(root,'build','development');
 const sha = text => createHash('sha256').update(text).digest('hex');
 const manifest = JSON.parse(fs.readFileSync(path.join(root,'engine.json'),'utf8'));
+const profile = fs.readFileSync(path.join(root,'tools/development-profile.lua'),'utf8');
 sources['tune/pointer'] += `
 -- Local development build. The touch tune also applies this tune.
 local apply = tune.apply
 function tune.apply()
     apply()
-    tw.plan.tune.flatHand = 1
-    tw.body.tune.rounded = 1
-    tw.world.tune.contactOnPressure = 1
-    tw.web.throw.tune.fixedAimHeight = true
+${profile.trimEnd().replace(/^/gm, '    ')}
 end
 `;
 if (process.argv.includes('--field')) {

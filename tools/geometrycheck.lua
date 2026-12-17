@@ -5,12 +5,25 @@ function import(name)
 end
 import "core/match"
 import "session/api"
-tw.web.session.useTune(arg[1])
--- Run in a fresh Lua state. This is a controlled experiment, never a gameplay setting.
-local model = assert(arg[2], "specify control or rounded")
-assert(model == "control" or model == "rounded")
-tw.body.tune.rounded = model == "rounded" and 1 or 0
-local mode = assert(arg[3],"specify groups, flat, drops or matches")
+-- Apply the local build's profile after the host tune. Keep the legacy
+-- terrain fixtures on their original core tunes for isolation.
+local model = assert(arg[2], "specify control, rounded or development")
+local mode = assert(arg[3], "specify a probe")
+local heldOut = arg[4] == "--held-out"
+assert(not arg[4] or (heldOut and mode == "drops"), "--held-out applies only to drops")
+if mode ~= "terrain" or model == "development" then tw.web.session.useTune(arg[1]) end
+if model == "development" then
+    assert(mode ~= "flat" and mode ~= "groups", "use sweep or player for the development hand")
+    import "tools/development-profile"
+else
+    assert(model == "control" or model == "rounded")
+    tw.body.tune.rounded = model == "rounded" and 1 or 0
+end
+if mode == "terrain" then
+    import "tests/fixtures/terrain-rest"
+    print("All six Beach and Mars fixtures settled naturally.")
+    return
+end
 local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
 local function prepare(side, mm, layout, dx, dy, arc, snap)
     local line = 4.15 - mm / 1000
@@ -96,10 +109,9 @@ if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
     -- Change just the release orientation. Keep height, reach, loft and pace.
     -- Restrict this counterfactual to the one-metre default throws.
     local ds,arcs={1000,1500,1750,1800,1850,1999,2001},{0,45}
-    if mode=="sweep" then tw.plan.tune.flatHand=1 end
+    if model~="development" and (mode=="sweep" or mode=="player") then tw.plan.tune.flatHand=1 end
     if mode=="player" then
         ds,arcs={1000},{0}
-        tw.plan.tune.flatHand=1
     end
     if mode=="flat" then
         ds,arcs={1000},{0}
@@ -140,6 +152,7 @@ local function log(w,id,g,n,kind,level,side,spin,turn)
 end
 assert(mode=="drops" or mode=="matches")
 local lo,hi=201,260
+if heldOut then lo,hi=261,460 end
 if mode=="matches" then lo,hi=901,903 end
 for g=lo,hi do
  if mode=="drops" then
