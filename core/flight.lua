@@ -222,7 +222,7 @@ end
 -- It depends on d alone, so a throw's action (its stance and circle) gives the
 -- same hand on every client. nil or d >= nearM: handHeight, 0, 1, 0 and 0,
 -- exactly. No tables.
-function flight.handAt(d, law)
+function flight.handAt(d, law, lead, height, lean, fieldLoft, fieldSpeed)
 	local t = flight.tune
 	if not d or d >= t.nearM then return t.handHeight, 0, 1, 0, 0 end
 	if d < 0 then d = 0 end
@@ -230,15 +230,18 @@ function flight.handAt(d, law)
 	local fwd = t.nearReach * s
 	if fwd > 0.5 * d then fwd = 0.5 * d end
 	local h = t.handHeight - (t.handHeight - t.nearHandHeight) * s
-	local tip = t.nearTip * s
+	local tip = lean or t.nearTip * s
 	-- lower the hand until a release at the drive speed and the flattened
 	-- field loft carries just to the aim at the target, a kubb's (nearAimRef
 	-- toward nearAimZ, as plan.solve; bisection; the carry
 	-- grows with the height; the carry is never taken under 0.1 m, as plan.solve)
 	local R, z, k = d - fwd, t.nearAimRef + (t.nearAimZ - t.nearAimRef) * s, t.dragK.baton
+	-- A level baton reaches a face before its center gets to the marker.
+	-- Solve for the hand at that distance, independent of the actual ARC.
+	if lead then R, z = R - lead, height end
 	if R < 0.1 then R = 0.1 end
-	local pace = flight.driveSpeed(s)
-	local e = rad(t.nearLoftDeg * (1 - t.nearFlatten * s))
+	local pace = fieldSpeed or flight.driveSpeed(s)
+	local e = rad((fieldLoft or t.nearLoftDeg) * (1 - t.nearFlatten * s))
 	local lo = (0.5 * t.batonLength - t.batonRadius) * cos(tip) + t.batonRadius + t.nearLow
 	if lo < z + 0.005 then lo = z + 0.005 end
 	if h > lo and carry(pace, e, h - z, k, law) > R then

@@ -43,7 +43,7 @@ end)
 trial("neither the old turn switch nor the hand joins jump in two millimetres",function()
 	for _,target in ipairs{"kubb","king",false} do
 		for _,arc in ipairs{false,1,6,8,15,45,90,135,165} do
-			for _,d in ipairs{0.97,P.tune.flatUntil,1.5,tw.flight.tune.nearM} do
+			for _,d in ipairs{0.97,P.tune.flatUntil,1.5,1.808,tw.flight.tune.nearM} do
 				local a,b = solve(d-0.001,arc,target or nil),solve(d+0.001,arc,target or nil)
 				for _,back in ipairs{false,100} do
 					local l,r=launch(a,back),launch(b,back)
@@ -70,6 +70,32 @@ trial("one metre reaches wood before ground in both frames",function()
 			expect.eq(result.firstContact.with,"k")
 			expect.eq(result.completion,"rest")
 			expect.truthy(result.bodies.k.toppled)
+		end
+	end
+end)
+
+trial("the leading end meets the face throughout the arm transition",function()
+	-- A wood-first check alone also accepts a glancing touch above the top.
+	-- Test the contact on the actual piece, without requiring a score.
+	local k=tw.body.kinds.kubb
+	for _,side in ipairs{"A","B"} do
+		for _,d in ipairs{1,1.1,1.25,1.5,1.75,1.8,1.999,2.001} do
+			for _,arc in ipairs{false,45} do
+				local s=T.new{surface="grass"}
+				local line=4.15-d
+				T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+					batonId="b",targets={"k"},pieces={{kind="kubb",id="k",x=1.32,y=4.15,half="B",role="field"}}})
+				T.setTarget(s,1.32,4.15,false)
+				T.setStance(s,1.32,line)
+				if arc then T.setArc(s,arc) end
+				local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+					flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+				if not arc then expect.truthy(L.speed>6.5 and L.speed<7.1) end
+				local _,r=T.fire(s,L,how)
+				expect.eq(r.firstContact.with,"k")
+				expect.truthy(r.firstHit.z>k.hz and r.firstHit.z<2*k.hz-k.endRadius)
+				expect.eq(r.completion,"rest")
+			end
 		end
 	end
 end)
