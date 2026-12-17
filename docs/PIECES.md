@@ -47,7 +47,7 @@ a single line of support. Do not add a kick to force an outcome.
 Run `node tools/geometrycheck.mjs rounded drops`. Substitute `control` for the
 old shape. Use modes `groups`, `flat`, `matches` and `terrain` separately. The
 native reference harness takes `tools/geometrycheck.lua touch rounded drops`
-and likewise for the other modes except terrain. Compare the emitted fields
+and likewise for the other modes. Compare the emitted fields
 byte for byte. Spin rows bracket the first full step with a ground impulse.
 The flat experiment changes just the nominal lean to horizontal on the original
 zero-turn throws. It is a causal control, separate from the player implementation.
@@ -67,11 +67,8 @@ For those three the first impact step left 3.2–3.6 rad/s of 25 rad/s axial spi
 Check the contact torque and dig response before drawing conclusions. Zero on
 the control dial still gives 3 rad/s. There is no rule to force drilled pieces down.
 
-The rounded run of `lua5.4 tools/physfuzz.lua --set body.rounded=1 --n 300 --seed 1
---only energy,penetration,rest,finite --surface grass` flags 1:297, a tilted baton
-at the King (+0.0064 J in a step). With the development profile, check grass 1:297 and 1:126
-and sand 1:157. Add `--set world.contactOnPressure=1` to the command above.
-Inspect individual cases even when the aggregate gate passes.
+With only the shape change, a tilted baton at the King (grass 1:297)
+gained 0.0064 J in one step. See the contact checks below for the full profile.
 
 ## Play the development build
 
@@ -100,9 +97,18 @@ A horizontal baton can travel downward. No power mode has to be selected.
 Solve the carry to the leading end. For a level blast the center of the end
 is aimed one rim radius below the top of a standing Kubb. This is a provisional
 high strike, independent of the number of pieces behind the first one.
-The vertical aim transitions to the usual target height with the arm.
-Aiming the center at the marker throughout the change of grip caused
-grazes. Lowering the whole end onto the face reduced the torque arm.
+Keep this line through 2 m. The wrist transition previously lowered the
+reference from 143 to 105 mm and reduced the speed required to reach it.
+A centered 1.8 m throw now leaves at 7.04 m/s instead of 6.71 m/s.
+As the default throw rises to level near 2.89 m, the reference returns to
+105 mm. An overpowered drive can graze the top. Test different powers.
+
+Choose the number of half-turns from the default posture at this range.
+Holding the target fixed and adjusting ARC previously changed the leading
+end. At 1.8 m, moving the setting from 89.99 to 90 took the predicted
+arrival from 90° to 247°. Both now predict a level arrival. The launch
+still responds to the slider. Range still selects a discrete technique
+on longer throws. Check those boundaries separately.
 The low hand stays back from midfield even when the marker is behind the
 front row. Its clearance comes from the stance, marker and pitch geometry.
 The hand can release behind the feet. When it does, automatic stance checks
@@ -133,43 +139,89 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 159 | 16 | 49 |
-| 1.5 | 130 | 136 | 58 | 29 |
-| 1.75 | 123 | 108 | 66 | 24 |
-| 1.8 | 128 | 104 | 78 | 24 |
-| 1.85 | 124 | 108 | 84 | 28 |
-| 1.999 | 120 | 107 | 23 | 22 |
-| 2.001 | 100 | 101 | 32 | 24 |
+| 1 | 106 | 137 | 16 | 47 |
+| 1.5 | 130 | 148 | 58 | 48 |
+| 1.75 | 123 | 148 | 66 | 43 |
+| 1.8 | 128 | 130 | 78 | 49 |
+| 1.85 | 124 | 138 | 84 | 50 |
+| 1.999 | 120 | 154 | 23 | 51 |
+| 2.001 | 100 | 131 | 32 | 51 |
 
-At one meter, 42/42 reached wood first, 36/42 took at least three and
-none blanked. The six packed-row trials took 27 of 30, up from 7.
-Intermediate distances and higher arcs remain open concerns. The legacy
-wrist still switches half-turns as the ARC setting passes 90. A continuous
-release across two meters does not guarantee continuous rotation over ARC.
+All 294 default group throws hit wood first and knocked at least one down.
+At one meter, 30/42 took at least three. The packed row took 22 of 30,
+up from 7 on control. The centered practice shot takes five. In a centered
+1.8 m practice shot the front row still resists and only one falls. ARC 45
+takes fewer from 1.5 to 1.85 m. These are repeatable stress cases.
+
+Keep the comparisons separate. Commit 88d933c took 159 at 1 m and 104 at
+1.8 m. After the wrist and height changes alone (b4223ac), those totals
+were 159 and 131. Solving ground friction in both directions and correcting
+contact history reduced them to 137 and 130. Retain the physical invariants
+below and investigate the remaining variation in transfer between neighbors.
 
 ### Ground contact
 
-A candidate contact is a prediction. The development solver keeps free
-flight until the velocity solve produces a positive normal impulse. It
-only records a turf lever when a piece presses the ground. For a regression
-test, compare the same spinning piece a few millimeters off the surface and
-300 mm higher. Until the first impulse the paths must differ only in height.
+The development solver preserves free flight until there is a positive
+normal impulse. A turf lever belongs to the patch where the piece pressed
+the ground. Clear it after a step without pressure once the piece is above
+the contact margin. A bounce that cleared the surface by over 50 mm used to
+carry resistance from the first contact into the next one.
+
+For a block on a flat ground contact, a push in one horizontal direction
+can change the contact velocity in the other. Solve both components of the
+effective mass together, subject to the friction limit. Previously, rotating
+the throw and wind together changed the response even on uniform turf.
+The first loaded step now agrees in the thrower's frame within 1e-8 across
+168 fixtures (both sides, three spin magnitudes in each direction, seven
+headings, with and without wind). This check covers the initial response.
+It does not establish rotational invariance of a full match.
+
+For both ground and piece contacts, skip the cached push when the contact
+is already opening. A separate problem appeared on sand in case 9237:39.
+On the third step of a slide, friction lifted the corner enough to cancel
+the entire normal load on the next pass. That also removed all friction,
+reloading the corner. For this cycle, solve for the load between zero and
+the trial pressure, recomputing friction at each trial. The isolated drill
+previously gained 5.01 mJ in the step. It now loses 215 mJ and settles.
+
+Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
+All 2,100 cases passed the four checks after the fix. The development
+switches leave the control profile alone.
+
+```sh
+lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
+  --set body.rounded=1 --set world.contactOnPressure=1 \
+  --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
+  --only energy,penetration,rest,finite
+```
 
 For a second sample, run `node tools/geometrycheck.mjs development drops --held-out`
 and repeat with `control` and `rounded`. Count the single rows. The spin rows
 bracket the first full step with ground pressure. The native harness takes
 `tools/geometrycheck.lua touch development drops --held-out`.
 
-| Seeds 261–460 | Edge rests / 600 | End rests / 600 | Strong-spin end rests / 400 |
+| Seeds 261–460 | Edge rests / 600 | End rests / 600 | End rests at ±25 rad/s / 400 |
 |---|---:|---:|---:|
 | Control | 41 | 10 | 6 |
 | Rounded only | 0 | 12 | 10 |
-| Development | 0 | 14 | 8 |
+| Development | 0 | 9 | 9 |
 
-The two hosts agreed on the 672 launches, all 780 drill cases, the six
-terrain fixtures and the three Pro match traces. All drills came to rest.
-The solver still leaves too many spinning pieces upright. On uniform turf,
-rotating the throw and wind together can change the rebound in the player's
-frame. A common friction step removed the heading dependence in the first
-impact check but created other energy increases in stress tests. That change
-is excluded. Check the friction solve and dig resistance separately.
+Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
+(seeds 461–660) at each whole SPIN setting. Both directions use the same
+marks. The aim includes the planner's usual roll compensation. The zero
+setting still has a natural 3 rad/s spiral. Count an end within 2° of
+vertical at rest. The thresholds only classify the output.
+
+| Absolute SPIN setting | Initial rad/s | Throws | Control ends | Development ends |
+|---:|---:|---:|---:|---:|
+| 0 | 3 | 200 | 3 | 2 |
+| 1 | 25 | 400 | 9 | 7 |
+| 2 | 47 | 400 | 0 | 0 |
+| 3 | 69 | 400 | 1 | 0 |
+
+All 1,400 settled. The control left 106 on edges, development zero.
+The 25 rad/s case remains a concern. The higher settings merit separate
+comparison with measured real spins before drawing any frequency conclusion.
+The web and native hosts agreed on the 672 group and single throws, the
+original 780 drill cases, these additional 1,400 drills, the six terrain
+fixtures and three Pro match traces at the probes' logged precision.
