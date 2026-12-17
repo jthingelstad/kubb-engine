@@ -54,8 +54,8 @@ throw.tune = {
 	walkSpeed = 1.2,      -- m/s along the throwing line (keys held)
 	halfWidth = 2.5,      -- the line is 5 m wide (DESIGN 2)
 	backMax = 3.0,        -- m the player may step back from the throwing line
-	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near;
-	                      -- a baton's circle this near one is on it (replan: aimed through it)
+	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near
+	fixedAimHeight = false, -- development: plan the same strike through gaps between targets
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
 	overDeg = 150,        -- backswing degrees past which the clock shows overpowered (11 o'clock)
@@ -417,10 +417,29 @@ local function forwardLimit(s)
 end
 throw.forwardLimit = forwardLimit
 
--- The standing target a baton's circle is on (within snapRadius of its centre), or nil.
-local function circleOn(s)
-	if s.projectile == "kubb" or not s.snaps then return nil end
-	return plan.snap(s.markerX, s.markerY, s.snaps, #s.snaps, throw.tune.snapRadius)
+-- The planner and the action checker must use the same height, even when
+-- the receiving player's own marker is elsewhere. A throw to go has no
+-- eligible target and aims for the ground. Drills have their own solver.
+function throw.aimHeight(s, x, y, selected)
+	local sn = s.snaps
+	if s.projectile == "kubb" or not sn or #sn == 0 then return 0 end
+	if throw.tune.fixedAimHeight then
+		-- Use the shot's reference height at the exact marker. The King
+		-- is the sole target of a King shot. On a mixed practice pitch
+		-- the player can explicitly select him by tapping. No nearby
+		-- piece can change the height or truncate the displayed carry.
+		for _, it in ipairs(sn) do
+			if it.kind == "king" and (#sn == 1 or it.id == selected) then
+				return plan.aimZFor("king")
+			end
+		end
+		return plan.aimZFor("kubb")
+	end
+	-- The control switches to ground outside the snap circle and clips
+	-- the drawn arc to the near face of a piece inside it.
+	local on = plan.snap(x, y, sn, #sn, throw.tune.snapRadius)
+	if on then return plan.aimZFor(on.kind == "king" and "king" or "kubb"), on end
+	return 0
 end
 
 -- ---------- the king out of the line ----------
@@ -629,21 +648,16 @@ local function replan(s)
 		-- a drill runs on by the ground and less with spin (drill.slideFor)
 		surface = s.surface, law = s.law, spin = kubb and s.spin or 0,
 	}
-	-- a baton's circle on a piece (a standing target within snapRadius of its
-	-- centre) aims the baton's centre through it at the piece's aim height
-	-- (plan.aimZFor), and the arc ends on that piece's near face (s.aimFace, m
-	-- along the throw from the stance); an empty spot is aimed at the ground
-	-- (scenes/throw.lua replan)
-	local on = circleOn(s)
+	local on
+	q.aimZ, on = throw.aimHeight(s, s.markerX, s.markerY, s.markerOnId)
 	if on then
 		local king = on.kind == "king"
-		q.aimZ = plan.aimZFor(king and "king" or "kubb")
 		local dx, dy = s.markerX - s.playerX, s.markerY - s.playerY
 		local d = sqrt(dx * dx + dy * dy)
 		local along = d > 0 and ((on.x - s.playerX) * dx + (on.y - s.playerY) * dy) / d or 0
 		s.aimFace = along - (king and body.kinds.king.hx or body.kinds.kubb.hx)
 	else
-		q.aimZ, s.aimFace = 0, nil
+		s.aimFace = nil
 	end
 	local sol = plan.solve(q, {})
 	s.sol = sol

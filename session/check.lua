@@ -427,12 +427,7 @@ local function personThrow(s, a)
 		end
 		if not found then return fail("the target names a piece that is not there") end
 	end
-	-- a baton's aim height: its circle on a standing target (throw replan)
-	local aimZ = 0
-	if not kubb and ts.snaps then
-		local on = plan.snap(target.x, target.y, ts.snaps, #ts.snaps, tt.snapRadius)
-		if on then aimZ = plan.aimZFor(on.kind == "king" and "king" or "kubb") end
-	end
+	local aimZ = throw.aimHeight(ts, target.x, target.y, target.on)
 	local ctx = {
 		a = a, L = L, v = v, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
 		surface = ts.surface, law = ts.law, aimZ = aimZ, back = sw.back, stop = sw.stop, sky = sw.stop >= st.skyDeg,
