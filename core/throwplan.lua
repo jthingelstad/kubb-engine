@@ -43,6 +43,10 @@ local plan = {}
 local flight, drill, body = tw.flight, tw.drill, tw.body
 
 plan.tune = {
+	-- Both timed clients let down at 175 degrees. The computer's timed
+	-- swing and the touch sampler use the same subdivisions of a degree.
+	timedBackMaxDeg = 175,
+	timedPrecision = 1024,
 	-- A locked horizontal grip for short human throws. Off in the control.
 	flatHand = 0,
 	flatUntil = 1.10, -- m, includes lateral aim across a group at one metre
@@ -761,6 +765,11 @@ function plan.clampRelease(releaseDeg, projectile)
 	return releaseDeg
 end
 
+-- Keep the centre of POWER one tick inside the timed let-down.
+function plan.timedBackLimit()
+	return plan.tune.timedBackMaxDeg - 1 / plan.tune.timedPrecision
+end
+
 -- The lowest release plan.solve will plan question q at (0.16, the drive's floor): a
 -- baton's floor for its stance, target and aim height (plan.tune.driveBackMaxDeg; the
 -- knee where nothing under it can be made), a thrown kubb's the knee. q is not changed.
@@ -1196,15 +1205,8 @@ end
 
 -- A firm grip cancels the arm's turn at *actual* release speed. The
 -- validator must use this same function for weak and overpowered swings.
-function plan.launchRate(sol,speed,wristError)
-	local wrist = sol.wristRate or 0
-	if wristError then
-		-- A computer's imperfect wrist action is constrained by the
-		-- same range of motion and locked grip as the intended turn.
-		local limit = plan.tune.wristRateMax
-		wrist = math.max(-limit,math.min(limit,wrist+wristError))
-	end
-	local rate = plan.armRate(speed) + wrist
+function plan.launchRate(sol,speed)
+	local rate = plan.armRate(speed) + (sol.wristRate or 0)
 	-- A weak swing can turn slower than the wrist was set to check.
 	-- Enforce the same forward limit the planner used at nominal speed.
 	if plan.tune.flatHand == 1 then rate = math.max(rate,plan.tune.tumbleMin) end
@@ -1713,16 +1715,12 @@ function plan.launch(sol, r, opts, out)
 	-- and the nerves (two seeded draws, either way: opts.nerves)
 	local zs, zl, zt = 0, 0, 0
 	local nv = opts.nerves
-	local hand = opts.handError
-	if hand then
-		zs, zl, zt = hand.side, hand.length, hand.turn
-	elseif nv and not lv.meter then
+	if nv and not lv.meter then
 		local rng = type(nv) == "table" and nv or plan.rng(swingSeed(sol, r))
 		zs, zl = rng.normal(1), rng.normal(1)
 		if not kubb then zt = rng.normal(1) end
 	end
-	local scatter = hand and hand.level or lv
-	local sdSide, sdLen = plan.nervesSd(scatter, plan.nervesBack(sol, effBack, kubb), shake, m, kubb)
+	local sdSide, sdLen = plan.nervesSd(lv, plan.nervesBack(sol, effBack, kubb), shake, m, kubb)
 	local sideDeg = pull * t.lateralDeg * se + zs * sdSide
 	-- a person's throw: the release sets the line off too (plan.releasePull; a baton's
 	-- past its bar since 0.13, inside it and a thrown kubb's since 1.3.0)
@@ -1778,7 +1776,7 @@ function plan.launch(sol, r, opts, out)
 			rate = plan.tumbleFor(v, l, T, lv)
 		end
 		local rangeFactor = math.min(1.5, math.max(0.5, (sol.dist or 8) / 8))
-		local sdT = (scatter.tumbleSd or 0) * rangeFactor * (1 + t.roughGain * shake) * m
+		local sdT = (lv.tumbleSd or 0) * rangeFactor * (1 + t.roughGain * shake) * m
 		local turnError = T and T > 0 and zt * sdT * 2 * pi / T or 0
 		rate = rate * flick + turnError
 		if rate < t.tumbleMin then rate = t.tumbleMin end
@@ -1797,13 +1795,21 @@ function plan.launch(sol, r, opts, out)
 			local stop = opts.arcOnly and sol.release or r.releaseAngle or sol.release
 			if stop < 0 then stop = 0 end
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
-			out.tumble = plan.launchRate(sol, out.speed, hand and turnError)
-			out.sdTurns = hand and sdT * (sol.armShare or 1) or 0
+			out.tumble = plan.launchRate(sol, out.speed)
+			out.sdTurns = 0
 		end
 		out.legal = plan.batonLegal(sol, out, opts.setup)
 	end
 	if kubb then out.tip = nil end
 	return out
+end
+
+-- Final release for both sides of the timed game. The plan already
+-- contains the active meter and ARC. Any skill error has to be present
+-- in a control before this call.
+function plan.timedLaunch(sol, swing, tilt, spin, setup)
+	return plan.launch(sol, swing, { projectile = sol.projectile, arcOnly = true,
+		tilt = tilt, spin = spin, setup = setup }, {})
 end
 
 local POWER = { [-2] = "SLOW", [-1] = "SHORT", [0] = "ON", [1] = "LONG" }

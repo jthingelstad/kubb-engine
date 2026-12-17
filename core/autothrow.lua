@@ -30,7 +30,7 @@ local flight, swing, plan, world = tw.flight, tw.swing, tw.plan, tw.world
 local autothrow = {}
 
 autothrow.tune = {
-	sharedHand = 0, -- use the Standard meter and the same arm and wrist for all computer batons
+	sharedHand = 0, -- all computer throws use the Standard meter and full timed stroke
 	level = "club",          -- the throw level it solves at (tw.plan.levels) when none is given
 	-- the swing's mistakes times this at each level (autothrow.cpuLevel); pro is
 	-- the recorded tournament games (Jamie, 2026-11-17), club and beginner below it.
@@ -221,6 +221,21 @@ function autothrow.spot(s, side, ik)
 	return x, y
 end
 
+-- Keep the taps on the same sample grid and inside the same bounds as
+-- the clients. A zero-error diagnostic uses the precise bar centres.
+local function timedTaps(out, back, stop, quantize)
+	local precision, st = plan.tune.timedPrecision, swing.tune
+	if quantize then
+		back = math.floor(back * precision + 0.5) / precision
+		stop = math.floor(stop * precision + 0.5) / precision
+	end
+	out.back = math.max(st.startBackDeg, math.min(plan.timedBackLimit(), back))
+	out.releaseAngle = math.max(1, math.min(st.skyDeg - 1 / precision, stop))
+	out.flickDps, out.flickFrac = st.fullFlickDps, 1
+	out.smoothness, out.shake, out.cantDeg, out.how = 1, 0, 0, "stopped"
+	return out
+end
+
 -- The swing a thrower makes at solution sol, with seeded mistakes scaled by
 -- scale (0: the clean swing, every field on its target). Always draws the
 -- same number of values from r. Fills and returns out: core/swing's result
@@ -230,9 +245,16 @@ function autothrow.swing(sol, r, scale, out)
 	local t, st = autothrow.tune, swing.tune
 	out = out or {}
 	local back = sol.back + r.normal(t.backSd) * scale
+	local rel = sol.release + r.normal(t.releaseSd) * scale
+	if t.sharedHand == 1 then
+		-- Consume the two old flick and three shake draws. Keep the
+		-- sixth for the direction of a badly tilted baton.
+		for _ = 1, 5 do r.next() end
+		out.pull = (r.next() < 0.5) and -1 or 1
+		return timedTaps(out, back, rel, scale > 0)
+	end
 	if back > st.backswingMaxDeg then back = st.backswingMaxDeg end
 	out.back = back
-	local rel = sol.release + r.normal(t.releaseSd) * scale
 	if rel < 1 then rel = 1 elseif rel > st.skyDeg - 1 then rel = st.skyDeg - 1 end
 	out.releaseAngle = rel
 	-- the flick: strong, now and then not quite
@@ -262,8 +284,9 @@ end
 -- (powerHalf, releaseHalf, inGain, shakeGain, overGain) is there to help a
 -- player's crank; the computer's swing has the same mistakes at every
 -- level, so forgiving it more made club throw better than pro. So the
--- computer always throws on pro's gauge, with the named level's nerves and
--- tumble, and its swing's mistakes times tune.swingScale for the level.
+-- original computer throws on pro's gauge, with the named level's nerves and
+-- tumble, and its swing's mistakes times tune.swingScale for the level. With
+-- sharedHand only the errors come from here, never the gauge.
 -- Pro is the recorded tournament games (Jamie, 2026-11-17). Made once.
 local cpuLevels = {}
 for name, lv in pairs(plan.levels) do
@@ -334,24 +357,47 @@ end
 -- equipment and meter as a person. A level describes its mistakes only.
 -- The opening toss and a turn must go through the same two calls.
 function autothrow.solve(q)
-	if autothrow.tune.sharedHand == 1 and q.projectile == "baton" then
-		q.meter = plan.meter("standard")
+	local timed = autothrow.tune.sharedHand == 1
+	if timed then q.meter = plan.meter("standard") end
+	local sol = plan.solve(q, {})
+	if timed and q.projectile == "baton" and sol.back > plan.timedBackLimit() then
+		local f, raised = plan.arcFloor(q, plan.timedBackLimit())
+		if raised and sol.release < f then
+			local r = q.release
+			q.release = f
+			plan.solve(q, sol)
+			q.release = r
+		end
 	end
-	return plan.solve(q, {})
+	return sol
+end
+
+-- Convert the level's aim errors into mistakes on the two bars *before*
+-- the meter judges them. Length is a fraction of the POWER scale's reach.
+-- A positive side error (right) is an early stop, in the meter's units
+-- outside the bar. Inside it, the same forgiveness applies to everyone.
+local function timedMistakes(sol, sw, level, r)
+	local kubb = sol.projectile == "kubb"
+	local side, length = r.normal(1), r.normal(1)
+	if not kubb then r.normal(1) end -- retire the wrist error without moving the stream
+	local sdSide, sdLen = plan.nervesSd(level, plan.nervesBack(sol, sol.back, kubb), 0, 1, kubb)
+	local reach = plan.reach(sol.back) * (1 + length * sdLen)
+	local back = sw.back + (plan.backFor(reach) - sol.back)
+	local stop = sw.releaseAngle - side * sdSide / sol.level.pullPerDeg
+	timedTaps(sw, back, stop, true)
 end
 
 function autothrow.release(q, sol, sw, opts)
-	if q.meter then
-		local r = opts.nerves
-		if r then
-			-- Preserve the order and number of draws. Only a synthetic
-			-- swing supplies these errors. The meter never draws a miss.
-			opts.handError = { level = opts.level or q.level,
-				side = r.normal(1), length = r.normal(1), turn = r.normal(1) }
-		end
-		opts.level, opts.nerves, opts.arcOnly = nil, nil, true
+	if autothrow.tune.sharedHand ~= 1 then return plan.launch(sol, sw, opts, {}) end
+	if opts.nerves then timedMistakes(sol, sw, opts.level or q.level, opts.nerves) end
+	local tilt = 0
+	if sol.projectile == "baton" then
+		local step = plan.tune.tiltTickDeg
+		tilt = plan.clampTilt(math.floor((opts.handTilt or opts.tilt or 0) / step + 0.5) * step)
 	end
-	return plan.launch(sol, sw, opts, {})
+	-- The final taps, tilt and spin are the actual inputs shown to the
+	-- player. No level, scatter, or other hidden release parameter follows.
+	return plan.timedLaunch(sol, sw, tilt, opts.spin, opts.setup)
 end
 
 -- A throw for match setup `s` (view frame): Choose (cpu.decide: the target, the spot,

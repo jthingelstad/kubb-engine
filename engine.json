@@ -19,7 +19,7 @@
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"
   },
   "files": {
-    "core/autothrow.lua": "b1794a912b038afc184369276c2e2f1809e59bf94846efd231bfb16de1770a38",
+    "core/autothrow.lua": "799174d9a4e77b2f40104d1aaa35c1a3f31115d338067baa58779ae6d3964c63",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "7f51b8751b41296188c14da157a060dc692600b633492949a39f0abcfe211bad",
     "core/botnames.lua": "da9c937812374d8f17f1536b41e86603418afcfb022460d840eef42786c61710",
@@ -29,7 +29,7 @@
     "core/collide.lua": "e6d4f0821c8c442d69e96cd79db87db75bd0e1f1650a127cddd3646171aa6885",
     "core/cpu.lua": "4be942be2f875e7108a550433201e4befc6cd326ce99fdfa760d50e08fdc775c",
     "core/debris.lua": "8b83667ca5b8e13af488b558820fd07af32734d4d25b685796a63c7fe6b2d700",
-    "core/drill.lua": "c597a3ece220dec8f0a95ac9986f6e8a9a1cb2835c938727885ecee8d3465807",
+    "core/drill.lua": "ae458187f732e1aa8d40cbb5af215980a060932eb0f4550fb3eb2e04ed996433",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
     "core/field.lua": "7c9a3a47b3ee98c9984ef8270b2566ac34684484543bdad391b0f47bcf5a9cab",
     "core/flight.lua": "de0dd615d26db0446fbcc3b420efd846a18e7f0fc1ff20f8786f026198a3cc6d",
@@ -66,7 +66,7 @@
     "core/scenes.lua": "6cd1b072c64c17241900d80b9afb02ffb6db67597d190b5c859798fdb829894c",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
     "core/tags.lua": "f9b2001c0b4e764863eafaeef6e97354b12b14b81f07e3344641ceb1a50a0889",
-    "core/throwplan.lua": "587b61693e2ae733335949265b8760eb6043a1e4e8b154e9a7ffc4da71bda026",
+    "core/throwplan.lua": "d4049026abb190f48ab38825bc39304296b4d527a617175c5ff2c8b9237ef10a",
     "core/togo.lua": "8e6580c08828c02afc6070984323aa45dbae93336977ab802cc0d80ee2b34463",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
@@ -75,7 +75,7 @@
     "core/watch.lua": "ef3cae3946fbc5dab11e57d68242e0554d0ef4364902fd7862dc71586ad6f5a1",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
     "core/wood.lua": "e374a509ac553568a41f6396f6b19d3efc6d2c77ce9963a16fd7ecb15abef701",
-    "core/world.lua": "b763d1b258305f486bf3017602af80b8c7850c55f2741ad2a25da9b9ad5a5d31",
+    "core/world.lua": "297d5c9dc9c2917b44e5983ccf70d2872945119b0d0e74610e828b071a764c56",
     "pitch/api.lua": "f30c7ffbf442fe95ac77881a4ba428d9edfa25a106453ee7ba6d52f6fc20d9e7",
     "pitch/engines.lua": "30e22fb7c58511a58db32fa455422a35ad3438513a2cc8e06204e34ae61da5e3",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -85,7 +85,7 @@
     "session/api.lua": "43df954392360fbfa5cfbf6628f5f0ff1ad1eca95479603d28259c8b53fe51f7",
     "session/badgefacts.lua": "05399eeafb1a15d070c6294c696c56422ca98835210845f6e1c98717c4d24f70",
     "session/badges.lua": "9957c1fadabf84eaad3db56ac9aecdb8d31817d740cdb411a1741d03e1e34181",
-    "session/check.lua": "e573c2cbdb60b7355eae2e22e17ba01520ec31de6fe46f92388ea10cb666fe05",
+    "session/check.lua": "b301c2e3f1c8343fa3b5ee4d41ebb7cf0e158018d83523a11575caedcafdc03a",
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
     "session/json.lua": "8ffc45f74e880e9b5f0e963b773104985c62f22b0841bba105f41c0b44bd7904",
     "session/look.lua": "aba472941a209ef12dad38ac08ee8389131329d02dbfd6adedfbeb27bf5e4541",
@@ -101,7 +101,7 @@
     "session/shape.lua": "efeb1e1a1b1f09d22008db300c70534b05a92c9a66ba0335fd11e040017760cc",
     "session/slice.lua": "0ae934a4b1ed47084522e1eec9d83434f2283cb9947993ac92199bc28d2e3f8f",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "5d4c4a1c2b3fd4e926782bee1af71618da63d16d0ef48bd07f75d16f6ed84333",
+    "session/throw.lua": "722b491bebe8df3a0922f1216ae3d6746e6573b86c4b6c29f7a8a7755623b0ea",
     "session/togo.lua": "69d6bead2a16d95d4775871a0edc0b8cdb3a61a3934029a0028e82d9cf83a02e",
     "session/touch.lua": "fde1fe4151ffcb1efba7d5dc8fdab8f7fbc8dee93cb2f66d705cd59141f26c1e",
     "session/trust.lua": "688e0862651cf9b91a7b3b05bfbf6bf8aff8fac00cb39bb41d734033c0b07b84",
@@ -111,10 +111,10 @@
     "tune/faithful.lua": "db1662357a9ef494ce94a0584869cbe26fcf78e4d253dd7bba5a6b7f2746e094",
     "tune/faithfulplan.lua": "59904843b9515116311c30cc405709792479500b8788ee939e1e762190b06574",
     "tune/pointer.lua": "02a56edc8f6adf3e3af29bbee6e0a4f0430c173ff14d6ad160d32a2e0ebeeb1a",
-    "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
+    "tune/touch.lua": "b65afc3990efae9bfec373f572bd7b3c843bce394ab7905c8d49e66f964dc3ed",
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "23c5ac5fb55ba6037a75dc7b4752d72778e9f3d5d323bad8f8ca28111f6d48db"
+    "sha256": "81f9f19e2180c493af54ab4a9a65bc9e5647d9baf91eef905a9f113e9ff9052f"
   }
 }

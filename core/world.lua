@@ -83,6 +83,7 @@ world.tune = {
 	                       -- the pieces can close in one step (speculative contacts)
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	pairDisk = 0,         -- development: solve wood friction in the full contact plane
+	contactMomentum = 0,  -- development: carry solved world angular momentum across a pose change
 	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
 	supportGraph = 0,     -- development: follow pressure through a stack before sleeping
 	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
@@ -817,6 +818,9 @@ local OVX, OVY, OVZ = {}, {}, {}
 local OWX, OWY, OWZ = {}, {}, {}
 local function rememberMotion(b, i)
 	OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
+	if world.tune.contactMomentum > 0 then
+		b.gyroX, b.gyroY, b.gyroZ = 0, 0, 0
+	end
 	if world.tune.freeTurn > 0 then
 		OWX[i], OWY[i], OWZ[i] = b.wx, b.wy, b.wz
 	end
@@ -2410,7 +2414,13 @@ local function run(w, t, dt, stamp, P, cut)
 			end
 			-- a drill in flight takes the air's turn and the gyroscopic term
 			-- in substeps as it moves (stage 5, flightTurn)
-			if useGyro and not (inAir and b == proj and b.aeroK) then gyro(b, dt) end
+			if useGyro and not (inAir and b == proj and b.aeroK) then
+				local wx, wy, wz = b.wx, b.wy, b.wz
+				gyro(b, dt)
+				if t.contactMomentum > 0 then
+					b.gyroX, b.gyroY, b.gyroZ = b.wx-wx, b.wy-wy, b.wz-wz
+				end
+			end
 			b.groundImpulse = 0
 		end
 	end
@@ -3154,6 +3164,9 @@ local function run(w, t, dt, stamp, P, cut)
 		local b = bodies[i]
 		if b.awake and (not ISL or b.inRun == stamp) then
 			if b.cStep == stamp then
+				if t.contactMomentum > 0 then
+					b.oldAx, b.oldAy, b.oldAz = b.r13, b.r23, b.r33
+				end
 				b.x, b.y, b.z = b.x + b.vx * dt, b.y + b.vy * dt, b.z + b.vz * dt
 			else
 				moveFree(b, OVX[i], OVY[i], OVZ[i], h)
@@ -3409,6 +3422,22 @@ local function run(w, t, dt, stamp, P, cut)
 	end
 
 	if P then local now = pc(); P.restitution = P.restitution + now - pt; pt = now end
+	-- Impulses up to and including rebound were computed at the old pose.
+	-- For equal transverse inertias, I_old = Ix Id + (Iz-Ix) u u^T where
+	-- u was the long axis. The gyro prediction is a change in velocity
+	-- caused by rotating the inertia, not an external impulse. Remove it
+	-- before converting the contact solution into world angular momentum.
+	if t.contactMomentum > 0 and useGyro and m > 0 then
+		for i = 1, nb do
+			local b = bodies[i]
+			if b.awake and b.cStep == stamp and (not ISL or b.inRun == stamp) and b.Ix == b.Iy then
+				local x, y, z = b.oldAx, b.oldAy, b.oldAz
+				local wx, wy, wz = b.wx-b.gyroX, b.wy-b.gyroY, b.wz-b.gyroZ
+				local d = (b.Iz-b.Ix) * (wx*x + wy*y + wz*z)
+				b.wx, b.wy, b.wz = body.invInertiaMul(b, b.Ix*wx+d*x, b.Ix*wy+d*y, b.Ix*wz+d*z)
+			end
+		end
+	end
 	-- 8. store ground impulses; touches
 	local proj = w.projectile
 	for i = 1, m do

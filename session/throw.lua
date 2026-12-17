@@ -261,13 +261,12 @@ end
 
 -- prepare solves the initial offer. A watched computer can choose a
 -- different lane, stance and ARC. Draw that plan before its hand errors.
-local function watchedBaton(s)
-	return s.watching and s.cpuTarget and s.cpuPlan and s.projectile == "baton"
-		and tw.autothrow.tune.sharedHand == 1
+local function watchedPlan(s)
+	return s.watching and s.cpuTarget and s.cpuPlan and tw.autothrow.tune.sharedHand == 1
 end
 
 function throw.aimPlan(s)
-	return watchedBaton(s) and s.cpuPlan or s.sol
+	return watchedPlan(s) and s.cpuPlan or s.sol
 end
 
 -- The carry of a baton's solved launch: how far its centre goes from the hand until it is
@@ -719,10 +718,8 @@ function throw.defaultArc(s)
 	return plan.arcFor("baton", math.sqrt(dx * dx + dy * dy), s.law)
 end
 
--- Both timed clients let the throw down at 175 degrees. Keep the centre
--- of POWER at least one touch tick inside that limit, as for RELEASE.
 function throw.timedBackLimit()
-	if throw.tune.timedLimit then return 175 - 1 / tw.tune.touch.precision end
+	if throw.tune.timedLimit then return plan.timedBackLimit() end
 end
 
 local function replan(s)
@@ -1204,7 +1201,13 @@ function throw.controls(s)
 	}
 	if kubb then
 		out.spin = { min = -pt.spinSteps, max = pt.spinSteps, value = s.spin, default = 0, tick = pt.spinTick,
-			step = 1, unit = "taps", radPerTap = pt.spinPerStep, baseRad = drill.tune.spiral, scope = "turn" }
+			step = 1, unit = "taps", radPerTap = pt.spinPerStep, baseRad = drill.launchSpin(0), scope = "turn" }
+		if drill.tune.zeroSpin == 1 then
+			-- The first tap includes the wrist spiral. Each further tap
+			-- adds radPerTap. Expose the current signed rate directly.
+			out.spin.firstRad = drill.launchSpin(pt.spinPerStep)
+			out.spin.launchRad = drill.launchSpin(s.spin * pt.spinPerStep)
+		end
 	else
 		out.tilt = { min = -pt.tiltMaxDeg, max = pt.tiltMaxDeg, value = s.tilt, default = 0, tick = pt.tiltTickDeg,
 			step = pt.tiltStepDeg, unit = "deg", scope = "throw" }
@@ -1424,12 +1427,14 @@ function throw.showAim(s, a)
 	-- computer aims at (a.on), not the one the circle was on before (a
 	-- play-test match: four batons of a turn labelled a4 were aimed at a3)
 	if s.cpuTarget then s.markerX, s.markerY, s.markerOnId = P.tx, P.ty, a.on end
-	if watchedBaton(s) then
+	if watchedPlan(s) then
 		-- Keep the camera and ARC on the same clean line. cpuLaunch still
 		-- plays the actual swing, including its miss.
 		s.swivel, s.release, s.aimFace = P.swivel, P.release, nil
-		s.arcMin = plan.arcFloor { projectile = "baton", px = a.x, py = a.y, tx = P.tx, ty = P.ty,
-			aimZ = plan.aimZFor(a.on == "king" and "king" or "kubb"), meter = P.level.meter, law = s.law }
+		if s.projectile == "baton" then s.tilt = a.tilt or 0 end
+		s.arcMin = plan.arcFloor({ projectile = s.projectile, px = a.x, py = a.y, tx = P.tx, ty = P.ty,
+			aimZ = plan.aimZFor(a.on == "king" and "king" or "kubb"), meter = P.level.meter, law = s.law },
+			plan.timedBackLimit())
 	end
 	aimCamera(s)
 end
@@ -1484,10 +1489,8 @@ end
 -- fire): plan.launch against the solved plan. Returns L and how.
 function throw.playerLaunch(s, r)
 	local kubb = s.projectile == "kubb"
-	-- (no level: the solution's, the person's meter at this distance)
-	local o = { projectile = kubb and "kubb" or "baton", tilt = s.tilt, spin = s.spin, arcOnly = true, setup = s }
 	if stale(s) then replan(s) end
-	local L = plan.launch(s.sol, r, o, {})
+	local L = plan.timedLaunch(s.sol, r, s.tilt, s.spin, s)
 	return L, kubb and "drill" or "baton"
 end
 
