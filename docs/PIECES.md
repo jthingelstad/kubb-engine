@@ -1,11 +1,13 @@
 # Piece model and checks for 3.2
 
-The default release profile stays at the control while the development build is evaluated.
+The unreleased 3.2 pointer and touch sessions use this model. The
+offline candidate adds a practice layout to the same engine. Playdate
+uses the core defaults. Keep earlier recordings on their own minor.
 Use [U.S. Championship Rules v4.0, section I.B](https://www.usakubb.org/_files/ugd/3aa048_8c85ba7f0ffd4381b1d463d766307189.pdf#page=2)
 for the envelopes. The King uses the upper size. Weights are recommendations.
 Photos inform the profiles where the rules leave them open.
 
-| Piece | Millimeters | Recommended g | Field g | Session control g | Profile assumptions |
+| Piece | Millimeters | Recommended g | 3.2 g | Earlier session g | Profile assumptions |
 |---|---|---|---|---|---|
 | Kubb | 70 × 70 × 150 | 300–500 | 400 | 460 | 6 mm long edges, 1.5 mm end returns |
 | Baton | Ø44 × 300 | 200–300 | 250 | 320 | flat ends, 7 mm rim |
@@ -18,7 +20,7 @@ density of the Kubb over a full box. That and the old baton override exceed
 the recommended ranges. Pin dimensions, radii and the crown cuts remain
 estimates. About 80 mm of buried pin is separate from its exposed height.
 
-## Current offline build, December 17
+## Current candidate, December 17
 
 - All computer turns, including the opening toss, go through the same
   `plan.timedLaunch` as the player. The computer uses Standard. Beginner,
@@ -58,11 +60,31 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
   a finite loading distance. See [Grass contact](#grass-contact) for
   the provisional stiffness and limitations.
 
+- Discard unloaded trial impulses before rebound and report only
+  contacts that retain a positive net load. In a three-piece drill,
+  pressure reaches the second neighbor through the first. It used to
+  jump directly to the farther piece when the launch moved 10 µm.
+  Compare `test_pair_rotation.lua` and `test_support_symmetry.lua`.
+- Measure tangential convergence by vector length. Turning the entire
+  contact patch through 45° should leave that decision unchanged.
+  On a centered strike, include both equally deep supports where a
+  flat baton end meets a rounded edge. Keeping just one gave the baton
+  a spurious 0.091 m/s of sideways speed in the 1.8 m regression.
+- A set of four contacts on nearly parallel faces can alternate
+  between different choices of which points bear a load. At the
+  iteration limit a trial still had roughly +0.406, −0.023, 0 and
+  −0.382 N·s on those points. Clipping only the negative loads let
+  energy grow without bound. When that search fails, solve the small
+  subsets for nonnegative loads with no remaining closing point.
+  `test_impact_energy.lua` checks each tick of the 2 m strike in both
+  directions, including contact with the rear Kubb and natural rest.
+
 Run the focused checks with
 `lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,flat_hand,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,ground_foot,support_graph,crowded_lower,long_baton}.lua`
 in a shell with brace expansion. For a visual comparison generate the
-inspector below. The ordinary engine and its replays keep their old profile.
-Earlier results farther down are checkpoints in the development history.
+inspector below. Earlier results farther down are checkpoints in the
+development history. Reproduce historical controls on their original
+commits. Today the shape comparison uses the current session tune.
 
 ## Ownership
 
@@ -142,11 +164,12 @@ gained 0.0064 J in one step. See the contact checks below for the full profile.
 
 Run `node tools/development.mjs --field` in this checkout. It builds
 `build/development` with the rounded pieces and the flat hand on for both
-pointer and touch. Omit `--field` for the ordinary practice layout. Never
+pointer and touch. The two tunes use the same physics with or without the fixture. Omit `--field` for the ordinary practice layout. Never
 distribute these bundles or use their recordings with a released client.
 The version in their local manifest identifies the source branch only.
 
-In the web preview checkout, run `npm run build`, then
+In the web preview checkout, run `npm run candidate` to play a local solo
+game. To use a fixed address for practice, run `npm run build`, then
 `PORT=4392 node tools/engine-preview.mjs /path/to/build/development`.
 Open http://127.0.0.1:4392/practice/ in a fresh browser profile. The five
 field Kubbs have 10 mm gaps. Throw normally from the advantage line.
@@ -161,7 +184,8 @@ time. A list of piece contacts alone cannot rule out a skip.
 The Apple test uses PitchSession on macOS. To build the separate unsigned
 Simulator app from the Apple checkout, run
 `python3 tools/field-preview.py /path/to/build/development`. This tests
-the package and builds the preview without installing it. The regular
+the package and builds the preview without installing it. Launch on
+demand with `python3 tools/field-preview.py --play iPhone`. The regular
 app still loads its bundled release. Neither host changes the vendor.
 
 The ordinary hand and the short hand use the same ARC input. The short
@@ -225,15 +249,15 @@ reachable. Part of the late side of the bar can still be past letdown.
 The limit is independent of the human meter's band width.
 
 Moving the stance back up to the baseline restores a previously chosen
-lower ARC. A drill retains its own ARC range. The Playdate and released
+lower ARC. A drill retains its own ARC range. The Playdate and 3.1
 session plans retain their existing limits. Run
 `lua5.4 tests/lua/run.lua tests/lua/session/test_timed_power.lua tests/lua/session/test_throwlevel.lua`
 for stance, validation, replay and the two difficulty settings.
 
 ## Verify the playable profile
 
-`tools/development-profile.lua` supplies the switches for the local build
-and both host probes. Run `node --test tests/node/development.test.mjs`
+`tune/faithful.lua`, `tune/faithfulplan.lua` and `session/throw.lua`
+supply the session defaults for the standard build and both host probes. Run `node --test tests/node/development.test.mjs`
 to play the same saved timed input through the bundled session on both
 pointer and touch tunes. The test also runs in the regular Node suite.
 It checks this particular row, including reset. There are no gameplay
@@ -859,7 +883,7 @@ for name in detail sand snow grid foam regolith; do
     node tools/drill-aim.mjs measure "$name" "$worker" 6 > "$out/$name-$worker" || exit 1
   done
 done
-node tools/fieldaim.mjs "$out" > "$out/map.lua" && cp "$out/map.lua" tools/fieldaim.lua
+node tools/fieldaim.mjs "$out" > "$out/map.lua" && cp "$out/map.lua" tune/fieldaim.lua
 node tools/development.mjs --field
 for surface in grass sand snow grid foam regolith; do
   node tools/drill-aim.mjs check "$surface" 24
@@ -982,5 +1006,9 @@ resolutions. In a 32-pitch open grass comparison at neutral SPIN, median
 velocity difference against a 16× finer clock about 25 ms after impact
 fell from 0.601 to 0.045 m/s. On the same 320 crowded launches, upright
 finishes rose from 15 to 19. The improvement in numerical consistency
-does not establish real-world accuracy. Check the rebound on open turf
-and against one flat neighbor before promoting the model.
+does not establish real-world accuracy. With the pressure and rotation
+corrections above, 17 of those 320 throws rested upright. Refining from
+the free approach to eight times the time resolution produced 13 such
+finishes, seven in common. The final pose is stable even with sleep
+disabled in the 17 selected cases. The preceding impacts remain
+sensitive to timing. Keep this comparison separate from real match rates.

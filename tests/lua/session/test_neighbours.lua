@@ -200,7 +200,16 @@ test("a recording plays back to the positions view reports, throw after throw", 
 		for _, e in ipairs(r.events) do
 			local m = model[e.id]
 			if m.rec then m.items, m.rec = play(m.items, m.rec, m.rec.duration), nil end
-			if e.phase == "throw" then m.rec, m.at = e.recording, e.at
+			if e.phase == "throw" then
+				m.rec, m.at = e.recording, e.at
+				-- A ruling on a final lean may arrive after the last
+				-- distinct pose. It must still be visible at playback end.
+				for _, b in ipairs(m.rec.bodies) do
+					if b.toppleT then
+						expect.truthy(b.toppleT >= 0 and b.toppleT <= m.rec.duration,
+							b.id .. " topple outside the recording at " .. e.at)
+					end
+				end
 			elseif e.items then m.items = e.items end
 		end
 		for id, m in pairs(model) do
@@ -302,11 +311,10 @@ test("deterministic: two runs agree, and slices of any size give the same events
 end)
 
 test("a crowded corner's raise, searched in slices, comes out as searched whole", function()
-	-- On 1.12.0's signed grass plan, four ordinary neighbours on seed 78 first search
-	-- near 108 s and on seed 101 near 162 s, the only two of seeds 1 to 120 to search
-	-- within 180 s (on 1.11.0 seeds 136 and 143 did, near 58 s and 116 s; on 1.10.0 seeds
-	-- 12 and 25, near 110 s and 148 s). Run past the raise so its displayed result and the
-	-- following throw are in the comparison.
+	-- With 3.2's contacts, four ordinary neighbours first search near 263 s on
+	-- seed 78 and 311 s on seed 101 (on 1.12.0, near 108 s and 162 s). Keep the
+	-- same seeds and run past the raise so its result and the following throw
+	-- are in the comparison.
 	local function byPitch(seed, untilTime, budget)
 		local nc, searched = tw.raising.nearestClear, 0
 		tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
@@ -331,7 +339,7 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 		return out, searched
 	end
 	local searches = 0
-	for _, sample in ipairs { { 78, 160 }, { 101, 215 } } do
+	for _, sample in ipairs { { 78, 305 }, { 101, 355 } } do
 		local seed, untilTime = sample[1], sample[2]
 		local whole, n = byPitch(seed, untilTime, { steps = 1000000 })
 		local sliced, m = byPitch(seed, untilTime, { steps = 8 })

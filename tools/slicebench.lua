@@ -59,7 +59,7 @@ local playback, world = tw.playback, tw.world
 local frameDt = tw.web.tune.throw.frameDt
 
 print(fmt("slicebench: wasmoon, the pointer tune (physics set %s), %d reps, frameDt 1/%d",
-	tw.body.tune.realWeights == 1 and "faithful" or "off", reps,
+	tw.body.tune.rounded == 1 and "rounded" or (tw.body.tune.realWeights == 1 and "faithful" or "off"), reps,
 	math.floor(1 / frameDt + 0.5)))
 
 -- ---------- part 1: the physics ----------

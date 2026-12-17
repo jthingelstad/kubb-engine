@@ -172,7 +172,7 @@ test("natural matches: the measure is 0.7.2's at every action", function()
 end)
 
 test("a match that ends just under LOG_BUDGET keeps its log, measured exactly", function()
-	local s, doc, n = replayed("just under", 5, 95, 0.3)
+	local s, doc, n = replayed("just under", 5, 98, 0.3)
 	expect.truthy(n > 500, "a long match: " .. n)
 	expect.eq(s.measured, n, "every action measured")
 	expect.eq(#s.drops, 0, "never dropped")

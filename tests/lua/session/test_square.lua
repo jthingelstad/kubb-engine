@@ -222,7 +222,7 @@ test("square on: every throw of a match carries its lean and checks; off, the sa
 			expect.truthy(res.ok, tostring(res.why) .. " " .. json.encode(t.action))
 			if t.cpu then cpu = cpu + 1 else n = n + 1 end
 			-- a lean off by a hundredth of a radian is not the release's
-			if not t.cpu and t.action.how == "baton" and t.action.launch.tip ~= nil then
+			if t.action.how == "baton" and t.action.launch.tip ~= nil then
 				local bad = copy(t.action)
 				bad.launch.tip = bad.launch.tip + 0.01
 				expect.eq(check.throw(session.restore(t.before), bad).ok, false, "a forged lean")
@@ -243,7 +243,7 @@ test("square on: every throw of a match carries its lean and checks; off, the sa
 	local refused = 0
 	withSquare(0, function()
 		for _, t in ipairs(on.throws) do
-			if not t.cpu and t.action.how == "baton" and t.action.launch.tip ~= nil then
+			if t.action.how == "baton" and t.action.launch.tip ~= nil then
 				expect.eq(check.throw(session.restore(t.before), t.action).ok, false, "a lean, off")
 				refused = refused + 1
 			end
@@ -252,9 +252,8 @@ test("square on: every throw of a match carries its lean and checks; off, the sa
 	expect.truthy(refused > 0, "some lean refused off")
 end)
 
--- As shipped, per thrower: a person on the Standard meter against the beginner computer
--- leans and must; the beginner's batons never lean, and every throw checks.
-test("square as shipped: the switch goes by the thrower's level or meter", function()
+-- Both throwers use the Standard hand, even at the beginner skill level.
+test("the beginner computer and the person use the same release geometry", function()
 	local m = play(4, "beginner")
 	local personLean, cpuLean, person = 0, 0, 0
 	for _, t in ipairs(m.throws) do
@@ -263,15 +262,15 @@ test("square as shipped: the switch goes by the thrower's level or meter", funct
 		if t.action.how == "baton" and t.action.launch.tip ~= nil then
 			if t.cpu then cpuLean = cpuLean + 1 else personLean = personLean + 1 end
 		end
-		if not t.cpu and t.action.how == "baton" and t.action.launch.tip ~= nil then
+		if t.action.how == "baton" and t.action.launch.tip ~= nil then
 			-- the Standard meter's plan is square: a throw without its lean is refused
-			person = person + 1
+			if not t.cpu then person = person + 1 end
 			local bare = copy(t.action)
 			bare.launch.tip = nil
 			expect.eq(check.throw(session.restore(t.before), bare).ok, false, "a square plan's throw without its lean")
 		end
 	end
-	expect.eq(cpuLean, 0, "the beginner computer never leans")
+	expect.truthy(cpuLean > 3, "the beginner computer also uses the arm")
 	expect.truthy(personLean > 3 and person > 3, "the person's batons lean: " .. personLean)
 	-- and the log replays hash for hash
 	for _, g in ipairs { m } do

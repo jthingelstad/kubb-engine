@@ -7,16 +7,16 @@ local body, match, debris, world = tw.body, tw.match, tw.debris, tw.world
 
 local function profiles(name, fn)
 	test("rest geometry: " .. name, function()
-		local was = body.tune.rounded
+		local was, cut = body.tune.rounded, body.tune.bevel
 		local ok, err = pcall(function()
 			for _, rounded in ipairs { 0, 1 } do
-				body.tune.rounded = rounded
+				body.tune.rounded, body.tune.bevel = rounded, 1-rounded
 				for _, side in ipairs { "A", "B" } do
 					for _, kind in ipairs { "kubb", "king" } do fn(rounded, side, kind) end
 				end
 			end
 		end)
-		body.tune.rounded = was
+		body.tune.rounded, body.tune.bevel = was, cut
 		if not ok then error(err, 0) end
 	end)
 end

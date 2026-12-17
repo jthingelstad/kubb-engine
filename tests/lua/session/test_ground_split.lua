@@ -26,7 +26,7 @@ end
 local function impact(heading,roll,spin,gap,others)
 	local s = {}
 	for k,v in pairs(W.surfaces.grass) do s[k] = v end
-	s.texture = nil
+	s.texture, s.impactStiffness = nil, nil -- rigid timing reference
 	local w = W.new{surface=s,ground=false,stakes=false}
 	local function spawn(x,id,height)
 		local b = W.addBody(w,"kubb",id)

@@ -6,18 +6,18 @@ import "session/replay"
 tw.web.session.useTune("pointer")
 local drill, plan, session, json = tw.drill, tw.plan, tw.web.session, tw.web.json
 
-local function zeroSpin(name, run)
-	test("neutral drill: " .. name, function()
+local function spinMode(mode, name, run)
+	test(name, function()
 		local old, step = drill.tune.zeroSpin, plan.tune.spinPerStep
-		drill.tune.zeroSpin = 1
+		expect.eq(old, 1, "neutral is the default")
+		drill.tune.zeroSpin = mode
 		local ok, err = pcall(run)
 		tw.plan, plan.tune.spinPerStep, drill.tune.zeroSpin = plan, step, old
 		if not ok then error(err, 0) end
 	end)
 end
 
-test("the default drill keeps its wrist spiral and controls", function()
-	expect.eq(drill.tune.zeroSpin, 0)
+spinMode(0, "the legacy drill keeps its wrist spiral and controls", function()
 	local s = session.new { mode = "practice", drill = true }
 	local c = s:aimView().controls.spin
 	expect.eq(c.baseRad, 3)
@@ -30,7 +30,7 @@ test("the default drill keeps its wrist spiral and controls", function()
 	end
 end)
 
-zeroSpin("continuous at zero and both knees, with numbered speeds unchanged", function()
+spinMode(1, "neutral drill: continuous at zero and both knees, with numbered speeds unchanged", function()
 	local s = session.new { mode = "practice", drill = true }
 	for _, sign in ipairs { -1, 1 } do
 		for _, v in ipairs { 0, 1e-10, 0.25, 0.5, 1 - 1e-10, 1, 1 + 1e-10, 1.5, 2, 2.75, 3 } do
@@ -49,7 +49,7 @@ zeroSpin("continuous at zero and both knees, with numbered speeds unchanged", fu
 	end
 end)
 
-zeroSpin("the knee follows the plan, with a standalone core fallback", function()
+spinMode(1, "neutral drill: the knee follows the plan, with a standalone core fallback", function()
 	plan.tune.spinPerStep = 16
 	expect.eq(drill.launchSpin(-8), -9.5)
 	expect.eq(drill.plannedSpin(9.5), 8)
@@ -90,7 +90,7 @@ local function release(s)
 	return json.decode(json.encode(assert(s:frame { touch = points }.action)))
 end
 
-zeroSpin("a timed drill validates, restores and replays in both pitch frames", function()
+spinMode(1, "neutral drill: a timed drill validates, restores and replays in both pitch frames", function()
 	for _, side in ipairs { "A", "B" } do
 		local snap = inkast(side)
 		-- At 4.2e-9 taps the planned rate lies below the old rounding

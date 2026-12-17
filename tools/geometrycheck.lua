@@ -19,7 +19,7 @@ assert(not arg[5] and (not arg[4] or (heldOut and mode == "drops") or
 if mode ~= "terrain" or model == "development" then tw.web.session.useTune(arg[1]) end
 if model == "development" then
     assert(mode ~= "flat" and mode ~= "groups", "use sweep or player for the development hand")
-    import "tools/development-profile"
+    assert(tw.body.tune.rounded == 1 and tw.world.tune.blockPatch == 1)
     if legacyMasses then
         tw.body.tune.realWeights=1
         tw.tune.faithfulplan.refreshDrag()
@@ -37,6 +37,7 @@ if model == "development" then
 else
     assert(model == "control" or model == "rounded")
     tw.body.tune.rounded = model == "rounded" and 1 or 0
+    tw.body.tune.bevel = model == "control" and 1 or 0
 end
 if mode == "terrain" then
     import "tests/fixtures/terrain-rest"

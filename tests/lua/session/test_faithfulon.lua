@@ -21,8 +21,8 @@ test("the pointer tune applies the faithful set", function()
 end)
 
 test("the pointer tune applies the plan's and the hand's values for the pieces", function()
-	expect.near(flight.tune.dragK.baton, 0.0118 * 0.25 / 0.32, 1e-12, "a 320 g baton's drag")
-	expect.near(flight.tune.dragK.kubb, 0.0194 * 0.40 / 0.46, 1e-12, "a 460 g kubb's drag")
+	expect.near(flight.tune.dragK.baton, 0.0118, 1e-12, "a 250 g baton's drag")
+	expect.near(flight.tune.dragK.kubb, 0.0194, 1e-12, "a 400 g kubb's drag")
 	local ap = autothrow.tune.apart
 	for name, byLevel in pairs(fplan.hand) do
 		for lv, v in pairs(byLevel) do expect.eq(ap[name][lv], v, "autothrow.tune.apart." .. name .. "." .. lv) end

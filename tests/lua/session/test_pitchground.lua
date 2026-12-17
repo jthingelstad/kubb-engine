@@ -183,9 +183,9 @@ test("a rocking kubb settles on the side of its edge that carries its centre of 
 	local G = tw.ground.build(7, { patch = 0.1 }, world.surfaces.grass.field)
 	local ow, ox, oy, oz = quat.fromAxisAngle(0, 1, 0, math.pi / 2)
 	for _, side in ipairs { "A", "B" } do
-		-- The long edge between the broad face and the chamfer is under the
-		-- centre at atan((35 - 7) / 35) = 38.66 degrees. Release either side.
-		for _, angle in ipairs { 38.6, 38.8 } do
+		-- Both sides of the old chamfer and both sides of the rounded
+		-- edge's unstable balance point must roll to a broad face.
+		for _, angle in ipairs { 38.6, 38.8, 44, 46 } do
 			local w = world.new { surface = "grass", side = side, ground = G, stakes = false }
 			local rw, rx, ry, rz = quat.fromAxisAngle(1, 0, 0, math.rad(angle))
 			local qw, qx, qy, qz = quat.mul(rw, rx, ry, rz, ow, ox, oy, oz)
@@ -198,7 +198,7 @@ test("a rocking kubb settles on the side of its edge that carries its centre of 
 			expect.truthy(not b.awake, "comes to rest before the time limit")
 			local a, e = math.abs(b.r31), math.abs(b.r32)
 			local roll = math.deg(math.atan(math.min(a, e), math.max(a, e)))
-			expect.near(roll, angle < 38.66 and 0 or 45, 0.6, "settled on the supporting face")
+			expect.near(roll, 0, 0.6, "settled on the supporting face")
 		end
 	end
 end)

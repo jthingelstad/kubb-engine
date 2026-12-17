@@ -13,6 +13,7 @@ local function trial(name, run)
 			for k,v in pairs(changes) do old[k],values[k] = values[k],v end
 			saved[values] = old
 		end
+		set(W.surfaces.grass,{impactStiffness=0}) -- frozen rigid-plane impulse budgets
 		set(B.tune,{realWeights=0, rounded=1, profileInertia=1})
 		set(tw.flight.tune.dragK,{kubb=tw.tune.faithfulplan.dragFor("kubb")})
 		set(t,{dt=1/240, islands=8, contactIterations=32, contactMomentum=1,

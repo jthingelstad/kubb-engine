@@ -1,5 +1,5 @@
 local function development()
-	-- Keep the offline profile separate from the shared session suite.
+	-- Keep test-specific tuning separate from the shared session suite.
 	local env = setmetatable({tw={}}, {__index=_G})
 	env._G = env
 	local loaded = {}
@@ -10,7 +10,6 @@ local function development()
 	end
 	env.import "session/api"
 	env.tw.web.session.useTune("pointer")
-	env.import "tools/development-profile"
 	return env.tw
 end
 local E = development()

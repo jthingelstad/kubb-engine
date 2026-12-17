@@ -38,7 +38,7 @@ import "core/body"
 import "core/flight"
 import "core/autothrow"
 import "core/throwplan"
-import "tune/drillaim"
+import "tune/fieldaim"
 
 local body, flight, autothrow, plan = tw.body, tw.flight, tw.autothrow, tw.plan
 
@@ -95,7 +95,10 @@ local applied = false
 function tune.apply()
 	if applied then return end
 	applied = true
-	tw.drill.tune.measuredAim = tw.tune.drillaim
+	tw.drill.tune.measuredAim = tw.tune.fieldaim
+	tw.drill.tune.zeroSpin = 1
+	plan.tune.flatHand = 1
+	autothrow.tune.sharedHand = 1
 	tune.refreshDrag()
 	for _, name in ipairs(tune.arm) do
 		local m = assert(plan.meters[name], "no plan.meters." .. name)

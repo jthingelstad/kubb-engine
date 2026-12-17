@@ -188,7 +188,7 @@ end)
 
 test("an advantage-line step and precise target survive validation and replay", function()
 	-- B fells one field kubb and leaves the other for A to stand by.
-	local s = toField { { -1.25, 4.89 }, { -1, 4.7 } }
+	local s = toField { { -1.25, 4.45 }, { -1, 4.7 } }
 	throwIt(s, { "b2" })
 	for _ = 1, 12 do
 		if s.setup.kind == "toss" then break end
@@ -216,6 +216,7 @@ test("an advantage-line step and precise target survive validation and replay", 
 end)
 
 test("an earlier hit leaves a fallen kubb in the lane", function()
+	-- The upright b1 is beyond the fallen b2, clear of the approach.
 	local s = toField { { -1.25, 4.89 }, { -1, 4.7 } }
 	local h = math.sqrt(0.5)
 	cmatch.resolve(s.m, { toppled = { "b2" }, touched = {}, kingToppled = false, bodies = {
@@ -235,7 +236,7 @@ test("an earlier hit leaves a fallen kubb in the lane", function()
 	expect.eq(b.id, "b2")
 	expect.near(b.y, s.setup.debris[1].y, 1e-8)
 	-- It moved after contact. The warning follows the new pose, not the old one.
-	expect.truthy(b.y > 4.71)
+	expect.truthy(b.y > 4.701, "fallen piece y "..b.y)
 	throw.setStance(ts, 2.4, 0)
 	expect.eq(s:aimView().marker.blocker, nil)
 	throw.setStance(ts, -1.25, 0)

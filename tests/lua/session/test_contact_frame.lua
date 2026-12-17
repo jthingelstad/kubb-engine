@@ -41,6 +41,10 @@ end
 
 test("a rim impact uses the original inertia through relaxation and rebound",function()
 	local t=W.tune
+	-- Inspect the solver's frozen frame before momentum transport
+	-- to the rotated frame (covered by test_contact_momentum).
+	local transport=t.contactMomentum
+	t.contactMomentum=0
 	local frame,rounded=t.contactFrame,B.tune.rounded
 	t.contactFrame,B.tune.rounded=1,1
 	local ok,err=pcall(function()
@@ -48,6 +52,6 @@ test("a rim impact uses the original inertia through relaxation and rebound",fun
 			for _,spin in ipairs{-30,30} do airborne(x,spin) end
 		end
 	end)
-	t.contactFrame,B.tune.rounded=frame,rounded
+	t.contactFrame,B.tune.rounded,t.contactMomentum=frame,rounded,transport
 	if not ok then error(err,0) end
 end)
