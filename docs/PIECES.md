@@ -523,3 +523,58 @@ Two scripted matches on seeds 739 and 991 restored a strict snapshot
 before each action. Across 154 throws, 26 raises and six penalties
 the uninterrupted and restored recordings and states agreed. Web and
 Apple math hosts produced the same hash after every action.
+
+### Between throws
+
+A legal placement happens after the last recorded physics frame. Test
+the next starting position as well as the final frame. In 100 Pro games
+at 5f4a71f, four throws reached the 12 s deadline. In game 12, II.B.7
+put a Kubb back into a fallen one. Games 17 and 72 placed a Kubb that
+bridged two supports inside one of them when lowering it (II.D.6).
+When the next throw woke the group, an interior point could find the
+wrong way out of the other Kubb. An upright pair overlapping by 10 mm
+could get only sideways contact normals.
+
+In the field build, preserve a returned piece and the score. Give
+obstructing loose wood clearance using the shapes' projected extents.
+Check the actual bodies again, including pins, before accepting the
+placement. This also covers a fouled drill hitting the thrower's own
+half (game 95). Lowering checks the rest of the pitch while seeking
+a touch on the original support. The solver separately checks for a
+contact point inside its own piece. For a deep overlap, resample after
+a virtual separating translation and map both surface points back.
+This changes neither the clock nor the rest criteria.
+
+A second failure happened even without a deadline. In game 35 a
+supported drill just inside the 45° drawing convention turned upright
+between throws. The next throw started with 16 mm of penetration.
+Use the rounded tipping calculation for the inkast, preserve the exact
+body, and let it settle again if a rethrow or a lowering takes away
+its prop. Keep even a sub-2 mm movement of a struck target field Kubb.
+The support and its neighbors must come from the same instant.
+The low end of a lean is checked against the saved orientation.
+
+For a raise the rules still use the nominal two-corner footprint.
+The field build projects a leaning piece about that edge for the raise
+and obstruction check. It does not yet reconstruct the low corner
+of a rolled piece at a boundary. The defender's sequencing when the
+low end is out (II.D.5d) and the order and side of lowering when
+surrounded (II.D.6) are approximations. The automatic search can place
+a piece in a clear gap if no touching placement is found. These cases
+need a decision before release.
+
+Run the five cases with `node tools/geometrycheck.mjs development rulings`.
+Append `--hundred` for the whole sample. The equivalent Apple math command
+takes `tools/geometrycheck.lua touch development rulings --hundred`.
+Columns give the game, turn, action count, final state hash and cumulative
+worlds, unfinished worlds, strict restores and worst initial penetration
+in micrometres. The command checks each starting pair, including batons
+and the pitch fixtures. It fails on an unfinished world or a starting
+overlap of twice the normal 0.5 mm solver allowance.
+
+At d77ae52 both math hosts matched all 100 final state hashes and
+completed 11,593 worlds with zero deadlines, 658 strict restores and
+a largest initial overlap of 0.548 mm. This checks for regressions. In the
+separate three paired Pro games one of 106 drills stood on end and none
+of the same releases did on empty grass. Keep the earlier cases above
+for diagnosis. The seeds now reach different positions.
