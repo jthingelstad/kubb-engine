@@ -1026,6 +1026,37 @@ function plan.armShare(d)
 	return t*t*(3-2*t)
 end
 
+-- A short hard throw takes the same low line across the pitch, even
+-- when aimed at the King. Keep the axis one rim radius below the
+-- Kubb top. Blend to the ordinary target-specific height with the arm.
+local function strikeHeight(height,share)
+	local mid = height * plan.tune.squareMidShare
+	if not share then return mid end
+	local high = 2*body.kinds.kubb.hz - body.kinds.baton.rim
+	return high + share*(mid-high)
+end
+
+-- Use the same nominal release for the planner, stance and actual throw.
+-- The arm height is a property of distance and scene. Pick it for a
+-- level default throw against the near face of a standing field piece.
+function plan.handAt(d,law,arm)
+	if not arm or plan.tune.flatHand ~= 1 or d >= flight.tune.nearM then
+		return flight.handAt(d,law)
+	end
+	local baton,kubb = body.kinds.baton,body.kinds.kubb
+	local reach = baton.length/2 + kubb.hx
+	local share,ft = plan.armShare(d),flight.tune
+	local height = strikeHeight(2*kubb.hz,share)
+	-- Meet the normal arm at its own speed in this gravity. The former
+	-- soft bowl speed made the hand rise too quickly in the transition.
+	local endLoft = plan.loftFor(plan.arcFor("baton",ft.nearM))
+	local pace = carrySpeed(ft.nearM-reach,rad(endLoft),ft.handHeight-strikeHeight(2*kubb.hz),law)
+	pace = ft.nearDriveSpeed + share*(pace-ft.nearDriveSpeed)
+	local rel = plan.arcFor("baton",d)
+	local tip = pi/2 + share*(plan.armTip(rel)-pi/2)
+	return flight.handAt(d,law,reach,height,tip,plan.loftFor(rel),pace)
+end
+
 -- A firm grip cancels the arm's turn at *actual* release speed. The
 -- validator must use this same function for weak and overpowered swings.
 function plan.launchRate(sol,speed)
@@ -1095,7 +1126,7 @@ function plan.solve(q, out)
 		-- a short throw (flight.tune "The hand at a short throw"): the hand lower
 		-- and ahead of the feet, the loft flatter, and the centre aimed through a
 		-- piece's face rather than over its top
-		local h, fwd, flat, near, tip = flight.handAt(d, law)
+		local h, fwd, flat, near, tip = plan.handAt(d, law, plan.armFor(lv))
 		out.handZ, out.handFwd, out.loftShare, out.handTip, out.nearShare = h, fwd, flat, tip, near
 		if near > 0 and z > 0 then z = z + (ft.nearAimZ - z) * near end
 		if flat ~= 1 then loft = loft * flat end
@@ -1164,19 +1195,18 @@ function plan.solve(q, out)
 			local armD = share and math.max(d,ft.nearM) or d
 			local wa, wr, turn = armPose(tip,r,Tc,armD,share)
 			local A = tip + wa + turn * Tc
-			if z > 0 and share ~= 0 then
+			if z > 0 then
 				local face = q.aimZ or z
-				local mid = (face - B.hl) / pt.aimHeightShare * pt.squareMidShare
+				local mid = strikeHeight((face - B.hl) / pt.aimHeightShare,share)
 				if mid > 0 and mid < face then
 					local c, sn = cos(A), sin(A)
 					if c < 0 then c = -c end
 					if sn < 0 then sn = -sn end
-					-- Blend the *point of aim* before solving the trajectory.
-					-- At full reach use exactly the old arm solution.
-					local R2 = R - (share or 1) * lead * sn
+					-- The grip changes the rotation, never the length.
+					local R2 = R - lead * sn
 					if R2 < 0.1 then R2 = 0.1 end
-					local aim = mid + (face - mid) * c
-					z = share and z + share*(aim-z) or aim
+					z = mid + (face - mid) * c
+					if share then z = math.min(z,h-0.005) end
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)

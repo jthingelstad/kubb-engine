@@ -71,3 +71,58 @@ The rounded run of `lua5.4 tools/physfuzz.lua --set body.rounded=1 --n 300 --see
 --only energy,penetration,rest,finite --surface grass` flags 1:297, a tilted baton
 at the King (+0.0064 J in a step). Repeat on sand and snow. Evaluate per-case
 failures even when the existing aggregate gate passes.
+
+## Play the development build
+
+Run `node tools/development.mjs --field` in this checkout. It builds
+`build/development` with the rounded pieces and the flat hand on for both
+pointer and touch. Omit `--field` for the ordinary practice layout. Never
+distribute these bundles or use their recordings with a released client.
+The version in their local manifest identifies the source branch only.
+
+In the web preview checkout, run `npm run build`, then
+`PORT=4392 node tools/engine-preview.mjs /path/to/build/development`.
+Open http://127.0.0.1:4392/practice/ in a fresh browser profile. The five
+field Kubbs have 10 mm gaps. Throw normally from the advantage line.
+RESET restores the group. KUBBS switches to drills and BATONS brings it back.
+For the Apple host, from ThrowingWoodKit run
+`KUBB_DEVELOPMENT_ENGINE=/path/to/build/development KUBB_FIELD_PRACTICE=1 swift test --filter developmentPieceProfile`.
+Neither host changes the vendored engine.
+
+The ordinary hand and the short hand use the same ARC input. The short
+hand holds a level baton with zero turn through 1.1 m, including on a
+mistimed or weak release. Release timing still changes the line. The grip
+eases into the regular wrist by 2 m. These distances and a nominal speed
+of 7 m/s are design choices. At one meter the default line descends 3.1°.
+A horizontal baton can travel downward. No power mode has to be selected.
+
+Solve the carry to the leading end. For a level blast the center of the end
+is aimed one rim radius below the top of a standing Kubb. This is a provisional
+high strike, independent of the number of pieces behind the first one.
+The vertical aim transitions to the usual target height with the arm.
+Aiming the center at the marker throughout the change of grip caused
+grazes. Lowering the whole end onto the face reduced the torque arm.
+The aim height still depends on which target the session selects.
+
+Run `node tools/geometrycheck.mjs rounded sweep` for the working hand or
+`rounded player` for one meter. Compare against `control groups` (both
+old) and `rounded groups` (shape only). As above, discard the single rows.
+Each cell below totals fallen Kubbs on 42 throws. The high ARC column
+uses the 45° slider setting, not a 45° launch angle.
+
+| m | Control | Development | Control ARC 45 | Development ARC 45 |
+|---:|---:|---:|---:|---:|
+| 1 | 106 | 152 | 16 | 51 |
+| 1.5 | 130 | 137 | 58 | 28 |
+| 1.75 | 123 | 109 | 66 | 28 |
+| 1.8 | 128 | 106 | 78 | 23 |
+| 1.85 | 124 | 102 | 84 | 28 |
+| 1.999 | 120 | 107 | 23 | 21 |
+| 2.001 | 100 | 99 | 32 | 25 |
+
+At one meter, 42/42 reached wood first, 36/42 took at least three and
+none blanked. The group scores at intermediate distances and on the higher
+arc remain open concerns. A continuous release does not guarantee a smooth
+score. Inspect contact points, energy transfer and piece order on the
+same throws before considering further changes. The two hosts produced
+identical CSVs for all 672 throws, including the single targets.
