@@ -1204,9 +1204,9 @@ function plan.solve(q, out)
 					if sn < 0 then sn = -sn end
 					-- The grip changes the rotation, never the length.
 					local R2 = R - lead * sn
-					if R2 < 0.1 then R2 = 0.1 end
+					if R2 < flight.minCarry then R2 = flight.minCarry end
 					z = mid + (face - mid) * c
-					if share then z = math.min(z,h-0.005) end
+					if share and share > 0 then z = math.min(z,h-0.005) end
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)
