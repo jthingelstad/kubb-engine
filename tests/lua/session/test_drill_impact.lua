@@ -46,3 +46,39 @@ test("a drill feels the ground only once it presses, in both pitch frames", func
 	W.tune.contactOnPressure,B.tune.rounded=pressure,rounded
 	if not ok then error(err,0) end
 end)
+
+test("a bounce leaves the previous turf resistance behind", function()
+	local t = W.tune
+	local saved = {t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,W.loneFlight,t.releaseDig}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig = 1,1,1,1,1
+	local ok,err=pcall(function()
+		for _,fast in ipairs{false,true} do
+			W.loneFlight=fast
+			local w=W.new{surface="grass",ground=tw.ground.build(0),stakes=false,side="A"}
+			local b=W.launchDrill(w,"k",0.4,4,0,-28,7,56,18,47,1,0)
+			b.z=b.z-B.lowestZ(b)+0.033
+			local caught,air
+			for _=1,80 do
+				W.step(w)
+				if b.groundImpulse>0 and b.dig>0 then caught=true end
+				if caught and b.groundImpulse<=0 and B.lowestZ(b)>0.030 then
+					air=true
+					expect.eq(b.dig,0)
+				end
+			end
+			expect.truthy(caught and air)
+			W.run(w)
+			expect.eq(W.completion(w),"rest")
+			-- Also exercise a saved lever on a step high enough to
+			-- bypass the general solver in the fast path.
+			w=W.new{surface="grass",stakes=false}
+			b=W.launchDrill(w,"k",0.4,4,0,-28,7,56,18,47,1,0)
+			b.z,b.dig=1,0.002
+			W.step(w)
+			expect.eq(w.loneStep==w.steps,fast)
+			expect.eq(b.dig,0)
+		end
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,W.loneFlight,t.releaseDig=table.unpack(saved)
+	if not ok then error(err,0) end
+end)

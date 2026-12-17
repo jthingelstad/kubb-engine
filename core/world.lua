@@ -80,6 +80,7 @@ world.tune = {
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
+	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
 	warmClosing = 0,      -- development: discard the last impulse if already separating
 	contactOnPressure = 0, -- development: keep free flight and fresh turf until an impulse
@@ -1710,6 +1711,17 @@ local function loneRefresh(w)
 	w.loneEpoch = epoch
 end
 
+-- A dig is resistance at this patch of ground. Preserve it through
+-- ordinary rocking, but leave it behind when a bounce clears the patch.
+local function decayDig(b, t, dt, surf, impulse)
+	if t.releaseDig > 0 and impulse <= 0 and body.lowestZ(b) > t.margin then
+		b.dig = 0
+	else
+		b.dig = b.dig * exp(-dt / surf.digTime)
+		if b.dig < 1e-5 then b.dig = 0 end
+	end
+end
+
 -- One step of the lone body b, or false if it might touch something.
 local function loneStep(w, b, t, P)
 	local dt, g = t.dt, w.law and w.law.g or t.g
@@ -1787,10 +1799,7 @@ local function loneStep(w, b, t, P)
 	w.time = w.time + dt
 	w.steps = w.steps + 1
 	w.loneStep = w.steps
-	if b.dig > 0 then
-		b.dig = b.dig * exp(-dt / w.surface.digTime)
-		if b.dig < 1e-5 then b.dig = 0 end
-	end
+	if b.dig > 0 then decayDig(b, t, dt, w.surface, 0) end
 	local sinTopple = sin(rad(t.toppleDeg))
 	local r33 = b.r33
 	if b.shape == 1 and not b.toppled and r33 <= sinTopple and r33 >= -sinTopple then b.toppled = true; b.toppleT = w.time end
@@ -3117,10 +3126,7 @@ local function run(w, t, dt, stamp, P)
 				if imp > wt then imp = wt end
 				rollResist(b, t.pairRoll, imp)
 			end
-			if b.dig > 0 then
-				b.dig = b.dig * exp(-dt / surf.digTime)
-				if b.dig < 1e-5 then b.dig = 0 end
-			end
+			if b.dig > 0 then decayDig(b, t, dt, surf, gi) end
 			local r33 = b.r33
 			if b.shape == 1 and not b.toppled and r33 <= sinTopple and r33 >= -sinTopple then b.toppled = true; b.toppleT = w.time end
 			if b.seated then
