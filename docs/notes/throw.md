@@ -1323,8 +1323,8 @@ kubb takes 0.02 to 0.23, since it passes the blow on.) By speed: at 6 m/s a touc
 passes almost nothing at any attitude (0 to 1.3 felled); at 10 m/s it falls whole or nearly at most
 attitudes (4 to 5), about 2 at 45 and 60 degrees, and 1.0 to 3.0 mid-turn with the lower
 end first (135 to 165). The
-real weights move the energy shares by a hundredth or two and the travels by about a tenth;
-the column at 8 m/s falls a little more at some attitudes (30 degrees 1.7 to 4.0).
+heavier estimates move the energy shares by a hundredth or two and the travels by about a tenth.
+The column at 8 m/s falls a little more at some attitudes (30 degrees 1.7 to 4.0).
 
 **Reading.** The engine's physics already rewards the owner's arrival: level and head on,
 a lone kubb takes 0.43 of the baton's energy against 0.24 upright and 0.12 to 0.15
@@ -1342,9 +1342,10 @@ the swing, flat at 3 or 4 o'clock: owner-2026-11-28#s6) and turns by distance (h
 of level at every distance; a spread of turn that keeps most of a level's throws inside
 20 degrees; and the aim height the plan solves with (`plan.aimZFor`, `aimByTurn`) made to
 follow the arrival, since a level baton's centre belongs at the kubb's middle, not a half
-length over its lower end. The real weights and the real end and edge shapes (a flat end
-with a rim, bevelled long edges: owner-2026-11-28#s2 to #s4) are 1.5.0's impact work and
-change what an end-on hit passes on; they should be measured again with this tool then
+length over its lower end. The legacy masses and bevels were estimates. The account
+describes a flat end, a rim and softened edges (owner-2026-11-28#s2 to #s4).
+See docs/PIECES.md for current assumptions and the isolated mass comparison.
+Retest energy transfer after changing either masses or edge profiles
 (docs/reference/QUESTIONS.md Q14, Q16; plays `field.square`, `field.through`).
 
     lua5.4 tools/arrivalprobe.lua [--parts arrival,sweep] [--n 200] [--who pro,centre]
