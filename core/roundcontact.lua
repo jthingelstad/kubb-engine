@@ -300,6 +300,7 @@ end
 -- Keep the deepest point, then fill the patch from its most distant
 -- remaining supports. Avoid clustering impulses on the tessellated arcs.
 local spread = {}
+local spacing2 <const> = 1e-8 -- (0.1 mm)^2
 function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	count = 0
 	sample(A,B,margin,0,1,overlap,nx,ny,nz)
@@ -320,6 +321,23 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	end
 	local j = deepest
 	local cutoff = G[j] + band
+	-- A sample can be close to a face while its normal points back
+	-- through the other block. For a convex pair the supporting planes
+	-- along a valid normal meet within the same depth band. Keep the
+	-- primary witness and reject inconsistent extra constraints only.
+	-- Neither a carved crown nor a recovered overlap is a convex touch.
+	if count > 1 and A.sideRadius and B.sideRadius and not A.crown and not B.crown
+		and G[j] >= -math.min(A.endRadius,B.endRadius) then
+		local dx,dy,dz = A.x-B.x,A.y-B.y,A.z-B.z
+		for i = 1, count do
+			if i ~= j and G[i] <= cutoff then
+				local x,y,z = NX[i],NY[i],NZ[i]
+				local plane = dx*x+dy*y+dz*z - piece.extent(A,localXYZ(A,x,y,z))
+					- piece.extent(B,localXYZ(B,x,y,z))
+				if G[i] - plane > band then G[i] = math.huge end
+			end
+		end
+	end
 	for pass = 1, 4 do
 		local k = C.n+1
 		C.n = k
@@ -332,7 +350,7 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 			C.nx[k],C.ny[k],C.nz[k] = -NX[j],-NY[j],-NZ[j]
 		end
 		if pass == 4 then return end
-		local nextIndex, best = nil, 1e-8
+		local nextIndex, best = nil, spacing2
 		for i = 1, count do
 			if G[i] <= cutoff then
 				local x,y,z = PX[i]-PX[j],PY[i]-PY[j],PZ[i]-PZ[j]
@@ -342,6 +360,20 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 			end
 		end
 		if not nextIndex then return end
+		-- Both sweeps can see the same endpoint. A slightly shallower
+		-- sample of the opposite fillet can be a few microns farther
+		-- from the first endpoint and have a different normal. Spread
+		-- chooses the region, depth chooses its contact, just as for
+		-- the first point. Keep clear of every point already retained.
+		local x,y,z = PX[nextIndex],PY[nextIndex],PZ[nextIndex]
+		for i = 1, count do
+			local delta = G[i] - G[nextIndex]
+			if G[i] <= cutoff and spread[i] > spacing2
+				and (delta < -1e-12 or (i < nextIndex and delta <= 1e-12)) then
+				local u,v,w = PX[i]-x,PY[i]-y,PZ[i]-z
+				if u*u+v*v+w*w <= spacing2 then nextIndex = i end
+			end
+		end
 		j = nextIndex
 	end
 end

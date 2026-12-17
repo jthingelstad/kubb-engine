@@ -131,3 +131,75 @@ test("the centered drive carries through before the tail touches grass",function
 		for _,d in ipairs{1.5,1.6,1.7,1.9,2} do impact(side,false,5,d) end
 	end
 end)
+
+-- An almost square first transfer from the packed 1.8 m throw. Both
+-- sweeps see the far endpoint. The rounded return is a few microns
+-- farther away than the face and should not supply a tilted normal.
+test("a near-duplicate rim sample cannot tilt the far end of a face contact",function()
+	local C = engine.collide.C
+	local a,b = B.new("kubb"),B.new("kubb")
+	B.setPose(a,1.3199999190499934,4.154330212223133,0.07692428818742135,
+		0.9995836359076093,-0.028854026147831814,-1.505888086333503e-7,-8.727341189119028e-7)
+	B.setPose(b,1.32,4.23,0.075,1,0,0,0)
+	for _,sign in ipairs{-1,1} do
+		engine.collide.reset()
+		engine.collide.boxBox(a,b,0.005)
+		expect.eq(C.n,2)
+		expect.truthy(math.abs(C.px[1]-C.px[2])>0.057)
+		for i=1,2 do
+			expect.near(C.ny[i],sign,1e-8)
+			expect.near(C.nz[i],0,1e-8)
+			expect.near(C.sep[i],0.0014858,2e-7)
+		end
+		a,b = b,a
+	end
+end)
+
+-- A fast edge striking a face above the ground. Reversing body order
+-- and pitch must leave the impulse unchanged. Only the first collision
+-- is in scope, so gravity, turf and later hits cannot hide errors.
+local function edgeImpact(sign,reverse,refine)
+	local w = W.new{stakes=false,fixtures=false,ground=false}
+	w.law = {g=0,drag=0}
+	local a,b = W.addBody(w,"kubb","a"),W.addBody(w,"kubb","b")
+	if reverse then a,b = b,a end
+	B.setPose(a,0,-sign*0.0763,1.0022,engine.quat.fromAxisAngle(1,0,0,-sign*0.0675))
+	B.setPose(b,0,0,1,1,0,0,0)
+	B.setVelocity(a,0,sign*2.785,1.202,-sign*36.97,0,0)
+	W.wake(a)
+	local before = W.energy(w)
+	local at,load
+	w.onContact = function(t,_,other,_,n)
+		if other and n>0 then
+			at = at or t
+			load = (load or 0)+n
+		end
+	end
+	-- Observe a single nominal 1/1920 s interval. In a whole tick
+	-- the opposite ends can swing back together for a second impact.
+	local dt,islands = W.tune.dt,W.tune.islands
+	W.tune.dt,W.tune.islands = dt/(8*refine),1
+	for _=1,refine do W.step(w) end
+	W.tune.dt,W.tune.islands = dt,islands
+	expect.truthy(at and at>0 and load>0)
+	expect.truthy(W.energy(w)<before)
+	for _,k in ipairs{a,b} do
+		expect.near(k.vx,0,1e-10,"sideways speed")
+		expect.near(k.wy,0,1e-9,"roll")
+		expect.near(k.wz,0,1e-9,"yaw")
+	end
+	expect.near(a.vy+b.vy,sign*2.785,1e-10)
+	expect.near(a.vz+b.vz,1.202,1e-10)
+	return at,load
+end
+
+test("a symmetric edge impact shares friction and reaches the face before loading",function()
+	local time,impulse = edgeImpact(1,false,32)
+	for _,sign in ipairs{-1,1} do
+		for _,reverse in ipairs{false,true} do
+			local t,load = edgeImpact(sign,reverse,1)
+			expect.near(t,time,0.000025,"approach timing")
+			expect.near(load,impulse,0.001,"edge load")
+		end
+	end
+end)

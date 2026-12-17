@@ -88,6 +88,8 @@ world.tune = {
 	supportGraph = 0,     -- development: follow pressure through a stack before sleeping
 	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
 	supportDrag = 0,      -- development: share a ground load continuously between side and end
+	blockPatch = 0,       -- development: simultaneous rounded block contacts share the load
+	blockSplit = 0,       -- development: approach moving rounded blocks before solving impact
 	groundSplit = 0,      -- development: separate distinct fast ground arrivals within a substep
 	coupledDig = 0,       -- development: solve a rounded block's dig with its ground reaction
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
@@ -1333,6 +1335,53 @@ local function solveManifold(tk, h)
 		a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
 		return dm
 	end
+	-- The same simultaneous friction update for two blocks. Solve
+	-- the normal loads together above, then use each point's own
+	-- tangent plane and both bodies' incoming motion. Applying the
+	-- first endpoint's friction before reading the other endpoint
+	-- gives even a symmetric edge strike a sideways kick.
+	if b and a.sideRadius and b.sideRadius then
+		local total = 0
+		for q = 0, n - 1 do total = total + REC[h[K_G1 + q]][K_LN] end
+		local vx, vy, vz = avx-bvx, avy-bvy, avz-bvz
+		local x, y, z, u, v, w = awx, awy, awz, bwx, bwy, bwz
+		for q = 0, n - 1 do
+			local r = REC[h[K_G1 + q]]
+			local n1, n2, n3 = r[K_T1X], r[K_T1Y], r[K_T1Z]
+			local m1, m2, m3 = r[K_T2X], r[K_T2Y], r[K_T2Z]
+			local o1, o2 = r[K_LT1], r[K_LT2]
+			local l1, l2 = 0, 0
+			local lam = r[K_LN]
+			if lam > 0 then
+				local v1 = vx*n1 + vy*n2 + vz*n3
+					+ x*r[K_A1X] + y*r[K_A1Y] + z*r[K_A1Z]
+					- u*r[K_B1X] - v*r[K_B1Y] - w*r[K_B1Z]
+				local v2 = vx*m1 + vy*m2 + vz*m3
+					+ x*r[K_A2X] + y*r[K_A2Y] + z*r[K_A2Z]
+					- u*r[K_B2X] - v*r[K_B2Y] - w*r[K_B2Z]
+				local share = lam/total
+				l1, l2 = friction.point(r, lam, o1, o2, v1*share, v2*share)
+			end
+			r[K_LT1], r[K_LT2] = l1, l2
+			local d1, d2 = l1-o1, l2-o2
+			if d1 ~= 0 or d2 ~= 0 then
+				-- Use the norm so rotating the tangent basis cannot change the stopping pass.
+				dm = max(dm, sqrt(d1*d1 + d2*d2))
+				local dx, dy, dz = d1*n1+d2*m1, d1*n2+d2*m2, d1*n3+d2*m3
+				avx, avy, avz = avx+ima*dx, avy+ima*dy, avz+ima*dz
+				bvx, bvy, bvz = bvx-imb*dx, bvy-imb*dy, bvz-imb*dz
+				awx = awx+d1*r[K_WA1X]+d2*r[K_WA2X]
+				awy = awy+d1*r[K_WA1Y]+d2*r[K_WA2Y]
+				awz = awz+d1*r[K_WA1Z]+d2*r[K_WA2Z]
+				bwx = bwx-d1*r[K_WB1X]-d2*r[K_WB2X]
+				bwy = bwy-d1*r[K_WB1Y]-d2*r[K_WB2Y]
+				bwz = bwz-d1*r[K_WB1Z]-d2*r[K_WB2Z]
+			end
+		end
+		a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
+		b.vx, b.vy, b.vz, b.wx, b.wy, b.wz = bvx, bvy, bvz, bwx, bwy, bwz
+		return dm
+	end
 	local fa, fb = a, b
 	if world.tune.contactFrame > 0 then fa, fb = a.manifoldFrame, b and b.manifoldFrame end
 	-- the centre of pressure, the push, its friction coefficient and the friction so far
@@ -2234,7 +2283,7 @@ local function wakeInStep(b, i, stamp, dt, g, cut)
 	b.wokeStep = stamp
 	if ISL then
 		b.inRun = stamp
-		if SEL == 1 then b.isle, b.groundCut = ISLE, cut end
+		if SEL == 1 then b.isle, b.contactCut = ISLE, cut end
 		b.runPrev, b.runNow = b.runNow or -2, stamp
 		b.dtPrev, b.dtNow = b.dtNow or dt, dt
 	end
@@ -2397,7 +2446,7 @@ local function run(w, t, dt, stamp, P, cut)
 		if ISL and take then
 			-- (tune.islands) this run's bodies, and each one's runs (its warm starts' stamps)
 			take = SEL == 0 or (b.isle == ISLE) == (SEL == 1)
-			if cut then take = take and b.groundCut == cut end
+			if cut then take = take and b.contactCut == cut end
 			if take then
 				b.inRun = stamp
 				-- (never run yet: as the world's first step, where every ground slot's stamp, -1,
@@ -2991,8 +3040,9 @@ local function run(w, t, dt, stamp, P, cut)
 	-- (core/collide). Rounded blocks can also have several points on
 	-- flat ground. Each gets one patch (3), including speculative points
 	-- so that the set of loaded corners can change inside a solve.
+	-- Patch 4 groups aligned points between the same two blocks.
 	MANIFOLDS = false
-	if anyRim or t.supportPatch > 0 then
+	if anyRim or t.supportPatch > 0 or t.blockPatch > 0 then
 		nGH = 0
 		for i = 1, m do
 			local r = REC[i]
@@ -3009,6 +3059,8 @@ local function run(w, t, dt, stamp, P, cut)
 				elseif a.rim > 0 then
 					e = (s == 1 or (s >= 3 and s <= a.rimN + 1)) and 1 or 2
 				end
+			elseif t.blockPatch > 0 and kind == 2 and a.sideRadius and r[K_B].sideRadius then
+				e = 4
 			elseif s == 11 or s == 12 then
 				e = s
 			end
@@ -3062,7 +3114,7 @@ local function run(w, t, dt, stamp, P, cut)
 				h[K_GN] = 0
 			else
 				preparePatch(h)
-				if t.contactFrame > 0 and GE[g] ~= 3 then
+				if t.contactFrame > 0 and GE[g] ~= 3 and GE[g] ~= 4 then
 					manifoldFrame(h[K_A])
 					if h[K_KIND] == 2 then manifoldFrame(h[K_B]) end
 				end
@@ -3833,15 +3885,58 @@ local function run(w, t, dt, stamp, P, cut)
 	if P then local now = pc(); P.tail = P.tail + now - pt end
 end
 
+-- At speed, the speculative normal, lever arm and friction can come
+-- from a pose a millimetre or more before contact. A sliding rounded
+-- shoulder can turn appreciably in that distance. Advance both pieces
+-- to just short of the earliest closing feature, then rebuild the
+-- contacts from the new poses. This predicts a boundary only. It never
+-- supplies an impulse or wakes either block.
+function DRAG.blockArrival(a, b, h, margin, threshold)
+	local dx, dy, dz = a.x-b.x, a.y-b.y, a.z-b.z
+	local reach = a.radius + b.radius + margin
+	if dx*dx + dy*dy + dz*dz >= reach*reach then return h end
+	C.n = 0
+	boxBox(a, b, margin)
+	if C.n == 0 then return h end
+	-- The generator ring is a chord approximation to the inset curve.
+	-- Stop one sagitta short. A finer cut than the surface resolution
+	-- would only make tiny, ill-conditioned substeps.
+	local slack = max(a.sideRadius-a.endRadius, b.sideRadius-b.endRadius)
+		* (1 - cos(math.pi / (4 * tw.piece.segments)))
+	local cut = h
+	for k = 1, C.n do
+		local x, y, z = cPx[k]-a.x, cPy[k]-a.y, cPz[k]-a.z
+		local u, v, w = cPx[k]-b.x, cPy[k]-b.y, cPz[k]-b.z
+		local vx = a.vx + a.wy*z - a.wz*y - b.vx - b.wy*w + b.wz*v
+		local vy = a.vy + a.wz*x - a.wx*z - b.vy - b.wz*u + b.wx*w
+		local vz = a.vz + a.wx*y - a.wy*x - b.vz - b.wx*v + b.wy*u
+		local speed = -(vx*cNx[k] + vy*cNy[k] + vz*cNz[k])
+		if speed > threshold and cSep[k] <= speed*h then
+			if cSep[k] <= 2*slack then return h end
+			cut = min(cut, (cSep[k]-slack) / speed)
+		end
+	end
+	return cut
+end
+
 -- A fast approach can cross two corners in the same step. If their
 -- unforced arrivals are distinct, place one boundary between them so
 -- pressure at the first point can change the second point's approach.
-function DRAG.groundBoundary(bodies, nb, h, g, t)
-	local split = h
+function DRAG.boundary(bodies, nb, h, g, t)
+	local split, fast = h, false
 	for i = 1, nb do
 		local b = bodies[i]
-		b.groundCut = h
-		if b.isle == ISLE and b.awake and b.sideRadius and b.groundImpulse <= 0 then
+		b.contactCut = h
+		local moving = b.isle == ISLE and b.awake and b.sideRadius
+		if t.blockSplit > 0 then
+			SPD[i] = 0
+			if moving then
+				SPD[i] = sqrt(b.vx*b.vx + b.vy*b.vy + b.vz*b.vz) + g*h
+					+ sqrt(b.wx*b.wx + b.wy*b.wy + b.wz*b.wz)*b.radius
+				if 2*SPD[i] > t.restitutionSpeed then fast = true end
+			end
+		end
+		if t.groundSplit > 0 and moving and b.groundImpulse <= 0 then
 			local w2 = b.wx * b.wx + b.wy * b.wy + b.wz * b.wz
 			local reach = (sqrt(w2) * b.radius - b.vz + g * h) * h
 			if reach > 0 then
@@ -3868,8 +3963,28 @@ function DRAG.groundBoundary(bodies, nb, h, g, t)
 					local errorZ = 0.5 * (g + w2 * b.radius) * h * h
 					if second < h and (second - first) * min(v1, v2) > 2 * errorZ then
 						local when = first + errorZ / v1
-						b.groundCut = when
+						b.contactCut = when
 						if when < split then split = when end
+					end
+				end
+			end
+		end
+	end
+	if fast then
+		-- Use solver body order, including a moving block behind a
+		-- sleeper. splitStep propagates the cut to their whole group.
+		for i = 1, nb-1 do
+			local a = bodies[i]
+			if a.sideRadius and not a.static then
+				for j = i+1, nb do
+					local b = bodies[j]
+					local speed = SPD[i] + SPD[j]
+					if b.sideRadius and not b.static and speed > t.restitutionSpeed then
+						local cut = DRAG.blockArrival(a, b, h, speed*h, t.restitutionSpeed)
+						if cut < h then
+							a.contactCut, b.contactCut = min(cut,a.contactCut), min(cut,b.contactCut)
+							split = min(split,cut)
+						end
 					end
 				end
 			end
@@ -3878,10 +3993,11 @@ function DRAG.groundBoundary(bodies, nb, h, g, t)
 	return split
 end
 
--- Two independent landings can need different cuts. Only on a split,
+-- Independent impacts can need different cuts. Only on a split,
 -- propagate the earliest boundary among bodies that could reach each
 -- other in h, including sleepers that a contact could wake. A fixed pin
 -- cannot transmit motion. Distant bodies retain their own step size.
+DRAG.cuts = {}
 function DRAG.splitStep(w, t, h, g, P)
 	local bodies, nb = w.bodies, w.n
 	for i = 1, nb do
@@ -3901,12 +4017,12 @@ function DRAG.splitStep(w, t, h, g, P)
 			if not a.static then
 				for j = i+1, nb do
 					local b = bodies[j]
-					if not b.static and a.groundCut ~= b.groundCut then
+					if not b.static and a.contactCut ~= b.contactCut then
 						local d = a.splitReach + b.splitReach + t.margin
 						local x,y,z = a.x-b.x, a.y-b.y, a.z-b.z
 						if x*x+y*y+z*z < d*d then
-							local first = min(a.groundCut,b.groundCut)
-							a.groundCut,b.groundCut,changed = first,first,true
+							local first = min(a.contactCut,b.contactCut)
+							a.contactCut,b.contactCut,changed = first,first,true
 						end
 					end
 				end
@@ -3916,13 +4032,14 @@ function DRAG.splitStep(w, t, h, g, P)
 	-- Run the first parts at the same start time. Resume each at its
 	-- boundary in time order. At most one split per connected set.
 	local start, awake, contacts, resumed = w.time, 0, 0, 0
-	local cuts = {}
+	local cuts = DRAG.cuts
+	for i = #cuts, 1, -1 do cuts[i] = nil end
 	for i = 1, nb do
 		local b = bodies[i]
 		if b.awake and b.isle == ISLE then
 			local j = 1
-			while cuts[j] and cuts[j] < b.groundCut do j = j+1 end
-			if cuts[j] ~= b.groundCut then table.insert(cuts,j,b.groundCut) end
+			while cuts[j] and cuts[j] < b.contactCut do j = j+1 end
+			if cuts[j] ~= b.contactCut then table.insert(cuts,j,b.contactCut) end
 		end
 	end
 	for _,cut in ipairs(cuts) do
@@ -4016,7 +4133,7 @@ local function islandStep(w, t, P)
 		collide.dt = h
 		for s = 1, n do
 			w.time = t0 + (s - 1) * h
-			if t.groundSplit > 0 and DRAG.groundBoundary(bodies, nb, h, g, t) < h then
+			if (t.groundSplit > 0 or t.blockSplit > 0) and DRAG.boundary(bodies, nb, h, g, t) < h then
 				DRAG.splitStep(w, t, h, g, P)
 			else
 				w.runs = w.runs + 1

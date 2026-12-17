@@ -882,3 +882,50 @@ rest. All contacts use the same solver. Fixtures and other pieces are
 excluded from this prediction check. A separate crowded-throw test
 is needed to evaluate strategy. These are measurements of simulation
 behavior. No tournament scores enter the table.
+
+## Block impacts in the field build
+
+The rounded blocks use the same surface for a thrown Kubb and its
+neighbors. Three details of the solve mattered even at 1/1920 s.
+
+* The two surface searches can describe one end of a contact with
+  slightly different normals. Choosing the most distant point for the
+  second end of a line could prefer a shallower sample on a curved rim
+  over the face. Now distance selects the region and the deepest sample
+  within its existing 0.1 mm spacing supplies the contact. For convex
+  blocks the extra normals must also agree with the supporting planes
+  within the contact band. Carved crowns and deep overlap recovery
+  retain their separate geometry checks.
+* With `blockSplit`, a closing pair above rebound speed can split an
+  island substep. Estimate arrival from the normal velocity at each
+  witness, including both bodies' rotation. Advance to one ring chord
+  error short of the first arrival (about 0.039 mm for these profiles)
+  and rebuild contacts. An advance smaller than that error is skipped.
+  The existing ground and block predictions share one cut per connected
+  group. A prediction alone delivers no impulse. Another impact during
+  this interval can still change an arrival.
+* With `blockPatch`, aligned normals between the same two blocks are
+  solved together. Each loaded point gets a friction disk with its own
+  slip and both bodies' effective masses. All points read the same
+  velocity snapshot. Weight the corrections by normal load as on turf
+  and use the length of the tangential correction to test convergence.
+  Otherwise the first endpoint can turn a symmetric hit sideways or a
+  rotation of the coordinate basis can change the last solver pass.
+
+The two switches are enabled in field practice. Friction, restitution,
+gravity, sleep, aiming and the leaner rule keep their previous values.
+A crowded drill can still stand upright. A line of five blocks with
+10 mm gaps tests solver timing and makes a poor proxy for a match.
+Check the underlying forces and motion before counting toppled pieces.
+
+```sh
+lua5.4 tests/lua/run.lua tests/lua/session/test_packed_impact.lua tests/lua/session/test_pair_rotation.lua tests/lua/session/test_ground_split.lua
+node --test tests/node/development.test.mjs
+node tools/geometrycheck.mjs development matches --paired
+```
+
+The edge regression compares the impulse and timing with finer steps,
+swaps body order and reverses travel, checks momentum and energy and
+rejects sideways motion in a symmetric strike. It also includes the two
+endpoint normals from a captured 1.8 m transfer. Keep the timing test
+short enough to exclude a second collision between the opposite ends.
