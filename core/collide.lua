@@ -472,8 +472,9 @@ end
 
 function collide.boxBox(A, B, margin)
 	if A.sideRadius or B.sideRadius then
-		if referenceAxis(A,B) <= -margin then return end
-		return tw.roundcontact.pair(C,A,B,margin)
+		local overlap = referenceAxis(A,B)
+		if overlap <= -margin then return end
+		return tw.roundcontact.pair(C,A,B,margin,overlap,refX,refY,refZ)
 	end
 	if A.bevel > 0 or B.bevel > 0 then return prismPrism(A, B, margin) end
 	-- separated along a face axis by margin or more: no corner of either box

@@ -72,11 +72,31 @@ local function edge(i,j,B,margin,r,feature,sign)
 	if d-r < margin then candidate(B,x,y,z,d-r,nx,ny,nz,r,feature,sign) end
 end
 
-local function sample(A,B,margin,base,sign)
+local near = {}
+local function sample(A,B,margin,base,sign,overlap,nx,ny,nz)
 	local ring, r = A.ring, A.endRadius or 0
 	local n = ring and #ring or 4
 	local h = A.hz-r
 	local ax,ay,az = A.x-B.x,A.y-B.y,A.z-B.z
+	-- Project the centres of the generating balls onto the separating
+	-- axis. The projection varies linearly along a generator. Its entire
+	-- length is clear if both endpoints are beyond the supporting plane
+	-- plus the search margin and the radius of the ball.
+	local prune = ring and overlap
+	if prune then
+		local u = sign*(A.r11*nx+A.r21*ny+A.r31*nz)
+		local v = sign*(A.r12*nx+A.r22*ny+A.r32*nz)
+		local w = sign*(A.r13*nx+A.r23*ny+A.r33*nz)
+		-- overlap is for the enclosing boxes. Remove A's projected
+		-- half-width to locate B's support plane relative to A. Leave
+		-- a micrometre of slack for roundoff at the margin.
+		local limit = overlap+margin+r+1e-6
+			- A.hx*math.abs(u)-A.hy*math.abs(v)-A.hz*math.abs(w)
+		for i = 1,n do
+			local d = ring[i][1]*u+ring[i][2]*v-limit
+			near[i], near[i+n] = d <= h*w, d <= -h*w
+		end
+	end
 	for i = 1, n do
 		local x = ring and ring[i][1] or (i < 3 and A.hx or -A.hx)
 		local y = ring and ring[i][2] or ((i==2 or i==3) and A.hy or -A.hy)
@@ -84,31 +104,35 @@ local function sample(A,B,margin,base,sign)
 		local py = ay + A.r21*x + A.r22*y
 		local pz = az + A.r31*x + A.r32*y
 		for j = i, i+n, n do
-			local z = j == i and -h or h
-			local dx,dy,dz = px+A.r13*z, py+A.r23*z, pz+A.r33*z
-			local u = B.r11*dx+B.r21*dy+B.r31*dz
-			local v = B.r12*dx+B.r22*dy+B.r32*dz
-			local w = B.r13*dx+B.r23*dy+B.r33*dz
-			local d,nx,ny,nz = piece.distance(B,u,v,w)
-			X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
-			if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
+			-- A remote endpoint can still bracket a crossing with its neighbour.
+			if not prune or near[j] or near[j==i and j+n or i]
+				or near[i==1 and j+n-1 or j-1] or near[i==n and j-n+1 or j+1] then
+				local z = j == i and -h or h
+				local dx,dy,dz = px+A.r13*z, py+A.r23*z, pz+A.r33*z
+				local u = B.r11*dx+B.r21*dy+B.r31*dz
+				local v = B.r12*dx+B.r22*dy+B.r32*dz
+				local w = B.r13*dx+B.r23*dy+B.r33*dz
+				local d,nx,ny,nz = piece.distance(B,u,v,w)
+				X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
+				if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
+			end
 		end
 	end
 	for i = 1, n do
 		local j = i == n and 1 or i+1
-		edge(i,i+n,B,margin,r,base+2*n+i,sign)
-		edge(i,j,B,margin,r,base+3*n+i,sign)
-		edge(i+n,j+n,B,margin,r,base+4*n+i,sign)
+		if not prune or near[i] or near[i+n] then edge(i,i+n,B,margin,r,base+2*n+i,sign) end
+		if not prune or near[i] or near[j] then edge(i,j,B,margin,r,base+3*n+i,sign) end
+		if not prune or near[i+n] or near[j+n] then edge(i+n,j+n,B,margin,r,base+4*n+i,sign) end
 	end
 end
 
 -- Keep the deepest point, then fill the patch from its most distant
 -- remaining supports. Avoid clustering impulses on the tessellated arcs.
 local spread = {}
-function contact.pair(C,A,B,margin)
+function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	count = 0
-	sample(A,B,margin,0,1)
-	sample(B,A,margin,512,-1)
+	sample(A,B,margin,0,1,overlap,nx,ny,nz)
+	sample(B,A,margin,512,-1,overlap,nx,ny,nz)
 	if count == 0 then return end
 	local j = deepest
 	local cutoff = G[j] + 0.00015

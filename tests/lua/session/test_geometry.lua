@@ -95,6 +95,38 @@ local function upright(kind,x,y,z)
 	return b
 end
 
+profile("support plane pruning preserves the entire contact patch", function()
+	local q=tw.quat
+	local fields={"feat","px","py","pz","nx","ny","nz","sep"}
+	local ref={n=0,A={},B={},slot={}}
+	for _,key in ipairs(fields) do ref[key]={} end
+	local hits,misses=0,0
+	for _,kind in ipairs{"king","kubb"} do
+		local a,b=body.new("kubb"),body.new(kind)
+		for i=0,119 do
+			local t=math.rad(i*13)
+			local gap=0.002*((i%9)-4)
+			body.setPose(a,0,4,0.075,q.fromAxisAngle(0,1,0,t))
+			body.setPose(b,(a.hx+b.hx+gap)*cos(t),(a.hx+b.hx+gap)*sin(t)+4,
+				0.075+(i%7)*0.019,q.fromAxisAngle(1,0,0,3*t))
+			for _,pair in ipairs{{a,b},{b,a}} do
+				local p,r=pair[1],pair[2]
+				ref.n=0
+				-- No separating axis supplied, so every generator is sampled.
+				tw.roundcontact.pair(ref,p,r,0.002)
+				collide.reset()
+				collide.boxBox(p,r,0.002)
+				expect.eq(C.n,ref.n)
+				if ref.n>0 then hits=hits+1 else misses=misses+1 end
+				for j=1,ref.n do
+					for _,key in ipairs(fields) do expect.eq(C[key][j],ref[key][j],key) end
+				end
+			end
+		end
+	end
+	expect.truthy(hits>0 and misses>0)
+end)
+
 profile("each friction lever reaches its own surface", function()
 	local a=upright("kubb",0,0,0.075)
 	for _,gap in ipairs{0.002,-0.001} do

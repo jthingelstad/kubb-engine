@@ -26,7 +26,7 @@
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
     "core/cards.lua": "ec1bd088a06b1dc4f4a8294050800ddde891d25189ee339aa5568cf61f65cafc",
-    "core/collide.lua": "5f8b3b71083c1956c0bda43bb95df64d9d6a25f706766f1de3bceade68ba8b82",
+    "core/collide.lua": "9d3d1e0a63a404c0bf8eb59fcc9670991c9a50e1f1e676a1d02579bbc2245e13",
     "core/cpu.lua": "e8350f7f0f17413d5781ad404dab62230f12edd230c9a1d4f8edf79c379534b8",
     "core/debris.lua": "ccc8553bd70a231cc939adea8e511e842b5ab6ddd21b9afc45a904cce698fa17",
     "core/drill.lua": "c597a3ece220dec8f0a95ac9986f6e8a9a1cb2835c938727885ecee8d3465807",
@@ -60,7 +60,7 @@
     "core/record.lua": "88977a6c5629d75cb8dce680cd4c17e7a9196e3b89aefb07a514c533f668bc48",
     "core/rect.lua": "9a89203a29c6c8bc6fbea6cc6b393399622c9eaf9072a4ff47f05faa650c4619",
     "core/roster.lua": "ea99aba74cfc6456d3b6875bfdd64d8b50e3a23ec515835306d5ab95e97072cd",
-    "core/roundcontact.lua": "f4cba7816ada402cc5e12bc1a5013dbd3e1977453d897747d67c475f7aec34f5",
+    "core/roundcontact.lua": "d56d60aad8809873ec60dd5481e6e355e66508a30ba27f33adc572c95cf317f0",
     "core/rules.lua": "9e45c370f01934dad2fb79be37ea67cc840817fe11dc173bf8b583e033fd6218",
     "core/save.lua": "27cb87941e929a186884b3d38c4eae6ef86adca764b3af04ca5bb9ce3b5cfff2",
     "core/scenes.lua": "6cd1b072c64c17241900d80b9afb02ffb6db67597d190b5c859798fdb829894c",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "2226b0fdd979307830ec14594d0ac90e52db4465fe2da6098000504d412e1ffc"
+    "sha256": "6985beb41266d0e435319b9da2d9fdab8737eaf217adc877e111de298911e1b7"
   }
 }
