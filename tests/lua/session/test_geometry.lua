@@ -258,3 +258,33 @@ profile("the stake and the visible meshes agree with the exported profile", func
 		end
 	end
 end)
+
+-- A small tilt puts the closest point on one lip, but the other lip
+-- still presses on the shaft. The support must survive a change of sign.
+profile("a nearly parallel baton spans a rounded face", function()
+	local k,rod = upright("kubb",0,0,0),body.new("baton")
+	for _,axis in ipairs{"x","y","z"} do
+		for _,angle in ipairs{-0.001,0.001} do
+			local ax,ay,az = sin(angle),0,cos(angle)
+			if axis=="x" then ax,ay,az = az,ax,0 end
+			if axis=="y" then ay,az = az,0 end
+			local function check(gap,margin,n)
+				local x,y = k.hx+rod.r+gap,0
+				if axis=="x" then x,y=y,x end
+				body.setPose(rod,x,y,0,1+az,-ay,ax,0)
+				collide.reset()
+				collide.capsuleBox(rod,k,margin)
+				expect.eq(C.n,n)
+				if n==2 then
+					local p = C["p"..axis]
+					expect.truthy(p[1]*p[2] < 0)
+					expect.truthy(C.sep[1] < margin and C.sep[2] < margin)
+				end
+			end
+			check(-0.0001,0,2)
+			check(0,0,1)
+			check(0,0.002,2)
+			check(0.0021,0.002,0)
+		end
+	end
+end)

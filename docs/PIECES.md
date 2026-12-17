@@ -229,6 +229,13 @@ An off-centre strike on a spinning Kubb in midair used to leave a
 All eight mirrored impact checks now agree within 1e-12 N·m·s. This
 checks the impulse calculation separately from free rotation.
 
+A nearly parallel baton can press both edges of a Kubb even when its
+closest point lies just beyond one edge. Project the span of the inset
+face onto the contact normal and test the other edge if it fits inside
+the remaining contact depth. Each candidate still has to reach the
+rounded surface. At 0.001 rad tilt and 0.1 mm overlap the previous test
+lost the shallow 0.0265 mm contact. The shaft could rock between supports.
+
 The development solver preserves free flight until there is a positive
 normal impulse. A turf lever belongs to the patch where the piece pressed
 the ground. Clear it after a step without pressure once the piece is above

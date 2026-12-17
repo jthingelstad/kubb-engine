@@ -26,7 +26,7 @@
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
     "core/cards.lua": "ec1bd088a06b1dc4f4a8294050800ddde891d25189ee339aa5568cf61f65cafc",
-    "core/collide.lua": "9d3d1e0a63a404c0bf8eb59fcc9670991c9a50e1f1e676a1d02579bbc2245e13",
+    "core/collide.lua": "53d98655e093500ea58b0efa2d4effc389e2a509ede234e920b53d17a3ad60e8",
     "core/cpu.lua": "e8350f7f0f17413d5781ad404dab62230f12edd230c9a1d4f8edf79c379534b8",
     "core/debris.lua": "ccc8553bd70a231cc939adea8e511e842b5ab6ddd21b9afc45a904cce698fa17",
     "core/drill.lua": "c597a3ece220dec8f0a95ac9986f6e8a9a1cb2835c938727885ecee8d3465807",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "76fcced08e0f5fa5a6d64205473b246bf7c61c0a72c9c7e1fb6f3ed381e5b5f3"
+    "sha256": "81f0df7377837634f548081b9b8ce8e01d7d003a9468a0ea970d1d0c165b2938"
   }
 }
