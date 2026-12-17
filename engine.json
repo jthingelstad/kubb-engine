@@ -101,7 +101,7 @@
     "session/shape.lua": "8d5267e3503855eb7dad8887e13fd660a7e7c535ee56ec5728ff0ad4c3e9c5f9",
     "session/slice.lua": "66058143322c7cc9004a65ffc9eb2e83bab0cebea02289f92db111b97812259a",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "39efec40574dc853bad4a9a93994be7ef085963183135dec5098cc45f0933f38",
+    "session/throw.lua": "12481aef9abf9b2491df2539ba3773a91efc77c194b53d7b42d6ffc261efb6e4",
     "session/togo.lua": "69d6bead2a16d95d4775871a0edc0b8cdb3a61a3934029a0028e82d9cf83a02e",
     "session/touch.lua": "fde1fe4151ffcb1efba7d5dc8fdab8f7fbc8dee93cb2f66d705cd59141f26c1e",
     "session/trust.lua": "688e0862651cf9b91a7b3b05bfbf6bf8aff8fac00cb39bb41d734033c0b07b84",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "6985beb41266d0e435319b9da2d9fdab8737eaf217adc877e111de298911e1b7"
+    "sha256": "d966b830dca7f62f5e25185cf81475e5a51c2cc60030ebdb191210751cb9f046"
   }
 }

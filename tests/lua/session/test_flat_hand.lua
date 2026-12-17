@@ -193,6 +193,45 @@ trial("a retracted hand must pass our own line Kubb after release",function()
 	end
 end)
 
+trial("a blocked inward step cannot leave the baton inside our line Kubb",function()
+	for _,side in ipairs{"A","B"} do
+		local sign=side=="A" and 1 or -1
+		local other=side=="A" and "B" or "A"
+		-- The first inward step crosses the King's line. In the second
+		-- case even the target lies inside the warning radius. The third
+		-- throw starts clear with its centre 5 mm ahead of the line, but
+		-- the trailing end would hit the rotated corner on the way down.
+		for _,case in ipairs{{0.30,3.9,4.15,0,0.80},{0.13,3.9,4.15,0,0.63},
+			{1.32,3.7,4.28,0.060,0.82},{1.32,3.7,4.28,0.080,1.32}} do
+			local x,line,y,offset,want=table.unpack(case)
+			local s=T.new{surface="grass"}
+			s.kingGuard=true
+			T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+				batonId="b",targets={"k"},pieces={
+					{kind="kubb",id="own",x=sign*(x+offset),y=line,half=side,role="field",
+						qw=math.cos(math.pi/8),qx=0,qy=0,qz=sign*math.sin(math.pi/8)},
+					{kind="king",id="king",x=0,y=4},
+					{kind="kubb",id="k",x=sign*x,y=y,half=other,role="field"}
+				}})
+			T.setTarget(s,sign*x,y,false)
+			T.freeStance(s)
+			expect.near(s.playerX,sign*want,1e-9)
+			expect.eq(s.playerY,line)
+			expect.eq(s.markerX,sign*x)
+			expect.eq(s.markerY,y)
+			expect.eq(T.kingInLine(s),x==0.13)
+			local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+				flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+			local _,r=T.fire(s,L,how)
+			expect.eq(r.firstContact.with,"k")
+			expect.truthy(r.firstContact.t>0)
+			expect.eq(r.completion,"rest")
+			T.setStance(s,sign*x,line)
+			expect.eq(s.playerX,sign*x)
+		end
+	end
+end)
+
 trial("changing grip leaves the blast line at the same height",function()
 	local b,k=tw.body.kinds.baton,tw.body.kinds.kubb
 	local high=2*k.hz-b.rim

@@ -117,9 +117,11 @@ still responds to the slider. Range still selects a discrete technique
 on longer throws. Check those boundaries separately.
 The low hand stays back from midfield even when the marker is behind the
 front row. Its clearance comes from the stance, marker and pitch geometry.
-The hand can release behind the feet. When it does, automatic stance checks
-whether the trailing end can descend onto the thrower's own line Kubb.
-It uses the default arc and carry, leaving manual stance and the marker alone.
+Automatic stance checks whether the tail can descend onto the thrower's
+own line Kubb, even if the centre starts ahead of the feet. It projects
+the rotated piece along and across the throw and checks the default carry
+past the far edge. If the usual inward step is blocked it also tries
+outward. Manual stance and the marker stay where the player put them.
 Weak swings respect the same minimum turn as their plans. The recorded
 action is checked against the same model.
 
