@@ -2,7 +2,8 @@
 
 The 3.2 pointer and touch sessions use this model. The
 offline preview adds a practice layout to the same engine. Playdate
-uses the core defaults. Keep earlier recordings on their own minor.
+uses the core defaults. The [3.2 adoption guide](CLIENTS.md#320) explains
+the cutoff for earlier recordings.
 Use [U.S. Championship Rules v4.0, section I.B](https://www.usakubb.org/_files/ugd/3aa048_8c85ba7f0ffd4381b1d463d766307189.pdf#page=2)
 for the envelopes. The King uses the upper size. Weights are recommendations.
 Photos inform the profiles where the rules leave them open.
@@ -154,8 +155,8 @@ offsets −30, 0 and 30 mm. Exclude the six single controls. No match frequencie
 can be inferred. With only the geometry changed, in 180 isolated drills the old 14 bevel and two end rests
 became zero bevel and five end rests. Three were high spin (seeds 228, 233, 257).
 For those three the first impact step left 3.2–3.6 rad/s of 25 rad/s axial spin.
-Check the contact torque and dig response before drawing conclusions. Zero on
-the control dial still gives 3 rad/s. There is no rule to force drilled pieces down.
+Check the contact torque and dig response before drawing conclusions. In this earlier experiment zero on
+the control dial still gave 3 rad/s. The release gives zero. There is no rule to force drilled pieces down.
 
 With only the shape change, a tilted baton at the King (grass 1:297)
 gained 0.0064 J in one step. See the contact checks below for the full profile.
@@ -195,9 +196,10 @@ allows more turn as the lower end gains clearance over standing wood.
 The hand returns to full height by about 2.89 m. These distances and a nominal speed
 of 7 m/s are design choices. At one meter the default line descends 3.1°.
 A horizontal baton can travel downward. No power mode has to be selected.
-The offline aim reports `plan.flatBaton` on baton throws. True means the
-baton stays horizontal without turning at planned power. A low ARC alone
-cannot tell the client whether that happens. Drills and the regular bundle omit the field.
+Both the 3.2 session and the offline preview report `aim.plan.flatBaton`
+on baton throws. True means the baton stays horizontal without turning
+at planned power. A low ARC alone cannot tell the client whether that
+happens. Drills omit the field.
 
 The guide, shoulder camera and fallen-piece warning now use the same
 sampled path. The earlier parabola joined the right endpoints but missed

@@ -91,15 +91,15 @@ Before the first `new` or `restore`, a host makes these calls:
 
 - `engineVersion()` returns `{ version }`: `version.lua`'s, to check against the
   release the host vendored and to compare with a peer's (docs/VERSIONING.md). Since 1.5.0
-  also `{ name: "kubb-engine", match: "1.5", snapshotVersion: 1, features: [...] }`: the
+  also `{ name: "kubb-engine", match: "3.2", snapshotVersion: 1, features: [...] }`: the
   major.minor its matches are pinned to (what a snapshot names), and what it offers a
   shared match (`"applyFrom"`, `"rebuild"`, `"togoBlind"`, `"reasons"`,
   `"snapshotEngine"`; "A shared match you do not have to trust", below). Feature-detect by
   `features`, never by comparing versions.
 - `useTune({ name })` returns `{ tune }`. Required: `new` and `restore` refuse to run
   before it. It loads `tune/<name>.lua` and puts its values into the core's tables;
-  `"pointer"` is a mouse or a finger on the web's dial. Once per Lua state: the same
-  name again is fine, another is refused.
+  choose `"pointer"` or `"touch"` once per Lua state. Repeating the same
+  name is fine. A different name is refused.
 - `setClient({ label })` returns `{ client }`: the client label written into every game
   file the session makes (`[Scored by "Throwing Wood <label>"]`), like `"web 0.4.2"`.
   1 to 40 letters, digits, spaces, dots, hyphens or pluses, no space at either end.
@@ -116,9 +116,9 @@ Before the first `new` or `restore`, a host makes these calls:
 
 The label and the location are not in the snapshot, the pitch document (`replayDocument`)
 or any recording, so neither ever changes a hash, and two hosts with different
-locations play one match in step. The tune can: it sets how
-the computer's flick maps onto the swing, so peers in one online match load the same
-tune (the golden hashes are recorded with `pointer`).
+locations play one match in step. The 3.2 `pointer` and `touch` tunes use
+the same physics and computer calibration (`touch` reuses `pointer.apply`).
+The golden hashes are recorded with `pointer`.
 
 ## The API
 
@@ -229,14 +229,19 @@ qy, qz, toppled }`, kinds `kubb`, `king`, `baton`, `stake`. **camera** is core/c
 table: position `px py pz`, unit `f*` forward, `r*` right and `u*` up, `lx ly lz` the
 point looked at, focal length `f` with principal point `cx cy` for the Playdate's 400 x
 240 screen (scale `f` by the canvas width over 400). **aim** is `{ marker { x, y, r, on,
-set, kind, shown }, thrower { x, y, swivel, set }, plan { release, arcSet, tilt, spin,
-level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo, releaseHi }, arc
-[{x, y, z}]?, projectile, drill, lineY, forwardY, advY, advText, halfWidth, backMax,
+set, kind, shown, blocker? }, thrower { x, y, swivel, set }, plan { release, arcSet, tilt, spin,
+flatBaton?, level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo, releaseHi }, arc
+[{x, y, z}]?, controls, projectile, drill, lineY, forwardY, advY, advText, halfWidth, backMax,
 rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching, kingInLine? }`
 (`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
 way to a field kubb, a person's baton in a match; absent otherwise; "The king out of the line").
+For a baton, `aim.plan.flatBaton` describes the planned grip at nominal
+speed. When true, the baton stays horizontal without turning and TILT has
+no rotation plane to lean. Read the flag directly. A low ARC alone is
+insufficient. Drills omit it. See [the controls](#the-controls).
+
 **dial** is hud.clock's state: `{ phase, arm, crank, back, powerLo, powerHi, releaseLo,
-releaseHi, deadDeg, overDeg, lastBack, lastStop, prompt }`. **minimap** is `{ pieces,
+releaseHi, deadDeg, overDeg, timedStopMax?, lastBack, lastStop, prompt }`. **minimap** is `{ pieces,
 aim { x0, y0, x1, y1 }, advY, lineY, wind }`.
 
 ### Each frame
@@ -274,9 +279,10 @@ no crossing. Read once from the frame response, including a release frame.
 
 ### ARC and timed release (3.2)
 
-For a person's baton or drilled kubb, the launch angle is exactly
-`aim.plan.loft`. The plan still accounts for distance and the ARC floor.
-Power changes speed. An early stop pulls right and a late stop pulls left.
+For a baton or drill, set ARC while aiming. The plan accounts for distance
+and the ARC floor. `aim.plan.loft` gives the launch angle in degrees.
+The POWER tap sets the backswing and changes speed. The release tap steers.
+An early stop pulls right and a late stop pulls left.
 The timing error never changes the launch elevation or the planned baton lean.
 The three recording words for `verdicts.release` are EARLY, ON TIME and LATE.
 Older recordings and computer throws retain their own words.
@@ -288,8 +294,7 @@ The action still records the actual stop and the planned ARC separately.
 Replay and check each action under its own engine minor.
 
 Use `dial.deadDeg` as the minimum backswing for the POWER tap. The
-development dial also supplies an optional `timedStopMax`, the last
-representable tick below the crank's automatic sky release. When emitting
+3.2 dial also supplies `timedStopMax`, the last representable tick below the crank's automatic sky release. When emitting
 samples for an accepted timed tap, limit the forward stop to that tick.
 Apply this only after rejecting a late tap. Preserve measured strokes,
 recorded actions and the previous behavior when the field is absent.
@@ -340,16 +345,11 @@ All return `{ aim, camera }`, and do nothing unless this browser may aim now.
 
 Practice also has `setDrill(on)`, `reset()` and `setSurface(name)`, which return a view.
 
-**Levels and the person's meter** (0.13; docs/notes/throw.md "The person's meter"). A
-level (`beginner`, `club`, `pro`) is the computer's standard only: the `computer` option, a
-computer side's players. Every person throws on one meter, whatever level `newPractice`,
-a player's entry, a thrower or `setLevel` names; those fields are still taken, kept and
-returned (the view's `plan.level`, `need.level`, `thrower.level`), so older callers do not
-break, and a person's level picker can go. The bars carry the difficulty by distance: wide
-for a short throw, narrow for a long one. The aim view's `plan.powerLo..powerHi` and
-`releaseLo..releaseHi` (and the dial's) are the bars for the throw as it is aimed now and
-change whenever the circle or the stance moves, so a surface redraws its bands from every
-view, as it already does; there is no new field.
+**Computer level.** `beginner`, `club` and `pro` control the computer's
+decisions and execution errors. All three use the Standard meter. Legacy
+`level` fields and `setLevel` do not set a person's meter. When the aim
+circle or stance moves, redraw the bars from `aim.plan.powerLo..powerHi`
+and `releaseLo..releaseHi`.
 
 **A person's throw level** (since 1.3.0; docs/notes/throw.md "The honest meter (1.3.0)").
 A person's player entry in `newMatch`'s teams takes `throw`: `"easy"`, `"standard"` or
@@ -446,47 +446,39 @@ client kept as a Kid match (`opts.rules` or `save.game.rules` `"kid"`) is refuse
 `restore`, never played as another. Kid matches were never shared on 2.1 (a pitch never
 started one), so 2.1.0 and 2.1.1 still play every match they share alike. A pitch document
 an engine from 0.15 to 1.13 set to Kid still reads and starts as club (docs/PITCH.md
-"Differences", 13). The 1.13 engine a client keeps for the App Store's 2.0 apps is another
-engine and keeps its Kid level.
+"Differences", 13). The earlier 1.13 engine still had a Kid level.
 
-**The controls** (since 0.9; Jamie, 2026-11-20: "more analog allow the slider to select
-any value in a range"). `aim.controls` gives a slider its numbers from the engine:
-`arc` always, `tilt` for a baton, `spin` for a kubb, each `{ min, max, default, value,
-tick, step, unit, scope }` (`arc` also `set`, `spin` also `radPerTap` and `baseRad`).
-`tick` is the fine move a held key slides by, one a frame (`plan.tune.arcTickDeg`,
-`tiltTickDeg`, `spinTick`); `step` what a press jumps by (the step calls). `scope` is
-`"throw"` or `"turn"` (below).
+#### The controls
 
-The drive (0.16). A baton's `arc.min` is the throw's floor, not a constant: the lowest
-release whose line the hand can make and whose speed the swing can give a person steadily
-(`plan.tune.driveBackMaxDeg`, a backswing of 140), worked out by `replan` whenever the
-circle or the stance moves (`plan.solve` with release 0). It is 0 at a kubb a metre away, 5
-at 2 m, about 12 at 4 m and 15 (the knee) from about 5 m, where nothing under the knee can
-be made. `arc.knee` (15) is where the drive starts: under it the planned loft falls on the
-drive's steeper line and the planned turn eases to none by a release of 7.5 (a release
-loft of -4, before a short throw's flattening), so a slider can mark it. A
-value set under the floor is raised to it (`setArc` keeps what ARC shows). When the
-circle or the stance moves and the floor rises past the kept value, the throw is planned
-(and shown) at the floor, and when the floor falls again it comes back to the kept value,
-the one the player last saw. A step (`stepArc`) goes from the release as it is planned,
-never from a kept value under the floor, and never under the floor, so every step and
-every reversal at the floor moves the throw at once; `arc.value` and `aim.plan.release`
-are always the planned release (Codex on #47). Tilt and spin have fixed ranges and no
-floor: a step at an end and back moves them at once as before.
-`aim.plan.speed`, `back` and the power band move out with the drive's speed as with any
-other plan, and `aim.arc` is the planned flight, down as well as up.
+`aim.controls` describes each slider. Read `min`, `max`, `default`, `value`,
+`tick` (fine movement), `step` (one press), `unit` and `scope` on each view.
+ARC also supplies `set` and `knee`. A baton has TILT and a Kubb has SPIN.
 
-| Control | Range | Default | Tick | Step | Physically |
-| ------- | ----- | ------- | ---- | ---- | ---------- |
-| `arc` | a baton's: its floor for the throw in hand (`min`, 0.16) to 165 clock degrees (half past 12); a kubb's: 15 (half past 5) to 165 | the plan's own (`plan.arcFor`): a baton's goes by the distance from the stance to the aim circle, never the target's kind: from 3.1 the close drive (`plan.tune.arcLine`: 6 at 1.5 m and under, 13.6 at 4 m, 37.5 at 6 m, 60 at 8 m, and from 8 m out as before; until 0.16 15 at 2 m or closer rising 7.5 a metre to 60 at 8 m); a drilled kubb 135 | 5 | 15 | the release target; the loft is `plan.loftFor` of it: from the knee (`knee`, 15) up the line through 5 and 3 o'clock, 7 to 57 degrees; under it the drive, down to -15 at 0 (docs/notes/throw.md "The drive") |
-| `tilt` | -20 to 20 degrees | 0 | 1 | 5 | the baton's spin plane tipped, before the shake's tilt; over 30 with the shake is a helicopter |
-| `spin` | -3 to 3 taps | 0 | 0.25 | 1 | 22 rad/s a tap about the kubb's long axis, + clockwise from behind (rolls right), on top of the wrist's 3 rad/s spiral, which goes the spin's way from 0.11: -69 to +69 rad/s. From 0.11 a spun kubb that lands dead rolls that way, about 5 cm for one tap, 16 for two and 33 for three on grass, and the aim allows for it (`drill.rollFor`) |
+| Control | Range | Default | Tick | Step | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `arc` | current `min` to 165 clock degrees | `plan.arcFor` for a baton, 135 for a drill | 5 | 15 | Sets the planned elevation |
+| `tilt` | −20 to 20 degrees | 0 | 1 | 5 | Tips the baton's rotation plane |
+| `spin` | −3 to 3 marks | 0 | 0.25 | 1 | Sets the drill's signed rotation about its long axis |
 
-The value a client sends is applied as it is (clamped), and the throw's action carries
-the launch it made, so a fractional value needs no wire precision of its own: every
-client applies the action's numbers (JSON's shortest round-trip doubles), never a slider
-position. The spin is linear in the physics (`drill.body`; the drill's solve does not
-read it), so there is no step at a former tap.
+**ARC.** The slider uses clock degrees. `arc.value` matches `aim.plan.release`.
+Read `aim.plan.loft` for the launch elevation. The baton default depends on
+distance. The hand stays low through 2 m and a short blast leaves level
+without rotation through 1.1 m. Moving the stance or target recomputes
+`arc.min` with `plan.arcFloor` and the timed backswing limit. Do not infer
+the floor from a fixed distance table. `setArc` clamps to the current range.
+If moving the target raises the floor above a kept setting, the plan shows
+the floor until the kept value becomes possible again. `stepArc` steps from
+the displayed value. Redraw the trajectory and power band from the new plan.
+
+**SPIN.** Keep fractional values through release. Read `spin.launchRad` for
+the signed launch rate in rad/s. Positive spin is clockwise from behind.
+`baseRad` is zero, `firstRad` is 25 and `radPerTap` is 22 for each additional
+mark. Interpolate continuously from zero through ±25, ±47 and ±69. For
+example, +0.5 gives +12.5 rad/s and −1.5 gives −36 rad/s. Zero adds no
+spiral. Contact can start a piece turning after release. The
+[drill marker](PIECES.md#measuring-the-drill-marker) estimates rest for a
+clean throw. Spin, the landing and contact with other pieces affect the result.
+Replay uses the recorded launch numbers directly.
 
 **Turn and throw settings** (Jamie, 2026-11-20). The arc and a baton's tilt are throw
 settings: every throw starts from the plan's own arc and no tilt. A kubb's spin is a turn
@@ -633,38 +625,30 @@ log. A server (a highlight reel) can replay it in the engine and check this much
 - **Every action is legal in order.** A refused action (out of step, a wrong side, a
   bad spot) stops the replay: `refusedAt`. The result (rulings, the winner, the game
   file) is what the engine makes of the log, never what the sender says.
-- **A person's throw is one the dial could make.** It cannot be made again: the action
-  keeps the swing's back and stop but not its flick, shake or pull, and the nerves' draws
-  are seeded from them. `checkThrow` holds it to bounds worked out from the code that
-  makes a throw (`session/check.lua` lists each with its source): the plan solved again
-  for the stance, target and declared ARC on the person's meter. A planless
-  action still searches possible releases. Since 3.2, the solved loft must
-  match the launch. The stop sets the release verdict and lateral pull.
-  The tilt pins the shake and the pull. The checker also tests the
-  swivel, speed and tumble within the nerves' largest draw (since 1.3.0 a person's meter has
-  no nerves, so these are pinned to what the swing gives, the release's pull on a baton and
-  a thrown kubb included, within rounding; and never under the floors
-  the throw clamps to: a tumble under `tumbleMin`, a length draw under `lenMin`), `ZMAX` = sqrt(-2 ln 1e-12),
-  about 7.43 sds (`plan.rng`'s normal floors u1 at 1e-12); the flick between
-  `minFlickFrac` and 1 and matching the power verdict; a person's kubb has `scatter = 0`; a kubb's nose, spin and wobble
-  exactly as in `drill.body`. The baton's `launch.tip` must equal the planned
-  lean (`sol.squareTip`) for arm and square throws and be absent otherwise.
-  With the arm's release the checker requires the planned wrist angle
-  and checks that the baton's `tumble` equals the arm's rate for its own `speed` (`plan.armRate`) plus the plan's wrist rate (`sol.wristRate`, the plan solved again from the action), so the turn bounds no flick; a touch throw's `swing.cant` (1.8.0, degrees, + right: the swing plane's tilt at the release, `session/touch`'s `cantOf`, the finger's sideways over its along-stroke motion across the flick's `speedWindow` ticks) at most 90 either way (90: the last ticks before a lift all sideways), only on a touch throw with the arm's release, and then the baton's tilt pinned to the plan's own tilt (the action's `plan.tilt`, the only one tried) plus the shake's plus `swing.cant`; the backswing 30 to 200 degrees; the stance on the ground the
-  rules allow (an unset stance straight behind the target, or since 1.13.0 where the aim
-  offered stands to clear the king and, since 3.2.0, the release and centre stakes, `throw.autoStance`); the target in the marker's
-  area or on a piece. Touch, the linear meter and STAND feed the same swing and
-  `setStance`, so they need no bounds of their own.
+- **A person's launch fits a possible swing.** The action preserves the
+  backswing and stop, with cant on eligible touch strokes. It omits the
+  full input trace. `checkThrow` in `session/check.lua` checks the stance,
+  target and swing bounds, solves the declared plan again on that person's
+  meter and tests whether a swing could produce the launch and verdicts.
+  A planless action searches possible releases.
+  - In 3.2 the loft must match the plan. Timing sets the release verdict
+    and lateral pull. The checker accounts for measured cant and shake
+    when testing tilt, steadiness and swivel. A human release has no
+    random error draw.
+  - The speed and power verdict must admit the same flick. For the arm
+    release, check the planned tip and `plan.launchRate(sol, L.speed)`.
+    That function applies the wrist rate, forward limit and `armShare`.
+    A locked grip can give zero turn even on an overpowered throw.
+  - A person's drill has `scatter = 0`. Its nose, spin and wobble must
+    agree with `drill.body`, including the mapping at neutral SPIN.
 
 What it cannot prove:
 
 - **That a person threw it.** Any throw inside the bounds passes, whoever (or whatever)
   made it. A program can choose good throws inside them.
-- **That the speed was likely.** The bounds are the largest the engine can give, not a
-  likely spread. An overpowered full backswing at a near target multiplies the nerves:
-  the bound for a legal baton is about 57 m/s, and an honest dial throw reaches 30 m/s
-  about once in 300 such swings. A 30 m/s baton from a short or on-target swing is
-  refused.
+- **That the speed was likely.** A legal combination of aim, power and
+  release may be unusual. The checker tests whether the inputs are possible.
+
 - **The match before the start.** `checkStart` proves the start is a fresh match made
   from its own options, but the options (names, seed, levels) are whatever the sender
   chose.
@@ -2027,31 +2011,34 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   meters, triples in x, y, z order), `static` and for moving pieces `mass` (kg),
   `center` (m) and principal `inertia` (kg m²). Blocks carry `sideRadius`,
   `endRadius`, `section` and `endSection` (x, y, outward x, outward y).
-  `crownDepth` is in meters. See [piece checks](PIECES.md).
+  The King also supplies `crownDepth`, `crownTip` and `crownGroove` in
+  meters and a normalized `crownProfile`. See [piece checks](PIECES.md).
 - `kubbCall("wood.piece", { kind, set, look, team })` -> `{ kind, size, mesh, paint }`.
   `kind` is `kubb`, `king`, `baton` or `stake` (since 1.13.8). `size` is the piece as the
-  engine plays it with the tune in force: `{ w, h, bevel }` for a block, `{ length, r, rim }`
-  for a baton or a stake. A stake is the part above the ground: core/pitch's radius, the
+  engine plays it with the tune in force. The 3.2 pointer and touch tunes
+  return `{ w, h, bevel, sideRadius, endRadius }` for a block, with `bevel = 0`.
+  Batons and stakes return `{ length, r, rim }`. All lengths are in meters.
+  A stake is the part above the ground, with core/pitch's radius and the
   world's `stakeHeight` tall, its rims eased `wood.stakeRim` (2 mm); stand it with its middle
   at half its length. Its paint is the scene's stake tones (`look` names the scene).
 - `mesh`: one piece of wood in the engine's local frame (z the long axis, centred), as flat
   arrays: `positions` and `normals` (x, y, z each), `uvs` (u, v), `indices` (0-based, three
   per triangle, counter-clockwise from outside) and `parts` (per triangle: 0 the sides, 1
-  the top end, 2 the foot). A block is the octagonal prism of the engine's chamfer with its
-  two ends' edges eased 1.5 mm (drawn only); a baton is turned, its flat ends' rims rounded
-  by the engine's `batonRim`. The king's top is carved into its crown (since 1.13.6): two V
-  grooves sawn across it each way, `wood.crownCut` (0.073 since 1.13.8, 0.11 before) of its height deep, so it has
-  points at its corners, the middle of each side and the centre; its sides' top edges rise
-  and fall to match (drawn only: the engine plays it as its flat-topped box, which the
-  points reach). On a block's sides u runs once round it (the faces and
-  chamfers at their true widths) and v from the foot (0) to the top (1); on each end u, v
+  the top end, 2 the foot). In 3.2 the Kubb and King have rounded sides
+  and end returns. The King has two grooves in each direction, giving
+  nine tips. Drawing and contact read the same profiles from `core/piece.lua`.
+  The solver uses analytic surfaces and sampled contacts. The mesh is a
+  triangulation for drawing. See [model limits](PIECES.md#ownership) for
+  the crown and ground approximations. A baton has flat ends with rounded
+  rims. On a block's sides u runs once round it and v runs from the foot
+  (0) to the top (1). On each end u, v
   are x, y across it. On a baton u runs round it and v from one end to the other.
 - `paint`: `{ light, roughness, sides, top, foot }` (a baton's has `sides` only). `light` is
   `lit` (shade it with the scene) or `unlit` (its colours as they are: Camping, Black &
   White, Techno). Each part is `{ base, rects }`, each rect `[u0, u1, v0, v1, rgb]` painted in
   order over the base; colours are 0xrrggbb integers. What it paints: a set's bands (the
   head band over the top), the king's carved crown in the crown's colour (its sides from the
-  notches' bottom up, and its carved top), Techno's and Black & White's line down each chamfer, the baton's rings.
+  notches' bottom up, and its carved top), Techno's and Black & White's line down each corner, the baton's rings.
 - `kubbCall("wood.sets")` -> `{ sets, order, names }`: each painted set's `bands` (`[from,
   to, rgb]`, of the height from the foot), `head`, and the `detail` and `emblem` a flat
   client draws; `order` every set id, classic (plain wood) first, and `names` each one's
@@ -2237,9 +2224,9 @@ its values into the core's tables. The pointer tune (`tune/pointer.lua`, the web
   `fullFlickDps` 1200 (core 1000: a pointer flicks faster than a crank; 1500 at first, lowered after the browser sweeps in the web's docs/CLIENT.md), `pullFrames` 3
   (the same 50 ms as the core's 2 device frames), `roughFull` 4.0 (core 3.0: coalesced
   events make an honest drag look rough), `maxSamples` 600 (10 s at 60 fps).
-- **core/autothrow**: its `flickDps` and `softDps` are remapped linearly from the core's
-  `swingStartDps..fullFlickDps` onto the web's, so each computer flick gives the same
-  flick fraction and the computer throws exactly as on the Playdate.
+- **core/autothrow** uses `plan.timedLaunch` on Standard in 3.2. The
+  computer chooses the aim and makes its skill errors in the controls
+  before release. See `tests/lua/session/test_shared_hand.lua`.
 - **The dial** (`tune.dial`): `pressArmDeg` 30 (a press within 30 degrees behind 6 counts
   as starting at the bottom; a crank has to cross 6, a finger lands anywhere),
   `upFeedS` 0.25 and `upFeedDt` 1/60 (lifting the pointer while swinging forward feeds
@@ -2251,8 +2238,9 @@ its values into the core's tables. The pointer tune (`tune/pointer.lua`, the web
 - `throw.tune` in `session/throw.lua` copies scenes/throw.lua's own tune (walk speed,
   pitch half-width, snap radius, the arc's points, the impact camera's swing) unchanged.
 
-Physics is the core's default, unchanged. Measuring it on the web (frame time per throw
-on a phone) is optional work, not done here; the native drill throw takes about 2 ms.
+`tune/pointer.lua` applies `tune/faithful.lua` and `tune/faithfulplan.lua`.
+These set the [3.2 pieces, contact and throw plan](PIECES.md). The touch tune
+uses the same settings. A core-only Playdate build uses its own defaults.
 
 ## Differences from the Playdate
 

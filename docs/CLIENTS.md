@@ -1,7 +1,7 @@
 # Taking an engine release
 
 What a client engineer does to move a client to a release of the engine. Four clients run
-it: the web game (`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app
+it: the web game (`kubb.thingelstad.xyz`, at play.throwingwood.com), the iPhone app
 (`throwingwood-ios`, whose Apple TV and Vision Pro apps share its vendored engine), the Playdate game (`playdate-kubb`) and Kubb: Pitchside
 (`pitchside`, record mode only). File names below are the client's own.
 
@@ -18,12 +18,11 @@ is new and optional.
 
 - **Sync the tag.** Each client reads a tag's tree through git in the adjacent
   kubb-engine checkout. Verify the result against the tag's manifest.
-  - **Web** uses `npm run vendor:sync -- --tag vX.Y.Z --keep` for a new minor.
-    Omit `--keep` for a patch. Run `npm run vendor:check`. Follow the web's
-    `docs/ENGINES.md` for the live engine list, replay fixtures and retirement.
-  - **Apple** sets `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`. Keep the previous
-    App Store release's engine in `OLDER` per the app's `docs/ENGINES.md`.
-    Run `scripts/vendor-engine.sh sync` and `scripts/vendor-engine.sh check`.
+  - **Web** runs `npm run vendor:sync -- --tag vX.Y.Z`. For a new minor
+    choose `--keep` or `--drop` per the release instructions. Omit both for
+    a patch. Check the full list with `npm run vendor:check`.
+  - **Apple** sets `TAG=vX.Y.Z` and the supported older tags in `OLDER` in
+    `scripts/vendor-engine.sh`. Run it with `sync` and then `check`.
   - **Playdate** takes the core and `version.lua` with `make vendor-sync TAG=vX.Y.Z`.
     Run `make test` for the vendor check.
   - **Pitchside** stays on its own record-mode tag. When updating it separately,
@@ -32,39 +31,64 @@ is new and optional.
   [overlap rules](VERSIONING.md#carrying-several-engines). A client that no longer
   carries a required engine tells the player the game was made on an older version.
 - **Web and iPhone share a match only on the same major.minor.** A pitch whose players
-  carry no common engine says who must update (`engineFor`'s `missing`). A player whose
-  client has no supported engine is told to update; ship both clients close together so
-  that is brief. The Playdate shares no match, and Pitchside plays none.
+  carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
+  no match, and Pitchside plays none.
 
 ## Taking the newest release (v3.2.0)
 
-A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the intervening sections.
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.0)
+for source and golden fixtures. The adoption decision below supersedes the
+overlap instructions in the tagged guide and older release sections.
+Clients coming from before 3.1.1 should also read the intervening API changes.
 
 ## 3.2.0
 
-- **Web and Apple.** Coordinate adoption of v3.2.0 for new matches. Web
-  keeps 3.1 live. On Apple, while the previous App Store version is 2.0,
-  keep `v1.13.13` in `OLDER`. A 3.1 TestFlight match or replay requires
-  engine 3.1. If that minor is absent, show the older-version message.
-  The new automatic position is checked
-  by the 3.2 validator. Send the engine's stance and target as returned.
-  A tap can call `setTarget` with snap. A drag can keep its last unsnapped
-  point through lift on either engine. No new action fields. In the web,
-  iPhone and iPad aiming lens, project the optional `aim.marker.blocker`
-  onto the ground. Keep the warning clear of the reticle. Omit it when
-  absent, including on 3.1. The engine selects Pro’s grass play.
-  For generated constant-speed swings, send `timed: true` on the first
-  `down` sample so the last fractional tick cannot add shake. Omit the
-  flag for measured strokes. ARC determines launch elevation on batons
-  and drills. Show EARLY, ON TIME and LATE as timing verdicts. Keep the
-  previous LOW, ON and HIGH labels for older recordings.
-  When the engine advertises `pieceGeometry`, use `wood.geometry` for the
-  [shared piece meshes](PIECES.md). Keep fractional SPIN values through
-  release and allow a return to exactly zero. Read `spin.launchRad` for
-  the actual rate. The first mark and later marks have different increments.
-  Verify the vendored files against the tag's `engine.json`. The offline
-  `--field` preview includes an extra practice layout and has a different hash.
-- **Playdate and Pitchside.** The core keeps the corner option off. No recording changes.
+**Web and Apple will carry only 3.2** for play, resume, verification and
+replay. Coordinate the cutoff with availability of the Apple update. This
+is the integration plan. Tagging the engine leaves deployed clients unchanged.
+
+### Vendor and verify
+
+1. **Web from v3.1.1.** Run `npm run vendor:sync -- --tag v3.2.0 --drop`.
+   This replaces 3.1 alone. For each remaining minor in `vendor/engine.json`
+   (`3.0`, `2.1`, `1.13`), run `node tools/vendor.mjs retire <minor>` if live,
+   then `node tools/vendor.mjs drop <minor>`. This release skips the usual
+   28-day replay overlap. Verify `older` is empty and run `npm run vendor:check`.
+   Update the fixtures and tests. Set the supported versions in
+   `src/site/versions.mjs` (`onlinePlay`) for the coordinated rollout.
+2. **Apple.** Set `TAG=v3.2.0` and `OLDER=()` in `scripts/vendor-engine.sh`.
+   In `ThrowingWoodKit/Package.swift` keep `.copy("Engine")` and remove
+   `.copy("Engines")`. Run `scripts/vendor-engine.sh sync` and
+   `scripts/vendor-engine.sh check`. Verify `supportedOlder` is empty and
+   run `scripts/vendor-engine.sh check-artifact <app>` on a clean build.
+3. **Production bundle.** Match the 95 Lua files and bundle SHA-256 in
+   [the tag manifest](https://github.com/jthingelstad/kubb-engine/blob/v3.2.0/engine.json).
+   The offline `--field` preview adds a practice layout and has a different hash.
+4. **Verification service.** Follow the web repo's `docs/CHECKS.md` for
+   the site and pitches stacks. The match checker must carry the same
+   engine as the clients. Verify `REEL_ENGINES=3.2` on both functions.
+
+### Check the player experience
+
+- Start, resume and replay a 3.2 match across web and Apple. Check it on the server. Test
+  both clients with an older save, replay and pitch. Keep results and history.
+  Explain when a game needs an older engine. Never replay or migrate it on
+  3.2. Players without a common engine need an update.
+- Send the stance and target the engine returns. The 3.2 validator checks
+  the new automatic stance. No new action fields are required. A tap may snap with
+  `setTarget`. Preserve a drag's last unsnapped point through lift.
+  In the web, iPhone and iPad aiming lens, project `aim.marker.blocker` onto
+  the ground when present. Keep the warning clear of the reticle.
+- Send `timed: true` on the first `down` of a generated constant-speed sweep.
+  Measured strokes omit it. ARC sets elevation. Show EARLY, ON TIME and
+  LATE for a person's release. Check [the controls](SESSION.md#the-controls)
+  and the return to exactly zero SPIN. Preserve fractions and read
+  `spin.launchRad` for the current rate. The engine chooses Pro's grass play.
+- After `useTune`, check `pieceGeometry`. Read `wood.geometry` for dimensions
+  and outlines and `wood.piece` for the [mesh and paint](PIECES.md).
+
+**Playdate** takes only the core and version when updated. **Pitchside**
+keeps its independent record-mode tag.
 
 ## 3.1.1
 

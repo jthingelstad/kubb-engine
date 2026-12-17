@@ -6,22 +6,17 @@ It names the whole engine: `core/`, `pitch/` (`room/` before 0.13), `session/`, 
 
 ## Versions follow the release (from 2.0)
 
-From the 2.0 release the engine is versioned by release, not by feature (the owner,
-2026-12-08: "Lets use the 2.0.0 release as the starting point"; "lets sync engine version
-with app version"). The engine's major.minor is the app release that ships it: the next
-engine minor is 2.1.0, released in app 2.1.0, and a release takes at most one new engine
-minor. Work that moves hashes collects on `main` under that one unreleased minor (the gate
-below already allows this) and is tagged when the release is cut. Hash-neutral fixes
-between releases stay patches of the released minor (2.1.1, ...). App 2.0.0 ships engine
-1.13.10, so there is no engine 2.0; 1.13 is the 2.0 release's engine.
+The engine's major.minor follows the app release that introduces it. App 2.0
+shipped engine 1.13, so the first matching release was 2.1. A release takes
+at most one new engine minor. Work that moves hashes collects on `main`
+under that unreleased minor until the release is tagged. Hash-neutral fixes
+between releases can ship as patches.
 
 A client's label shows only the app's version when the engine has the same number
 ("2.1.0"), and both when they differ ("2.1.1 (2.1.0)", "2.0.0 (1.13.10)").
 
-Engines overlap again from 2.0 (the owner, 2026-12-08: "now a requirement with 2.0 and
-going forward"): a client keeps the previous release's engine playable beside the newest,
-so the App Store build and the one after it can share a pitch while people update.
-See [Carrying several engines](#carrying-several-engines) below.
+For 3.2, web and Apple carry only 3.2. See the
+[adoption steps](CLIENTS.md#320) and [compatibility rules](#carrying-several-engines).
 
 ## What each part means
 
@@ -87,41 +82,29 @@ engine tag, `mayPlay` and `engineFor` guard that boundary.
 
 ## Carrying several engines
 
-The web keeps the previous minor live when it adopts a new one. After retirement
-it keeps that minor for replays for another 28 days. Apple bundles the supported
-older tags alongside its current tag. Each client's `docs/ENGINES.md` defines its
-supported set and adoption steps. Playdate uses one core at a time. Pitchside
-keeps its own tag for record mode and shares no match. See [CLIENTS.md](CLIENTS.md)
-for the sync commands and [PITCH.md](PITCH.md) for how a pitch picks an engine.
+Each release specifies which minors clients carry. Earlier releases used
+overlap so players could share a pitch during an update. **The 3.2 release
+ends support for all earlier minors on web and Apple**, including replay-only
+support. The tag itself changes no installed app or service. Playdate takes
+one core at a time. Pitchside uses its own record-mode tag.
 
-- **The principle.** A match runs, replays, renders and is checked on its own
-  `match.engine`. A client that carries it uses it; one that does not says so, as
-  `mayPlay` does. A kept match from an engine a client no longer carries is not
-  replayed on another: the client says it was made on an older version.
-- **The supported set is a decision.** An engine is in it because we said so, and leaves
-  when we say so: not when the last kept match on it has aged out, and not while some
-  superseded build is still in someone's hands. A player on a client with no supported engine
-  in common is told to update (`engineFor`'s `missing`), and a kept match or replay from
-  an engine no longer carried says it was made on an older version and cannot be
-  replayed. Dropping a minor is a client's release, never the engine's. (Until
-  2026-11-21 the rule was a window: a minor stayed a year after its last match. That is
-  gone.)
-- **What clients call only grows.** One client code base drives every
-  engine it carries, so from one minor to the next the session's and the pitch's calls,
-  their arguments and their results only gain: no call, field or value a client relies
-  on is renamed, removed or changes meaning. A client feature-detects anything newer
-  (a call that answers `{"error": "unknown call ..."}`, a field that is absent) and does
-  without it on an older engine. The pitch's document grows the same way: new top-level
-  keys only, which `lobbyOf` keeps, because a watcher on another engine writes its own
-  seat. A change that cannot keep to this is a major version.
+- Play, check and replay a match only with its recorded minor. Preserve the
+  result when that minor is unavailable. Explain why the game cannot be
+  resumed or replayed. If players have no common minor, [the pitch](PITCH.md)
+  reports who needs to update via `engineFor`.
+- When a release supports multiple minors, expose only features the selected
+  engine offers. Check for absent fields or an unknown call. Keep calls,
+  arguments, results and pitch documents compatible across supported clients.
+  Keep new top-level pitch keys through `lobbyOf` because a watcher on another
+  engine can write its own seat. An incompatible format requires a major bump.
 
 ## What a client shows
 
-Every client shows its own version with the engine's beside it, in one form:
+Show the app version alone when it equals the engine version. Otherwise show both.
 
     <app version> (<engine version>)        0.9.8 (0.8.1)
 
-- The app's version comes first. The engine's full version (`engineVersion`, read from
+- When both appear, the app's version comes first. The engine's full version (`engineVersion`, read from
   the vendored copy at run time, never typed a second time) is in the parentheses, and
   nothing else is.
 - A client that carries several engines shows the newest it carries, the one a new

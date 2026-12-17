@@ -1,22 +1,26 @@
 # The Kubb Engine
 
-The rules, physics, notation and session of Kubb: Throwing Wood, as pure Lua 5.4: the
-rules engine (`core/rules`), the physics (`core/world`, `core/collide`, `core/body`; the pitch a match is played on,
-`core/ground`), the
-throw and the computer player (`core/throwplan`; `core/read`, `core/plays`, `core/cpu` and
-`core/autothrow`, docs/notes/computer-player.md), matches
-(`core/match`) and the Planet Kubb Notation writer (`core/notation`, `core/gamefile`);
-the session (`session/`), a practice pitch or a match behind one door, `kubbCall`,
-with JSON in and out (docs/SESSION.md); and the pitch (`pitch/`), a shared pitch's
-document and who acts in it, behind the same door (docs/PITCH.md); and generated names for
-players and teams (`core/namegen`, `core/namewords`, docs/NAMES.md); and the scenes a match
-is played in and the surfaces and kubb sets each allows (`core/scenes`,
-docs/notes/scenes.md); and record mode, a real game scored throw by throw and written as
-Planet Kubb Notation, behind the same door (`core/record`, docs/RECORD.md; since 1.1.0);
-and what every client draws from as data: the pieces' 3D models and paint (`core/wood`),
-the scenes' colours (`core/palette`) and the cameras for watching a throw (`core/camera`,
-`core/watch`). It has no drawing,
-input, network or file access; a client supplies those.
+The Kubb Engine runs the rules, physics, computer players and scoring for
+Kubb: Throwing Wood in pure Lua 5.4. Clients handle input, drawing, storage
+and networking. The [session](docs/SESSION.md) and [shared pitch](docs/PITCH.md)
+use one JSON interface, `kubbCall`. [Record mode](docs/RECORD.md) scores a
+real game in Planet Kubb Notation.
+
+## Release 3.2
+
+Vendor [v3.2.0](https://github.com/jthingelstad/kubb-engine/tree/v3.2.0)
+and verify the files against its `engine.json`. Follow the
+[3.2 client guide](docs/CLIENTS.md#320) for the web and Apple cutoff.
+A 3.2 client plays and replays 3.2 matches only.
+
+- [Timed release](docs/SESSION.md#arc-and-timed-release-32) explains POWER
+  and steering. People and the computer share the same timed launch.
+  [Slider controls](docs/SESSION.md#the-controls) cover ARC, TILT and SPIN.
+- [Piece dimensions and checks](docs/PIECES.md) explain what comes from the
+  rules, what we estimated and where contact and rest still need measurements.
+  `core/piece.lua` defines the profiles. `core/wood.lua` supplies meshes and paint.
+- [Determinism](docs/DETERMINISM.md) explains how to check a release against
+  recorded matches on the reference platform.
 
 The core was extracted from the Playdate game (`playdate-kubb`, `source/core/`) and the
 session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
@@ -24,11 +28,12 @@ session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
 
 ## Layout
 
-- `core/`: rules, physics, notation.
+- `core/`: rules, physics, throws, computer players, matches, notation,
+  [names](docs/NAMES.md), scenes, pieces and camera data.
 - `pitch/`: a shared pitch's document, its reducers, who acts, the pitch's engine.
 - `session/`: the session and its API (`session/api.lua`), the pitch's calls too.
 - `tune/`: a host's values for the core's tune tables (`tune/pointer.lua`, the web's;
-  `tune/touch.lua`, the pointer's with the touch pendulum's constants).
+  `tune/touch.lua`, the same physics with touch input calibration).
 - `version.lua`: the engine's version.
 
 ## Clients
@@ -36,7 +41,7 @@ session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
 Four clients run this engine unchanged:
 
 - the Playdate game (`playdate-kubb`),
-- the browser version at throwingwood.com (`kubb.thingelstad.xyz`),
+- the browser version at play.throwingwood.com (`kubb.thingelstad.xyz`),
 - the iPhone and iPad app (`throwingwood-ios`), with its Apple TV and Vision Pro apps,
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
