@@ -91,7 +91,7 @@ test("throw level: the person throws on their level's meter, before and after a 
 		local d = s.ts.sol.dist
 		expect.near(s.ts.sol.powerHi - s.ts.sol.powerLo, 2 * plan.meterLevel(plan.meters[tl], d, "baton").powerHalf, 1e-9)
 	end
-	-- the computer's throw is not on a person's meter
+	-- The chosen opponent leaves the person's meter alone.
 	local s = vs("hard")
 	expect.eq(s:need().kind, "throw")
 	-- (2.1.1) no Kid match: the Kid computer is club, and the person keeps their own meter
@@ -229,4 +229,44 @@ test("throw level: the pitch carries each person's me.throw into lineup and matc
 	members[1].me.throw = "superb"
 	expect.eq(pitch("lineup", { doc = doc, members = members }).players.A[1].throw, nil)
 	expect.eq(pitch("constants", {}).THROW_LEVELS[3], "hard")
+end)
+
+-- Start with the very same board for each pair. A stronger opponent can change the
+-- next position, so choose the opening result here and compare the *whole* action
+-- before any throw has a chance to change the board.
+test("throw level: opposing skill and human meter are independent for batons and inkasts", function()
+	local function opening(level, computer, side, toss)
+		local first = side
+		if toss then first = side == "A" and "B" or "A" end
+		local s = vs(level, { computer = computer, first = first })
+		if toss then
+			local id = side == "A" and "a1" or "b1"
+			for i = 1, 6 do
+				if s.setup.kind == "toss" then break end
+				tw.match.resolve(s.m, { toppled = i == 1 and { id } or {}, kingToppled = false,
+					touched = {}, bodies = {} }, false)
+				s:advance()
+			end
+		end
+		expect.eq(s.setup.kind, toss and "toss" or "baton")
+		expect.eq(s.setup.side, side)
+		return s
+	end
+	for _, toss in ipairs{false, true} do
+		local person, bot = {}, {}
+		for _, level in ipairs{"easy", "standard", "hard"} do
+			for _, skill in ipairs{"beginner", "club", "pro"} do
+				local human = opening(level, skill, "A", toss)
+				expect.eq(human.ts.sol.level.meter, plan.meters[level])
+				local humanAction = json.encode(swingAction(human, 0.75, -0.5))
+				local cpu = opening(level, skill, "B", toss)
+				local cpuAction = json.encode(cpu:cpuAction())
+				if person[level] then expect.eq(person[level], humanAction, level) end
+				if bot[skill] then expect.eq(bot[skill], cpuAction, skill) end
+				person[level], bot[skill] = humanAction, cpuAction
+			end
+		end
+		expect.truthy(bot.beginner ~= bot.club and bot.club ~= bot.pro and bot.beginner ~= bot.pro)
+		expect.truthy(person.hard ~= person.standard)
+	end
 end)
