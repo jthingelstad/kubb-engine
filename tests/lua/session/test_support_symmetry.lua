@@ -110,3 +110,26 @@ patch("separate ground patches keep their own contact geometry between passes",f
 		end
 	end
 end)
+
+patch("wood woken without pressure starts from its own velocity",function(t)
+	-- Isolate two sleeping pieces just as their support leaves. The
+	-- separating face wakes them, but supplies no impulse to either.
+	t.islands=0
+	for _,side in ipairs{"A","B"} do
+		for _,order in ipairs{"ab","ba"} do
+			local w=W.new{surface="grass",ground=tw.ground.build(0),stakes=false,side=side}
+			for id in order:gmatch(".") do
+				local b=W.addPiece(w,{kind="kubb",id=id,x=0,y=0})
+				B.setPose(b,id=="a" and 1 or 1.07,0,0.25,1,0,0,0)
+			end
+			W.launch(w,"kubb","p",0.93000001,0,0.25,1,0,0,0,-1,0,0,0,0,0)
+			W.step(w)
+			for _,id in ipairs{"a","b"} do
+				local b=w.byId[id]
+				expect.truthy(b.awake)
+				expect.eq(b.x,id=="a" and 1 or 1.07)
+				expect.near(b.z,0.25-0.5*t.g*t.dt^2,1e-12)
+			end
+		end
+	end
+end)

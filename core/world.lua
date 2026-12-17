@@ -1998,6 +1998,26 @@ local function warmScale(factor, dt, previous, closing)
 	return factor * dt / previous
 end
 
+-- Both a direct hit and a neighbour can wake a piece after the force
+-- pass. A tentative contact may carry no pressure. In that case moveFree
+-- needs this body's own velocity before gravity, just like an awake body.
+local function wakeInStep(b, i, stamp, dt, g)
+	wake(b)
+	OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
+	b.vz = b.vz - g * dt
+	b.groundImpulse = 0
+	b.wokeStep = stamp
+	if ISL then
+		b.inRun = stamp
+		if SEL == 1 then b.isle = ISLE end
+		b.runPrev, b.runNow = b.runNow or -2, stamp
+		b.dtPrev, b.dtNow = b.dtNow or dt, dt
+	end
+	AW[i] = true
+	local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
+	SPD[i] = sqrt(vx * vx + vy * vy + vz * vz) + sqrt(wx * wx + wy * wy + wz * wz) * b.radius
+end
+
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
 local function run(w, t, dt, stamp, P)
@@ -2186,25 +2206,9 @@ local function run(w, t, dt, stamp, P)
 							and a.wokeStep ~= stamp and b.wokeStep ~= stamp
 							and not reachesSleeper(o==a and b or a,before+1,dt) then o=nil end
 						if o then
-							epoch = epoch + 1
-							o.awake = true
-							o.everAwake = true
-							o.sleepTime = 0
-							o.vz = o.vz - g * dt
-							o.groundImpulse = 0
-							AW[s] = true
-							local vx, vy, vz, wx, wy, wz = o.vx, o.vy, o.vz, o.wx, o.wy, o.wz
-							SPD[s] = sqrt(vx * vx + vy * vy + vz * vz) + sqrt(wx * wx + wy * wy + wz * wz) * o.radius
+							wakeInStep(o, s, stamp, dt, g)
 							for k = s, 1, -1 do
 								if NXT[k] > s then NXT[k] = s else break end
-							end
-							-- the group it rests against wakes with it (below)
-							o.wokeStep = stamp
-							if ISL then
-								o.inRun = stamp
-								if SEL == 1 then o.isle = ISLE end
-								o.runPrev, o.runNow = o.runNow or -2, stamp
-								o.dtPrev, o.dtNow = o.dtNow or dt, dt
 							end
 							nWoke = nWoke + 1
 							WK[nWoke] = s
@@ -2287,22 +2291,7 @@ local function run(w, t, dt, stamp, P)
 								else capsuleCapsule(a, b, margin) end
 							end
 							if C.n > before then
-								epoch = epoch + 1
-								c.awake = true
-								c.everAwake = true
-								c.sleepTime = 0
-								c.vz = c.vz - g * dt
-								c.groundImpulse = 0
-								c.wokeStep = stamp
-								if ISL then
-									c.inRun = stamp
-									if SEL == 1 then c.isle = ISLE end
-									c.runPrev, c.runNow = c.runNow or -2, stamp
-									c.dtPrev, c.dtNow = c.dtNow or dt, dt
-								end
-								AW[k] = true
-								local vx, vy, vz, wx, wy, wz = c.vx, c.vy, c.vz, c.wx, c.wy, c.wz
-								SPD[k] = sqrt(vx * vx + vy * vy + vz * vz) + sqrt(wx * wx + wy * wy + wz * wz) * c.radius
+								wakeInStep(c, k, stamp, dt, g)
 								nWoke = nWoke + 1
 								WK[nWoke] = k
 								WLO[nWoke] = nb + 1
