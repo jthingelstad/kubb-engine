@@ -39,7 +39,16 @@ test('both client tunes play the same timed shot on the offline field', async t 
       lua.global.set('__kubbClock', () => performance.now());
       call('useTune', { name });
       assert.ok(call('engineVersion').features.includes('pieceGeometry'));
-      assert.ok(call('wood.geometry').kubb.outline.length > 16);
+      const geometry = call('wood.geometry');
+      assert.ok(geometry.kubb.outline.length > 16);
+      assert.deepEqual([geometry.kubb.mass,geometry.baton.mass,geometry.king.mass], [0.4,0.25,1.2]);
+      await lua.doString(`
+        for _,kind in ipairs{"kubb","baton"} do
+          local ft = tw.flight.tune
+          assert(tw.body.new(kind).m == ft.dragMass[kind])
+          assert(ft.dragK[kind] == tw.tune.faithfulplan.dragFor(kind))
+        end
+      `);
       const { dial } = call('new', { mode: 'practice', surface: 'grass' });
       assert.equal(dial.deadDeg, 30);
       assert.equal(dial.timedStopMax, 180 - 1 / 1024);
@@ -49,6 +58,7 @@ test('both client tunes play the same timed shot on the offline field', async t 
         assert.equal(rail.r1, 'FIELD 5');
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);
         assert.equal(plan.flatBaton, true);
+        assert.ok(Math.abs(plan.speed - 7) < 1e-6);
         // Compare the unsliced reference with single physics steps
         // and the web's 4 ms budget. Only the work schedule
         // can depend on the clock. Timings are diagnostic, never a gate.
@@ -68,7 +78,9 @@ test('both client tunes play the same timed shot on the offline field', async t 
         assert.equal(launch.tilt, deg);
         assert.equal(launch.tip, Math.PI / 2);
         assert.equal(launch.tumble, 0);
-        assert.ok(Math.abs(launch.speed - 7) < 0.001);
+        // The same recorded backswing now slightly exceeds the target
+        // after recomputing air drag for a 250 g baton. Keep the old taps.
+        assert.ok(Math.abs(launch.speed - 7.00339947) < 1e-6);
         const { result, timeline } = recording;
         const hit = timeline.contacts[0];
         assert.equal(hit.idB, 'k1');

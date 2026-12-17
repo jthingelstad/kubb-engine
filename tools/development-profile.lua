@@ -1,3 +1,7 @@
+-- Use the nominal masses from core/piece for both the planner and the
+-- world. The legacy host overrides exceed the baton and King ranges.
+tw.body.tune.realWeights = 0
+tw.tune.faithfulplan.refreshDrag()
 tw.plan.tune.flatHand = 1
 tw.autothrow.tune.sharedHand = 1
 tw.body.tune.rounded = 1
