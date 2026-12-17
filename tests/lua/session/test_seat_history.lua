@@ -129,6 +129,10 @@ trial("loose upright pieces keep their height and grip in practice and replay",f
 	local bad = json.decode(s.practiceBefore)
 	bad.items[1].seatAnchor={x=0}
 	expect.truthy(not pcall(session.restorePractice,json.encode(bad)))
+	bad.items[1].kind,bad.items[1].seatAnchor="king",false
+	expect.truthy(not pcall(session.restorePractice,json.encode(bad)))
+	bad.items[1].kind,bad.items[1].toppled="kubb",true
+	expect.truthy(session.restorePractice(json.encode(bad)))
 	throw.setPieces(ts,{{id="k",kind="kubb",x=1,y=4,z=0.145,seatAnchor=false}})
 	expect.eq(ts.items[1].z,0.145)
 	local w = W.new{surface="grass",pieces=ts.items,ground=tw.ground.build(0)}
@@ -136,6 +140,34 @@ trial("loose upright pieces keep their height and grip in practice and replay",f
 	expect.truthy(not w.byId.k.seated)
 	s:reset()
 	expect.eq(ts.items[1].seatAnchor,nil)
+end)
+
+trial("saved grips must belong to a standing Kubb and reach its foot",function()
+	local s = session.new{mode="match",seed=7,cpu="B",
+		start={year=2026,month=12,day=16,hour=9,min=0}}
+	local w = setup(s.m,"B")
+	D.recordExact(s.m.debris,s.m.game,W.result(w),"B")
+	local snap = s:snapshot()
+	local function reject(change)
+		local d = json.decode(snap)
+		local exact = d.save.debris.exact
+		change(exact.b3,exact)
+		local ok,why = pcall(session.restore,json.encode(d),nil,{strict=true})
+		expect.truthy(not ok and tostring(why):find("seat anchor",1,true))
+	end
+	reject(function(_,e) e.king.seatAnchor=false; e.king.z=0.25 end)
+	reject(function(k) k.standing=false end)
+	reject(function(k) k.seatAnchor.z=100000 end)
+	reject(function(k) k.z=k.z+W.tune.seatLift+0.0001 end)
+	reject(function(k) k.seatAnchor.x=k.x+W.tune.seatSlide+0.0001 end)
+	reject(function(k) k.qw=2 end)
+	-- The boundary itself is still held, even in the opposite frame.
+	local d = json.decode(snap)
+	local k = d.save.debris.exact.b3
+	k.z,k.seatAnchor.y=k.z+W.tune.seatLift,k.y+W.tune.seatSlide
+	expect.truthy(session.restore(json.encode(d),nil,{strict=true}))
+	local king = W.addPiece(w,{kind="king",id="extra",z=0.25,seatAnchor=false})
+	expect.eq(king.z,king.hz)
 end)
 
 trial("match snapshots preserve grip and reject incomplete anchors",function()

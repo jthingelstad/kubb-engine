@@ -1366,9 +1366,10 @@ end
 
 function session.restorePractice(text)
 	local c = json.decode(text)
-	assert(tw.web.shape.validSeats(c.items), "invalid practice seat anchor")
 	local s = session.new { mode = "practice", surface = c.surface, set = c.set, scene = c.scene, level = c.level,
 		throw = c.throw }
+	-- Report an unavailable scene first, even for a checkpoint from an older format.
+	assert(tw.web.shape.validSeats(c.items), "invalid practice seat anchor")
 	local ts = s.ts
 	ts.items, ts.drillSeq, ts.practiceBaton = c.items, c.drillSeq, c.baton
 	s.throws, ts.throws = c.throws, c.throws
