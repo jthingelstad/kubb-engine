@@ -1034,14 +1034,22 @@ function plan.armShare(d)
 	return t*t*(3-2*t)
 end
 
--- A short hard throw takes the same low line across the pitch, even
--- when aimed at the King. Keep the axis one rim radius below the
--- Kubb top. Blend to the ordinary target-specific height with the arm.
-local function strikeHeight(height,share)
+-- Keep the axis one rim radius below the Kubb top throughout a blast.
+-- Changing the grip alone must not lower the line or reduce the pace.
+-- At longer range ease back to the ordinary reference as the default
+-- throw levels out. A taller target can still ask for a higher strike.
+local function strikeHeight(height,share,d)
 	local mid = height * plan.tune.squareMidShare
-	if not share then return mid end
+	if plan.tune.flatHand ~= 1 then return mid end
 	local high = 2*body.kinds.kubb.hz - body.kinds.baton.rim
-	return high + share*(mid-high)
+	if share then return high + share*math.max(0,mid-high) end
+	if mid >= high then return mid end
+	local loft = plan.loftFor(plan.arcFor("baton",d))
+	if loft >= 0 then return mid end
+	local full = plan.loftFor(plan.arcFor("baton",flight.tune.nearM))
+	if full >= 0 then return mid end
+	local t = math.min(1,loft/full)
+	return mid + (high-mid)*t*t*(3-2*t)
 end
 
 -- Use the same nominal release for the planner, stance and actual throw.
@@ -1054,11 +1062,11 @@ function plan.handAt(d,law,arm,py)
 	local baton,kubb = body.kinds.baton,body.kinds.kubb
 	local reach = baton.length/2 + kubb.hx
 	local share,ft = plan.armShare(d),flight.tune
-	local height = strikeHeight(2*kubb.hz,share)
+	local height = strikeHeight(2*kubb.hz,share,d)
 	-- Meet the normal arm at its own speed in this gravity. The former
 	-- soft bowl speed made the hand rise too quickly in the transition.
 	local endLoft = plan.loftFor(plan.arcFor("baton",ft.nearM))
-	local pace = carrySpeed(ft.nearM-reach,rad(endLoft),ft.handHeight-strikeHeight(2*kubb.hz),law)
+	local pace = carrySpeed(ft.nearM-reach,rad(endLoft),ft.handHeight-height,law)
 	pace = ft.nearDriveSpeed + share*(pace-ft.nearDriveSpeed)
 	local rel = plan.arcFor("baton",d)
 	local tip = pi/2 + share*(plan.armTip(rel)-pi/2)
@@ -1223,7 +1231,7 @@ function plan.solve(q, out)
 			local A = tip + wa + turn * Tc
 			if z > 0 then
 				local face = q.aimZ or z
-				local mid = strikeHeight((face - B.hl) / pt.aimHeightShare,share)
+				local mid = strikeHeight((face - B.hl) / pt.aimHeightShare,share,d)
 				if mid > 0 and mid < face then
 					local c, sn = cos(A), sin(A)
 					if c < 0 then c = -c end

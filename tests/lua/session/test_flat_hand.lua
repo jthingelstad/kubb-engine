@@ -193,6 +193,26 @@ trial("a retracted hand must pass our own line Kubb after release",function()
 	end
 end)
 
+trial("changing grip leaves the blast line at the same height",function()
+	local b,k=tw.body.kinds.baton,tw.body.kinds.kubb
+	local high=2*k.hz-b.rim
+	local usual=2*k.hz*P.tune.squareMidShare
+	for _,d in ipairs{1,1.1,1.25,1.5,1.75,1.8,1.999,2} do
+		local s=solve(d,nil,"kubb")
+		expect.near(s.aimZ,high,1e-8,d.." m height")
+		expect.near(s.speed,tw.flight.tune.nearDriveSpeed,0.1,d.." m pace")
+	end
+	local last=high
+	for n=201,300 do
+		local s=solve(n/100,nil,"kubb")
+		expect.truthy(s.aimZ<=last+1e-8 and s.aimZ>=usual-1e-8)
+		expect.truthy(last-s.aimZ<0.001)
+		last=s.aimZ
+	end
+	expect.near(last,usual,1e-8)
+	expect.near(solve(2,nil,"king").aimZ,2*tw.body.kinds.king.hz*P.tune.squareMidShare,1e-8)
+end)
+
 trial("the leading end meets the face throughout the arm transition",function()
 	-- A wood-first check alone also accepts a glancing touch above the top.
 	-- Test the contact on the actual piece, without requiring a score.
@@ -209,7 +229,7 @@ trial("the leading end meets the face throughout the arm transition",function()
 				if arc then T.setArc(s,arc) end
 				local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
 					flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
-				if not arc then expect.truthy(L.speed>6.5 and L.speed<7.1) end
+				if not arc then expect.near(L.speed,tw.flight.tune.nearDriveSpeed,0.1) end
 				local _,r=T.fire(s,L,how)
 				expect.eq(r.firstContact.with,"k")
 				expect.truthy(r.firstHit.z>k.hz and r.firstHit.z<2*k.hz-k.endRadius)
