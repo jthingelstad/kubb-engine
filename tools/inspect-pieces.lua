@@ -5,9 +5,12 @@ function import(k)
 end
 import "session/api"
 tw.web.session.useTune("pointer")
-tw.body.tune.rounded = 1
+-- Keep just the original Kubb for the end-view comparison. Every current
+-- mass, moment, drawing and contact sample comes from the offline build.
+local old = tw.body.new("kubb")
+import "tools/development-profile"
 local wood,body = tw.wood,tw.body
-local data = { pieces = wood.geometry(), legacy = tw.piece.legacy }
+local data = { pieces = wood.geometry(), legacy = {cut=old.bevel} }
 local function mesh(m)
 	-- micrometres, centred on the body's local origin
 	local p = {}
@@ -23,9 +26,7 @@ for kind,p in pairs(data.pieces) do
 end
 -- Roll a lying Kubb about its long axis. Sample the actual ground contacts
 -- of both solvers, independent of the mesh. Coordinates in the end view.
-local function supports(rounded)
-	body.tune.rounded=rounded
-	local b=body.new("kubb")
+local function supports(b)
 	local q,C=tw.quat,tw.collide.C
 	local samples={}
 	local a,x,y,z=q.fromAxisAngle(1,0,0,math.pi/2)
@@ -43,8 +44,8 @@ local function supports(rounded)
 	end
 	return samples
 end
-data.support=supports(1)
-data.old=supports(0)
+data.support=supports(body.new("kubb"))
+data.old=supports(old)
 local file=assert(io.open("tools/inspect-pieces.html"))
 local template=file:read("a")
 file:close()

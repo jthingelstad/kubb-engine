@@ -17,7 +17,7 @@ dd{margin:0;font:14px ui-monospace,monospace}dt{color:#c0d8cb}output{font:16px u
 #note{color:#546862}#meta{color:#f9c58e}#sample{font-variant-numeric:tabular-nums}.hint{font-size:13px;color:#c0d8cb}
 @media(max-width:730px){main{padding:16px 12px}section{grid-template-columns:1fr;gap:12px;margin-top:12px}article,aside{padding:15px}#body{height:271px}button{padding:8px 11px}h1{font-size:30px}nav{margin-top:6px}}
 </style>
-<main><header><div><small>Kubb Engine &nbsp; / &nbsp; 3.2 study</small><h1>Piece inspection</h1></div>
+<main><header><div><small>Kubb Engine &nbsp; / &nbsp; 3.2 development</small><h1>Piece inspection</h1></div>
 <nav aria-label="Piece"><button value="kubb">Kubb</button><button value="baton">Baton</button><button value="king">King</button><button value="stake">Pin</button></nav></header>
 <section><article><div class="row"><b id="meta">Engine mesh</b><label><input type="checkbox" id="wire" checked> Contact</label><label><input type="checkbox" id="com" checked> Mass center</label></div>
 <canvas id="body" tabindex="0" aria-label="Rotate the engine model by dragging or using arrow keys"></canvas>
@@ -28,7 +28,7 @@ dd{margin:0;font:14px ui-monospace,monospace}dt{color:#c0d8cb}output{font:16px u
 <input type="range" id="roll" min="0" max="90" value="45" aria-label="Roll angle">
 <div class="row"><button id="minus">−1°</button><button id="mid">45°</button><button id="plus">+1°</button></div>
 <p id="sample"></p></div><p id="note"></p></aside></section>
-<p>Dimensions in millimeters. Mass and inertia use the historical settings to isolate shape. Orange marks the modeled center of mass or ground support. The green wire shows the contact envelope.</p></main>
+<p>Dimensions in millimeters. The development build uses nominal masses and calculates inertia from the shaped wood. Orange marks the modeled center of mass or ground support. The green wire traces the contact shape. The solver samples that surface during play.</p></main>
 <script>
 const data=__ENGINE_DATA__;
 const $=id=>document.getElementById(id),mm=x=>+(x*1000).toFixed(2),sin=Math.sin,cos=Math.cos;
@@ -46,12 +46,15 @@ function draw(){
  const p=data.pieces[kind], [c,w,h]=canvas('body'),scale=Math.min(w,h)*.89/Math.hypot(p.h||p.length,p.w||p.r*2);
  c.translate(w/2,h/2);for(let x=0;x<w/2;x+=24)for(let y=0;y<h/2;y+=24){
   c.fillStyle='#ffffff20';for(const a of [-x,x])for(const b of [-y,y])c.fillRect(a,b,1,1)}
+ function project(x,y,z){
+  const a=x*cos(yaw)-y*sin(yaw),b=x*sin(yaw)+y*cos(yaw);
+  return [a*scale,-(z*cos(pitch)+b*sin(pitch))*scale,z*sin(pitch)-b*cos(pitch)]
+ }
  function render(m,wire){
   const pts=[],faces=[];
   for(let i=0;i<m.p.length;i+=3){
    const x=m.p[i]*1e-6,y=m.p[i+1]*1e-6,z=m.p[i+2]*1e-6;
-   const a=x*cos(yaw)-y*sin(yaw),b=x*sin(yaw)+y*cos(yaw);
-   pts.push([a*scale,-(z*cos(pitch)+b*sin(pitch))*scale,z*sin(pitch)-b*cos(pitch)]);
+   pts.push(project(x,y,z));
   }
   for(let i=0;i<m.i.length;i+=3){
    const a=pts[m.i[i]],b=pts[m.i[i+1]],d=pts[m.i[i+2]];
@@ -67,8 +70,8 @@ function draw(){
    path(c,q,wire?null:color,wire?'#02534370':color,wire?.55:.8)
   }
  }
- render(p.draw,false);if($('wire').checked&&kind!=='stake')render(p.contact||p.draw,true);
- if($('com').checked&&p.center)dot(c,0,0);
+ render(p.draw,false);if($('wire').checked)render(p.contact||p.draw,true);
+ if($('com').checked&&p.center)dot(c,...project(...p.center));
 }
 function section(){
  if(kind!=='kubb')return;
@@ -87,13 +90,17 @@ function section(){
 function choose(k){
  kind=k;const p=data.pieces[k];
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.value===k));
- $('controls').hidden=k!=='kubb';$('com').disabled=!!p.static;$('wire').disabled=k==='stake';
- $('title').textContent={kubb:'What supports a lying Kubb?',king:'Crown and contact envelope',baton:'Flat end and rim',stake:'Exposed pin'}[k];
- $('note').textContent={kubb:'Roll the end view one degree either way. The legacy cut makes a flat base at 45°. The curve removes it. Both views sample the ground solver. The model at left always shows the proposed piece.',king:'The visible mesh has nine points. The solver spans the grooves with a flat top. Toggle Contact to see where an impact could register above a groove. The center of mass still assumes a uniform box.',baton:'The rim joins the flat face to the shaft. The wire shows its ideal surface. The solver samples the rim and uses a capsule for parts of baton-to-baton contact. Inertia uses a uniform cylinder.',stake:'Fixed in the ground. The solver approximates the post with a capsule. The drawing has a flatter end. The study keeps the old exposed length while testing Kubb shape.'}[k];
+ $('controls').hidden=k!=='kubb';$('com').disabled=!!p.static;
+ $('title').textContent={kubb:'What supports a lying Kubb?',king:'Crown and balance',baton:'Flat end and rim',stake:'Exposed pin'}[k];
+ $('note').textContent=k==='king'
+  ? `The solver follows the slopes between nine flat tips. The cuts remove wood from the top. With uniform density, the center of mass would sit ${mm(-p.profileCenterZ)} mm below the midpoint. The simulation still places it at the midpoint.`
+  : {kubb:'Roll the end view one degree either way. The legacy cut makes a flat base at 45°. The curve removes it. Both views sample the ground solver. The 3D view always shows the development piece.',
+  baton:'The solver checks the flat ends, rounded lips and shaft against the other pieces. The inertia calculation includes the wood removed at each rim.',
+  stake:'The fixed pin has a flat top and a rounded lip in both the drawing and the contact model. The length shown is the portion above ground.'}[k];
  const rows=[['Envelope',p.w?mm(p.w)+' × '+mm(p.w)+' × '+mm(p.h):'Ø '+mm(2*p.r)+' × '+mm(p.length)],
   p.w?['Side / end radius',mm(p.sideRadius)+' / '+mm(p.endRadius)]:['Rim radius',mm(p.rim)]];
- if(p.crownDepth)rows.push(['Crown cut',mm(p.crownDepth)]);
- if(p.mass)rows.push(['Control mass',mm(p.mass)+' g'],['Recommended',mm(p.lo)+'–'+mm(p.hi)+' g']);
+ if(p.crownDepth)rows.push(['Cut depth / tip width',mm(p.crownDepth)+' / '+mm(p.crownTip)]);
+ if(p.mass)rows.push(['Nominal mass',mm(p.mass)+' g'],['Recommended',mm(p.lo)+'–'+mm(p.hi)+' g']);
  $('spec').innerHTML=rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
  draw();section()
 }
