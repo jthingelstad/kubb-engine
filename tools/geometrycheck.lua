@@ -12,8 +12,9 @@ local mode = assert(arg[3], "specify a probe")
 local heldOut = arg[4] == "--held-out"
 local coreMasses = arg[4] == "--core-masses"
 local paired = arg[4] == "--paired"
+local hundred = arg[4] == "--hundred" and mode == "rulings"
 assert(not arg[5] and (not arg[4] or (heldOut and mode == "drops") or
-    (paired and mode == "matches") or
+    hundred or (paired and mode == "matches") or
     (coreMasses and mode == "sweep" and model == "development")), "unexpected probe flags")
 if coreMasses then
     -- A separate process and the same rounded profile. Install the masses
@@ -40,6 +41,49 @@ if mode == "terrain" then
     return
 end
 local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
+if mode=="rulings" then
+    -- These matches reached the world deadline after a put-back (12)
+    -- and a Kubb lowered off two supports (17, 72). Check final worlds,
+    -- including the throws AFTER the ruling, without changing the moves.
+    local session=tw.web.session
+    local item, step, worlds, deadlines, restores=0,0,0,0,0
+    local result=W.result
+    W.result=function(w,...)
+        worlds=worlds+1
+        if W.completion(w)~="rest" then
+            print("unfinished",item,step,w.time,w.projectile and w.projectile.id)
+            deadlines=deadlines+1
+        end
+        return result(w,...)
+    end
+    for i=1,100 do
+        if hundred or i==12 or i==17 or i==72 then
+            item,step=i,0
+            local s=session.new{mode="match",seed=20261215+i,first=i%2==0 and "B" or "A",
+                cpu="both",computer="pro",surface="grass",scene="day",raising="auto",maxTurns=40,
+                start=tw.notation.addMinutes({year=2026,month=11,day=20,hour=9,min=0},41*(i-1))}
+            while s:need().kind~="over" do
+                step=step+1
+                assert(step<=1500,"match did not finish")
+                local g=s.m.game
+                local before=g.judgment
+                local action=s:cpuAction()
+                local applied=s:apply(action)
+                assert(applied.ok~=false,applied.why)
+                local j=g.judgment
+                if j and j~=before and (j.lowered>0 or #j.lifted>0) then
+                    local snap=s:snapshot()
+                    local copy=session.restore(snap,nil,{strict=true,names="check"})
+                    assert(copy:snapshot()==snap,"restore after judgment "..i.."/"..step)
+                    restores=restores+1
+                end
+            end
+            print(i,s.m.game.turn,step,s:hash(),worlds,deadlines,restores)
+        end
+    end
+    assert(deadlines==0,"unfinished worlds")
+    return
+end
 if mode=="resume" then
     -- Check each transition from cold storage, including the first
     -- action after a player raises or replaces a piece. Pass the

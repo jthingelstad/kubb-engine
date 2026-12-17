@@ -1,5 +1,6 @@
 tw.plan.tune.flatHand = 1
 tw.body.tune.rounded = 1
+tw.body.tune.recoverContact = 1
 tw.world.tune.contactOnPressure = 1
 tw.world.tune.contactFrame = 1
 tw.world.tune.freeTurn = 1
@@ -8,6 +9,7 @@ tw.web.throw.tune.carryArc = true
 tw.world.tune.groundDisk = 1
 tw.world.tune.supportPatch = 1
 tw.world.tune.seatHistory = 1
+tw.raising.tune.clearPlacements = 1
 tw.world.tune.overlapIterations = 32
 tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1

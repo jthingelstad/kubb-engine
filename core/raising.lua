@@ -30,6 +30,7 @@ local cos, sin, pi, sqrt, huge, floor = math.cos, math.sin, math.pi, math.sqrt, 
 local raising = {}
 
 raising.tune = {
+	clearPlacements = 0,     -- check the neighbouring wood when the rules place a piece by hand
 	searchDirections = 32,   -- directions tried when a footprint must slide clear of an obstruction
 	searchStep = 0.004,      -- m, coarse step of that search before bisection
 	searchMax = 0.6,         -- m, give up beyond this
@@ -248,10 +249,10 @@ end
 -- touching the lower kubb. It keeps its axis, lies flat, and slides out
 -- along the line from the lower kubb's center to its own (or across the
 -- lower kubb's axis when the centers coincide) until it just touches.
-function raising.lower(upper, lowerPose)
+function raising.lower(upper, lowerPose, ctx)
 	local p = copyPose(upper)
 	p.standing, p.onTop = false, nil
-	local lr = raising.kubbRect(lowerPose)
+	local lr = ctx and upper.onTop == "king" and raising.kingRect(lowerPose) or raising.kubbRect(lowerPose)
 	local dx, dy = p.x - lowerPose.x, p.y - lowerPose.y
 	local len = sqrt(dx * dx + dy * dy)
 	if len < 1e-6 then
@@ -260,9 +261,35 @@ function raising.lower(upper, lowerPose)
 	end
 	local dir = { { dx / len, dy / len } }
 	local ok = function(q) return not rect.overlap(raising.kubbRect(q), lr) end
-	if ok(p) then return p end
-	local q = raising.nearestClear(p, ok, dir)
-	return q or p
+	local q = ok(p) and p or raising.nearestClear(p, ok, dir) or p
+	if not ctx then return q end
+
+	-- II.D.6(a). A Kubb can bridge two others. Clearing just the
+	-- selected support can put it straight through the second one.
+	-- Keep the original lowering when possible. Otherwise find the
+	-- first touch on each ray, THEN test the whole pitch. Searching
+	-- for a gap beyond a blocker would lose contact with the support.
+	local function clear(r)
+		return raising.canRaise(r, ctx.half) and not raising.obstruction(r, ctx)
+	end
+	if clear(q) and rect.distance(raising.kubbRect(q), lr) <= rect.eps then return q end
+	local center = copyPose(p)
+	center.x, center.y = lowerPose.x, lowerPose.y
+	local best, dist
+	for i = 0, raising.tune.searchDirections - 1 do
+		if raising.probe then raising.probe() end
+		local a = p.angle + 2 * pi * i / raising.tune.searchDirections
+		local r = raising.nearestClear(center, ok, { { cos(a), sin(a) } })
+		if r and clear(r) then
+			local d = (r.x-p.x)^2 + (r.y-p.y)^2
+			if not dist or d < dist then best, dist = r, d end
+		end
+	end
+	if best then return best end
+	-- A completely surrounded support needs a defender's raise order
+	-- (II.D.6b). The automatic placement can only approximate that.
+	-- Keep the lower fixed and avoid putting two solids in one space.
+	return raising.nearestClear(p, clear) or q
 end
 
 -- Automatic choosers for the "auto raise" setting and the computer. Each takes

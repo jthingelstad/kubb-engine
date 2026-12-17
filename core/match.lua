@@ -720,6 +720,112 @@ function match.resolve(m, res, illegal)
 	return o
 end
 
+-- A put-back is a placement by hand, outside the solver. Test the
+-- actual shapes, including tilted pieces, in a scratch world. A contact
+-- already within the ordinary rest tolerance is not an obstruction.
+local function intersects(a, b, tolerance)
+	if a == b or (a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2 >= (a.radius+b.radius)^2 then return false end
+	local c = tw.collide
+	c.reset()
+	if a.shape == 1 and b.shape == 1 then c.boxBox(a,b,0)
+	elseif a.shape == 1 then c.capsuleBox(b,a,0)
+	elseif b.shape == 1 then c.capsuleBox(a,b,0)
+	else c.capsuleCapsule(a,b,0) end
+	for i = 1, c.C.n do
+		if c.C.sep[i] < -tolerance then return true end
+	end
+	return false
+end
+
+local function reach(b, x, y)
+	if b.shape == 1 then return tw.collide.extent(b, x, y, 0) end
+	local u = math.abs(x*b.r13 + y*b.r23)
+	if b.rim == 0 then return b.hl*u + b.r end
+	return b.ec*u + b.rc*math.sqrt(math.max(0, 1-u*u)) + b.rim
+end
+
+local function replaceLoose(w, b, e)
+	local function blocker()
+		for _, other in ipairs(w.bodies) do
+			if intersects(b, other, 0) then return other end
+		end
+	end
+	b.z = b.z - body.lowestZ(b)
+	local first = blocker()
+	if first then
+		-- A separating plane gives a clear placement in one step. If
+		-- that would hit another piece, pass its support plane too.
+		-- Never move a neighbour to make room. Test the shortest
+		-- translation first on ties by keeping the search order fixed.
+		local n, best = tw.raising.tune.searchDirections, math.huge
+		local x, y = e.x, e.y
+		for i = 0, n-1 do
+			if tw.raising.probe then tw.raising.probe() end
+			local angle = 2*math.pi*i/n
+			local u, v = math.cos(angle), math.sin(angle)
+			local r = reach(b,u,v)
+			local other = first
+			for _ = 1, #w.bodies do
+				local d = (other.x-x)*u + (other.y-y)*v + r + reach(other,u,v) + tw.rect.eps
+				if d >= best then break end
+				b.x, b.y = x+d*u, y+d*v
+				other = blocker()
+				if not other then
+					best, e.x, e.y = d, b.x, b.y
+					break
+				end
+			end
+		end
+	end
+	b.x, b.y, e.z = e.x, e.y, b.z
+end
+
+local function clearPutBack(m, s, res, annulled)
+	local d, g = m.debris, m.game
+	if #d.list == 0 then return end
+	-- II.B.7 and II.B.4a can return a standing piece to a place
+	-- now occupied by fallen wood. On Z only the new baton is new.
+	local returned = {}
+	if not annulled then
+		for _, p in ipairs(s.pieces) do
+			local rb = res.bodies[p.id]
+			local k = g.kubbs[p.id]
+			if rb and (p.id == "king" or (k and k.where == "pitch"))
+				and (rb.toppled or not pitch.onPitch(rb.x, rb.y)) then
+				returned[#returned+1] = p.id
+			end
+		end
+		if #returned == 0 then return end
+	end
+	local pieces = outcome.pieces(g, "A")
+	debris.applyExact(d, pieces, "A")
+	local w = world.new{surface=match.surfaceName(g), ground=m.ground, scene=m.scene,
+		side="A", pieces=match.worldPieces{pieces=pieces, debris=debris.pieces(d, "A")}}
+	local function blocked(b)
+		if annulled then
+			if b.id ~= s.batonId then return false end
+			for _, other in ipairs(w.bodies) do
+				if intersects(b, other, world.tune.slop) then return true end
+			end
+		else
+			for _, id in ipairs(returned) do
+				if intersects(b, w.byId[id], world.tune.slop) then return true end
+			end
+		end
+		return false
+	end
+	for _, e in ipairs(d.list) do
+		local b = w.byId[e.id]
+		if blocked(b) then
+			-- Keep the ruling, score, and all unobstructed wood fixed.
+			-- Put the loose piece back on the ground at the nearest
+			-- available spot, in deterministic list and search order.
+			replaceLoose(w, b, e)
+		end
+	end
+	tw.collide.reset()
+end
+
 -- After the engine has ruled on a throw: what stays lying on the pitch for
 -- the next throw of this turn. The thrown baton lies where it came to rest;
 -- every kubb this throw toppled that the engine took off the pitch (into a
@@ -752,6 +858,12 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		-- judgment lies flat where it is, not floating at its old height.
 		debris.recordExact(d, g, res, s.side, world.tune.seatHistory > 0)
 		local j = g.judgment
+		-- Lowering changes the height even when the footprint did
+		-- not move. Never restore the old elevated pose at that XY.
+		for _, id in ipairs(j and j.loweredIds or {}) do
+			d.exact[id] = nil
+			d.settle = true
+		end
 		for _, id in ipairs(j and j.lifted or {}) do
 			d.exact[id] = nil
 			d.settle = true
@@ -772,6 +884,7 @@ function match.carryDebris(m, s, res, turn, batonRec)
 	end
 	if s.batonId then debris.add(d, s.batonId, "baton", res, s.side) end
 	if not restoreGrip then debris.recordExact(d, g, res, s.side) end
+	if tw.raising.tune.clearPlacements > 0 then clearPutBack(m, s, res, putBack) end
 end
 
 -- Resign: the team on turn gives up (DESIGN 7: `G` on its own turn).
