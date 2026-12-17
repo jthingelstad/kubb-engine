@@ -2296,10 +2296,12 @@ local function run(w, t, dt, stamp, P)
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
 					if ISL then wf = warmF * dt / a.dtPrev end
-					-- An impact is a one-off impulse, not a sustained force.
-					-- Replaying it across a switch to a longer step multiplies
-					-- the landing by the ratio of the two step lengths.
-					if t.warmClosing > 0 and (v0 >= 0 or (ISL and dt > a.dtPrev and a.impact == a.runPrev)) then wf = 0 end
+					-- The ground cache includes the complete reaction to a
+					-- landing or a blow through neighbouring wood. Neither is
+					-- sustained support. Reusing it can launch a resting baton
+					-- even if the substep length stays the same.
+					if t.warmClosing > 0 and (v0 >= 0 or (ISL and
+						(a.impact == a.runPrev or a.bounceStep == a.runPrev))) then wf = 0 end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
