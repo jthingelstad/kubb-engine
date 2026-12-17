@@ -1,5 +1,9 @@
 # Physics
 
+> These engineering notes include earlier experiments and core-only behavior.
+> For 3.2 web and Apple sessions see [the release model](../PIECES.md#release-320-december-17)
+> and [the control values](../SESSION.md#the-controls).
+
 Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
 `AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
 

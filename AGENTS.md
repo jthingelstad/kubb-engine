@@ -3,16 +3,17 @@
 The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Four
 clients vendor it byte for byte at a tagged release: the Playdate game (`playdate-kubb`,
 `core/` only), and with the whole engine (core, pitch, session and tune) the web game
-(`kubb.thingelstad.xyz`, at throwingwood.com), the iPhone app (`throwingwood-ios`, with
+(`kubb.thingelstad.xyz`, at play.throwingwood.com), the iPhone app (`throwingwood-ios`, with
 its Apple TV and Vision Pro apps) and
 Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
 Where everything stands (releases, the queue, what waits on Jamie) is `STATE.md` in the
 private `throwingwood` repo. The web is the reference client: a protocol, api or wording
-change starts there. Every client's throw is the timed release (pull, let go, tap on the
-mark; on the Playdate the crank winds and a button swings and releases), which reaches the
-engine as an ordinary touch throw: the engine's meter and bars
-(docs/notes/throw.md "The person's meter") are unchanged by it.
+change starts there. In the 3.2 session, POWER sets the backswing
+and the release tap steers. ARC sets the launch angle. A generated sweep is a timed
+touch stroke. The computer uses the same launch on Standard. Playdate takes only
+the core and keeps the crank. See [the controls](docs/SESSION.md#the-controls)
+and [the 3.2 model](docs/PIECES.md) before using earlier experiments as guidance.
 
 ## Repo and pull requests
 
@@ -42,9 +43,9 @@ engine as an ordinary touch throw: the engine's meter and bars
   (`test_harness` fails the build on `playdate`).
 - No `os.*`, `io.*` or `math.random` in `core/`: times and random seeds are passed in,
   so the same inputs give the same results on every client.
-- A person's measured swing supplies the entire release, including inkasts and Kid
-  mode. A seed may define the pitch or the computer's hand. Do not draw an error for
-  a person's throw, even from a replayable seed. Derive landing and contact from the
+- A person's plan and measured swing determine the release, including inkasts. A seed
+  may define the pitch or the computer's hand. Do not draw an error for a person's
+  throw, even from a replayable seed. Derive landing and contact from the
   material and the motion. For aim calibration, measure where the body actually rests
   and evaluate the prediction on separate throws. Report the command and seed.
 - Give each scene plausible, distinct play at ordinary client speed. Start with the
@@ -163,8 +164,8 @@ engine as an ordinary touch throw: the engine's meter and bars
   Gym side against side, then switched on in its own pull request. What the game is (its
   levels and modes, and when a client takes a new tag) is Jamie's call.
 - **Measuring tools** (`tools/`; each file's header gives its flags, and the note named
-  says what it found). They change nothing in the engine. `meterprobe` (the person's and
-  the Kid meter), `handprobe` (a person's release), `aimprobe` (where batons meet a lone
+  says what it found). They change nothing in the engine. `meterprobe` (the person's
+  meter), `handprobe` (a person's release), `aimprobe` (where batons meet a lone
   kubb), `arrivalprobe` (how batons arrive) and `kingtrap` (a new player's early kings):
   docs/notes/throw.md. `driveprobe` (the drive), `columnprobe` (kubb on kubb, also through
   MuJoCo with `tools/mjref`), `impactbench` and `releasecost` (a step's and a release's

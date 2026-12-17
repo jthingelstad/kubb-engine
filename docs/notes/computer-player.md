@@ -1,5 +1,9 @@
 # The computer player
 
+> These engineering notes include earlier experiments and core-only behavior.
+> For 3.2 web and Apple sessions see [the release model](../PIECES.md#release-320-december-17)
+> and [the control values](../SESSION.md#the-controls).
+
 > The Kid computer this note measures in places went with Kid mode in 2.1.1 (Jamie,
 > 2026-12-09; docs/notes/kid-mode.md "Removed (2.1.1)"). The engine's levels are Beginner,
 > Club and Pro.

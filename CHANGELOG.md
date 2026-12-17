@@ -21,7 +21,8 @@ the tagged commit's.
 - **Throws** change for ARC, automatic stance, close drives, inkasts and contact. The match
   version moves the golden hashes.
 - **Shares a match with** 3.2.x.
-- **For clients** keep 3.1 matches on 3.1. Check a throw with its own engine.
+- **For clients** follow the [3.2 adoption steps](docs/CLIENTS.md#320).
+  Web and Apple will carry 3.2 only. Older matches still require their original engine.
 
 Pointer and touch use [the same rounded pieces](docs/PIECES.md) for
 contact, rest, aim and the visible mesh. Read `wood.geometry` when the

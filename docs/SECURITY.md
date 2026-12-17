@@ -171,10 +171,9 @@ Limits that keep a hostile input from crashing an engine or making it work witho
 - **Know who is connected.** A host may stand in for either side (that is how a match goes
   on when a player leaves). Only the server knows whether that side's own player was there,
   so refusing a host's action for a side whose member is connected is the server's job too.
-- **Tell a cheat from a good player.** A throw a program chooses well inside the dial's
-  bounds passes, whoever made it. The bounds are the largest the engine can give, not a
-  likely spread (a legal baton can reach about 57 m/s from an overpowered full backswing at
-  a near target).
+- **Tell a cheat from a good player.** A program can choose
+  inputs that pass the [swing checks](SESSION.md#what-a-server-can-prove).
+  A valid launch alone cannot establish who made it or how likely it was.
 - **Prove the options were fair.** `checkStart` proves a start is a fresh match made from
   its own options; the options (names, seed, levels) are whatever the sender chose.
 - **Prove a series' score.** A best-of series (1.13.1, docs/PITCH.md "Best of and play

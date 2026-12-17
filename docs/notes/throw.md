@@ -1,5 +1,9 @@
 # The throw, aim, input, tunables and playback
 
+> These engineering notes include earlier experiments and core-only behavior.
+> For 3.2 web and Apple sessions see [the release model](../PIECES.md#release-320-december-17)
+> and [the control values](../SESSION.md#the-controls).
+
 As of 1.8, a person's swing directly sets the release in every mode. A drilled kubb
 gets its spin and wobble from the hand. Only computer throws draw release scatter.
 Earlier measurements below use the model in effect at the time.
