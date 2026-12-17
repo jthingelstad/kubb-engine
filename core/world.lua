@@ -460,7 +460,7 @@ local COS_SEAT <const> = 0.866   -- cos 30 degrees: a kubb standing within this 
 function world.seat(surface, kind, x, y, qw, qx, qy, qz, pitch, anchor)
 	-- A new placement can lean or seat in the turf. Restoring an
 	-- existing contact must not move it, even if it is exactly upright.
-	if world.tune.seatHistory > 0 and anchor ~= nil then return qw, qx, qy, qz, false end
+	if kind == "kubb" and world.tune.seatHistory > 0 and anchor ~= nil then return qw, qx, qy, qz, false end
 	if type(surface) == "string" then surface = world.surfaces[surface] end
 	if pitch then
 		return qw, qx, qy, qz, (kind == "kubb" or kind == "king") and qx == 0 and qy == 0
@@ -481,6 +481,25 @@ function world.seat(surface, kind, x, y, qw, qx, qy, qz, pitch, anchor)
 	local lw, lx, ly, lz = quat.fromAxisAngle(-sin(dir), cos(dir), 0, lean)
 	qw, qx, qy, qz = quat.mul(lw, lx, ly, lz, qw, qx, qy, qz)
 	return qw, qx, qy, qz, true
+end
+
+-- A grip can only have started with the foot against the ground. Its
+-- center is at most one tilted half-diagonal above the contact point.
+-- Use the same foot, slide and lift as the running solver. Allow only
+-- roundoff from encoding the pose and changing throwing ends.
+function world.validSeat(p, a)
+	local k, t = body.kinds.kubb, world.tune
+	local eps = 1e-10
+	local qw, qx, qy, qz = p.qw, p.qx, p.qy, p.qz
+	if abs(qw^2 + qx^2 + qy^2 + qz^2 - 1) > eps then return false end
+	local _, _, ux, _, _, uy, _, _, uz = quat.toMatrix(qw, qx, qy, qz)
+	if abs(uz) <= COS_SEAT or p.toppled then return false end
+	local maxZ = sqrt((k.hx^2 + k.hy^2) * (1 - COS_SEAT^2))
+	if a.z < -eps or a.z > maxZ + eps then return false end
+	local h = uz > 0 and k.hz or -k.hz
+	local dx, dy, dz = p.x - h * ux - a.x, p.y - h * uy - a.y, p.z - h * uz - a.z
+	return dx^2 + dy^2 <= (t.seatSlide + eps)^2 and dz <= t.seatLift + eps
+		and p.z - h * uz >= -t.slop - eps
 end
 
 -- Add a piece at rest on the ground. p = { id, kind, x, y, yaw } stands a
