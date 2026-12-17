@@ -29,7 +29,8 @@ local function patch(title,fn)
 		local t=W.tune
 		local keys={"contactOnPressure","groundDisk","warmClosing","releaseDig","groundSub",
 			"supportPatch","contactFrame"}
-		local saved={dt=t.dt,islands=t.islands}
+		local saved={dt=t.dt,islands=t.islands,overlapIterations=t.overlapIterations}
+		t.overlapIterations=32
 		for _,key in ipairs(keys) do saved[key],t[key]=t[key],1 end
 		local rounded=B.tune.rounded
 		B.tune.rounded=1
@@ -153,5 +154,26 @@ patch("a load from a moving neighbor interrupts sleep even with a zero timer",fu
 		expect.truthy(a.awake)
 		W.run(w)
 		expect.eq(W.completion(w),"rest")
+	end
+end)
+
+patch("overlap correction does not change a separate sliding piece",function(t)
+	local function slide(n)
+		local w=W.new{surface="grass",stakes=false,ground=tw.ground.build(0)}
+		local k=W.addPiece(w,{id="k",kind="kubb",x=0,y=4})
+		W.wake(k)
+		k.vx,k.vy,k.wx=0.02,-0.10,0.5
+		for i=1,n do
+			local x=i==1 and 1 or -1
+			for j=0,1 do
+				W.wake(W.addPiece(w,{id="p"..i..j,x=x+j*0.069,y=4,kind="kubb"}))
+			end
+		end
+		W.step(w)
+		return {k.x,k.y,k.z,k.vx,k.vy,k.vz,k.wx,k.wy,k.wz}
+	end
+	local single=slide(0)
+	for n=1,2 do
+		for i,value in ipairs(slide(n)) do expect.eq(value,single[i]) end
 	end
 end)

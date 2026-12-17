@@ -75,6 +75,7 @@ world.tune = {
 	iterations = 4,        -- velocity passes per step with the position bias (guess: enough for
 	                       -- a kubb on its edge and three-kubb dominoes at 240 Hz)
 	relaxIterations = 1,   -- passes without the bias
+	overlapIterations = 0, -- extra convergence for overlapping wood, max passes per stage
 	slop = 0.0005,         -- m of overlap left alone (stops resting contacts flickering)
 	pushRate = 0.2,        -- fraction of the overlap beyond slop removed per step
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
@@ -1608,6 +1609,67 @@ local function solve(tk, list, n)
 	return dm
 end
 
+-- A stack can need more passes to carry a correction to the ground
+-- and back. Partition the solve only when a pair is past slop. Keep
+-- each connected set in contact order with its own stopping test. A
+-- separate piece sliding on the pitch must get exactly its usual passes.
+local overlapGroups = { [0] = {} }
+function overlapGroups.prepare(n)
+	local groups = overlapGroups
+	for i = 1, n do
+		local r = REC[i]
+		r[K_A].solveGroup = 0
+		if r[K_B] then r[K_B].solveGroup = 0 end
+	end
+	local count = 0
+	groups[0].n = 0
+	for i = 1, n do
+		local r = REC[i]
+		local a = r[K_A]
+		if a.solveGroup == 0 and r[K_BIAS] > 0 and (r[K_KIND] == 2 or r[K_KIND] == 3) then
+			count = count + 1
+			if not groups[count] then groups[count] = {} end
+			groups[count].n = 0
+			a.solveGroup = count
+			local grew = true
+			while grew do
+				grew = false
+				for j = 1, n do
+					local x, y = REC[j][K_A], REC[j][K_B]
+					if y and x.solveGroup ~= y.solveGroup
+						and (x.solveGroup == count or y.solveGroup == count) then
+						x.solveGroup, y.solveGroup = count, count
+						grew = true
+					end
+				end
+			end
+		end
+	end
+	for i = 1, n do
+		local r = REC[i]
+		local group = groups[r[K_A].solveGroup]
+		group.n = group.n + 1
+		group[group.n] = r
+	end
+	return count
+end
+
+-- Carry the push and remove it through the same chain before rebound.
+-- Both passes use the row solver's impulse tolerance.
+function overlapGroups.solve(tk, count, least, t)
+	local groups = overlapGroups
+	for i = 0, count do
+		local group = groups[i]
+		if group.n > 0 then
+			local limit = i == 0 and least or max(least, t.overlapIterations)
+			for pass = 1, limit do
+				local change = solve(tk, group, group.n)
+				if pass >= least and change < t.restitutionTol then break end
+			end
+		end
+	end
+end
+
 -- Is a box lying on a whole face? The face down is the one whose axis is
 -- nearest vertical; it is flat when the corners of that face stand within
 -- tol of each other (its tilt along each of its two sides, 2 h |r3j|).
@@ -2337,6 +2399,7 @@ local function run(w, t, dt, stamp, P)
 	local slop, pushRate, maxPush = t.slop, t.pushRate, t.maxPush
 	local warmF, pairMu, pairE = t.warm, t.pairMu, t.pairE
 	local pressure = t.contactOnPressure > 0
+	local overlap = false
 	local warm = false
 	local m = 0
 	for i = 1, n do
@@ -2372,6 +2435,7 @@ local function run(w, t, dt, stamp, P)
 			if sep > 0 then
 				bias, relax = -sep * invDt, -sep * invDt
 			elseif sep < -slop then
+				if i <= nPair and t.overlapIterations > 0 then overlap = true end
 				bias = pushRate * (-sep - slop) * invDt
 				if bias > maxPush then bias = maxPush end
 				relax = 0
@@ -2796,7 +2860,12 @@ local function run(w, t, dt, stamp, P)
 
 	if P then local now = pc(); P.prepare = P.prepare + now - pt; pt = now end
 	-- 4. solve with the push bias
-	for _ = 1, t.iterations do solve(K_BIAS, REC, m) end
+	local groupCount = overlap and overlapGroups.prepare(m)
+	if groupCount and t.iterations > 0 then
+		overlapGroups.solve(K_BIAS, groupCount, t.iterations, t)
+	else
+		for _ = 1, t.iterations do solve(K_BIAS, REC, m) end
+	end
 	-- The swept margin finds candidates. Only a solved impulse can
 	-- interrupt free flight, including the air's turn on a drill.
 	if pressure then
@@ -2872,7 +2941,11 @@ local function run(w, t, dt, stamp, P)
 
 	if P then local now = pc(); P.integrate = P.integrate + now - pt; pt = now end
 	-- 6. relax: remove the push-apart speed
-	for _ = 1, t.relaxIterations do solve(K_RELAX, REC, m) end
+	if groupCount and t.relaxIterations > 0 then
+		overlapGroups.solve(K_RELAX, groupCount, t.relaxIterations, t)
+	else
+		for _ = 1, t.relaxIterations do solve(K_RELAX, REC, m) end
+	end
 
 	if P then local now = pc(); P.relax = P.relax + now - pt; pt = now end
 	-- 7. restitution, the bounce of each contact that arrived faster than
