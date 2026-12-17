@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { developmentSources } from '../../tools/development.mjs';
@@ -8,6 +9,12 @@ import { createEngine } from './wasm.mjs';
 // Keep the input fixed. Generating it from the current plan would hide
 // any change in the power target, release bar or sample interpretation.
 const stroke = JSON.parse(readFileSync(new URL('../fixtures/timed-blast.json', import.meta.url)));
+
+test('development group contacts follow the baton and respect the energy limit', () => {
+  execFileSync(process.execPath, ['tools/geometrycheck.mjs', 'development', 'contacts'], {
+    cwd: new URL('../../', import.meta.url),
+  });
+});
 
 test('both client tunes play the same timed shot on the offline field', async () => {
   const sources = developmentSources({ field: true });

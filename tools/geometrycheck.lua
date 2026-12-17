@@ -73,7 +73,7 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         back=(math.floor(back*units+0.5)+tick)/units
     end
     local L,how=launch(s,back,0)
-    local blast=mode=="player" or ((mode=="sweep" or mode=="ticks") and mm==1000)
+    local blast=mode=="player" or ((mode=="sweep" or mode=="ticks" or mode=="contacts") and mm==1000)
     if mode == "flat" then
         assert(L.tumble==0 and not L.tip and s.sol.handTip==math.pi/2)
     end
@@ -123,6 +123,16 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         assert(res.firstContact.with:match("^k%d+$"),"expected field wood first")
     end
     assert(L.legal and res.completion=="rest" and not res.kingToppled)
+    if mode=="contacts" then
+        local case=table.concat({side,mm,layout[1],dx,arc}," ")
+        assert(res.firstHit and res.firstContact.with==res.firstHit.with,case.." missed wood first")
+        for _,hit in ipairs(rec.timeline.contacts) do
+            assert(hit.t>=res.firstHit.t,case.." premature pair contact")
+        end
+        -- Match tools/physcheck.lua's post-contact energyStep tolerance.
+        assert(rise<=0.005,string.format("%s gained %.6f J in a step",case,rise))
+        return
+    end
     local bits,contacts,lean={},{},{}
     for i,id in ipairs(ids) do
         local b=res.bodies[id]
@@ -139,6 +149,22 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         res.firstHit and string.format("%.2f",1000*res.firstHit.z) or "-",
         ground and ground.seed or 0,tick or "exact",string.format("%.8f",back),
         table.concat(lean,"/"),string.format("%.3f",rise*1000)},","))
+end
+if mode=="contacts" then
+    assert(model=="development","contacts checks the development solver")
+    -- Former early wake and warm-start failures. Exercise both frames
+    -- without prescribing how many pieces a throw should knock down.
+    local byName={}
+    for _,layout in ipairs(layouts) do byName[layout[1]]=layout end
+    for _,side in ipairs{"A","B"} do
+        measure(side,1800,byName.touch,0,0)
+        measure(side,2001,byName.packed,0,0)
+        measure(side,1000,byName.fan,0,0)
+        measure(side,1500,byName.stagger,-30,0)
+        measure(side,1000,byName.pairs,30,0)
+        measure(side,1850,byName.fan,-30,45)
+    end
+    return
 end
 if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" or mode=="ticks" then
     -- Change just the release orientation. Keep height, reach, loft and pace.

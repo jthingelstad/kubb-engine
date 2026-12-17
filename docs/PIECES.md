@@ -137,6 +137,12 @@ pointer and touch tunes. The test also runs in the regular Node suite.
 It checks this particular row, including reset. There are no gameplay
 rules for how many pieces fall.
 
+The same suite runs `node tools/geometrycheck.mjs development contacts`.
+These 12 group throws check for wood before grass, pair contacts only
+after the baton arrives, natural rest and the post-impact energy limit.
+Earlier solvers fail this check on the touching row at 1.8 m (10fe091)
+and the offset pairs at 1 m (f790d47).
+
 Run `node tools/geometrycheck.mjs development sweep` for the full profile,
 or use `development player` for one meter. Compare with `control groups`
 (original), `rounded groups` (shape only) and `control sweep` (hand only).
