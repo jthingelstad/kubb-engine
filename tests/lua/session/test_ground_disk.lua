@@ -131,3 +131,26 @@ test("an untouched gap cannot wake a sleeping neighbour again",function()
 	t.contactOnPressure,t.groundSub,B.tune.rounded=table.unpack(saved)
 	if not ok then error(err,0) end
 end)
+
+test("a Kubb falling onto a grounded baton cannot drive a second bounce from the grass",function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
+	local ok,err=pcall(function()
+		for _,speed in ipairs{0.8,1.6} do
+			local w=W.new{surface="grass",stakes=false,pieces={{id="b",kind="baton",x=0,y=4}}}
+			local b=w.byId.b
+			-- Approach one end of the baton during the final substep.
+			local h=2*b.r+B.kinds.kubb.hz+speed*t.dt*15/16
+			W.launch(w,"kubb","k",0,4.13,h,1,0,0,0,0,0,-speed,0,0,0)
+			W.step(w)
+			expect.eq(w.firstHit.with,"b")
+			expect.truthy(b.groundImpulse>0)
+			local e=W.energy(w)
+			W.step(w)
+			expect.truthy(W.energy(w)<=e,"a previous ground reaction was replayed")
+		end
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
+	if not ok then error(err,0) end
+end)
