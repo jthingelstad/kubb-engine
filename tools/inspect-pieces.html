@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piece inspection · Kubb Engine</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.45 system-ui;background:#f3f1e9;color:#183a34;margin:0}
+main{max-width:1040px;margin:auto;padding:30px 24px}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #bdc9bd;padding-bottom:17px}
+h1{font:normal 34px/1.1 Georgia;margin:4px 0}h2{font:normal 23px Georgia;margin:0 0 12px}
+small,b{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase}
+button{border:1px solid #bccbc3;padding:9px 14px;border-radius:30px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+[aria-pressed=true]{background:#174f43;color:white;border-color:#174f43}button:hover{box-shadow:0 0 0 2px #73988555}
+section{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:20px}article,aside{border-radius:14px;overflow:hidden;padding:22px;background:#fffef9}
+article{background:#123d35;color:#f2f4e9}canvas{display:block;width:100%}#body{height:374px;touch-action:none;cursor:grab}
+#slice{height:225px}p{margin:12px 0 0}label{cursor:pointer}input{accent-color:#e48f41}
+input[type=range]{width:100%;margin:8px 0;accent-color:#196455}dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:13px 0 0;border-top:1px solid #ffffff44;padding-top:12px}
+dd{margin:0;font:14px ui-monospace,monospace}dt{color:#c0d8cb}output{font:16px ui-monospace,monospace;margin-left:auto}
+#note{color:#546862}#meta{color:#f9c58e}#sample{font-variant-numeric:tabular-nums}.hint{font-size:13px;color:#c0d8cb}
+@media(max-width:730px){main{padding:16px 12px}section{grid-template-columns:1fr;gap:12px;margin-top:12px}article,aside{padding:15px}#body{height:271px}button{padding:8px 11px}h1{font-size:30px}nav{margin-top:6px}}
+</style>
+<main><header><div><small>Kubb Engine &nbsp; / &nbsp; 3.2 study</small><h1>Piece inspection</h1></div>
+<nav aria-label="Piece"><button value="kubb">Kubb</button><button value="baton">Baton</button><button value="king">King</button><button value="stake">Pin</button></nav></header>
+<section><article><div class="row"><b id="meta">Engine mesh</b><label><input type="checkbox" id="wire" checked> Contact</label><label><input type="checkbox" id="com" checked> Mass center</label></div>
+<canvas id="body" tabindex="0" aria-label="Rotate the engine model by dragging or using arrow keys"></canvas>
+<div class="row"><button id="reset">Reset view</button><span class="hint">Drag to rotate · arrow keys</span></div>
+<dl id="spec"></dl></article>
+<aside><h2 id="title"></h2><div id="controls"><div class="row"><button id="old">Legacy cut</button><button id="round">Rounded</button><output id="angle" for="roll"></output></div>
+<canvas id="slice" aria-label="End view showing actual support on level ground"></canvas>
+<input type="range" id="roll" min="0" max="90" value="45" aria-label="Roll angle">
+<div class="row"><button id="minus">−1°</button><button id="mid">45°</button><button id="plus">+1°</button></div>
+<p id="sample"></p></div><p id="note"></p></aside></section>
+<p>Dimensions in millimeters. Mass and inertia use the historical settings to isolate shape. Orange marks the modeled center of mass or ground support. The green wire shows the contact envelope.</p></main>
+<script>
+const data=__ENGINE_DATA__;
+const $=id=>document.getElementById(id),mm=x=>+(x*1000).toFixed(2),sin=Math.sin,cos=Math.cos;
+let kind='kubb',yaw=.55,pitch=.39,old=false;
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,d=window.devicePixelRatio||1;
+ el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);return [c,w,h];
+}
+function path(c,p,fill,stroke,width=1){
+ c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+ if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function dot(c,x,y){c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle='#ffac55';c.fill();c.strokeStyle='#502800';c.lineWidth=1;c.stroke()}
+function draw(){
+ const p=data.pieces[kind], [c,w,h]=canvas('body'),scale=Math.min(w,h)*.89/Math.hypot(p.h||p.length,p.w||p.r*2);
+ c.translate(w/2,h/2);for(let x=0;x<w/2;x+=24)for(let y=0;y<h/2;y+=24){
+  c.fillStyle='#ffffff20';for(const a of [-x,x])for(const b of [-y,y])c.fillRect(a,b,1,1)}
+ function render(m,wire){
+  const pts=[],faces=[];
+  for(let i=0;i<m.p.length;i+=3){
+   const x=m.p[i]*1e-6,y=m.p[i+1]*1e-6,z=m.p[i+2]*1e-6;
+   const a=x*cos(yaw)-y*sin(yaw),b=x*sin(yaw)+y*cos(yaw);
+   pts.push([a*scale,-(z*cos(pitch)+b*sin(pitch))*scale,z*sin(pitch)-b*cos(pitch)]);
+  }
+  for(let i=0;i<m.i.length;i+=3){
+   const a=pts[m.i[i]],b=pts[m.i[i+1]],d=pts[m.i[i+2]];
+   const u=b.map((v,j)=>v-a[j]),v=d.map((q,j)=>q-a[j]);
+   const z=u[0]*v[1]-u[1]*v[0];if(z>=0)continue;
+   const x=(u[1]*v[2]-u[2]*v[1])*scale,y=(u[2]*v[0]-u[0]*v[2])*scale;
+   const l=(x*.54+y*.64-z*.55)/Math.hypot(x,y,z);
+   faces.push([a[2]+b[2]+d[2],[a,b,d],l])
+  }
+  faces.sort((a,b)=>a[0]-b[0]);
+  for(const [,q,l] of faces){
+   const color='hsl(34 56% '+(59+23*l)+'%)';
+   path(c,q,wire?null:color,wire?'#02534370':color,wire?.55:.8)
+  }
+ }
+ render(p.draw,false);if($('wire').checked&&kind!=='stake')render(p.contact||p.draw,true);
+ if($('com').checked&&p.center)dot(c,0,0);
+}
+function section(){
+ if(kind!=='kubb')return;
+ const d=+$('roll').value,t=d*Math.PI/180,[c,w,h]=canvas('slice'),s=Math.min(w/0.12,h/0.115);
+ const [z,l,r]=(old?data.old:data.support)[d],x=w/2,y=h-16-z*s;
+ $('angle').value=d+'°';$('old').setAttribute('aria-pressed',old);$('round').setAttribute('aria-pressed',!old);
+ const p=data.pieces.kubb,a=p.w/2,b=a-data.legacy.cut;
+ const ring=old?[[a,b],[b,a],[-b,a],[-a,b],[-a,-b],[-b,-a],[b,-a],[a,-b]]:p.section;
+ path(c,ring.map(([i,j])=>[x+s*(i*cos(t)-j*sin(t)),y-s*(i*sin(t)+j*cos(t))]),'#edcd97','#184c42',1.7);
+ c.setLineDash([4,4]);path(c,[[x,y],[x,h-16]],null,'#875022');c.setLineDash([]);
+ path(c,[[12,h-16],[w-12,h-16]],null,'#164337',2);dot(c,x,y);
+ c.lineCap='round';path(c,[[x+l*s,h-16],[x+r*s,h-16]],null,'#e68123',6);
+ if(r-l<1e-6)dot(c,x+l*s,h-16);
+ $('sample').textContent='Support width '+mm(r-l)+' mm · center height '+mm(z)+' mm. '+(l>1e-7||r< -1e-7?'Gravity tips the piece.':r-l<1e-6?'Exactly balanced on one line.':'The center lies over the base.');
+}
+function choose(k){
+ kind=k;const p=data.pieces[k];
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.value===k));
+ $('controls').hidden=k!=='kubb';$('com').disabled=!!p.static;$('wire').disabled=k==='stake';
+ $('title').textContent={kubb:'What supports a lying Kubb?',king:'Crown and contact envelope',baton:'Flat end and rim',stake:'Exposed pin'}[k];
+ $('note').textContent={kubb:'Roll the end view one degree either way. The legacy cut makes a flat base at 45°. The curve removes it. Both views sample the ground solver. The model at left always shows the proposed piece.',king:'The visible mesh has nine points. The solver spans the grooves with a flat top. Toggle Contact to see where an impact could register above a groove. The center of mass still assumes a uniform box.',baton:'The rim joins the flat face to the shaft. The wire shows its ideal surface. The solver samples the rim and uses a capsule for parts of baton-to-baton contact. Inertia uses a uniform cylinder.',stake:'Fixed in the ground. The solver approximates the post with a capsule. The drawing has a flatter end. The study keeps the old exposed length while testing Kubb shape.'}[k];
+ const rows=[['Envelope',p.w?mm(p.w)+' × '+mm(p.w)+' × '+mm(p.h):'Ø '+mm(2*p.r)+' × '+mm(p.length)],
+  p.w?['Side / end radius',mm(p.sideRadius)+' / '+mm(p.endRadius)]:['Rim radius',mm(p.rim)]];
+ if(p.crownDepth)rows.push(['Crown cut',mm(p.crownDepth)]);
+ if(p.mass)rows.push(['Control mass',mm(p.mass)+' g'],['Recommended',mm(p.lo)+'–'+mm(p.hi)+' g']);
+ $('spec').innerHTML=rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
+ draw();section()
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>choose(b.value));
+$('old').onclick=()=>{old=true;section()};$('round').onclick=()=>{old=false;section()};
+$('roll').oninput=section;for(const [id,delta] of [['minus',-1],['mid',0],['plus',1]])$(id).onclick=()=>{$('roll').value=delta?+$('roll').value+delta:45;section()};
+const body=$('body');let last;
+body.onpointerdown=e=>{body.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]};
+body.onpointermove=e=>{if(body.hasPointerCapture(e.pointerId)){yaw+=(e.clientX-last[0])/90;pitch+=(e.clientY-last[1])/90;last=[e.clientX,e.clientY];draw()}};
+body.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.1:e.key==='ArrowLeft'?-.1:0;pitch+=e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0;draw()};
+$('wire').onchange=$('com').onchange=draw;$('reset').onclick=()=>{yaw=.55;pitch=.39;draw()};
+window.onresize=()=>{draw();section()};choose(kind)
+</script></html>

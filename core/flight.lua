@@ -16,6 +16,7 @@
 -- core/throwplan, core/drill and core/autothrow aim with them. Their optional
 -- final law holds the scene's gravity (m/s²) and multiplier on air density.
 import "core/tw"
+import "core/piece"
 
 local sqrt, sin, cos, rad, abs, min, max = math.sqrt, math.sin, math.cos, math.rad, math.abs, math.min, math.max
 
@@ -24,8 +25,8 @@ local flight = {}
 flight.tune = {
 	g = 9.81,              -- m/s^2
 	handHeight = 0.6,      -- m; release height at the throwing line
-	batonLength = 0.30,    -- m (DESIGN 2)
-	batonRadius = 0.022,   -- m (4.4 cm diameter)
+	batonLength = tw.piece.kinds.baton.length,    -- m (DESIGN 2)
+	batonRadius = tw.piece.kinds.baton.r,   -- m (4.4 cm diameter)
 	loftMinDeg = 5,        -- d-pad down limit: a low, hard throw (Jamie, 2026-11-14: was 15)
 	loftMaxDeg = 55,       -- d-pad up limit: a high arc
 	loftStepDeg = 5,       -- one d-pad press
@@ -54,7 +55,7 @@ flight.tune = {
 	dragK = { baton = 0.0118, kubb = 0.0194 },
 	-- kg: the masses dragK's figures were worked out for (the core's body.kinds). Read only
 	-- by tune/faithfulplan.lua (2026-11-28), which scales k to a piece of another mass (the
-	-- weighed set's): k is in inverse proportion to the mass, Cd A the same
+	-- legacy session's): k is in inverse proportion to the mass, Cd A the same
 	dragMass = { baton = 0.25, kubb = 0.40 },
 	-- The hand at a short throw (a player's report, 2026-11-20: two batons at a
 	-- field kubb 35 cm away came down on its top and it stood). Thrown from the

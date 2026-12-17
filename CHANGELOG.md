@@ -23,6 +23,10 @@ the tagged commit's.
 - **Shares a match with** 3.2.x.
 - **For clients** keep 3.1 matches on 3.1. Check a throw with its own engine.
 
+The [development piece profile](docs/PIECES.md) shares rounded geometry between
+contact, rest, aim and the visible mesh. The control keeps the old shapes and hashes.
+Read `wood.geometry` only when the engine advertises `pieceGeometry`.
+
 In a session, ARC sets the launch angle for a person's baton or drilled kubb.
 A release before the mark pulls right and one after pulls left. Neither the
 tap nor excess power changes the planned elevation. Timed clients mark the

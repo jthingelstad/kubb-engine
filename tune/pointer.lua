@@ -106,7 +106,7 @@ tune.throw = {
 -- computer flick gives the same flickFrac, so the computer throws exactly
 -- as it does on the Playdate.
 --
--- Since 1.7.0 it also puts in the faithful pieces (tune/faithful.lua: the weighed
+-- Since 1.7.0 it also puts in the faithful pieces (tune/faithful.lua: the legacy
 -- weights, the baton's flat end, the bevels, the seated base, the islands) and what the
 -- plan and the computer's hand need with them (tune/faithfulplan.lua, after the pieces: it
 -- reads the masses they give), before the session makes any world. tune/touch.lua takes

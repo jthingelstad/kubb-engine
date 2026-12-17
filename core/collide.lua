@@ -20,6 +20,7 @@
 --                       cross (collide.boxBox)
 --   capsule vs capsule  closest points of the two segments
 import "core/tw"
+import "core/roundcontact"
 
 local sqrt, abs = math.sqrt, math.abs
 
@@ -75,6 +76,7 @@ collide.SX, collide.SY, collide.SZ = SX, SY, SZ
 -- (body.tune.bevel: b.bevel > 0) meets it with its sixteen vertices (groundPrism, below).
 local groundPrism, prismPrism
 function collide.groundBox(b, margin)
+	if b.sideRadius then return tw.roundcontact.ground(C,b,margin,SX,SY,SZ) end
 	if b.bevel > 0 then return groundPrism(b, margin) end
 	local hx, hy, hz = b.hx, b.hy, b.hz
 	local r31, r32, r33 = b.r31, b.r32, b.r33
@@ -122,6 +124,13 @@ end
 -- the world unit normal pointing out of the box toward p, and the box point.
 -- (Written out again in cornersInto and sphereBox.)
 local function pointBox(B, px, py, pz)
+	if B.sideRadius then
+		local x,y,z = px-B.x,py-B.y,pz-B.z
+		local d,u,v,w = tw.piece.distance(B, B.r11*x+B.r21*y+B.r31*z,
+			B.r12*x+B.r22*y+B.r32*z, B.r13*x+B.r23*y+B.r33*z)
+		local nx,ny,nz = B.r11*u+B.r12*v+B.r13*w, B.r21*u+B.r22*v+B.r23*w, B.r31*u+B.r32*v+B.r33*w
+		return d,nx,ny,nz,px-d*nx,py-d*ny,pz-d*nz
+	end
 	local dx, dy, dz = px - B.x, py - B.y, pz - B.z
 	local r11, r12, r13, r21, r22, r23, r31, r32, r33 =
 		B.r11, B.r12, B.r13, B.r21, B.r22, B.r23, B.r31, B.r32, B.r33
@@ -160,6 +169,9 @@ collide.pointBox = pointBox
 
 -- Half extent of box b along the unit world axis (lx, ly, lz).
 local function extent(b, lx, ly, lz)
+	if b.sideRadius then
+		return tw.piece.extent(b,b.r11*lx+b.r21*ly+b.r31*lz,b.r12*lx+b.r22*ly+b.r32*lz,b.r13*lx+b.r23*ly+b.r33*lz)
+	end
 	return b.hx * abs(b.r11 * lx + b.r21 * ly + b.r31 * lz)
 		+ b.hy * abs(b.r12 * lx + b.r22 * ly + b.r32 * lz)
 		+ b.hz * abs(b.r13 * lx + b.r23 * ly + b.r33 * lz)
@@ -459,6 +471,10 @@ local function clipFace(I, R, rk, nx, ny, nz, margin)
 end
 
 function collide.boxBox(A, B, margin)
+	if A.sideRadius or B.sideRadius then
+		if referenceAxis(A,B) <= -margin then return end
+		return tw.roundcontact.pair(C,A,B,margin)
+	end
 	if A.bevel > 0 or B.bevel > 0 then return prismPrism(A, B, margin) end
 	-- separated along a face axis by margin or more: no corner of either box
 	-- can come within margin of the other (every corner's distance is at
@@ -1072,7 +1088,7 @@ collide.groundPrism = groundPrism
 -- instead of tipping it, and seemed to pass through it). Wood is never a
 -- knife edge; boxes still meet the ground and each other square.
 collide.tune = {
-	batonRound = 0.01,
+	batonRound = tw.piece.legacy.hitRadius,
 	-- 1 (built switched off; tune/faithful.lua): two prisms apart now (bevelled kubbs, the
 	-- king) are met on the axis that parts them at the end of the step (prismPrism), so a
 	-- piece sliding past a neighbour is not held at their near chamfers' gap
@@ -1095,6 +1111,18 @@ local CLIP_TOL_IN <const> = 0.0002
 -- frame is left in SNX, SNY, SNZ (capsuleBox clips with it).
 local SNX, SNY, SNZ = 0, 0, 0
 local function sphereBox(A, B, cx, cy, cz, r, margin)
+	if B.sideRadius then
+		local x,y,z = cx-B.x, cy-B.y, cz-B.z
+		local d
+		d,SNX,SNY,SNZ = tw.piece.distance(B, B.r11*x+B.r21*y+B.r31*z,
+			B.r12*x+B.r22*y+B.r32*z, B.r13*x+B.r23*y+B.r33*z)
+		if d-r >= margin then return false end
+		local nx = B.r11*SNX+B.r12*SNY+B.r13*SNZ
+		local ny = B.r21*SNX+B.r22*SNY+B.r23*SNZ
+		local nz = B.r31*SNX+B.r32*SNY+B.r33*SNZ
+		add(A,B,cx-r*nx,cy-r*ny,cz-r*nz,nx,ny,nz,d-r,0)
+		return true
+	end
 	local Bx, By, Bz = B.x, B.y, B.z
 	local dx, dy, dz = cx - Bx, cy - By, cz - Bz
 	local r11, r12, r13, r21, r22, r23, r31, r32, r33 =
@@ -1195,43 +1223,49 @@ function collide.capsuleBox(A, B, margin)
 	local br = ROUND.batonRound
 	if A.static then br = 0 end
 	local hx, hy, hz = B.hx - br, B.hy - br, B.hz - br
-	-- closest points by alternating projection (segment <-> box), starting
-	-- from the segment point nearest the box center
-	local t = -(p1x * ux + p1y * uy + p1z * uz) / uu
-	if t < 0 then t = 0 elseif t > 1 then t = 1 end
-	for _ = 1, 6 do
+	local t
+	if B.sideRadius then
+		hx,hy,hz = B.hx-B.sideRadius, B.hy-B.sideRadius, B.hz-B.endRadius
+		t = tw.piece.nearest(B,p1x,p1y,p1z,ux,uy,uz,0,1)
+	else
+		-- closest points by alternating projection (segment <-> box), starting
+		-- from the segment point nearest the box center
+		t = -(p1x * ux + p1y * uy + p1z * uz) / uu
+		if t < 0 then t = 0 elseif t > 1 then t = 1 end
+		for _ = 1, 6 do
+			local sx, sy, sz = p1x + ux * t, p1y + uy * t, p1z + uz * t
+			local qx = sx > hx and hx or (sx < -hx and -hx or sx)
+			local qy = sy > hy and hy or (sy < -hy and -hy or sy)
+			local qz = sz > hz and hz or (sz < -hz and -hz or sz)
+			local nt = ((qx - p1x) * ux + (qy - p1y) * uy + (qz - p1z) * uz) / uu
+			if nt < 0 then nt = 0 elseif nt > 1 then nt = 1 end
+			local dt_ = nt - t
+			if dt_ < 1e-4 and dt_ > -1e-4 then t = nt break end
+			t = nt
+		end
+		-- the projection creeps when the baton lies nearly parallel to the box,
+		-- so an end can be nearer than where it stopped: take the nearest of
+		-- the three (Codex on PR #139: an end 2.3 mm into the king's rounded
+		-- edge, the projected point 5.9 mm clear)
 		local sx, sy, sz = p1x + ux * t, p1y + uy * t, p1z + uz * t
 		local qx = sx > hx and hx or (sx < -hx and -hx or sx)
 		local qy = sy > hy and hy or (sy < -hy and -hy or sy)
 		local qz = sz > hz and hz or (sz < -hz and -hz or sz)
-		local nt = ((qx - p1x) * ux + (qy - p1y) * uy + (qz - p1z) * uz) / uu
-		if nt < 0 then nt = 0 elseif nt > 1 then nt = 1 end
-		local dt_ = nt - t
-		if dt_ < 1e-4 and dt_ > -1e-4 then t = nt break end
-		t = nt
-	end
-	-- the projection creeps when the baton lies nearly parallel to the box,
-	-- so an end can be nearer than where it stopped: take the nearest of
-	-- the three (Codex on PR #139: an end 2.3 mm into the king's rounded
-	-- edge, the projected point 5.9 mm clear)
-	local sx, sy, sz = p1x + ux * t, p1y + uy * t, p1z + uz * t
-	local qx = sx > hx and hx or (sx < -hx and -hx or sx)
-	local qy = sy > hy and hy or (sy < -hy and -hy or sy)
-	local qz = sz > hz and hz or (sz < -hz and -hz or sz)
-	local best = (sx - qx) * (sx - qx) + (sy - qy) * (sy - qy) + (sz - qz) * (sz - qz)
-	if t > 0 then
-		qx = p1x > hx and hx or (p1x < -hx and -hx or p1x)
-		qy = p1y > hy and hy or (p1y < -hy and -hy or p1y)
-		qz = p1z > hz and hz or (p1z < -hz and -hz or p1z)
-		local d2 = (p1x - qx) * (p1x - qx) + (p1y - qy) * (p1y - qy) + (p1z - qz) * (p1z - qz)
-		if d2 < best then best, t = d2, 0 end
-	end
-	if t < 1 then
-		sx, sy, sz = p1x + ux, p1y + uy, p1z + uz
-		qx = sx > hx and hx or (sx < -hx and -hx or sx)
-		qy = sy > hy and hy or (sy < -hy and -hy or sy)
-		qz = sz > hz and hz or (sz < -hz and -hz or sz)
-		if (sx - qx) * (sx - qx) + (sy - qy) * (sy - qy) + (sz - qz) * (sz - qz) < best then t = 1 end
+		local best = (sx - qx) * (sx - qx) + (sy - qy) * (sy - qy) + (sz - qz) * (sz - qz)
+		if t > 0 then
+			qx = p1x > hx and hx or (p1x < -hx and -hx or p1x)
+			qy = p1y > hy and hy or (p1y < -hy and -hy or p1y)
+			qz = p1z > hz and hz or (p1z < -hz and -hz or p1z)
+			local d2 = (p1x - qx) * (p1x - qx) + (p1y - qy) * (p1y - qy) + (p1z - qz) * (p1z - qz)
+			if d2 < best then best, t = d2, 0 end
+		end
+		if t < 1 then
+			sx, sy, sz = p1x + ux, p1y + uy, p1z + uz
+			qx = sx > hx and hx or (sx < -hx and -hx or sx)
+			qy = sy > hy and hy or (sy < -hy and -hy or sy)
+			qz = sz > hz and hz or (sz < -hz and -hz or sz)
+			if (sx - qx) * (sx - qx) + (sy - qy) * (sy - qy) + (sz - qz) * (sz - qz) < best then t = 1 end
+		end
 	end
 	-- the closest pair as the projection found it. Its miss is not the pair's: the
 	-- projection can stop on a point just over the margin while the stretch's end at
@@ -1490,6 +1524,7 @@ local function ballGap(B, cx, cy, cz, r)
 	local lx = B.r11 * dx + B.r21 * dy + B.r31 * dz
 	local ly = B.r12 * dx + B.r22 * dy + B.r32 * dz
 	local lz = B.r13 * dx + B.r23 * dy + B.r33 * dz
+	if B.sideRadius then return tw.piece.distance(B,lx,ly,lz)-r end
 	local br = ROUND.batonRound
 	local hx, hy, hz = B.hx - br, B.hy - br, B.hz - br
 	local qx = lx > hx and hx or (lx < -hx and -hx or lx)

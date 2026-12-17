@@ -1389,7 +1389,7 @@ DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
 
 ## The real pieces (2026-11-28; built switched off, on for the web and the iPhone in 1.7.0)
 
-The pieces as a weighed tournament set has them (owner-2026-11-28#s1 to #s5), the turf's
+The historical piece estimates (owner-2026-11-28#s1 to #s5), the turf's
 hold on a raised kubb's base (#s14, #s15) and the moment of touch. The owner, 2026-11-28:
 "I'm fine with some switches to the physics engine to allow the Playdate to work better.
 But keep the compromises isolated to the Playdate and don't degrade the other versions
@@ -1417,7 +1417,7 @@ below).
 
 | switch | default | faithful | what it is |
 | --- | --- | --- | --- |
-| `body.tune.realWeights` | 0 | 1 | kubb 460 g, baton 320 g (weighed), king 1.52 kg (the kubb's density) |
+| `body.tune.realWeights` | 0 | 1 | kubb 460 g, baton 320 g (estimates), king 1.52 kg (the kubb's density) |
 | `body.tune.batonEnd` | 0 | 1 | the baton's flat end with a rounded rim (`batonRim` 7 mm) |
 | `body.tune.rimPoints` | 4 | 8 | points round each rim |
 | `body.tune.rimExact` | 0 | 1 | the rim's deepest point against a box, found by search |
@@ -1431,10 +1431,10 @@ below).
 
 ### What is built
 
-- **Real weights**, `body.tune.realWeights`. A body's mass is `body.weights[kind]` instead
+- **Session weights**, `body.tune.realWeights`. A body's mass is `body.weights[kind]` instead
   of `body.kinds[kind].mass`, read when the body is made; its inertia follows by the same
-  formulas (`body.massOf`, `body.inertia(k, mass)`). The king was not weighed: it gets the
-  weighed kubb's density over its 9 x 9 x 30 cm box. No plan or aim reads a mass. Free in
+  formulas (`body.massOf`, `body.inertia(k, mass)`). The king gets the
+  assumed kubb's density over its 9 x 9 x 30 cm box. No plan or aim reads a mass. Free in
   the narrow phase.
 - **The baton's flat end**, `body.tune.batonEnd` (`batonRim` 7 mm). The end is a flat face
   at the capsule's tip (`hl + r`, so the baton is as long and as wide as before) with its
@@ -1487,8 +1487,8 @@ below).
     (batons end to end meet a dome, up to 6 mm short of its face, rare). The inertia keeps
     the solid cylinder's.
 - **Bevels**, `body.tune.bevel` (`bevelSize` 7 mm). A kubb's and the king's four long edges
-  are cut flat by a chamfer of legs 7 mm (the owner's photographs: a flat chamfer, the top
-  and bottom edges sharp), so the piece is an octagonal prism (`b.bevel`). Exact for a
+  are cut flat by a chamfer of legs 7 mm (a historical approximation,
+  see [the profile study](../PIECES.md)), so the piece is an octagonal prism (`b.bevel`). Exact for a
   polyhedron (core/collide `groundPrism`, `prismPrism`):
   - against the ground, its sixteen vertices (slots 1 to 8 the ring at -hz, 9 to 16 at +hz);
   - against a box or another prism, the separating-axis test over each piece's five
@@ -1507,7 +1507,7 @@ below).
     octagon) and the sleep rule's `boxFlat` (a prism rests on any of its eight sides, a
     chamfer included: 9.9 mm wide, a kubb's centre over it within about 6 degrees) follow
     the octagon. The mass and inertia keep the box's (the chamfers take 2% of the
-    section; the weighed mass is the real piece's).
+    section; the session mass stays fixed).
 - **The seated base**, `world.tune.seatHold` (`seatSlide` 5 mm, `seatLift` 3 mm, the
   surface's `seatMu`: grass 0.6, sand 0.6, snow 0.45, grid 0; estimates). A kubb that a
   world stands up (`world.addPiece`, within 30 degrees of upright, on a surface with a

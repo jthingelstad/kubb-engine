@@ -1,0 +1,135 @@
+-- Contact for the rounded block. The ground support is analytic. For two
+-- blocks, sweep a ball along each generator of the inset surfaces in each
+-- direction against the other block's analytic distance field. A transverse
+-- crossing can be deepest in the middle of an edge even when both ends miss.
+-- Six intervals per quadrant bound the sagitta of the 4.5 mm inset curve
+-- by 0.039 mm. No faceted ground supports. Scratch is reused between pairs.
+import "core/piece"
+local piece = tw.piece
+local sqrt = math.sqrt
+local contact = {}
+
+function contact.ground(C, b, margin, sx, sy, sz)
+	local r, e = b.sideRadius, b.endRadius
+	local hx, hy, hz = b.hx-r, b.hy-r, b.hz-e
+	local a, c = b.r31, b.r32
+	local xy = sqrt(a*a+c*c)
+	local dx, dy = 0, 0
+	if xy > 1e-12 then dx, dy = -(r-e)*a/xy, -(r-e)*c/xy end
+	for k = 1, 8 do
+		-- For each core vertex the disk shifts to its lowest point. On
+		-- an end the support set is a whole disk: use its outer diagonal.
+		local x, y, z = sx[k]*hx+dx, sy[k]*hy+dy, sz[k]*hz
+		if xy <= 1e-12 then
+			local d = (r-e)*math.sqrt(0.5)
+			x, y = x+sx[k]*d, y+sy[k]*d
+		end
+		local gap = b.z + a*x + c*y + b.r33*z - e
+		if gap < margin then
+			local i = C.n + 1
+			C.n = i
+			C.A[i], C.B[i], C.slot[i] = b, false, k
+			C.px[i] = b.x + b.r11*x + b.r12*y + b.r13*z
+			C.py[i] = b.y + b.r21*x + b.r22*y + b.r23*z
+			C.pz[i], C.sep[i] = gap, gap
+			C.nx[i], C.ny[i], C.nz[i] = 0, 0, 1
+		end
+	end
+end
+
+-- Points in the other block's coordinates. A rectangular fixture has no
+-- rounding. Use the same distance function with zero radii.
+local X,Y,Z,D,U,V,W = {},{},{},{},{},{},{}
+local PX,PY,PZ,NX,NY,NZ,G,F = {},{},{},{},{},{},{},{}
+local count, deepest = 0, 0
+local function candidate(B, x,y,z, gap, u,v,w, radius, feature, sign)
+	local nx = B.r11*u+B.r12*v+B.r13*w
+	local ny = B.r21*u+B.r22*v+B.r23*w
+	local nz = B.r31*u+B.r32*v+B.r33*w
+	local i = count + 1
+	count = i
+	if i == 1 or gap < G[deepest] then deepest = i end
+	-- Midway between the two surfaces. Reverse the normal when testing B into A.
+	local t = radius + 0.5*gap
+	PX[i] = B.x+B.r11*x+B.r12*y+B.r13*z - t*nx
+	PY[i] = B.y+B.r21*x+B.r22*y+B.r23*z - t*ny
+	PZ[i] = B.z+B.r31*x+B.r32*y+B.r33*z - t*nz
+	NX[i],NY[i],NZ[i],G[i],F[i] = sign*nx,sign*ny,sign*nz,gap,feature
+end
+
+local function edge(i,j,B,margin,r,feature,sign)
+	local x,y,z = X[i],Y[i],Z[i]
+	local u,v,w = X[j]-x,Y[j]-y,Z[j]-z
+	-- Supporting planes at both endpoints give lower bounds along the line.
+	local a = u*U[i]+v*V[i]+w*W[i]
+	if a >= -1e-12 or D[i]+a >= margin then return end
+	local b = u*U[j]+v*V[j]+w*W[j]
+	if b <= 1e-12 or D[j]-b >= margin then return end
+	local t = piece.nearest(B,x,y,z,u,v,w,0,1)
+	x,y,z = x+t*u, y+t*v, z+t*w
+	local d,nx,ny,nz = piece.distance(B,x,y,z)
+	if d-r < margin then candidate(B,x,y,z,d-r,nx,ny,nz,r,feature,sign) end
+end
+
+local function sample(A,B,margin,base,sign)
+	local ring, r = A.ring, A.endRadius or 0
+	local n = ring and #ring or 4
+	local h = A.hz-r
+	local ax,ay,az = A.x-B.x,A.y-B.y,A.z-B.z
+	for i = 1, n do
+		local x = ring and ring[i][1] or (i < 3 and A.hx or -A.hx)
+		local y = ring and ring[i][2] or ((i==2 or i==3) and A.hy or -A.hy)
+		local px = ax + A.r11*x + A.r12*y
+		local py = ay + A.r21*x + A.r22*y
+		local pz = az + A.r31*x + A.r32*y
+		for j = i, i+n, n do
+			local z = j == i and -h or h
+			local dx,dy,dz = px+A.r13*z, py+A.r23*z, pz+A.r33*z
+			local u = B.r11*dx+B.r21*dy+B.r31*dz
+			local v = B.r12*dx+B.r22*dy+B.r32*dz
+			local w = B.r13*dx+B.r23*dy+B.r33*dz
+			local d,nx,ny,nz = piece.distance(B,u,v,w)
+			X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
+			if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
+		end
+	end
+	for i = 1, n do
+		local j = i == n and 1 or i+1
+		edge(i,i+n,B,margin,r,base+2*n+i,sign)
+		edge(i,j,B,margin,r,base+3*n+i,sign)
+		edge(i+n,j+n,B,margin,r,base+4*n+i,sign)
+	end
+end
+
+-- Keep the deepest point, then fill the patch from its most distant
+-- remaining supports. Avoid clustering impulses on the tessellated arcs.
+local spread = {}
+function contact.pair(C,A,B,margin)
+	count = 0
+	sample(A,B,margin,0,1)
+	sample(B,A,margin,512,-1)
+	if count == 0 then return end
+	local j = deepest
+	local cutoff = G[j] + 0.00015
+	for pass = 1, 4 do
+		local k = C.n+1
+		C.n = k
+		C.A[k],C.B[k],C.slot[k],C.feat[k] = A,B,0,F[j]
+		C.px[k],C.py[k],C.pz[k] = PX[j],PY[j],PZ[j]
+		C.nx[k],C.ny[k],C.nz[k],C.sep[k] = NX[j],NY[j],NZ[j],G[j]
+		if pass == 4 then return end
+		local nextIndex, best = nil, 1e-8
+		for i = 1, count do
+			if G[i] <= cutoff then
+				local x,y,z = PX[i]-PX[j],PY[i]-PY[j],PZ[i]-PZ[j]
+				local d = x*x+y*y+z*z
+				if pass == 1 or d < spread[i] then spread[i] = d end
+				if spread[i] > best then best,nextIndex = spread[i],i end
+			end
+		end
+		if not nextIndex then return end
+		j = nextIndex
+	end
+end
+
+tw.roundcontact = contact
