@@ -84,6 +84,7 @@ world.tune = {
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
 	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
+	supportDrag = 0,      -- development: share a ground load continuously between side and end
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
 	groundSub = 0,        -- development: use the island step for ground approaches too
 	warmClosing = 0,      -- development: discard the last impulse if already separating
@@ -201,13 +202,13 @@ world.tune = {
 --               bumpSpeed m/s) meets ground sloped up to bump (times its
 --               steepness squared) each way, and that step's push and friction
 --               lean with it, so it is turned and nothing is added
---     drag      1/s: a lying piece or a baton touching the ground with its
---               full weight loses this share of its ground speed a second (the
---               blades hold it; pressed more lightly, less)
+--     drag      1/s: a piece lying on the ground with its full weight loses
+--               this share of its ground speed and spin a second. With
+--               supportDrag, the side's share of the load sets this rate
+--               and the end's share sets the footMu and hold effects below.
 --     grip, gripSpeed  1/s and m/s: and this much more a second below
 --               gripSpeed, so it stops instead of creeping
 --     footMu, footSpeed  (optional; snow) a piece standing on an end
---               (within 30 degrees of upright: a kubb, the king or a baton)
 --               whose foot slides faster than footSpeed m/s ploughs: a
 --               resistance at the foot of at most footMu times the ground's
 --               push, so it tips the way it is going where the surface's own
@@ -221,7 +222,7 @@ world.tune = {
 --               has slid since it last left the ground (snow piles up in front
 --               of it), so a slide starts slick and ends heavy
 --     hold      1/s (optional; grid): a kubb or the king standing on an end
---               (within 30 degrees of upright) on the ground loses this share of
+--               on the ground loses this share of
 --               its turn about the level axes a second, at its full weight (its
 --               rocking: pressed more lightly, less). A rate, not a lever, so it
 --               never holds a piece balanced past its edge: a glancing touch
@@ -803,6 +804,7 @@ local BOUNCE = {}   -- the records a bounce pass solves, 1 .. nBounce (reused)
 
 -- Per body, filled each step: position, bounding radius, awake, speed bound.
 local BX, BY, BZ, BR, AW, SPD, NXT = {}, {}, {}, {}, {}, {}, {}
+local DRAG = { ends = {}, first = {}, last = {} }   -- end share and span of loaded ground records
 -- Per awake body, its velocity before this step's forces (world.step stage 1),
 -- for the trapezoid move of a body with no contact (stage 5)
 local OVX, OVY, OVZ = {}, {}, {}
@@ -1955,7 +1957,7 @@ end
 -- the forces from above and keeps loneSlack (m) in hand for rounding.
 world.loneFlight = true
 local LONE_SLACK <const> = 0.001
-local COS_END <const> = 0.866   -- cos 30 degrees: within this of upright is "on an end"
+local COS_END <const> = 0.866   -- legacy drag: within 30 degrees of upright is "on an end"
 
 local function loneRefresh(w)
 	local bodies = w.bodies
@@ -2119,6 +2121,57 @@ local function wakeInStep(b, i, stamp, dt, g)
 	AW[i] = true
 	local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
 	SPD[i] = sqrt(vx * vx + vy * vy + vz * vz) + sqrt(wx * wx + wy * wy + wz * wz) * b.radius
+end
+
+-- The blades resist slip where the wood presses, including slip from spin.
+-- Slowing the centre and the turn independently can apply the opposite
+-- torque to the one a sliding foot should feel. As in the friction solve,
+-- take one velocity snapshot and average the corrections by normal load.
+-- Each point alone dissipates energy, so their convex combination does too.
+function DRAG.apply(b, i, tex, rate, gi, dt, g)
+	local sideTime = (1 - DRAG.ends[i]) * dt
+	local amount = min(b.m, gi / (g * dt)) * sideTime
+	local vx, vy, vz, wx, wy, wz = b.vx, b.vy, b.vz, b.wx, b.wy, b.wz
+	local jx, jy, jz, dwx, dwy, dwz, path = 0, 0, 0, 0, 0, 0, 0
+	for k = DRAG.first[i], DRAG.last[i] do
+		local r = REC[k]
+		local ln = r[K_LN]
+		if ln > 0 then
+			-- Use the contact arms from the impulse solve. K_A1 and
+			-- K_A2 are arm x tangent, also the two angular Jacobians.
+			local u = vx*r[K_T1X] + vy*r[K_T1Y] + vz*r[K_T1Z] + wx*r[K_A1X] + wy*r[K_A1Y] + wz*r[K_A1Z]
+			local v = vx*r[K_T2X] + vy*r[K_T2Y] + vz*r[K_T2Z] + wx*r[K_A2X] + wy*r[K_A2Y] + wz*r[K_A2Z]
+			local s2 = u*u + v*v
+			if s2 > 1e-18 then
+				local weight = ln / gi
+				local f = rate
+				if s2 < tex.gripSpeed * tex.gripSpeed then f = f + tex.grip end
+				if tex.plough then
+					local d = sqrt(s2) * sideTime
+					path = path + weight * d
+					f = f + tex.plough * (b.plough + d)
+				end
+				-- Cap at the impulse stopping slip along its own direction.
+				-- This is a new force after integration, so apply the torque
+				-- with the body's current inverse inertia.
+				local tx = u*r[K_A1X] + v*r[K_A2X]
+				local ty = u*r[K_A1Y] + v*r[K_A2Y]
+				local tz = u*r[K_A1Z] + v*r[K_A2Z]
+				local dx = b.i11*tx + b.i12*ty + b.i13*tz
+				local dy = b.i12*tx + b.i22*ty + b.i23*tz
+				local dz = b.i13*tx + b.i23*ty + b.i33*tz
+				local stop = s2 / (b.im*s2 + tx*dx + ty*dy + tz*dz)
+				local scale = weight * min(f * amount, stop)
+				jx = jx - scale * (u*r[K_T1X] + v*r[K_T2X])
+				jy = jy - scale * (u*r[K_T1Y] + v*r[K_T2Y])
+				jz = jz - scale * (u*r[K_T1Z] + v*r[K_T2Z])
+				dwx, dwy, dwz = dwx - scale*dx, dwy - scale*dy, dwz - scale*dz
+			end
+		end
+	end
+	b.plough = b.plough + path
+	b.vx, b.vy, b.vz = vx + b.im*jx, vy + b.im*jy, vz + b.im*jz
+	b.wx, b.wy, b.wz = wx + dwx, wy + dwy, wz + dwz
 end
 
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
@@ -2413,6 +2466,10 @@ local function run(w, t, dt, stamp, P)
 	for i = 1, nb do
 		local b = bodies[i]
 		if b.awake and (not ISL or b.inRun == stamp) then
+			-- Split the up vector parallel and perpendicular to the long axis.
+			-- Their vertical components are r33² and 1-r33², the end and side
+			-- shares. Use the contact pose, even if the body turns during the step.
+			if t.supportDrag > 0 then DRAG.ends[i] = min(1, b.r33 * b.r33) end
 			local nvz = -b.vz
 			if nvz < 0 then nvz = 0 end
 			local wx, wy, wz = b.wx, b.wy, b.wz
@@ -2621,6 +2678,16 @@ local function run(w, t, dt, stamp, P)
 				r[K_MU] = mu * (1 + dig) * a.gMf[k] + bite
 				-- (tune.seatHold) the turf round a seated base holds its foot
 				if a.seated and k >= a.seatLo and k <= a.seatHi then r[K_MU] = r[K_MU] + surf.seatMu end
+				-- Snow ploughs at the slipping, loaded points on the wood.
+				-- The point directly under a tipped piece's centre may be in air.
+				local tex = surf.texture
+				if t.supportDrag > 0 and tex and tex.footMu then
+					local vx = avx + awy * raz - awz * ray
+					local vy = avy + awz * rax - awx * raz
+					if vx * vx + vy * vy > tex.footSpeed * tex.footSpeed then
+						r[K_MU] = r[K_MU] + tex.footMu * DRAG.ends[a.index]
+					end
+				end
 				local ef = 1 - dig
 				if ef < 0 then ef = 0 end
 				r[K_E] = e * ef * a.gEf[k]
@@ -3205,6 +3272,11 @@ local function run(w, t, dt, stamp, P)
 				if r[K_V0] < -t.restitutionSpeed then a.impact = stamp end
 				if r[K_DIG] > a.dig then a.dig = r[K_DIG] end
 			end
+			if t.supportDrag > 0 and ln > 0 then
+				-- Ground records are contiguous per body, in generation order.
+				if a.groundImpulse == 0 then DRAG.first[a.index] = i end
+				DRAG.last[a.index] = i
+			end
 			a.groundImpulse = a.groundImpulse + ln
 			if w.onContact and a == proj and r[K_LNMAX] > 0 then
 				w.onContact(w.time, a, nil, r[K_LNMAX], ln)
@@ -3398,21 +3470,41 @@ local function run(w, t, dt, stamp, P)
 				if boxRoll and b.shape ~= 2 then rollResist(b, boxRoll, load) end
 				local tex = surf.texture
 				if tex then
+					local continuous = t.supportDrag > 0
 					local r33 = b.r33
 					if r33 < 0 then r33 = -r33 end
 					local hd = tex.hold
-					if hd and b.shape == 1 and r33 > COS_END then
+					if hd and b.shape == 1 and (continuous or r33 > COS_END) then
 						-- the grid's hold on a standing kubb's rocking (a rate on its
 						-- turn about the level axes, by how hard it presses)
 						local share = load / (b.m * g * dt)
 						if share > 1 then share = 1 end
+						if continuous then share = share * DRAG.ends[i] end
 						local f = 1 - hd * share * dt
 						if f < 0 then f = 0 end
+						if continuous then
+							-- Solve for the horizontal angular impulse that reduces
+							-- rocking by this fraction. With tilted inertia, fixing wz
+							-- would also torque the vertical axis and can add energy.
+							local s = (f - 1) / (b.i11 * b.i22 - b.i12 * b.i12)
+							local tx = (b.i22 * b.wx - b.i12 * b.wy) * s
+							local ty = (b.i11 * b.wy - b.i12 * b.wx) * s
+							b.wz = b.wz + b.i13 * tx + b.i23 * ty
+						end
 						b.wx, b.wy = b.wx * f, b.wy * f
 					end
 					local vx, vy = b.vx, b.vy
 					local v2 = vx * vx + vy * vy
-					if v2 > 1e-8 then
+					if continuous then
+						if DRAG.ends[i] < 1 and (tex.drag > 0 or tex.grip > 0 or tex.plough) then
+							local rate = tex.drag
+							if PATCHES then
+								local _, th = groundStuff(PATCHES, b.x, b.y)
+								rate = rate * (1 + surf.field.dragVar * th)
+							end
+							DRAG.apply(b, i, tex, rate, gi, dt, g)
+						end
+					elseif v2 > 1e-8 then
 						if r33 > COS_END then
 							-- a piece standing on an end and sliding on snow (a kubb, the
 							-- king, a baton): its foot sinks into the snow and ploughs it,
