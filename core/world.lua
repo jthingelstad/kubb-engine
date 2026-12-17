@@ -80,6 +80,7 @@ world.tune = {
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
+	contactOnPressure = 0, -- development: keep free flight and fresh turf until an impulse
 	restitutionSpeed = 0.4,-- m/s; slower impacts do not bounce
 	batonTurnHold = 1,     -- share of the ground's rolling resistance (surf.roll) that also holds a
 	                       -- baton's end-over-end turn on the ground (all of it holds its roll
@@ -744,6 +745,7 @@ local K_GF <const> = 78      -- the step in which the bounce passes take the man
 local K_PS <const> = 79      -- the contact's gap (B's own surface is sep along -n from the point)
 local K_LW <const>, K_LW1 <const>, K_LW2 <const> = 80, 81, 82   -- (tune.islands) a pair contact's impulses
                                                                 -- before the bounce passes: its warm start
+local K_DIG <const> = 83     -- candidate rolling lever (m) for the first press on a patch
 local MF_MAX <const> = 8     -- the most records a manifold takes (body.tune.rimPoints)
 
 local REC = {}   -- the records of this step's active contacts, 1 .. nRec (reused)
@@ -2096,6 +2098,7 @@ local function run(w, t, dt, stamp, P)
 	-- 3. prepare: one record per contact with an awake body
 	local slop, pushRate, maxPush = t.slop, t.pushRate, t.maxPush
 	local warmF, pairMu, pairE = t.warm, t.pairMu, t.pairE
+	local pressure = t.contactOnPressure > 0
 	local warm = false
 	local m = 0
 	for i = 1, n do
@@ -2116,8 +2119,10 @@ local function run(w, t, dt, stamp, P)
 			local r = REC[m]
 			if not r then r = {}; REC[m] = r end
 			r[K_A], r[K_B], r[K_IDX] = a, b, i
-			a.cStep = stamp
-			if b then b.cStep = stamp end
+			if not pressure then
+				a.cStep = stamp
+				if b then b.cStep = stamp end
+			end
 			local px, py, pz = cPx[i], cPy[i], cPz[i]
 			local ax, ay, az = a.x, a.y, a.z
 			local rax, ray, raz = px - ax, py - ay, pz - az
@@ -2166,7 +2171,8 @@ local function run(w, t, dt, stamp, P)
 				local v0 = avz + awx * anx + awy * any
 				r[K_V0] = v0
 				if AT_ON then r[K_U] = v0 end
-				if v0 < -t.restitutionSpeed then a.impact = stamp end
+				if pressure then r[K_DIG] = 0
+				elseif v0 < -t.restitutionSpeed then a.impact = stamp end
 				-- surface friction and bounce, dig, warm start
 				local k = cSlot[i]
 				local mu, e = surf.mu, surf.e
@@ -2174,7 +2180,10 @@ local function run(w, t, dt, stamp, P)
 				local biteVar = 0
 				local sx, sy = 0, 0
 				local ln, l1, l2 = 0, 0, 0
-				if (not ISL and a.gStamp[k] == stamp - 1) or (ISL and a.gStamp[k] == a.runPrev) then
+				-- A speculative slot may have been in the margin for several
+				-- steps before it presses. Sample dig and bite at the press.
+				if (not pressure or a.gN[k] > 0)
+					and ((not ISL and a.gStamp[k] == stamp - 1) or (ISL and a.gStamp[k] == a.runPrev)) then
 					dig = a.gDig[k]
 					-- the bite weakens as the edge works the turf loose
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
@@ -2238,7 +2247,8 @@ local function run(w, t, dt, stamp, P)
 						if PITCH then dig = dig * a.gYf[k]   -- (tune.ground) the ground's yield there
 						elseif tex then dig = dig * (1 + tex.digVar * u3) end
 						local lever = surf.digLever * min(1, dig)
-						if lever > a.dig then a.dig = lever end
+						if pressure then r[K_DIG] = lever
+						elseif lever > a.dig then a.dig = lever end
 					end
 				end
 				if not bite then
@@ -2528,6 +2538,17 @@ local function run(w, t, dt, stamp, P)
 	if P then local now = pc(); P.prepare = P.prepare + now - pt; pt = now end
 	-- 4. solve with the push bias
 	for _ = 1, t.iterations do solve(K_BIAS, REC, m) end
+	-- The swept margin finds candidates. Only a solved impulse can
+	-- interrupt free flight, including the air's turn on a drill.
+	if pressure then
+		for i = 1, m do
+			local r = REC[i]
+			if r[K_LN] > 0 then
+				r[K_A].cStep = stamp
+				if r[K_B] then r[K_B].cStep = stamp end
+			end
+		end
+	end
 
 	if P then local now = pc(); P.solve = P.solve + now - pt; pt = now end
 	-- 5. integrate positions (quaternion step, normalize, rotation matrix and
@@ -2770,6 +2791,10 @@ local function run(w, t, dt, stamp, P)
 				l1, l2 = l1 * r[K_T1X] + l2 * r[K_T2X], l1 * r[K_T1Y] + l2 * r[K_T2Y]
 			end
 			a.gStamp[k], a.gN[k], a.gT1[k], a.gT2[k] = stamp, ln, l1, l2
+			if pressure and ln > 0 then
+				if r[K_V0] < -t.restitutionSpeed then a.impact = stamp end
+				if r[K_DIG] > a.dig then a.dig = r[K_DIG] end
+			end
 			a.groundImpulse = a.groundImpulse + ln
 			if w.onContact and a == proj and r[K_LNMAX] > 0 then
 				w.onContact(w.time, a, nil, r[K_LNMAX], ln)

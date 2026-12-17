@@ -16,6 +16,7 @@ function tune.apply()
     apply()
     tw.plan.tune.flatHand = 1
     tw.body.tune.rounded = 1
+    tw.world.tune.contactOnPressure = 1
 end
 `;
 if (process.argv.includes('--field')) {

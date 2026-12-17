@@ -1,0 +1,48 @@
+-- Looking ahead for a rolling corner must not change the piece in flight.
+import "session/api"
+import "session/session"
+tw.web.session.useTune("pointer")
+local W,B = tw.world,tw.body
+
+local function probe(side,spin,height)
+	local w=W.new{surface="grass",stakes=false,side=side}
+	local b=W.launchDrill(w,"k",0.4,4,0,-28,7,43,18,spin,1,0)
+	b.z=b.z-B.lowestZ(b)+height
+	W.step(w)
+	W.step(w)
+	return w,b
+end
+
+test("a drill feels the ground only once it presses, in both pitch frames", function()
+	local pressure,rounded=W.tune.contactOnPressure,B.tune.rounded
+	W.tune.contactOnPressure,B.tune.rounded=1,1
+	local ok,err=pcall(function()
+		for _,side in ipairs{"A","B"} do
+			for _,spin in ipairs{-25,25} do
+				-- At 33 mm initial clearance the second step finds a candidate
+				-- corner, still several mm off the turf. Raise an identical
+				-- drill by 300 mm to give the free-flight reference.
+				local w,b=probe(side,spin,0.033)
+				local high,ref=probe(side,spin,0.333)
+				expect.truthy(w.contacts>0 and high.contacts==0)
+				expect.truthy(B.lowestZ(b)>0 and not w.firstContact)
+				expect.eq(b.groundImpulse,0)
+				expect.eq(b.dig,0)
+				expect.near(ref.z-b.z,0.3,1e-10)
+				for _,k in ipairs{"x","y","vx","vy","vz","wx","wy","wz","qw","qx","qy","qz"} do
+					expect.near(b[k],ref[k],1e-10,k)
+				end
+				-- On the next step the same corner meets real resistance.
+				local energy=B.kinetic(b)
+				W.step(w)
+				expect.eq(w.firstContact.with,"ground")
+				expect.truthy(b.groundImpulse>0 and b.dig>0)
+				expect.truthy(B.kinetic(b)<energy)
+				W.run(w)
+				expect.eq(W.completion(w),"rest")
+			end
+		end
+	end)
+	W.tune.contactOnPressure,B.tune.rounded=pressure,rounded
+	if not ok then error(err,0) end
+end)
