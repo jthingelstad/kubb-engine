@@ -738,7 +738,7 @@ local function reach(b, x, y)
 	return b.ec*u + b.rc*math.sqrt(math.max(0, 1-u*u)) + b.rim
 end
 
-local function replaceLoose(w, b, e)
+local function replaceLoose(w, b, e, stayIn)
 	local function blocker()
 		for _, other in ipairs(w.bodies) do
 			if tw.collide.depth(b,other) > 0 then return other end
@@ -763,6 +763,7 @@ local function replaceLoose(w, b, e)
 				local d = (other.x-x)*u + (other.y-y)*v + r + reach(other,u,v) + tw.rect.eps
 				if d >= best then break end
 				b.x, b.y = x+d*u, y+d*v
+				if stayIn and not pitch.onPitch(b.x,b.y) then break end
 				other = blocker()
 				if not other then
 					best, e.x, e.y = d, b.x, b.y
@@ -777,7 +778,7 @@ end
 local function clearPutBack(m, s, res, annulled)
 	local d, g = m.debris, m.game
 	local toss = s.kind == "toss"
-	if not toss and #d.list == 0 then return end
+	if annulled and #d.list == 0 then return end
 	-- II.B.7 and II.B.4a can return a standing piece to a place
 	-- now occupied by fallen wood. On Z only the new baton is new.
 	local returned = {}
@@ -827,6 +828,23 @@ local function clearPutBack(m, s, res, annulled)
 		end
 		return
 	end
+	if not annulled then
+		-- A pushed Kubb can have a standing neighbor slide into
+		-- its old footprint. Keep the returned piece fixed. Move a
+		-- displaced neighbor only as far as needed to stand clear,
+		-- without taking it off the pitch or replanting its foot.
+		local fixed = {}
+		for _,id in ipairs(returned) do fixed[id]=true end
+		for _,k in ipairs(g:onPitch()) do
+			local e, b = d.exact[k.id], w.byId[k.id]
+			if e and e.standing and not fixed[k.id] and blocked(b) then
+				replaceLoose(w,b,e,true)
+				k.pose.x,k.pose.y = e.x,e.y
+				e.ex,e.ey = e.x,e.y
+				if e.seatAnchor then e.seatAnchor=false end
+			end
+		end
+	end
 	for _, e in ipairs(d.list) do
 		local b = w.byId[e.id]
 		if blocked(b) then
@@ -861,6 +879,9 @@ function match.carryDebris(m, s, res, turn, batonRec)
 		-- pieces stay as this throw left them
 		if not restoreGrip then debris.recordExact(d, g, res, s.side) end
 		debris.begin(d, g.turn)
+		if not putBack and s.kind=="baton" and tw.raising.tune.clearPlacements>0 then
+			clearPutBack(m,s,res,false)
+		end
 		return
 	end
 	if s.kind == "toss" then
