@@ -40,6 +40,31 @@ local function finishAll(f, b)
 	return f, n
 end
 
+test("a clocked slice respects playback's allowance for the next costly step", function()
+	local S, W, P = tw.web.slice, tw.world, tw.playback
+	local w = W.new { stakes = false }
+	W.launchBaton(w, 0, 0, 0, 20, 7, 5, 0)
+	local pb = P.new(w, 1/50)
+	local job = S.new("throw", function() return S.rest(pb) end)
+	-- Each step costs 3 ms. A second would take a 4 ms slice to 6 ms.
+	-- Switch to a step budget and then finish the same job in one go.
+	local old = _G.__kubbClock
+	_G.__kubbClock = function() return w.steps * 3 end
+	local ran, err = pcall(function()
+		expect.eq(S.resume(job, { budgetMs = 4 }), false)
+		expect.eq(job.steps, 1)
+		expect.eq(job.totalMs, 3)
+		expect.eq(S.resume(job, { steps = 2 }), false)
+		expect.eq(job.steps, 3)
+		expect.eq(S.resume(job, "all"), true)
+		expect.eq(job.result, pb)
+		expect.eq(job.steps, pb.steps)
+		expect.eq(pb.completion, "rest")
+	end)
+	_G.__kubbClock = old
+	if not ran then error(err, 0) end
+end)
+
 test("a sliced throw: the same recording, hash and need as unsliced, whatever the budget", function()
 	ok("new", OPTS)
 	local u = release(nil)
