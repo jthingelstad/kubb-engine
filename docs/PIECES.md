@@ -145,21 +145,29 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 137 | 16 | 49 |
-| 1.5 | 130 | 156 | 58 | 48 |
-| 1.75 | 123 | 154 | 66 | 35 |
-| 1.8 | 128 | 134 | 78 | 49 |
-| 1.85 | 124 | 139 | 84 | 50 |
-| 1.999 | 120 | 158 | 23 | 53 |
-| 2.001 | 100 | 130 | 32 | 51 |
+| 1 | 106 | 154 | 16 | 52 |
+| 1.5 | 130 | 153 | 58 | 49 |
+| 1.75 | 123 | 131 | 66 | 36 |
+| 1.8 | 128 | 136 | 78 | 50 |
+| 1.85 | 124 | 135 | 84 | 51 |
+| 1.999 | 120 | 150 | 23 | 42 |
+| 2.001 | 100 | 142 | 32 | 51 |
 
 All 294 default group throws hit wood first and knocked at least one down.
-At one meter, 30/42 took at least three. The packed row took 21 of 30,
+At one meter, 37/42 took at least three. The packed row took 17 of 30,
 up from 7 on control. The centered timed practice shot takes five.
-The direct sweep at the same nominal distance takes two down the center.
 At 1.8 m the centered sweep still takes only the last piece. Over the six
-longer distances, defaults took 871 vs 725 and ARC 45 took 286 vs 341.
+longer distances, defaults took 847 vs 725 and ARC 45 took 279 vs 341.
 These are repeatable stress cases. Small input changes still matter.
+
+Run `node tools/geometrycheck.mjs development ticks` for 224 paired
+direct shots. Hold release fixed and compare ideal power with the nearest
+touch tick and its two neighbors. These probes isolate power rounding.
+Actual timed controls run in the two client tests. Compare the raw ground
+seed 0 and practice seed 2086116039, on both sides. The one-meter packed
+row clears on every practice variant. At 1.8 m all 16 packed variants
+leave the first four up. Putting those same five pieces in contact takes
+two to four. Check the difference between the two layouts before tuning.
 
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted
@@ -170,17 +178,17 @@ at 51.3° from 1.8 m. Feedback still uses the tap time.
 Keep the comparisons separate. Commit 88d933c took 159 at 1 m and 104 at
 1.8 m. After the wrist and height changes alone (b4223ac), those totals
 were 159 and 131. Solving ground friction in both directions and correcting
-contact history reduced them to 137 and 130 at 07a1859. The contact and
-landing fixes below left 137 and 134. Check transfer between neighbors.
+contact history reduced them to 137 and 130 at 07a1859. Removing premature
+wakes and repeated impacts changed individual throws in both directions.
 
 Read `peak_mJ` as sampled kinetic energy for each Kubb, in layout order.
 Sampling only at 240 Hz missed fast transfers. The probe now also samples
 after the solver on substeps with a pair contact. For example, the first
 two impacts of the centered A-side packed row at 1.999 m were only 2.1 ms
-apart. The higher sampling rate captured 2,925 mJ in the first Kubb where
-the previous probe saw 914 mJ. The 2.001 m shot reached 2,922 mJ. Their
-final counts still differed (five and one). Check sensitivity to the
-solver step before attributing this to a change in launch power.
+apart. The first Kubb reached 2,925 mJ, compared with 2,933 mJ at 2.001 m.
+The two finishes were five and two. In `lean_deg` the first three props
+settled around 25–25.5° and 24–24.1° respectively, on opposite sides of
+the tipping threshold. This is still sensitive to the integration step.
 `first_wood_z_mm` is the first reported contact point. The axis and
 the rest of the contact patch may be at other heights.
 
@@ -192,6 +200,15 @@ extend the shaft to the start of the rim. Discard the temporary capsule
 domes there. The checks include both ends, with 0.1 mm overlaps and gaps.
 For each block pair use each piece's own surface for the friction lever.
 A midpoint misplaced each lever by half the gap.
+
+An edge can be skipped when both endpoints project beyond the opposing
+support plane plus the search margin and the generator radius. Keep both
+ends for a possible crossing. Compare every feature, gap, normal and
+point against full sampling in 480 poses and pair orders. The 672 sweep
+rows match. On a local web engine run the median time to solve a centered
+one-meter throw fell from 264 to 225 ms over five timed throws per build.
+The host divides the solve into slices. Individual slices can still exceed
+the 4 ms target. This is a desktop measurement.
 
 ### Ground contact
 
@@ -223,8 +240,19 @@ solver pass had given 0.28 N·s of bounce to a corner still 8.7 mm up.
 Use the same adaptive stepping on fast approaches to the ground whether
 or not another piece is nearby. A stationary bystander 18 cm behind the
 drill used to change the remaining spin from −0.23 to −36.11 rad/s.
-The isolated and bystander cases now agree in 36 comparisons. Discard
-the cached impact when the step grows so it cannot be amplified on reset.
+The isolated and bystander cases now agree in 36 comparisons.
+
+The search margin used to wake untouched rows early. In 66 of 672 shots
+a pair of Kubbs registered contact before the baton reached either one.
+Wait for the closing motion to span the gap before waking the row. No
+such events remain in these shots. Wake touching neighbors in that solve.
+
+Discard the ground reaction after a landing or an impact through wood.
+When the step grows, cap the initial guess for ground and pair impulses
+at the old scale. A slower squeeze can also carry a short-lived load.
+In the B-side pairs at one meter, 30 mm right, the largest post-contact
+energy gain fell from 12.817 to 0.004 mJ per step. The worst of the 672
+shots gained 0.465 mJ in a step, under the 5 mJ check in physcheck.
 
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
 All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
