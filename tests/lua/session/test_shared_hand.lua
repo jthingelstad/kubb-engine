@@ -85,3 +85,19 @@ trial("changing the hand preserves the CPU decision and random stream, including
 		end
 	end
 end)
+
+trial("the King scales the computer's own mistakes, independent of the meter",function()
+	local s={kind="baton",side="A",kingShot=true,lineY=0,forwardY=0,targets={"king"},
+		pieces={{id="king",kind="king",role="king",x=0,y=4}},surface="grass"}
+	for _,level in ipairs(P.LEVELS) do
+		local a=A.choose(s,A.rng(307),1,level)
+		local _,lv,apart=A.batonHand(level)
+		local scale=(apart or A.tune).kingScale[level]
+		local L=a.launch
+		expect.eq(a.on,"king")
+		expect.truthy(L.sdTurns>0 and L.sdSide>0 and L.sdLen>0)
+		local side,length=P.nervesSd(lv,P.nervesBack(a.plan,L.back,false),a.swing.shake,1+L.over,false)
+		expect.near(L.sdSide,side*scale,1e-10,level)
+		expect.near(L.sdLen,length*scale,1e-10,level)
+	end
+end)
