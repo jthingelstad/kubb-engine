@@ -4,6 +4,7 @@ tw.world.tune.contactOnPressure = 1
 tw.world.tune.contactFrame = 1
 tw.web.throw.tune.fixedAimHeight = true
 tw.world.tune.groundDisk = 1
+tw.world.tune.supportPatch = 1
 tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1
 tw.world.tune.groundSub = 1

@@ -1,0 +1,88 @@
+import "session/api"
+import "session/session"
+tw.web.session.useTune("pointer")
+local W,B = tw.world,tw.body
+
+-- A 1.8 m advantage-line throw. Mirror the launch about the target's
+-- centre plane and compare at the first wood impulse, before other hits.
+local function impact(yaw)
+	local w=W.new{surface="grass",ground=tw.ground.build(0),stakes=false}
+	local k=W.addPiece(w,{id="k",kind="kubb",x=0,y=4.15})
+	local b=W.launchBaton(w,0,2.35,yaw,-4.37616,7.03851,5.55132,0,"b",0.519013,0.025,0.303648)
+	local result
+	w.onContact=function(_,a,c)
+		if c and not result then
+			result={b.vx,k.vx,b.wy,k.wy,b.wz,k.wz,b.vy,k.vy,b.vz,k.vz,b.wx,k.wx}
+		end
+	end
+	for _=1,80 do
+		W.step(w)
+		if result then break end
+	end
+	expect.eq(w.firstContact.with,"k")
+	expect.truthy(result[8]>0)
+	return result
+end
+
+local function patch(title,fn)
+	test(title,function()
+		local t=W.tune
+		local keys={"contactOnPressure","groundDisk","warmClosing","releaseDig","groundSub",
+			"supportPatch","contactFrame"}
+		local saved={dt=t.dt,islands=t.islands}
+		for _,key in ipairs(keys) do saved[key],t[key]=t[key],1 end
+		local rounded=B.tune.rounded
+		B.tune.rounded=1
+		local ok,err=pcall(fn,t)
+		B.tune.rounded=rounded
+		for key,v in pairs(saved) do t[key]=v end
+		if not ok then error(err,0) end
+	end)
+end
+
+patch("mirroring the launch mirrors both bodies at first impact",function()
+	for _,yaw in ipairs{0,0.00555,0.01666} do
+		local left,right=impact(yaw),impact(-yaw)
+		for i,v in ipairs(left) do
+			-- Angular velocity is axial, hence wy and wz change signs.
+			expect.near(v,i<=6 and -right[i] or right[i],1e-7)
+		end
+	end
+end)
+
+patch("each loaded corner stays inside its own friction disk",function(t)
+	t.dt,t.islands=1/1920,0
+	for _,x in ipairs{-0.03,-0.02,0,0.02,0.03} do
+		local w=W.new{surface="grass",ground=tw.ground.build(0),stakes=false}
+		local k=W.addPiece(w,{id="k",kind="kubb",x=0,y=0})
+		W.launchBaton(w,x,-0.1852,0,0,7,0,0,"b",0.125,0,math.pi/2)
+		local initial=W.energy(w)
+		W.step(w)
+		expect.eq(w.firstContact.with,"k")
+		expect.truthy(k.groundImpulse>0)
+		expect.truthy(W.energy(w)<initial)
+		for i=1,8 do
+			local mu=w.surface.mu*(1+k.gDig[i])*k.gMf[i]+k.gBite[i]
+			local force=math.sqrt(k.gT1[i]^2+k.gT2[i]^2)
+			expect.truthy(force<=mu*k.gN[i]+1e-10)
+		end
+	end
+end)
+
+patch("a speculative corner unloaded during rebound cannot report a hit",function(t)
+	t.dt,t.islands=1/1920,0
+	local w=W.new{stakes=false,ground=tw.ground.build(0)}
+	local b=W.launchKubb(w,"k",0,0,0,0,0,0)
+	-- Every corner begins clear. A fast roll loads one side. A
+	-- different corner briefly picks up pressure during restitution.
+	B.setPose(b,0,0,b.hz+0.00001,1,0,0,0)
+	b.vx,b.vy,b.vz,b.wx,b.wy,b.wz=1,0,-0.5,50,10,0
+	local events=0
+	w.onContact=function(_,a,c,peak,net)
+		expect.truthy(peak>0 and net>0)
+		events=events+1
+	end
+	W.step(w)
+	expect.truthy(events>0)
+	expect.eq(w.firstContact.with,"ground")
+end)
