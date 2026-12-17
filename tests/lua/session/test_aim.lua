@@ -52,7 +52,7 @@ test("practice aim defaults", function()
 end)
 
 -- (the upright release's plan, the square arrival off; the square plan's arc below)
-test("the aim arc ends at the target kubb's face, at its aim height", function() squareAt(0, function()
+test("the aim arc ends at the exact marker, at its aim height", function() squareAt(0, function()
 	local s = session.new { mode = "practice" }
 	local ts = s.ts
 	expect.eq(ts.markerOnId, "b3")
@@ -65,10 +65,10 @@ test("the aim arc ends at the target kubb's face, at its aim height", function()
 	expect.near(R, 8 - ts.playerY, 0.005, "carries to the kubb")
 	local pts = tw.web.throw.arcPoints(ts)
 	local last = pts[#pts]
-	local face = 8 - tw.body.kinds.kubb.hx
+	local target = ts.markerY
 	expect.near(last[1], 0, 1e-6, "across")
-	expect.near(last[2], face, 1e-6, "ends at the near face")
-	expect.truthy(last[3] >= zAim - 1e-6 and last[3] < zAim + 0.03, "at the aim height: " .. last[3])
+	expect.near(last[2], target, 0.0002, "integrated carry ends at marker")
+	expect.near(last[3], zAim, 0.002, "integrated height")
 end) end)
 
 -- 1.5.0, the square arrival on the person's meter: the plan aims the leading end at the
@@ -91,9 +91,9 @@ test("the square plan's aim arc ends where the throw goes, at the plan's aim hei
 	local last = pts[#pts]
 	expect.near(last[1], 0, 1e-6, "across")
 	local hand = ts.playerY + (sol.handFwd or 0)
-	expect.near(last[2], hand + carry, 1e-6, "ends at the carry")
+	expect.near(last[2], hand + carry, 0.0002, "ends at the carry")
 	expect.truthy(last[2] < 8 - tw.body.kinds.kubb.hx, "short of the near face")
-	expect.near(last[3], sol.aimZ, 1e-6, "at the plan's aim height")
+	expect.near(last[3], sol.aimZ, 0.002, "at the plan's aim height")
 	-- the clean launch flown with the air's drag: where the centre comes down through aimZ
 	local CLEAN = { back = sol.back, releaseAngle = sol.release, flickFrac = 1, smoothness = 1, shake = 0, pull = 1,
 		how = "stopped" }
@@ -116,16 +116,18 @@ test("the square plan's aim arc ends where the throw goes, at the plan's aim hei
 	expect.near(crossY, last[2], 0.04, "the arc ends where the throw goes")
 end)
 
-test("an arc onto an empty spot ends on the ground", function()
+test("aim through a gap keeps the same reference height and flies to the drawn endpoint", function()
 	local s = session.new { mode = "practice" }
 	s:setTarget(0.5, 6.0)
 	local ts = s.ts
-	expect.eq(ts.sol.aimZ, 0)
+	local sol = ts.sol
+	expect.eq(ts.markerOnId, nil)
+	expect.near(sol.aimZ, tw.plan.tune.squareMidShare * 2 * tw.body.kinds.kubb.hz, 1e-9)
 	local pts = tw.web.throw.arcPoints(ts)
 	local last = pts[#pts]
-	expect.near(last[1], 0.5, 1e-6, "across")
-	expect.near(last[2], 6.0, 1e-6, "out")
-	expect.near(last[3], 0, 1e-6, "on the ground")
+	expect.near(last[1], 0.5, 0.0002, "across")
+	expect.near(last[2], 6.0 - tw.body.kinds.kubb.hy - 0.15, 0.0002, "leading end reaches aim")
+	expect.near(last[3], sol.aimZ, 0.002, "height")
 end)
 
 test("setTarget snaps and stays put; setStance holds the line", function()

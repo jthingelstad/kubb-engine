@@ -137,8 +137,9 @@ test('the same seed gives the same result twice; a team\'s settings are read by 
 });
 
 test('a setting that changes nothing is refused', () => {
-  // copied into locals when core/raising is imported
-  assert.throws(() => probeSpecs(o, parseSpec('level=pro'), parseSpec('level=pro;pitch.kubbLong=0.2'), 'Grass'), /refused[^]*team B: pitch\.kubbLong/);
+  // core/body copies this once into body.tune.bevelSize on import.
+  // Raising now reads pitch.kubbLong directly during a crowded raise.
+  assert.throws(() => probeSpecs(o, parseSpec('level=pro'), parseSpec('level=pro;piece.legacy.cut=0.002'), 'Grass'), /refused[^]*team B: piece\.legacy\.cut/);
   // a pro number on a club team: that team never reads it
   assert.throws(() => probeSpecs(o, parseSpec('level=club;autothrow.tune.inkast.pro.row=0'), parseSpec('level=club'), 'Grass'), /refused[^]*team A: autothrow\.tune\.inkast\.pro\.row/);
   // the value it already has

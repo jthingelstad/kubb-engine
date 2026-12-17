@@ -82,14 +82,26 @@ both("the sliding corner of a drill cannot add energy on sand", function()
 			if w.firstContact then break end
 		end
 		expect.eq(w.firstContact.with,"ground")
-		-- The third step of this slide used to integrate a loaded
-		-- contact and then drop it entirely in the relaxation pass.
-		for _=1,2 do
+		-- The corner can leave the sand between loads, even within one
+		-- tick. Count net pressure over every substep, not only the last.
+		local net,loaded=0,0
+		w.onContact=function(_,piece,other,_,impulse)
+			if piece==b and not other then net=net+impulse end
+		end
+		for _=1,60 do
+			net=0
 			local before=W.energy(w)
 			W.step(w)
-			expect.truthy(W.energy(w)<before,"ground added energy during a slide")
-			expect.truthy(b.groundImpulse>0,"ground pressure cycled back to zero")
+			if net>0 then
+				expect.truthy(W.energy(w)<before,"ground added energy during a slide")
+				loaded=loaded+1
+				if loaded==2 then break end
+			else
+				expect.near(W.energy(w),before,1e-10,"energy changed without a ground impulse")
+			end
 		end
+		expect.eq(loaded,2,"two loaded ticks after landing")
+		w.onContact=nil
 		W.run(w)
 		expect.eq(W.completion(w),"rest")
 	end)

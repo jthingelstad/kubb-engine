@@ -1636,7 +1636,7 @@ local function refineRim(B,lo,hi,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
 end
 local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 	local rc, rho = A.rc, A.rim
-	local best, t = math.huge, 0
+	local best, t, second = math.huge, 0
 	if B.crown and B.r13*(ex-B.x)+B.r23*(ey-B.y)+B.r33*(ez-B.z)+rc>=B.crown.base then
 		-- Different teeth can produce separate minima around the lip.
 		-- Sample more closely than a flat's width, refine every local
@@ -1663,10 +1663,17 @@ local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 		end
 		local a,g = refineRim(B,(bk-1)*math.pi/4,(bk+1)*math.pi/4,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
 		t = (g>=best or (B.sideRadius and g>=best-1e-12)) and bk*math.pi/4 or a
+		-- A flat end meeting a round edge can sit equally deep on
+		-- both sides of the edge normal. Rotating the entire ring to
+		-- only one minimum gives a centred strike a sideways kick.
+		if B.sideRadius and g<best-1e-12 and
+			abs(gapAt(B,-t,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)-g)<1e-12 then
+			second = (-2*t)%(2*math.pi)
+		end
 	end
 	local c, s = math.cos(t), math.sin(t)
 	local nx, ny, nz = c * dx + s * fx, c * dy + s * fy, c * dz + s * fz
-	return nx, ny, nz, uy * nz - uz * ny, uz * nx - ux * nz, ux * ny - uy * nx
+	return nx, ny, nz, uy * nz - uz * ny, uz * nx - ux * nz, ux * ny - uy * nx, second
 end
 
 -- A rounded corner can meet the flat interior of a baton's end while
@@ -1810,11 +1817,12 @@ capsuleRim = function(A, B, margin)
 			local dist, nx, ny, nz = pointBox(B, ex, ey, ez)
 			if dist - rc - rho < margin then
 				local dx, dy, dz, fx, fy, fz = rimDirs(A, ux, uy, uz, nx, ny, nz, B)
+				local second
 				if tw.body.tune.rimExact > 0 then
 					-- (body.tune.rimExact) the ring turned so its first point is the rim's
 					-- deepest: the end's centre's normal only approximates it where the box
 					-- is round (an edge or a corner under the end)
-					dx, dy, dz, fx, fy, fz = deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
+					dx, dy, dz, fx, fy, fz, second = deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 				end
 				local m2 = margin
 				local first = C.n
@@ -1827,8 +1835,15 @@ capsuleRim = function(A, B, margin)
 				end
 				local N = A.rimN
 				local RC, RS = RIMC[N], RIMS[N]
+				-- Keep the same contact budget. Space the other samples
+				-- evenly along each arc between the equal minima.
+				local split = second and math.max(1,math.min(N-1,math.floor(second*N/(2*math.pi)+0.5)))
 				for k = 1, N - 1 do
 					local c, s = RC[k + 1], RS[k + 1]
+					if second then
+						local t = k<=split and k*second/split or second+(k-split)*(2*math.pi-second)/(N-split)
+						c,s = math.cos(t),math.sin(t)
+					end
 					FEAT = fb + k
 					sphereBox(A, B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho, m2)
 				end

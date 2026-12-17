@@ -489,12 +489,17 @@ local function pitchLoop(P)
 		local bodies, last = recordingOf(w, pb, s.side)
 		checkpoint("encode")
 		local list = {}
+		local duration = ms(last * frameDt)
 		for i, b in ipairs(bodies) do
+			-- A leaner may be ruled down at sleep. If trimming repeated
+			-- poses cut off that instant, show the ruling on the last
+			-- frame viewers can see.
 			list[i] = { id = b.id, kind = b.kind, team = b.team, start = b.start, frames = b.frames,
-				poses = json.raw("[" .. table.concat(b.ints, ",") .. "]"), toppleT = b.toppleT }
+				poses = json.raw("[" .. table.concat(b.ints, ",") .. "]"),
+				toppleT = b.toppleT and min(b.toppleT, duration) }
 		end
 		local res = world.result(w)
-		local rec = { frameDt = frameDt, frames = last, duration = ms(last * frameDt), poseScale = K,
+		local rec = { frameDt = frameDt, frames = last, duration = duration, poseScale = K,
 			projectile = { id = proj.id, kind = proj.kind }, bodies = list,
 			hits = #hits > 0 and hits or nil, landing = landing }
 		local text = json.encode(rec)

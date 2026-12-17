@@ -179,13 +179,19 @@ test("islands: a kubb lying across two settles and sleeps, its contacts warm sta
 end))
 
 -- ---------------------------------------------------------------------------
--- Kubb on kubb with the faithful set on, beside MuJoCo given the same pieces (tools/mjref
--- `--cases column` with the set, column.py; docs/notes/physics.md "The real pieces"): the
--- cases of tests/fixtures/contact/columns.lua on the flat ground MuJoCo models, as
--- tools/columnprobe.lua runs them. Counts are kubbs toppled of all thrown at.
+-- The MuJoCo comparison used the old masses and bevels (tools/mjref
+-- `--cases column`, column.py; docs/notes/physics.md "The real pieces").
+-- Keep that setup for the comparison and exercise the rounded pieces
+-- separately. Both use the same flat, rigid plane and initial velocities.
 local cases = dofile("tools/mjref/cases.lua")
 local COLS = dofile("tests/fixtures/contact/columns.lua")
 local LIST = cases.columnFrom(COLS)
+local LEGACY = {
+	["body.realWeights"] = 1, ["body.batonEnd"] = 1, ["body.rimPoints"] = 8,
+	["body.rimExact"] = 1, ["body.bevel"] = 1, ["collide.prismSweep"] = 1,
+	["world.ground"] = 1, ["world.deadLanding"] = 0, ["world.seatHold"] = 1,
+	["world.islands"] = 8, ["world.islandSub"] = 0.5,
+}
 -- the faithful set as tune/faithful.lua lists it (its apply is not called: each test sets it
 -- and puts it back)
 import "tune/faithful"
@@ -207,7 +213,7 @@ local function flat()
 	return s
 end
 
-local function toppled(layout, kind, list)
+local function toppled(layout, kind, list, onFall)
 	local down, of = 0, 0
 	for _, c in ipairs(list or LIST) do
 		if c.extra.layout == layout and c.extra.kind == kind then
@@ -234,7 +240,10 @@ local function toppled(layout, kind, list)
 			for _, id in ipairs(world.result(w).toppled) do set[id] = true end
 			for _, id in ipairs(c.extra.field) do
 				of = of + 1
-				if set[id] then down = down + 1 end
+				if set[id] then
+					down = down + 1
+					if onFall then onFall(c.params, id) end
+				end
 			end
 		end
 	end
@@ -242,11 +251,11 @@ local function toppled(layout, kind, list)
 end
 
 local function within(name, down, of, lo, hi, band)
-	expect.truthy(down >= lo and down <= hi, string.format("%s: %d of %d toppled, pinned %d to %d (MuJoCo %s)",
-		name, down, of, lo, hi, band))
+	expect.truthy(down >= lo and down <= hi, string.format("%s: %d of %d toppled, pinned %d to %d%s",
+		name, down, of, lo, hi, band and " (MuJoCo " .. band .. ")" or ""))
 end
 
-test("faithful set: the piles stand as MuJoCo's with the same bevels, the sweep's work", with(FAITHFUL, function()
+test("legacy set: the piles stand as MuJoCo's with the same bevels, the sweep's work", with(LEGACY, function()
 	local d, of = toppled("block2x3", "pile")
 	expect.eq(of, 72)
 	-- ours 43 (60%); MuJoCo 38 to 45 (53 to 62%); the sweep off 55 (76%)
@@ -256,19 +265,20 @@ test("faithful set: the piles stand as MuJoCo's with the same bevels, the sweep'
 	within("pile7", d, of, 34, 50, "44 to 52")
 end))
 
-test("faithful set: without the sweep the bevels over-fell the piles (the defect it fixes)", with(but(FAITHFUL, {
+test("legacy set: without the sweep the bevels over-fell the piles (the defect it fixes)", with(but(LEGACY, {
 	["collide.prismSweep"] = 0, ["world.islands"] = 0 }), function()
 	local d = toppled("block2x3", "pile")
 	expect.truthy(d >= 50, "block2x3 without the sweep: " .. d .. " of 72 (55 measured)")
 end))
 
-test("faithful set: a touching column of six struck by a baton, the islands' work", with(FAITHFUL, function()
+test("legacy set: a touching column of six struck by a baton, the islands' work", with(LEGACY, function()
 	local d, of = toppled("col6-0", "baton")
 	expect.eq(of, 108)
 	-- ours 50 (46%); MuJoCo 54 to 67 (50 to 62%); without the islands 28 (26%)
 	within("col6-0 baton", d, of, 42, 62, "54 to 67")
 	-- and the same column pushed by its front kubb, kubb on kubb alone: no more than MuJoCo's
 	d, of = toppled("col6-0", "push")
+	expect.eq(of, 54)
 	-- ours 6 of 54 (11%); MuJoCo 5 to 7 (9 to 13%); without the islands 10 (19%)
 	within("col6-0 push", d, of, 2, 9, "5 to 7")
 end))
@@ -280,10 +290,42 @@ end))
 -- MuJoCo), so the column is pushed, not felled. MuJoCo with the same pieces fells 0 to 16
 -- of 60 (0 to 1.3 a throw); ours 12. Without the islands the column took the blow as one
 -- block (every kubb 0.66 to 0.78 m/s in the step of the touch) and fell: 41 of 60.
-test("faithful set: a baton tipped lower end first fells as few of a touching column as MuJoCo's", with(FAITHFUL,
+test("legacy set: a baton tipped lower end first fells as few of a touching column as MuJoCo's", with(LEGACY,
 	function()
 		local list = cases.tipped({ speeds = { 8 }, attitudes = { 135 }, phases = 12 })
 		local d, of = toppled("col5", "tipped", list)
 		expect.eq(of, 60)
 		within("tipped 135 at 8 m/s", d, of, 0, 24, "0 to 16")
 	end))
+
+-- 3.2, on the same rigid plane. The stock and musl Lua runs differ by a
+-- few falls in the baton cases. These are regression checks for the
+-- rounded pieces, independent of the MuJoCo figures for the old set.
+test("rounded pieces: an upright baton reaches into both piles and a touching column", with(FAITHFUL, function()
+	local d, of = toppled("block2x3", "pile")
+	expect.eq(of, 72)
+	within("block2x3", d, of, 37, 47)
+	d, of = toppled("pile7", "pile")
+	expect.eq(of, 84)
+	within("pile7", d, of, 40, 50)
+	d, of = toppled("col6-0", "baton")
+	expect.eq(of, 108)
+	within("col6-0 baton", d, of, 48, 62)
+end))
+
+test("rounded pieces: only the highest, strongest push fells the last kubb in a touching column", with(FAITHFUL, function()
+	local d, of = toppled("col6-0", "push", LIST, function(p, id)
+		expect.eq(p.h, 0.14)
+		expect.eq(p.J, 1)
+		expect.eq(id, "k6")
+	end)
+	expect.eq(of, 54)
+	expect.eq(d, 1)
+end))
+
+test("rounded pieces: a tipped baton skips over the touching column at 8 m/s", with(FAITHFUL, function()
+	local list = cases.tipped({ speeds = { 8 }, attitudes = { 135 }, phases = 12 })
+	local d, of = toppled("col5", "tipped", list)
+	expect.eq(of, 60)
+	expect.eq(d, 0)
+end))

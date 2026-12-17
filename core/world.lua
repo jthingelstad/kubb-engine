@@ -1189,6 +1189,18 @@ function friction.crossMass(b,x,y,z,u,v,w)
 		+ z*(b.i13*u + b.i23*v + b.i33*w)
 end
 
+-- A friction disk has no preferred basis. Comparing components
+-- separately can end a pass early simply by rotating the pitch.
+-- Keep the core's component test when using its axis solver.
+function DRAG.tangentChange(dm, dx, dy)
+	if world.tune.pairDisk > 0 or world.tune.groundDisk > 0 then
+		local d2 = dx*dx + dy*dy
+		if d2 > dm*dm then return sqrt(d2) end
+		return dm
+	end
+	return max(dm, abs(dx), abs(dy))
+end
+
 local function solveManifold(tk, h)
 	local n, kind = h[K_GN], h[K_KIND]
 	local a = h[K_A]
@@ -1227,7 +1239,18 @@ local function solveManifold(tk, h)
 		MF[k] = REC[h[K_G1 + k - 1]][tk] - v   -- what K l must make
 		MA[k] = true
 	end
-	for _ = 1, 2 * n + 2 do
+	-- Dropping a negative point and adding a closing point can cycle
+	-- on a nearly flat patch. The last trial may balance a large push
+	-- against a large pull. Clipping off the pull would create energy.
+	-- If the fast search stalls, check the subsets (at most eight
+	-- points) for nonnegative loads and no closing unloaded point.
+	local fast, best = 2*n + 2, math.huge
+	local limit = fast + (1 << n)
+	for pass = 1, limit do
+		if pass > fast then
+			local mask = pass - fast - 1
+			for k = 1, n do MA[k] = (mask & (1 << (k-1))) ~= 0 end
+		end
 		-- solve the active set (apply the recorded row operations to MB)
 		local na = 0
 		for k = 1, n do
@@ -1274,7 +1297,17 @@ local function solveManifold(tk, h)
 				end
 			end
 			if sk == 0 then break end
+			if pass > fast and -sink < best then
+				-- Retain the feasible loads with the least residual in
+				-- case roundoff prevents a strict solution. The empty
+				-- subset is always feasible. MV is now free scratch.
+				best = -sink
+				for k = 1, n do MV[k] = ML[k] end
+			end
 			MA[sk] = true
+		end
+		if pass == limit then
+			for k = 1, n do ML[k] = MV[k] end
 		end
 	end
 	for q = 0, n - 1 do
@@ -1327,7 +1360,7 @@ local function solveManifold(tk, h)
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
 			if d1 ~= 0 or d2 ~= 0 then
-				dm = max(dm, abs(d1), abs(d2))
+				dm = DRAG.tangentChange(dm, d1, d2)
 				avx, avy = avx + ima * d1, avy + ima * d2
 				awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
 				awy = awy + d1 * r[K_WA1Y] + d2 * r[K_WA2Y]
@@ -1487,8 +1520,7 @@ local function solveManifold(tk, h)
 		local d1, d2 = l1 - r[K_LT1], l2 - r[K_LT2]
 		r[K_LT1], r[K_LT2] = l1, l2
 		if d1 ~= 0 or d2 ~= 0 then
-			if d1 > dm then dm = d1 elseif -d1 > dm then dm = -d1 end
-			if d2 > dm then dm = d2 elseif -d2 > dm then dm = -d2 end
+			dm = DRAG.tangentChange(dm, d1, d2)
 			local px, py, pz = d1 * t1x + d2 * t2x, d1 * t1y + d2 * t2y, d1 * t1z + d2 * t2z
 			avx, avy, avz = avx + ima * px, avy + ima * py, avz + ima * pz
 			awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
@@ -1602,7 +1634,8 @@ function DRAG.solveDig(h, a, n)
 	end
 	-- Express the change as an impulse at the bounding radius for
 	-- comparison with the other constraints' convergence tolerance.
-	local dm = max(abs(x-h.dwx), abs(y-h.dwy), abs(z-h.dwz)) * a.Ix / a.radius
+	local dx, dy, dz = x-h.dwx, y-h.dwy, z-h.dwz
+	local dm = sqrt(dx*dx + dy*dy + dz*dz) * a.Ix / a.radius
 	a.wx, a.wy, a.wz = wx + x, wy + y, wz + z
 	h.dwx, h.dwy, h.dwz = x, y, z
 	return dm
@@ -1690,8 +1723,7 @@ local function solve(tk, list, n)
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
 			if d1 ~= 0 or d2 ~= 0 then
-				if d1 > dm then dm = d1 elseif -d1 > dm then dm = -d1 end
-				if d2 > dm then dm = d2 elseif -d2 > dm then dm = -d2 end
+				dm = DRAG.tangentChange(dm, d1, d2)
 				avx, avy = avx + ima * d1, avy + ima * d2
 				awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
 				awy = awy + d1 * r[K_WA1Y] + d2 * r[K_WA2Y]
@@ -1737,8 +1769,7 @@ local function solve(tk, list, n)
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
 			if d1 ~= 0 or d2 ~= 0 then
-				if d1 > dm then dm = d1 elseif -d1 > dm then dm = -d1 end
-				if d2 > dm then dm = d2 elseif -d2 > dm then dm = -d2 end
+				dm = DRAG.tangentChange(dm, d1, d2)
 				local px, py, pz = d1 * t1x + d2 * t2x, d1 * t1y + d2 * t2y, d1 * t1z + d2 * t2z
 				avx, avy, avz = avx + ima * px, avy + ima * py, avz + ima * pz
 				awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
@@ -1793,8 +1824,7 @@ local function solve(tk, list, n)
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
 			if d1 ~= 0 or d2 ~= 0 then
-				if d1 > dm then dm = d1 elseif -d1 > dm then dm = -d1 end
-				if d2 > dm then dm = d2 elseif -d2 > dm then dm = -d2 end
+				dm = DRAG.tangentChange(dm, d1, d2)
 				local px, py, pz = d1 * t1x + d2 * t2x, d1 * t1y + d2 * t2y, d1 * t1z + d2 * t2z
 				avx, avy, avz = avx + ima * px, avy + ima * py, avz + ima * pz
 				awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
@@ -3361,10 +3391,11 @@ local function run(w, t, dt, stamp, P, cut)
 	local any, pair, row = false, false, false
 	for i = 1, m do
 		local r = REC[i]
-		-- A farther corner can lose its entire trial pressure after a
-		-- nearer corner is solved. A peak from an abandoned speculative
-		-- impulse cannot generate a new bounce or a ground event.
-		if pressure and r[K_KIND] == 1 and r[K_LN] == 0 then
+		-- A nearer point on the ground or another piece can unload
+		-- a speculative contact completely. Its earlier trial peak
+		-- must not start a rebound. The normal constraint stays in
+		-- the patch so a real rebound can still bring it into play.
+		if pressure and r[K_LN] == 0 then
 			r[K_LNMAX] = 0
 		end
 		-- A fully plugged end has zero restitution. It still needs the
@@ -3554,15 +3585,14 @@ local function run(w, t, dt, stamp, P, cut)
 		local r = REC[i]
 		local idx = r[K_IDX]
 		local kind = r[K_KIND]
+		-- A contact can unload again during restitution. Discard its
+		-- peak before recording any hit, sound, support or first touch.
+		if pressure and r[K_LN] == 0 then r[K_LNMAX] = 0 end
 		if kind == 1 or kind == 4 then
 			local a = r[K_A]
 			local k = cSlot[idx]
 			local ln = r[K_LN]
 			local l1, l2 = r[K_LT1], r[K_LT2]
-			-- Restitution takes the whole patch, so a speculative
-			-- corner can gain and lose pressure again in those passes.
-			-- Do not emit a touch from a discarded trial impulse.
-			if pressure and kind == 1 and ln == 0 then r[K_LNMAX] = 0 end
 			if kind == 4 then
 				-- (its friction in the ground's x and y, for next step's warm start)
 				l1, l2 = l1 * r[K_T1X] + l2 * r[K_T2X], l1 * r[K_T1Y] + l2 * r[K_T2Y]

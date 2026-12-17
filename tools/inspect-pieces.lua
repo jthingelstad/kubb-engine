@@ -7,8 +7,7 @@ import "session/api"
 tw.web.session.useTune("pointer")
 -- Keep just the original Kubb for the end-view comparison. Every current
 -- mass, moment, drawing and contact sample comes from the offline build.
-local old = tw.body.new("kubb")
-import "tools/development-profile"
+local old = {bevel=tw.body.tune.bevelSize}
 local wood,body = tw.wood,tw.body
 local data = { pieces = wood.geometry(), legacy = {cut=old.bevel} }
 local function mesh(m)

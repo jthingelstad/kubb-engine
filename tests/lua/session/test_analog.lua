@@ -88,7 +88,7 @@ test("the view gives each control's range, default, value, tick and step", funct
 	expect.eq(c.spin.max, 3)
 	expect.eq(c.spin.tick, 0.25)
 	expect.eq(c.spin.radPerTap, pt.spinPerStep)
-	expect.eq(c.spin.baseRad, tw.drill.tune.spiral)
+	expect.eq(c.spin.baseRad, 0)
 	expect.eq(c.spin.scope, "turn")
 	expect.eq(c.arc.default, plan.arcFor("drill"))
 	-- a tick crosses each range in about a second at 30 frames a second
@@ -101,30 +101,30 @@ test("the view gives each control's range, default, value, tick and step", funct
 end)
 
 test("a kubb's spin is continuous in the physics: no step at a former tap", function()
-	-- drill.body adds the planned spin to the spiral linearly; the plan's solve aims a spun
-	-- kubb by how far it runs on (drill.slideFor, from 0.10), between its spins' tables,
-	-- so the speed moves a little at a time and the same either way
+	-- At neutral the wrist adds nothing. Its contribution grows to
+	-- three rad/s at one mark and is constant beyond it.
 	local q = { projectile = "kubb", px = 0, py = 0, tx = 0.3, ty = 6, release = 135, level = "club", surface = "grass" }
-	local prev
 	for i = -12, 12 do
 		q.spin = i * 0.25
 		local sol = plan.solve(q, {})
 		local L = plan.launch(sol, tw.web.throw.CLEAN, { projectile = "kubb", spin = q.spin, level = "club" }, {})
-		-- (from 0.11 the spiral goes the spin's way, so the launch's spin steps by twice
-		-- the spiral, 6 rad/s, across no spin: under what a dead landing needs either side)
-		expect.near(L.spin, (q.spin < 0 and -1 or 1) * tw.drill.tune.spiral + q.spin * pt.spinPerStep, 1e-9)
-		if prev then
-			expect.near(sol.speed, prev.speed, 0.15, "no step in the solve from one spin to the next")
+		local wrist = math.min(1, math.max(-1, q.spin)) * tw.drill.tune.spiral
+		expect.near(L.spin, wrist + q.spin * pt.spinPerStep, 1e-9)
+		if i > -12 and i < 12 then
+			-- The calibrated neutral drill travels further than a spinning
+			-- one. Check both sides of each interior mark.
+			local mark = q.spin
+			for _,delta in ipairs{-0.00001,0.00001} do
+				q.spin = mark + delta
+				expect.near(plan.solve(q,{}).speed, sol.speed, 0.001, "discontinuous speed at "..mark)
+			end
+			q.spin = mark
 		end
 		local q2 = { projectile = "kubb", px = 0, py = 0, tx = 0.3, ty = 6, release = 135, level = "club",
 			surface = "grass", spin = -q.spin }
-		-- a table measured each way round (1.12.0, tune/drillaim's `signed`: the solver is not
-		-- exactly mirror-symmetric) aims the two ways by what each does, a little apart; the
-		-- core's (one row for both ways) the same
-		local am = tw.drill.tune.measuredAim
-		local tol = (am and am.signed and am.slide[q.surface]) and 0.25 or 1e-12
+		-- Each sign uses the same distance and mirrored lateral correction.
+		local tol = 1e-12
 		expect.near(plan.solve(q2, {}).speed, sol.speed, tol, "the same aim, or nearly, for a spin either way")
-		prev = { speed = sol.speed }
 	end
 end)
 

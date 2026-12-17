@@ -87,7 +87,7 @@ trial("toss rulings restore bases and own wood even after a small slide",functio
 		local b = w.byId[id]
 		b.seated,b.x = false,b.x+0.001
 	end
-	tw.match.carryDebris(m,{kind="toss",side="A"},W.result(w),m.game.turn)
+	tw.match.carryDebris(m,{kind="toss",side="A",pieces=tw.outcome.pieces(m.game,"A")},W.result(w),m.game.turn)
 	local nextWorld = setup(m,"A")
 	for _,id in ipairs{"a2","a3","b3"} do
 		expect.truthy(nextWorld.byId[id].seated)
@@ -104,7 +104,7 @@ trial("an early base raised in place is a new planting",function()
 	D.recordExact(m.debris,m.game,W.result(w),"A")
 	expect.truthy(not setup(m,"A").byId.b3.seated)
 	w.byId.b3.toppled = true
-	tw.match.carryDebris(m,{kind="baton",side="A"},W.result(w),m.game.turn,{token="-"})
+	tw.match.carryDebris(m,{kind="baton",side="A",pieces=tw.outcome.pieces(m.game,"A")},W.result(w),m.game.turn,{token="-"})
 	expect.truthy(setup(m,"A").byId.b3.seated)
 end)
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { bundleLua } from '../../tools/bundle.mjs';
 import { developmentSources } from '../../tools/development.mjs';
 import { createEngine } from './wasm.mjs';
 
@@ -9,6 +10,16 @@ import { createEngine } from './wasm.mjs';
 // Keep the input fixed. Generating it from the current plan would hide
 // any change in the power target, release bar or sample interpretation.
 const stroke = JSON.parse(readFileSync(new URL('../fixtures/timed-blast.json', import.meta.url)));
+
+test('offline candidates and the standard engine differ only by the practice fixture', () => {
+  const expected = bundleLua();
+  for (const field of [false, true]) {
+    const actual = developmentSources({ field });
+    if (field) expected['session/session'] += '\n' + readFileSync(new URL('../../tools/field-practice.lua', import.meta.url), 'utf8');
+    assert.deepEqual(Object.keys(actual), Object.keys(expected));
+    for (const name of Object.keys(expected)) assert.ok(actual[name] === expected[name], name);
+  }
+});
 
 test('the arrival sweep switches physical masses even under the session tune', () => {
   for (const flags of [[], ['--core']]) {
@@ -131,7 +142,7 @@ test('both field tunes plan drills from measured surfaces and continuous signed 
       await lua.doString(`
         local D = tw.drill
         local m = D.tune.measuredAim
-        assert(m == tw.tune.fieldaim and m ~= tw.tune.drillaim)
+        assert(m == tw.tune.fieldaim and m ~= tw.tune.drillaim and m.bySurface)
         assert(tw.autothrow.tune.sharedHand == 1 and tw.world.tune.contactMomentum == 1)
         assert(tw.world.tune.blockSplit == 1 and tw.world.tune.blockPatch == 1)
         assert(tw.world.surfaces.grass.impactStiffness > 0 and not tw.world.surfaces.grid.impactStiffness)

@@ -3,7 +3,7 @@
 -- On both ends of the pitch, undo the rotation and compare the first
 -- transfer of linear and angular velocity on *both* pieces.
 local function development()
-	-- Keep the offline profile separate from the shared session suite.
+	-- Keep test-specific tuning separate from the shared session suite.
 	local env = setmetatable({tw={}}, {__index=_G})
 	env._G = env
 	local loaded = {}
@@ -14,7 +14,6 @@ local function development()
 	end
 	env.import "session/api"
 	env.tw.web.session.useTune("pointer")
-	env.import "tools/development-profile"
 	return env.tw
 end
 
@@ -112,4 +111,41 @@ test("carry a compressive impulse through touching wood inside slop",function()
 		end
 		expect.near(speed,sign,1e-9,"total momentum")
 	end
+end)
+
+-- One contact substep from drill 56020B/18. The incoming kubb spans
+-- two lying pieces. At 10 micrometres lower, a trial impulse on the
+-- far one used to start a rebound even after the solve withdrew it.
+-- The near kubb takes the blow and in turn pushes the far one.
+test("an abandoned impulse cannot transfer a drill hit to the farther kubb",function()
+	local W = development().world
+	W.tune.dt,W.tune.islands,W.tune.blockSplit = 1/960,1,0
+	local function strike(dz)
+		local w = W.new{surface="grass",stakes=false}
+		local far = W.addPiece(w,{id="far",kind="kubb",x=2.08052438,y=4.27680715,z=0.0349998,
+			qw=-0.44263897,qx=-0.44263981,qy=0.55142472,qz=0.5514268})
+		local near = W.addPiece(w,{id="near",kind="kubb",x=2.08463563,y=4.2041753,z=0.03499841,
+			qw=-0.07696744,qx=0.70291517,qy=-0.07701682,qz=-0.70289024})
+		local drill = W.launch(w,"kubb","drill",2.08776142,4.16240564,0.10759455+dz,
+			0.39918442,-0.58548778,0.42054945,0.56656334,
+			0.035313,0.185796,-0.314311,-4.910223,11.725932,-5.713404)
+		w.firstContact = {with="ground"}
+		local direct,relay = 0,0
+		w.onContact = function(_,a,b,_,net)
+			if not b then return end
+			expect.truthy(net>0,"every reported wood contact carries pressure")
+			if a==drill or b==drill then
+				expect.eq(a==drill and b.id or a.id,near.id,"no direct touch on the far kubb")
+				direct = direct+net
+			else
+				relay = relay+net
+			end
+		end
+		W.step(w)
+		expect.eq(w.firstHit and w.firstHit.with,near.id,"first wood")
+		expect.truthy(near.touched and far.touched and relay>0,"pressure reaches the far kubb through the near one")
+		expect.near(direct,0.102,0.001,"net normal impulse in N s")
+		return direct
+	end
+	expect.near(strike(-0.000010),strike(0),0.0001,"impulse across a 10 micrometre shift")
 end)

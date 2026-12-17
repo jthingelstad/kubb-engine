@@ -9,6 +9,7 @@ if not import then
 	end
 end
 import "session/api"
+import "tune/drillaim"
 tw.web.session.useTune("touch")
 local W, S, T, D = tw.world, tw.web.session, tw.web.throw, tw.drill
 local surfaces = {grass={"day","night","tournament"}, foam={"court"}, sand={"beach"},

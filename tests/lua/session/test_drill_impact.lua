@@ -4,6 +4,19 @@ import "session/session"
 tw.web.session.useTune("pointer")
 local W,B = tw.world,tw.body
 
+-- The three reduced examples below observe the impulse at the
+-- end of one unsplit step. A later substep can already be in flight.
+local function single(name, run)
+	test(name,function()
+		local t,w = W.tune,W.surfaces.grass
+		local sub, stiffness = t.groundSub,w.impactStiffness
+		t.groundSub,w.impactStiffness = 0,nil
+		local ok,err=pcall(run)
+		t.groundSub,w.impactStiffness = sub,stiffness
+		if not ok then error(err,0) end
+	end)
+end
+
 local function probe(side,spin,height)
 	local w=W.new{surface="grass",stakes=false,side=side}
 	local b=W.launchDrill(w,"k",0.4,4,0,-28,7,43,18,spin,1,0)
@@ -13,7 +26,7 @@ local function probe(side,spin,height)
 	return w,b
 end
 
-test("a drill feels the ground only once it presses, in both pitch frames", function()
+single("a drill feels the ground only once it presses, in both pitch frames", function()
 	local pressure,rounded=W.tune.contactOnPressure,B.tune.rounded
 	W.tune.contactOnPressure,B.tune.rounded=1,1
 	local ok,err=pcall(function()
@@ -47,7 +60,7 @@ test("a drill feels the ground only once it presses, in both pitch frames", func
 	if not ok then error(err,0) end
 end)
 
-test("a bounce leaves the previous turf resistance behind", function()
+single("a bounce leaves the previous turf resistance behind", function()
 	local t = W.tune
 	local saved = {t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,W.loneFlight,t.releaseDig}
 	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig = 1,1,1,1,1
@@ -86,7 +99,7 @@ end)
 -- The two lower corners are in the swept margin. Only one can reach
 -- the pitch after its pressure arrests the descent. Check the actual
 -- support at the end of the impact step, without specifying a final lie.
-test("a trial impulse cannot make a separated corner bounce",function()
+single("a trial impulse cannot make a separated corner bounce",function()
 	local t=W.tune
 	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded}
 	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded=1,1,1,1,1

@@ -7,7 +7,7 @@ import "session/api"
 import "session/session"
 import "session/json"
 import "core/wood"
-tw.web.session.useTune("pointer") -- the faithful pieces: the bevel and the baton's rim
+tw.web.session.useTune("pointer") -- the faithful pieces: rounded edges and the baton rim
 local json, wood = tw.web.json, tw.wood
 
 local function call(method, a)
@@ -85,13 +85,17 @@ test("wood: a kubb and the king are the engine's boxes, one closed block each", 
 		expect.near(lo[3], -k.hz, 1e-9, kind .. " foot")
 		expect.truthy(woundOutward(p.mesh), kind .. " wound outward")
 		expect.truthy(closed(p.mesh), kind .. " closed")
-		-- the long edges cut as the engine cuts them: no point beyond the chamfer's plane
-		local c = tw.body.tune.bevelSize
-		expect.truthy(tw.body.tune.bevel > 0, "the pointer tune bevels")
+		local r = k.sideRadius
+		expect.eq(tw.body.tune.bevel, 0)
+		expect.eq(p.size.sideRadius, r)
+		local diagonal = 0
 		for i = 0, #p.mesh.positions // 3 - 1 do
 			local x, y = vertex(p.mesh, i)
-			expect.truthy(math.abs(x) + math.abs(y) <= 2 * k.hx - c + 1e-9, kind .. " inside the chamfer")
+			local dx,dy = math.max(0,math.abs(x)-k.hx+r),math.max(0,math.abs(y)-k.hy+r)
+			expect.truthy(dx*dx+dy*dy <= r*r + 1e-12, kind .. " inside the corner arc")
+			diagonal = math.max(diagonal, dx+dy)
 		end
+		expect.near(diagonal, math.sqrt(2)*r, 1e-9, "the diagonal reaches the arc")
 		expect.eq(#p.mesh.parts, #p.mesh.indices // 3, kind .. " a part per triangle")
 	end
 end)
@@ -101,20 +105,22 @@ test("wood: the king's crown is carved, points and notches, inside the engine's 
 	local m = wood.piece("king", "classic", "day").mesh
 	local w, h = 2 * k.hx, 2 * k.hz
 	local d = wood.crownCut * h
-	-- the top of the +x side: points at its corners' chamfers and its middle, notches a
-	-- quarter in from each corner, d below the top
-	local function topAt(y)
+	-- The middle tooth has a flat tip, inset by the roundover. The two
+	-- grooves meet the unrounded side at the bottom of the cuts.
+	local tip, groove = w * k.tipFraction, tw.piece.crown(k).groove
+	local function topAt(x, y)
 		local best = -math.huge
 		for i = 0, #m.positions // 3 - 1 do
 			local px, py, pz = vertex(m, i)
-			if math.abs(px - k.hx) < 1e-9 and math.abs(py - y) < 1e-9 then best = math.max(best, pz) end
+			if math.abs(px - x) < 1e-9 and math.abs(py - y) < 1e-9 then best = math.max(best, pz) end
 		end
 		return best
 	end
-	expect.near(topAt(0), k.hz, 1e-9, "the middle point")
-	expect.near(topAt(w / 4), k.hz - d, 1e-9, "a notch")
-	expect.near(topAt(-w / 4), k.hz - d, 1e-9, "the other notch")
-	-- the very centre of the top is a point too; nothing stands above the box
+	for _, sign in ipairs { -1, 1 } do
+		expect.near(topAt(k.hx - k.endRadius, sign * tip / 2), k.hz, 1e-9, "middle tip")
+		expect.near(topAt(k.hx, sign * groove), k.hz - d, 1e-9, "notch")
+	end
+	-- Nothing stands above the box.
 	local _, hi = extent(m)
 	expect.near(hi[3], k.hz, 1e-9)
 	-- a kubb's top stays flat
@@ -160,7 +166,7 @@ end)
 
 test("wood: the king's carved crown is painted, points and notches, never its foot", function()
 	local s = wood.size("king")
-	local L = wood.layout(s.w, s.bevel)
+	local L = wood.layout(s.w, s.sideRadius, true)
 	local p = wood.paint("king", "usa", "day", nil, s)
 	for k = 0, 7 do
 		local mid = (L.edges[k + 1] + L.edges[k + 2]) / 2
@@ -173,9 +179,9 @@ test("wood: the king's carved crown is painted, points and notches, never its fo
 	expect.eq(#p.foot.rects, 0, "nothing on the foot")
 end)
 
-test("wood: Techno and Black & White draw their lines down the chamfers", function()
+test("wood: Techno and Black & White draw their lines down the rounded edges", function()
 	local s = wood.size("kubb")
-	local L = wood.layout(s.w, s.bevel)
+	local L = wood.layout(s.w, s.sideRadius, true)
 	local mid = (L.edges[2] + L.edges[3]) / 2
 	local face = (L.edges[1] + L.edges[2]) / 2
 	local neon = wood.paint("kubb", "usa", "neon", "B", s)

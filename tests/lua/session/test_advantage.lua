@@ -32,21 +32,24 @@ end
 test("avoid releasing inside our own line kubb, including off-centre aim", function()
 	for _, sign in ipairs { -1, 1 } do
 		local x, side = sign * 1.25, sign == 1 and "A" or "B"
+		-- At 1.1 m the level hand already clears the wood. At 55 cm
+		-- its lowered tail needs a sideways step.
+		expect.eq(board(x,4.10,3,x,side).playerX, x)
 		for _, cm in ipairs { 0, 3, 6, 10 } do
-			local s = board(x, 4.10, 3, x + sign * cm / 100, side)
+			local s = board(x, 4.10, 3.55, x + sign * cm / 100, side)
 			expect.near(s.playerX, cm <= 3 and x - sign * 0.5 or x, 1e-8)
-			expect.eq(s.playerY, 3)
+			expect.eq(s.playerY, 3.55)
 			expect.eq(s.markerX, x)
 			expect.truthy(not s.stanceSet)
 			local t, hit = first(s)
 			expect.truthy(t > 0)
 			expect.eq(hit, "far")
 		end
-		local s = board(x, 4.1, 3, x, side)
+		local s = board(x, 4.1, 3.55, x, side)
 		T.setTarget(s, x + 0.01, 4.10, false)
 		expect.near(s.playerX, x + 0.01 - sign * 0.5, 1e-8)
 		expect.eq(s.markerX, x + 0.01)
-		T.setStance(s, x, 3)
+		T.setStance(s, x, 3.55)
 		T.setTarget(s, x, 4.10, true)
 		expect.eq(s.playerX, x)
 		local t, hit = first(s)
@@ -78,11 +81,11 @@ test("decline a step that brings the king in line; leave the computer alone", fu
 	expect.eq(s.playerX, 1.25)
 end)
 
-test("a blocked alternative keeps the original stance; a clear step keeps touch arc and tilt", function()
-	local extra = { id = "other", kind = "kubb", half = "A", role = "field", x = 0.77, y = 3.1 }
-	local s = board(1.25, 4.1, 3.1, 1.25, "A", extra)
-	expect.eq(s.playerX, 1.25)
-	s = board(1.25, 4.1, 3.1, 1.25, "A")
+test("a blocked alternative sends the stance the other way; a clear step keeps touch arc and tilt", function()
+	local extra = { id = "other", kind = "kubb", half = "A", role = "field", x = 0.77, y = 3.55 }
+	local s = board(1.25, 4.1, 3.55, 1.25, "A", extra)
+	expect.eq(s.playerX, 1.75)
+	s = board(1.25, 4.1, 3.55, 1.25, "A")
 	T.setArc(s, 60)
 	T.stepSide(s, 1)
 	local tilt = s.tilt

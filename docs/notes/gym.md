@@ -378,8 +378,8 @@ run prints the counts.
 
 **What is refused.** Before the matches it plays `--probe` seeds (default 2) both ways
 round without forensics and refuses a spec that sets a number nothing reads while that
-team acts: a number a module copied into a local at import (`pitch.kubbLong`: core/raising
-keeps half of it), or one that team never reaches (`autothrow.tune.inkast.pro.row` on a
+team acts: a number copied at import (core/body copies `piece.legacy.cut` to
+`body.tune.bevelSize`), or one that team never reaches (`autothrow.tune.inkast.pro.row` on a
 club team). It also refuses a value equal to the shipped one, an unknown policy and a path
 that is not a number. A number read only rarely (a punishment kubb's grid) may need a larger
 `--probe`. What cannot be switched by team at all: code, strings and booleans, the session's

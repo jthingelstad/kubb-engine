@@ -55,9 +55,9 @@ throw.tune = {
 	halfWidth = 2.5,      -- the line is 5 m wide (DESIGN 2)
 	backMax = 3.0,        -- m the player may step back from the throwing line
 	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near
-	fixedAimHeight = false, -- development: plan the same strike through gaps between targets
-	carryArc = false, -- development: draw the baton through still air with drag
-	timedLimit = false, -- development: keep POWER and RELEASE within the timed throw
+	fixedAimHeight = true, -- plan the same strike through gaps between targets
+	carryArc = true, -- draw the baton through still air with drag
+	timedLimit = true, -- keep POWER and RELEASE within the timed throw
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
 	overDeg = 150,        -- backswing degrees past which the clock shows overpowered (11 o'clock)

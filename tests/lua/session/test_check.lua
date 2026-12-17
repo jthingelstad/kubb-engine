@@ -309,7 +309,7 @@ test("check: the arm's release pins a person's lean and turn; a forged one is re
 				f.launch.tip = f.launch.tip + 0.02
 				expect.truthy(not check.throw(s, f).ok, "a forged lean")
 				f = copy(a)
-				f.launch.tumble = f.launch.tumble * 1.02
+				f.launch.tumble = f.launch.tumble + 0.02 -- also for a level launch with zero turn
 				expect.truthy(not check.throw(s, f).ok, "a forged turn")
 				f = copy(a)
 				f.launch.tip = nil
