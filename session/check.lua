@@ -235,6 +235,15 @@ local function tryTilt(ctx, sol, ptilt, taps)
 		local ratio = L.speed / base
 		local lenLo = max(t.lenMin, -check.ZMAX * sdLen)
 		local lenHi = check.ZMAX * sdLen
+		-- Speed comparisons below allow rounding at the flick limits.
+		-- Do not let that slack start or stop rotation. Use the nearest
+		-- achievable speed, with the same multiplication order as launch.
+		if not kubb and sol.arm and t.flatHand == 1 then
+			local reachable = max(base * lo * sqrt(1 + lenLo), min(L.speed, base * hi * sqrt(1 + lenHi)))
+			if plan.flatBaton(sol, reachable) ~= flight.levelGrip(L.tumble, L.tip) then
+				return false, 6, "the grip requires a flick outside the swing's range"
+			end
+		end
 		lo = max(lo, ratio / sqrt(1 + lenHi))
 		hi = min(hi, ratio / sqrt(1 + lenLo))
 	end
