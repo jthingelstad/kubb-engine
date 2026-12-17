@@ -82,6 +82,7 @@ world.tune = {
 	                       -- the pieces can close in one step (speculative contacts)
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
+	groundSub = 0,        -- development: use the island step for ground approaches too
 	warmClosing = 0,      -- development: discard the last impulse if already separating
 	contactOnPressure = 0, -- development: keep free flight and fresh turf until an impulse
 	restitutionSpeed = 0.4,-- m/s; slower impacts do not bounce
@@ -1767,6 +1768,7 @@ local function loneStep(w, b, t, P)
 	local spin = sqrt(wx * wx + wy * wy + wz * wz) * 1.5 * r
 	local low = b.z - r - t.margin - LONE_SLACK
 	-- the ground: every point is above the ground contact margin
+	if t.groundSub > 0 then avz = sqrt(vx * vx + vy * vy + vz * vz) end
 	if low <= (avz + g * dt + spin) * dt then return false end
 	-- the pairs: higher than every other body's bounding sphere by the reach
 	if low - w.loneTop <= (sqrt(vx * vx + vy * vy + vz * vz) + g * dt + spin) * dt then return false end
@@ -1843,6 +1845,24 @@ local function loneStep(w, b, t, P)
 	b.sleepTime = 0
 	if P then P.lone = P.lone + pc() - pt end
 	return true
+end
+
+-- The search margin alone cannot wake a settled piece again. Check the
+-- same approach speed and gap used by the speculative normal constraint.
+-- Both possible contact points have the same velocity along the normal.
+local function reachesSleeper(b,first,dt)
+	for k=first,C.n do
+		local gap=cSep[k]
+		if gap<=0 then return true end
+		local x,y,z=cPx[k]-b.x,cPy[k]-b.y,cPz[k]-b.z
+		local vx=b.vx+b.wy*z-b.wz*y
+		local vy=b.vy+b.wz*x-b.wx*z
+		local vz=b.vz+b.wx*y-b.wy*x
+		local vn=vx*cNx[k]+vy*cNy[k]+vz*cNz[k]
+		if cA[k]~=b then vn=-vn end
+		if gap+vn*dt<=0 then return true end
+	end
+	return false
 end
 
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
@@ -2031,6 +2051,9 @@ local function run(w, t, dt, stamp, P)
 								or a.wx * a.wx + a.wy * a.wy + a.wz * a.wz > wakeAng2
 								or a.wokeStep == stamp then o, s = b, j end
 						end
+						if o and o.everAwake and t.contactOnPressure > 0
+							and a.wokeStep ~= stamp and b.wokeStep ~= stamp
+							and not reachesSleeper(o==a and b or a,before+1,dt) then o=nil end
 						if o then
 							epoch = epoch + 1
 							o.awake = true
@@ -2273,7 +2296,10 @@ local function run(w, t, dt, stamp, P)
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
 					if ISL then wf = warmF * dt / a.dtPrev end
-					if t.warmClosing > 0 and v0 >= 0 then wf = 0 end
+					-- An impact is a one-off impulse, not a sustained force.
+					-- Replaying it across a switch to a longer step multiplies
+					-- the landing by the ratio of the two step lengths.
+					if t.warmClosing > 0 and (v0 >= 0 or (ISL and dt > a.dtPrev and a.impact == a.runPrev)) then wf = 0 end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
@@ -3265,6 +3291,11 @@ local function islandStep(w, t, P)
 						and (not c.fixture or nearFixture(c, dx, dy, dz, r + tm + s * dt)) then near = true break end
 				end
 			end
+			-- The ground is also a potential collision partner. An
+			-- unrelated sleeper nearby used to give a landing eight
+			-- times the resolution of the same throw in an empty field.
+			-- Use the same point-speed bound as for moving wood.
+			if not near and t.groundSub > 0 and body.lowestZ(b) <= tm + s * dt then near = true end
 			if near then
 				b.isle = ISLE; island = true
 				if s > fast then fast = s end

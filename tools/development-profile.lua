@@ -5,3 +5,4 @@ tw.web.throw.tune.fixedAimHeight = true
 tw.world.tune.groundDisk = 1
 tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1
+tw.world.tune.groundSub = 1

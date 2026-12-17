@@ -195,7 +195,9 @@ for g=lo,hi do
     local b=w.byId.k
     local spinIn=b.r13*b.wx+b.r23*b.wy+b.r33*b.wz
     local done=step(w)
-    if not before and b.groundImpulse>0 then
+    -- The impulse can already be over by the last substep. The first
+    -- ground event persists through the end of the enclosing step.
+    if not before and w.firstContact and w.firstContact.with=="ground" then
      before,after=spinIn,b.r13*b.wx+b.r23*b.wy+b.r33*b.wz
     end
     return done
