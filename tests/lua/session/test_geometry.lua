@@ -95,6 +95,30 @@ local function upright(kind,x,y,z)
 	return b
 end
 
+profile("each friction lever reaches its own surface", function()
+	local a=upright("kubb",0,0,0.075)
+	for _,gap in ipairs{0.002,-0.001} do
+		-- Offset sideways so the routine takes samples from both objects.
+		local b=upright("kubb",2*a.hx+gap,0.005,a.z)
+		for _,order in ipairs{{a,b},{b,a}} do
+			local p,q=order[1],order[2]
+			collide.reset()
+			collide.boxBox(p,q,0.003)
+			expect.truthy(C.n>0)
+			local forward,reverse=false,false
+			for i=1,C.n do
+				if C.feat[i]<512 then forward=true else reverse=true end
+				local x,y,z=C.px[i],C.py[i],C.pz[i]
+				expect.near(C.sep[i],gap,1e-10)
+				expect.near(piece.distance(p,x-p.x,y-p.y,z-p.z),0,1e-9)
+				x,y,z=x-gap*C.nx[i],y-gap*C.ny[i],z-gap*C.nz[i]
+				expect.near(piece.distance(q,x-q.x,y-q.y,z-q.z),0,1e-9)
+			end
+			expect.truthy(forward and reverse)
+		end
+	end
+end)
+
 profile("baton, aiming probe and neighbouring Kubb agree on diagonal contact", function()
 	local a=upright("kubb",0,0,0.075)
 	for deg=0,90,5 do

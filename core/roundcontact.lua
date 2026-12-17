@@ -49,8 +49,9 @@ local function candidate(B, x,y,z, gap, u,v,w, radius, feature, sign)
 	local i = count + 1
 	count = i
 	if i == 1 or gap < G[deepest] then deepest = i end
-	-- Midway between the two surfaces. Reverse the normal when testing B into A.
-	local t = radius + 0.5*gap
+	-- The solver takes P on A, then P - gap*N on B. When testing
+	-- B into A, go from the sampled ball all the way to A instead.
+	local t = sign == 1 and radius or radius + gap
 	PX[i] = B.x+B.r11*x+B.r12*y+B.r13*z - t*nx
 	PY[i] = B.y+B.r21*x+B.r22*y+B.r23*z - t*ny
 	PZ[i] = B.z+B.r31*x+B.r32*y+B.r33*z - t*nz
