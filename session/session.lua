@@ -1037,6 +1037,12 @@ end
 function Session:aimView()
 	local ts = self.ts
 	local sol = ts.sol
+	-- A level, non-rotating baton has no plane of rotation for TILT to
+	-- lean. A low ARC by itself says nothing about whether it turns.
+	local flatBaton
+	if plan.tune.flatHand == 1 and ts.projectile == "baton" then
+		flatBaton = sol.armShare == 0
+	end
 	local arc = nil
 	if throw.tune.arc and (ts.drill or ts.projectile ~= "kubb") and not (ts.watching and not ts.cpuTarget) then
 		local pts = throw.arcPoints(ts)
@@ -1071,6 +1077,7 @@ function Session:aimView()
 		thrower = { x = ts.playerX, y = ts.playerY, swivel = ts.swivel, set = ts.stanceSet },
 		plan = {
 			release = sol.release or ts.release, arcSet = ts.arcSet, tilt = ts.tilt, spin = ts.spin,
+			flatBaton = flatBaton,
 			level = throw.levelFor(ts), speed = sol.speed, loft = sol.loft, swivel = sol.swivel, dist = sol.dist,
 			back = sol.back, powerLo = sol.powerLo, powerHi = sol.powerHi,
 			releaseLo = sol.releaseLo, releaseHi = sol.releaseHi,

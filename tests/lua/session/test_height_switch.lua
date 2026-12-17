@@ -6,16 +6,16 @@ local T, P = tw.web.throw, tw.plan
 
 local function trial(name, run)
 	test("baton height: " .. name, function()
-		local old, hand = T.tune.fixedAimHeight, P.tune.flatHand
+		local old, hand, arc = T.tune.fixedAimHeight, P.tune.flatHand, T.tune.carryArc
 		T.tune.fixedAimHeight = true
 		local ok, err = pcall(run)
-		T.tune.fixedAimHeight, P.tune.flatHand = old, hand
+		T.tune.fixedAimHeight, P.tune.flatHand, T.tune.carryArc = old, hand, arc
 		if not ok then error(err, 0) end
 	end)
 end
 
-local function field(side, d)
-	local s = T.new { surface = "grass" }
+local function field(side, d, scene)
+	local s = T.new { surface = "grass", scene = scene }
 	local y = math.max(4.15, d)
 	T.prepare(s, { side = side, lineY = 0, forwardY = y - d, projectile = "baton", batonId = "b",
 		targets = { "k" }, pieces = {
@@ -23,6 +23,48 @@ local function field(side, d)
 		} })
 	return s, y
 end
+
+-- Compare against the actual free body, not the aim solver. Omit the target
+-- from the world so it cannot change the final samples on the way down.
+local function compareArc(side, d, arc, scene)
+	local s, y = field(side, d, scene)
+	T.setStance(s, side == "A" and 0.85 or 1.15, y - d)
+	if arc then T.setArc(s, arc) end
+	local p, W = s.sol, tw.world
+	local L = T.playerLaunch(s, { back = p.back, releaseAngle = p.release, flickFrac = 1,
+		pull = 1, smoothness = 1, how = "stopped" })
+	local w = W.new { scene = scene, stakes = false }
+	local b = W.launchBaton(w, s.playerX, s.playerY, L.swivel, L.loft, L.speed, L.tumble, L.tilt,
+		"b", p.handZ, p.handFwd, L.tip)
+	local pts = T.arcPoints(s)
+	expect.eq(#pts, T.tune.arcPoints - T.tune.arcSkip + 1)
+	local n = 0
+	local x, y0, z, t0
+	for i, pt in ipairs(pts) do
+		local t = p.flightT * (i + T.tune.arcSkip - 1) / T.tune.arcPoints
+		while w.time < t and not w.firstContact do
+			x, y0, z, t0 = b.x, b.y, b.z, w.time
+			W.step(w)
+		end
+		if w.firstContact then break end
+		local f = (t - t0) / (w.time - t0)
+		expect.near(pt[1], x + f * (b.x - x), 0.001, "across")
+		expect.near(pt[2], y0 + f * (b.y - y0), 0.001, "range")
+		expect.near(pt[3], z + f * (b.z - z), 0.001, "height")
+		n = n + 1
+	end
+	expect.truthy(n >= #pts - 1)
+end
+
+trial("drawn baton follows the clean launch through still air at every arc sample", function()
+	T.tune.carryArc, P.tune.flatHand = true, 1
+	for _, side in ipairs { "A", "B" } do
+		for _, d in ipairs { 1, 1.5, 1.8, 2, 4, 8 } do
+			for _, arc in ipairs { false, 45, 90, 165 } do compareArc(side, d, arc, "day") end
+		end
+		compareArc(side, 8, 165, "mars")
+	end
+end)
 
 trial("a free marker crossing the snap radius keeps its line, power, turn and drawn carry", function()
 	for _, hand in ipairs { 0, 1 } do
