@@ -139,7 +139,8 @@ world.tune = {
 	pitchLength = 8,
 	outMargin = 0.04,      -- m beyond a pitch line before a center counts as out (base kubbs
 	                       -- stand centered on the baselines)
-	maxTime = 12,          -- s; a throw is called at rest after this long regardless
+	maxTime = 12,          -- s before an unfinished throw reaches its deadline
+	gravityClock = 0,     -- development: allow equal free-fall times on low-gravity pitches
 	islands = 0,           -- n > 0 (built switched off; tune/faithful.lua): the island, every awake piece within
 	                       -- reach of another piece, is stepped in n substeps of dt / n, its pair contacts
 	                       -- warm started substep to substep and step to step; the rest once (world.step,
@@ -4079,12 +4080,23 @@ local function hasAwakeBody(w)
 	return false
 end
 
+-- A fall over the same distance takes time proportional to 1/sqrt(g).
+-- Give low-gravity throws the same number of fall times. This only
+-- extends the outer safety limit. Sleep and all forces are unchanged.
+function world.timeLimit(w)
+	local t = world.tune
+	if t.gravityClock == 1 and w.law and w.law.g and w.law.g > 0 and w.law.g < t.g then
+		return t.maxTime * sqrt(t.g / w.law.g)
+	end
+	return t.maxTime
+end
+
 -- The same tolerance at a partial-run boundary and at the simulation deadline
 -- accounts for the accumulated rounding of the fixed time step.
 local timeEpsilon = 1e-9
 function world.completion(w)
 	if not hasAwakeBody(w) then return "rest" end
-	if w.time >= world.tune.maxTime - timeEpsilon then return "deadline" end
+	if w.time >= world.timeLimit(w) - timeEpsilon then return "deadline" end
 end
 
 -- Existing callers stop at either terminal condition.
@@ -4094,7 +4106,7 @@ end
 
 -- Step until at rest or for at most `seconds` more.
 function world.run(w, seconds)
-	local stop = w.time + (seconds or world.tune.maxTime)
+	local stop = w.time + (seconds or world.timeLimit(w))
 	while not world.isAtRest(w) and w.time < stop - timeEpsilon do world.step(w) end
 	return w
 end

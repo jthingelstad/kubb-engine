@@ -20,10 +20,21 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
 
 ## Current offline build, December 17
 
-- Computer batons now use the player's arm and wrist model. The level
-  still controls the computer's errors, including on King shots. No random
-  error enters a human release. When watching the computer, the guide
-  uses its chosen stance and ARC. The throw still accepts an off-center aim.
+- All computer turns, including the opening toss, go through the same
+  `plan.timedLaunch` as the player. The computer uses Standard. Beginner,
+  Club and Pro choose strategy, tap errors and legal TILT positions. A
+  player's Easy, Standard or Hard setting stays independent. Replay a
+  noisy throw through the touch reader in `test_shared_hand.lua`.
+- The SPIN slider is signed. From zero to one mark, the magnitude rises
+  continuously from 0 to 25 rad/s. Each further mark adds 22 rad/s.
+  The inverse mapping checks the plan on replay. A neutral release can
+  start turning when air or ground applies torque.
+- The marker estimates where a clean drill may stop. See
+  [the measurement method](#measuring-the-drill-marker). A real throw
+  can still run past the marker, go out or hit another piece.
+- Loaded contacts now transport angular momentum across the pose update.
+  Two saved low, spinning drills both settle on a side at 240 Hz. The
+  final positions remain sensitive to which corner lands first.
 - Ground drag used to switch abruptly as a block passed about 30°.
   Blend end and side resistance by the squared vertical component of
   its long axis and its complement. Apply resistance at contacts carrying
@@ -637,7 +648,8 @@ bracket the first full step with ground pressure. The native harness takes
 | Rounded only | 0 | 12 | 10 |
 | Development | 0 | 3 | 0 |
 
-Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
+The following spin counts predate neutral SPIN, the new marker table and
+the loaded rotation fix. Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
 (seeds 461–660) at each whole SPIN setting. Both directions use the same
 marks. The aim includes the planner's usual roll compensation. The zero
 setting still has a natural 3 rad/s spiral. Count an end within 2° of
@@ -777,3 +789,83 @@ a largest initial overlap of 0.548 mm. This checks for regressions. In the
 separate three paired Pro games one of 106 drills stood on end and none
 of the same releases did on empty grass. Keep the earlier cases above
 for diagnosis. The seeds now reach different positions.
+
+## The timed release
+
+The computer still decides where to stand, which piece or gap to aim at
+and which ARC and SPIN to use. Its seeded length and lateral errors
+become POWER and RELEASE offsets on the same bars a person sees. The
+bars judge the resulting taps, including in-band forgiveness. Full flick
+and an unshaken hand are the properties of both clients' timed stroke.
+No additional length, wobble, turn or scatter is drawn after the taps.
+The random stream still advances over retired draws. A diagnostic
+zero-error throw uses exact bar centers. Ordinary computer throws are
+rounded to 1/1024 degree and constrained to the playable stroke.
+The ordinary profile retains its previous hand for replay compatibility.
+
+## Loaded rotation
+
+Contact impulses, relaxation and rebound are calculated in the contact
+frame from the start of the interval. Keeping angular velocity after
+rotating the body changes world angular momentum when the axial and
+transverse inertias differ. Subtract the solver's free gyro prediction,
+convert the solved velocity to momentum with the old inertia, then
+convert it back with the new inverse inertia. This applies to all loaded
+axisymmetric inertia tensors in the development build. Free flight uses
+its own turn. Check an independent single-corner impulse, free rotation
+and the two frozen launches in `test_contact_momentum.lua`. No code
+chooses a resting face. Stability at one timestep cannot establish the
+real frequency of upright landings.
+
+## Low-gravity observation time
+
+On Mars the long low drill in terrain fixture 1010 was still moving
+at 12 s. On an empty pitch its center was over 77 m downrange. It
+settled at 14.74 s with the new neutral release. The development build
+scales the maximum waiting time by the free-fall time ratio for lower
+gravity, about 19.5 s on Mars. Normal gravity stays at 12 s. This is
+a guard against cutting a moving flight short. A true deadline is
+still reported separately from sleep. Check the six isolated throws
+with `node tools/geometrycheck.mjs development terrain`.
+
+## Measuring the drill marker
+
+The field build has an independent landing table. Rebuild from the
+engine root with Wasmoon or run the same Lua workers in a field bundle
+with the native reference math host. Each worker writes only completed
+flights. The extra time allowed to observe long rolls in these scripts
+does not change the game clock. Keep the worker diagnostics on stderr.
+
+```sh
+out=$(mktemp -d)
+for name in detail sand snow grid foam regolith; do
+  for worker in 1 2 3 4 5 6; do
+    node tools/drill-aim.mjs measure "$name" "$worker" 6 > "$out/$name-$worker" || exit 1
+  done
+done
+node tools/fieldaim.mjs "$out" > "$out/map.lua" && cp "$out/map.lua" tools/fieldaim.lua
+node tools/development.mjs --field
+for surface in grass sand snow grid foam regolith; do
+  node tools/drill-aim.mjs check "$surface" 24
+done
+```
+
+Each cell specifies a signed spin, launch loft and unadjusted carry.
+The 13 spin positions include both hands and quarter steps up to the
+first mark. The nine lofts span 7–57°. The five non-grass surfaces use
+eight carry distances and 32 launches per cell. The grass pass
+(`detail`) uses 38 distances and 12 launches per cell, including
+12.5 cm intervals at 3–5.5 m. Small offsets sample nearby carries,
+headings and lofts on both ends of a pitch. The generator pools opposite
+spins by reflecting lateral travel. Zero spin has no preferred side.
+It preserves local means on grass and smooths the coarser surfaces in
+range. An optional `measure grass` runs the older coarse grid for
+comparison and is excluded from the final table.
+
+The holdout uses new pitch seeds, stances, targets and intermediate
+lofts with centered timed taps. It alternates only the planner's table
+and measures straight-line distance from each marker to the actual
+rest. All contacts use the same solver. Fixtures and other pieces are
+excluded from this prediction check. A separate crowded-throw test
+is needed to evaluate strategy. These are measurements of simulation
+behavior. No tournament scores enter the table.

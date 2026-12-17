@@ -177,7 +177,7 @@ local function probe() checkpoint("probe") end
 -- world.run (core/world) a step at a time with a checkpoint before each: the same steps
 -- in the same order. Given to core/match as m.run for settling standing pieces.
 local function slicedRun(w)
-	local stop = w.time + world.tune.maxTime
+	local stop = w.time + world.timeLimit(w)
 	while not world.isAtRest(w) and w.time < stop - 1e-9 do
 		checkpoint("step")
 		world.step(w)
