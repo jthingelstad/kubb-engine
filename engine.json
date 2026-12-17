@@ -19,7 +19,7 @@
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"
   },
   "files": {
-    "core/autothrow.lua": "bddbca2f24d405f5d618a8854e110cd2d17245fac42319fc3d1fca41891431d6",
+    "core/autothrow.lua": "f34b6a4449f55fe544bcf97b0e134b034371240b39ec1edac7cfc0dc18294704",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "f5869d9d2acd231d7d3306437d6644a4ee1e532ef2d4332202141a0d4b325ffb",
     "core/botnames.lua": "da9c937812374d8f17f1536b41e86603418afcfb022460d840eef42786c61710",
@@ -66,8 +66,8 @@
     "core/scenes.lua": "6cd1b072c64c17241900d80b9afb02ffb6db67597d190b5c859798fdb829894c",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
     "core/tags.lua": "f9b2001c0b4e764863eafaeef6e97354b12b14b81f07e3344641ceb1a50a0889",
-    "core/throwplan.lua": "8fba8d053174a69c3d27d55f5cc903826680f5f06b88a43e3ca25ce7980cfb94",
-    "core/togo.lua": "b9d5b3573593581f22373ddd756afda7d009be07ed6675b64e80b2bd5872f7cf",
+    "core/throwplan.lua": "c8e1aa51ace2ff323579f1e48355fa73b2d8686f918f30ffce95d1c5d8b1675a",
+    "core/togo.lua": "8e6580c08828c02afc6070984323aa45dbae93336977ab802cc0d80ee2b34463",
     "core/trace.lua": "677a86eeea08ff9cfae63f57a0852f7e3a140428de278db0da6c1cf63ddc1896",
     "core/tw.lua": "d3bb3a81977440239e9024e243aa3b3dce2ba418b19d87075b8268b73aeff167",
     "core/typednames.lua": "4cefc91e7b7b80ecdae70e0c6f0c96aa39c6672f3d065d9945a894c8f801f31c",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "04ef16aa5e73907b17abf6974b96dadd2814de4181b256d5320342dbe371fd79"
+    "sha256": "c8f336d7064d300dbb9961c343b6b120e2dc8a0ef3f0352c79a454765643e7d8"
   }
 }

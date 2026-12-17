@@ -30,6 +30,7 @@ local flight, swing, plan, world = tw.flight, tw.swing, tw.plan, tw.world
 local autothrow = {}
 
 autothrow.tune = {
+	sharedHand = 0, -- use the Standard meter and the same arm and wrist for all computer batons
 	level = "club",          -- the throw level it solves at (tw.plan.levels) when none is given
 	-- the swing's mistakes times this at each level (autothrow.cpuLevel); pro is
 	-- the recorded tournament games (Jamie, 2026-11-17), club and beginner below it.
@@ -329,6 +330,30 @@ function autothrow.cpuLevel(name)
 	return cpuLevels[name] or cpuLevels[autothrow.tune.level] or cpuLevels.club
 end
 
+-- Choose still owns target, stance and ARC. Give the computer the same
+-- equipment and meter as a person. A level describes its mistakes only.
+-- The opening toss and a turn must go through the same two calls.
+function autothrow.solve(q)
+	if autothrow.tune.sharedHand == 1 and q.projectile == "baton" then
+		q.meter = plan.meter("standard")
+	end
+	return plan.solve(q, {})
+end
+
+function autothrow.release(q, sol, sw, opts)
+	if q.meter then
+		local r = opts.nerves
+		if r then
+			-- Preserve the order and number of draws. Only a synthetic
+			-- swing supplies these errors. The meter never draws a miss.
+			opts.handError = { level = opts.level or q.level,
+				side = r.normal(1), length = r.normal(1), turn = r.normal(1) }
+		end
+		opts.level, opts.nerves, opts.arcOnly = nil, nil, true
+	end
+	return plan.launch(sol, sw, opts, {})
+end
+
 -- A throw for match setup `s` (view frame): Choose (cpu.decide: the target, the spot,
 -- the stance and the arc, and why) then the hand. scale (default 1) multiplies every
 -- mistake: below 1 a steadier thrower. level: a tw.plan level (default the thrower's,
@@ -361,7 +386,7 @@ function autothrow.choose(s, r, scale, level)
 	-- since its arc goes by the distance from there)
 	local st = it.stance or plan.stance(tx, ty, s.lineY, it.standY, t.halfWidth, {})
 	q.px, q.py, q.tx, q.ty, q.release = st.x, st.y, tx, ty, it.arc
-	local sol = plan.solve(q, {})
+	local sol = autothrow.solve(q)
 	if q.projectile == "kubb" then
 		-- the inkast's hand by level (tune.inkast), not the level's swingScale
 		local ik = t.inkast[lname]
@@ -383,8 +408,8 @@ function autothrow.choose(s, r, scale, level)
 	end
 	-- the nerves are the player's (tw.plan.launch), drawn from this stream;
 	-- scale 0 is the clean throw, no nerves either
-	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
-		nerves = scale > 0 and r or nil, handTilt = handTilt, setup = s }, {})
+	local L = autothrow.release(q, sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
+		nerves = scale > 0 and r or nil, handTilt = handTilt, setup = s })
 	local a = { x = st.x, y = st.y, swivel = L.swivel, loftDeg = L.loft, speed = L.speed,
 		tumbleRate = L.tumble, tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = it.on,
 		tip = L.tip }
