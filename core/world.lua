@@ -80,6 +80,8 @@ world.tune = {
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
+	groundDisk = 0,       -- development: solve a block's two ground tangents together
+	warmClosing = 0,      -- development: discard the last impulse if already separating
 	contactOnPressure = 0, -- development: keep free flight and fresh turf until an impulse
 	restitutionSpeed = 0.4,-- m/s; slower impacts do not bounce
 	batonTurnHold = 1,     -- share of the ground's rolling resistance (surf.roll) that also holds a
@@ -1227,6 +1229,38 @@ local function solveManifold(tk, h)
 	return dm
 end
 
+-- Holding the current normal pressure fixed, minimize the contact's kinetic
+-- energy over the circular Coulomb disk. In the unconstrained case both
+-- tangential velocities vanish. When sliding, (K + t I) p = u, |p| = cap.
+-- K is the complete symmetric 2x2 inverse effective mass in the plane.
+-- The previous impulse o is already in v, hence u = K o - v.
+local function groundTangent(k1, k2, c, o1, o2, v1, v2, cap)
+	if cap <= 0 then return 0, 0 end
+	local u = k1 * o1 + c * o2 - v1
+	local v = k2 * o2 + c * o1 - v2
+	local d = k1*k2 - c*c
+	local x,y = (k2*u-c*v)/d, (k1*v-c*u)/d
+	local n2 = x*x+y*y
+	if n2 <= cap*cap then return x,y end
+	-- Solve for p/cap on a unit disk. Keep the normal multiplier in
+	-- velocity units so that a tiny (grazing) load does not overflow.
+	k1, k2, c = k1 * cap, k2 * cap, c * cap
+	-- Bound the secular root from below by the largest eigenvalue,
+	-- then use Newton on the reciprocal norm (monotone, concave).
+	local t = max(0,sqrt(u*u+v*v) - 0.5*(k1+k2+sqrt((k1-k2)*(k1-k2)+4*c*c)))
+	for _ = 1, 7 do
+		local a,b = k1+t,k2+t
+		d = a*b - c*c
+		x,y = (b*u-c*v)/d,(a*v-c*u)/d
+		n2 = x*x+y*y
+		local n = sqrt(n2)
+		if n <= (1+1e-9) then break end
+		t = t + (n - 1) * n2 * d / (b*x*x - 2*c*x*y + a*y*y)
+	end
+	local s = cap/sqrt(n2)
+	return x*s,y*s
+end
+
 local function solve(tk, list, n)
 	local dm = 0
 	for i = 1, n do
@@ -1272,12 +1306,18 @@ local function solve(tk, list, n)
 			local v1 = avx + awy * a1y + awz * a1z
 			local v2 = avy + awx * a2x + awz * a2z
 			local o1, o2 = r[K_LT1], r[K_LT2]
-			local l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
-			local cap = r[K_MU] * lam
-			local m2 = l1 * l1 + l2 * l2
-			if m2 > cap * cap then
-				local s = (m2 > 0) and (cap / sqrt(m2)) or 0
-				l1, l2 = l1 * s, l2 * s
+			local l1, l2
+			if world.tune.groundDisk > 0 and a.shape == 1 then
+				local cross = a1y * r[K_WA2Y] + a1z * r[K_WA2Z]
+				l1, l2 = groundTangent(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2, v1, v2, r[K_MU] * lam)
+			else
+				l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
+				local cap = r[K_MU] * lam
+				local m2 = l1 * l1 + l2 * l2
+				if m2 > cap * cap then
+					local s = (m2 > 0) and (cap / sqrt(m2)) or 0
+					l1, l2 = l1 * s, l2 * s
+				end
 			end
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
@@ -2190,6 +2230,7 @@ local function run(w, t, dt, stamp, P)
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
 					if ISL then wf = warmF * dt / a.dtPrev end
+					if t.warmClosing > 0 and v0 >= 0 then wf = 0 end
 					ln, l1, l2 = a.gN[k] * wf, a.gT1[k] * wf, a.gT2[k] * wf
 				else
 					-- a new contact: how steeply and how fast did it arrive?
@@ -2403,6 +2444,7 @@ local function run(w, t, dt, stamp, P)
 						for q = 1, pw.n do
 							if PS[q] == prev and PF[q] == f and PB[q] == other then
 								local sc = warmF * dt / a.dtPrev
+								if t.warmClosing > 0 and v0 >= 0 then sc = 0 end
 								local ln = pw.N[q] * sc
 								local fx, fy, fz = pw.X[q] * sc, pw.Y[q] * sc, pw.Z[q] * sc
 								r[K_LN] = ln
