@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { developmentSources } from '../../tools/development.mjs';
+import { createEngine } from './wasm.mjs';
+
+// Actual timedSamples output for a centered power/release on the web.
+// Keep the input fixed. Generating it from the current plan would hide
+// any change in the power target, release bar or sample interpretation.
+const stroke = JSON.parse(readFileSync(new URL('../fixtures/timed-blast.json', import.meta.url)));
+
+test('both client tunes play the same timed shot on the offline field', async () => {
+  const sources = developmentSources({ field: true });
+  let first;
+  for (const name of ['pointer', 'touch']) {
+    const { call, lua } = await createEngine({ sources });
+    try {
+      call('useTune', { name });
+      assert.ok(call('engineVersion').features.includes('pieceGeometry'));
+      assert.ok(call('wood.geometry').kubb.outline.length > 16);
+      call('new', { mode: 'practice', surface: 'grass' });
+      for (let trial = 0; trial < 2; trial++) {
+        const { plan } = call('aim').aim;
+        assert.ok(Math.abs(plan.dist - 1) < 1e-8);
+        const { action, recording } = call('frame', stroke);
+        const { launch } = action;
+        assert.equal(launch.tip, Math.PI / 2);
+        assert.equal(launch.tumble, 0);
+        assert.ok(Math.abs(launch.speed - 7) < 0.001);
+        const { result, timeline } = recording;
+        const hit = timeline.contacts[0];
+        assert.equal(hit.idB, 'k1');
+        assert.ok(hit.t > 0 && hit.t < 1 / launch.speed);
+        assert.equal(result.verdicts.release, 'ON TIME');
+        assert.equal(result.verdicts.power, 'ON');
+        // Replay regression for this specific layout and stroke.
+        assert.deepEqual(result.toppled, ['k1', 'k2', 'k3', 'k4', 'k5']);
+        const shot = { launch, contacts: timeline.contacts, toppled: result.toppled };
+        first ??= shot;
+        assert.deepEqual(shot, first);
+        call('reset');
+      }
+    } finally {
+      lua.global.close();
+    }
+  }
+});
