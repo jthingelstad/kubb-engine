@@ -196,6 +196,8 @@ world.tune = {
 --               and ramp goes 0 -> 1 between digSpeed and digSpeed + digRamp
 --   digSpeed, digRamp  m/s
 --   digLever    m; rolling resistance lever (per unit dig) a dug-in body gets
+--   impactStiffness  optional N/m normal loading scale for rounded blocks.
+--               A missing or nonpositive value leaves the plane rigid.
 --   digTime     s; how fast that lever fades
 --   roll        m; rolling resistance lever for the round baton at all times
 --   boxRoll     (optional; foam) m: rolling resistance lever for a box (a kubb, the king)
@@ -2370,11 +2372,45 @@ function DRAG.markSupports(stamp, m, nPair)
 	until not grew
 end
 
+-- Resolve the finite loading of a rounded block on yielding ground
+-- inside the existing impulse solve. No extra force, persistent crater
+-- or movement of the pitch plane. See docs/PIECES.md for the estimate.
+--
+-- Require an actual, loaded arrival in this step. At that instant a
+-- second corner can still be above the plane. Estimate the compression
+-- scale d from m_eff*v^2 = (k/yield)*d^2 at that point. Give it the
+-- fraction max(0, 1-gap/d) of its full normal velocity change (1+e)*v.
+-- This is a linear approximation to the loading phase. The coupled
+-- pressure solve determines whether that corner actually carries load.
+function DRAG.loadTurf(h, stiffness, rs, dt, pitch)
+	local first = math.huge
+	for q = 0, h[K_GN] - 1 do
+		local r = REC[h[K_G1 + q]]
+		if r.impact then first = min(first, max(0, cSep[r[K_IDX]] / -r[K_V0])) end
+	end
+	if first > dt then return end
+	for q = 0, h[K_GN] - 1 do
+		local r = REC[h[K_G1 + q]]
+		local speed = -r[K_V0]
+		if speed > rs then
+			local idx = r[K_IDX]
+			local gap = max(0, cSep[idx] - speed * first)
+			local yield = pitch and h[K_A].gYf[cSlot[idx]] or 1
+			local loss = gap * sqrt(stiffness / (r[K_MN] * yield))
+			if loss < speed then
+				-- Never permit penetration beyond the ordinary plane constraint.
+				r[K_REST] = max(r[K_RELAX], r[K_E] * speed - (1 + r[K_E]) * loss)
+			end
+		end
+	end
+end
+
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
 local function run(w, t, dt, stamp, P, cut)
 	local invDt = 1 / dt
 	local surf = w.surface
+	local stiffness = t.supportPatch > 0 and (surf.impactStiffness or 0) or 0
 	local biteFade = 1 - dt / (surf.biteTime or 1)
 	local PITCH, PATCHES = w.pitch, w.patches   -- (tune.ground) the pitch, and the view of its material or false
 	local bodies, nb = w.bodies, w.n
@@ -2676,7 +2712,18 @@ local function run(w, t, dt, stamp, P, cut)
 			local nvz = -b.vz
 			if nvz < 0 then nvz = 0 end
 			local wx, wy, wz = b.wx, b.wy, b.wz
-			local margin = tmargin + nvz * dt + sqrt(wx * wx + wy * wy + wz * wz) * b.radius * dt
+			local rimSpeed = sqrt(wx * wx + wy * wy + wz * wz) * b.radius
+			local margin = tmargin + nvz * dt + rimSpeed * dt
+			if b.sideRadius and stiffness > 0 then
+				-- Include the whole potential patch even on a very short
+				-- substep. The point mass is at most the body mass. The
+				-- wider search cannot start a landing on its own.
+				local approach = nvz + rimSpeed
+				if approach > t.restitutionSpeed and body.lowestZ(b) <= approach * dt then
+					local yield = PATCHES and 1 + surf.field.digVar or 1
+					margin = max(margin, approach * (dt + sqrt(b.m * yield / stiffness)))
+				end
+			end
 			-- Only the solve advances the rim's ground contact history.
 			if b.shape == 1 then groundBox(b, margin) else groundCapsule(b, margin, true) end
 		end
@@ -3317,7 +3364,7 @@ local function run(w, t, dt, stamp, P, cut)
 		-- A farther corner can lose its entire trial pressure after a
 		-- nearer corner is solved. A peak from an abandoned speculative
 		-- impulse cannot generate a new bounce or a ground event.
-		if pressure and r[K_KIND] == 1 and r[K_LN] == 0 and cSep[r[K_IDX]] > 0 then
+		if pressure and r[K_KIND] == 1 and r[K_LN] == 0 then
 			r[K_LNMAX] = 0
 		end
 		-- A fully plugged end has zero restitution. It still needs the
@@ -3327,8 +3374,10 @@ local function run(w, t, dt, stamp, P, cut)
 		if r.impact then
 			any = true
 			local kind = r[K_KIND]
-			-- A turf couple, friction and rebound must converge together.
-			if dug then
+			-- Converge the entire turf patch even on a flat landing.
+			-- A microscopic tilt can round the dig lever to zero, but
+			-- friction still transfers pressure between heel and toe.
+			if dug or (kind == 1 and stiffness > 0 and r[K_A].sideRadius) then
 				r[K_A].rowStep, row = stamp, true
 			end
 			if kind ~= 1 then
@@ -3450,6 +3499,14 @@ local function run(w, t, dt, stamp, P, cut)
 				if AT_ON and kind == 1 and r[K_U] < -rs and r[K_E] > 0 then r[K_REST] = -r[K_E] * r[K_U] end
 			end
 		end
+		if MANIFOLDS and stiffness > 0 then
+			for g = 1, nGH do
+				local h = REC[GH[g]]
+				if GE[g] == 3 and h[K_GF] == stamp then
+					DRAG.loadTurf(h, stiffness, rs, dt, PITCH)
+				end
+			end
+		end
 		local tol, least, most = t.restitutionTol, t.restitutionIterations, t.restitutionMaxIterations
 		if not row then most = least end
 		local passes = 0
@@ -3505,7 +3562,7 @@ local function run(w, t, dt, stamp, P, cut)
 			-- Restitution takes the whole patch, so a speculative
 			-- corner can gain and lose pressure again in those passes.
 			-- Do not emit a touch from a discarded trial impulse.
-			if pressure and kind == 1 and ln == 0 and cSep[idx] > 0 then r[K_LNMAX] = 0 end
+			if pressure and kind == 1 and ln == 0 then r[K_LNMAX] = 0 end
 			if kind == 4 then
 				-- (its friction in the ground's x and y, for next step's warm start)
 				l1, l2 = l1 * r[K_T1X] + l2 * r[K_T2X], l1 * r[K_T1Y] + l2 * r[K_T2Y]

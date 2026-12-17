@@ -134,6 +134,7 @@ test('both field tunes plan drills from measured surfaces and continuous signed 
         assert(m == tw.tune.fieldaim and m ~= tw.tune.drillaim)
         assert(tw.autothrow.tune.sharedHand == 1 and tw.world.tune.contactMomentum == 1)
         assert(tw.world.tune.blockSplit == 1 and tw.world.tune.blockPatch == 1)
+        assert(tw.world.surfaces.grass.impactStiffness > 0 and not tw.world.surfaces.grid.impactStiffness)
         assert(D.launchSpin(0) == 0 and D.launchSpin(-11) == -12.5)
         for _,surface in ipairs{"grass","sand","snow","grid","foam","regolith"} do
           local t = assert(m.bySurface[surface])

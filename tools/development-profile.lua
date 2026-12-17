@@ -36,3 +36,5 @@ tw.world.tune.groundSplit = 1
 tw.world.tune.blockSplit = 1
 tw.world.tune.blockPatch = 1
 tw.world.tune.supportGraph = 1
+-- Provisional normal loading stiffness in N/m, only on practice grass.
+tw.world.surfaces.grass.impactStiffness = 85000
