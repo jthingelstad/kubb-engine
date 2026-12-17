@@ -90,8 +90,11 @@ For the web checkout use the same two variables with
 timed release, sliced flight and playback from the saved practice
 checkpoint. Check the first wood contact against the separate ground
 time. A list of piece contacts alone cannot rule out a skip.
-The Apple test uses PitchSession on macOS. The iOS app still loads its
-bundled release. Neither host changes the vendored engine.
+The Apple test uses PitchSession on macOS. To build the separate unsigned
+Simulator app from the Apple checkout, run
+`python3 tools/field-preview.py /path/to/build/development`. This tests
+the package and builds the preview without installing it. The regular
+app still loads its bundled release. Neither host changes the vendor.
 
 The ordinary hand and the short hand use the same ARC input. The short
 hand holds a level baton with zero turn through 1.1 m, including on a
@@ -152,7 +155,7 @@ It checks this particular row, including reset. There are no gameplay
 rules for how many pieces fall.
 
 The same suite runs `node tools/geometrycheck.mjs development contacts`.
-These 12 group throws check for wood before grass, pair contacts only
+These 16 group throws check for wood before grass, pair contacts only
 after the baton arrives, natural rest and the post-impact energy limit.
 Earlier solvers fail this check on the touching row at 1.8 m (10fe091)
 and the offset pairs at 1 m (f790d47).
@@ -165,20 +168,32 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 152 | 16 | 52 |
-| 1.5 | 130 | 156 | 58 | 44 |
-| 1.75 | 123 | 144 | 66 | 41 |
-| 1.8 | 128 | 141 | 78 | 44 |
-| 1.85 | 124 | 146 | 84 | 44 |
-| 1.999 | 120 | 145 | 23 | 44 |
-| 2.001 | 100 | 139 | 32 | 47 |
+| 1 | 106 | 159 | 16 | 51 |
+| 1.5 | 130 | 159 | 58 | 42 |
+| 1.75 | 123 | 139 | 66 | 40 |
+| 1.8 | 128 | 138 | 78 | 45 |
+| 1.85 | 124 | 145 | 84 | 45 |
+| 1.999 | 120 | 143 | 23 | 45 |
+| 2.001 | 100 | 143 | 32 | 46 |
 
 All 294 default group throws hit wood first and knocked at least one down.
-At one meter, 35/42 took at least three. The packed row took 17 of 30,
+At one meter, 40/42 took at least three. The packed row took 19 of 30,
 up from 7 on control. The centered timed practice shot takes five.
 At 1.8 m the centered sweep still takes only the last piece. Over the six
-longer distances, defaults took 871 vs 725 and ARC 45 took 264 vs 341.
+longer distances, defaults took 867 vs 725 and ARC 45 took 263 vs 341.
 These are repeatable stress cases. Small input changes still matter.
+
+Use `node tools/geometrycheck.mjs development sweep --core-masses` for
+an isolated comparison with 400 g Kubbs, a 250 g baton and a 1,200 g King.
+Set the masses before applying the host tune so the plan, drag and inertia
+follow them. Keep the shape, materials, distances and requested swings.
+Default one-meter totals fell from 159 to 140 and longer totals from
+867 to 740. The set of fallen pieces changed on 124 of 294 default group
+throws. Both hosts agreed on the 672 rows. This comparison stays out of
+the game. These are choices within the ranges, not measured set averages.
+Older `tools/arrivalprobe.lua` sweeps could label both trials differently
+while using 460 g and 320 g in both. The tool now switches the override and
+checks both orders in the development suite.
 
 Run `node tools/geometrycheck.mjs development ticks` for 224 paired
 direct shots. Hold release fixed and compare ideal power with the nearest
@@ -187,7 +202,7 @@ Actual timed controls run in the two client tests. Compare the raw ground
 seed 0 and practice seed 2086116039, on both sides. The one-meter packed
 row clears on every practice variant. At 1.8 m all 16 packed variants
 leave the first four up. Putting those same five pieces in contact takes
-two in 15 cases and one in the other. The 1.8 m centered drive reaches
+two in 12 cases and one in the other four. The 1.8 m centered drive reaches
 the first Kubb at 228.1 ms and the last at 249.5 ms in the raw sweep.
 The same layout at ARC 45 sees the first impact at 407.3 ms. The first
 piece peaks at 931 mJ against 2,941 mJ on default. None fall at ARC 45.
@@ -245,7 +260,7 @@ after the solver on substeps with a pair contact. For example, the first
 two impacts of the centered A-side packed row at 1.999 m were only 2.1 ms
 apart. The first Kubb reached 2,936 mJ, compared with 2,937 mJ at 2.001 m.
 Both now lose just the last piece. In `lean_deg` the first three settled
-around 23.8° and 23.4° respectively. This records the final pose only.
+around 23.7° and 23.1° respectively. This records the final pose only.
 `first_wood_z_mm` is the first reported contact point. The axis and
 the rest of the contact patch may be at other heights.
 
@@ -285,6 +300,21 @@ to 165–170 ms on default and from 127–128 to 108–110 ms at ARC 90.
 These are compute times, excluding the screen's wait between frames.
 The Node development test reports the one-meter solve with a 4 ms
 budget and compares its timeline to single steps and uninterrupted play.
+
+### Motion between impacts
+
+Under zero external torque the implicit gyro step dissipated transverse
+rotation. In two airborne intervals from Pro seed 901, the attitude
+drifted 7.53° in 204 ms and 32.25° in 319 ms. On the first of these a
+Kubb lost 6% of its rotational energy before its next contact.
+
+For a body with equal transverse inertias the long axis turns about the
+fixed angular momentum vector. Combine that turn with the remaining spin
+about the long axis. The 48 cases in `test_free_turn.lua` check energy,
+momentum and attitude on each step in both integration paths. Start from
+the original spin only when the contact solve finds no load and there is
+no air torque. The aerodynamic turn during a drill still has its own
+integration. An impact still uses the loaded solver.
 
 ### Impact and ground contact
 
@@ -361,8 +391,21 @@ Discard the ground reaction after a landing or an impact through wood.
 When the step grows, cap the initial guess for ground and pair impulses
 at the old scale. A slower squeeze can also carry a short-lived load.
 In the B-side pairs at one meter, 30 mm right, the largest post-contact
-energy gain fell from 12.817 to below 0.001 mJ per step. The worst of
-the 672 shots gained 0.594 mJ in a step, under the 5 mJ check in physcheck.
+energy gain fell from 12.817 to below 0.001 mJ per step.
+
+With free rotation corrected, three fallen Kubbs could stack up and
+overlap by several millimeters. At 1.75 m on side B, pairs 30 mm right,
+the normal four passes to push them apart and one to remove the push
+left an extra 23.717 mJ in one step. For a pair past the overlap tolerance,
+carry both corrections through its connected contacts, using the row
+impulse tolerance and a limit of 32 passes per stage. Disconnected sliders
+retain their original passes. The worst of the 672 shots now gained
+0.188 mJ in a step, under the 5 mJ check in physcheck.
+
+Sand drill 1:154 exposed a separate sleep error. A moving neighbor has a
+zero sleep timer. Ignoring that value put its support to sleep every
+250 ms while still loaded. The support now waits for the neighbor. The
+drill came to rest at 2.27 s. The wake check stays in place.
 
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
 All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
@@ -375,6 +418,7 @@ lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
   --set body.rounded=1 --set world.contactOnPressure=1 \
   --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
   --set world.groundSub=1 --set world.contactFrame=1 --set world.supportPatch=1 \
+  --set world.freeTurn=1 --set world.overlapIterations=32 \
   --only energy,penetration,rest,finite
 ```
 
@@ -387,7 +431,7 @@ bracket the first full step with ground pressure. The native harness takes
 |---|---:|---:|---:|
 | Control | 41 | 10 | 6 |
 | Rounded only | 0 | 12 | 10 |
-| Development | 0 | 1 | 0 |
+| Development | 0 | 3 | 0 |
 
 Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
 (seeds 461–660) at each whole SPIN setting. Both directions use the same
@@ -400,12 +444,31 @@ vertical at rest. The thresholds only classify the output.
 | 0 | 3 | 200 | 3 | 2 |
 | 1 | 25 | 400 | 9 | 0 |
 | 2 | 47 | 400 | 0 | 0 |
-| 3 | 69 | 400 | 1 | 0 |
+| 3 | 69 | 400 | 1 | 1 |
 
 All 1,400 settled. The control left 106 on edges, development zero.
-Across all three sets, all 1,720 nonzero dial throws lay on a broad face.
-Four of 460 with the dial at zero stood on end. No rest pose is forced.
+Across all three sets one of 1,720 nonzero dial throws stood on end.
+Five of 460 with the dial at zero stood on end. In the spinning case
+(590 at −3), after four impacts the Kubb pivoted on a rounded corner and
+rocked onto its end before sleep. The shallow pivot started below the
+grass dig threshold. The grass model gives that corner no rolling
+resistance after detachment. This needs measurement. No rest pose is forced.
 Compare with real spin measurements before inferring match frequencies.
 The web and native hosts agreed on the 672 group and single throws, the
 original 780 drill cases, these additional 1,400 drills, the six terrain
 fixtures and three Pro match traces at the probes' logged precision.
+
+To check real match layouts in the simulation, run
+`node tools/geometrycheck.mjs development matches --paired`. Every
+computer toss is followed by the same release on the same patch of
+grass without surrounding wood or posts. Compare the two rows. Column
+seven now reports actual launch spin in rad/s. The second landing
+cannot affect the match. Each pair asserts identical launch position,
+orientation, velocities and air coefficients before the two flights.
+
+At 1edc067 four of 118 Pro inkasts finished upright. Only one of their
+paired releases did so in isolation. All three differences came from
+seed 903, including two related outcomes in the same group. Another
+piece rested at 44.2° roll against a neighbor. Restarting the pose with
+that support left it at 44.17°. Removing the support let it roll flat.
+Treat these as reproducible cases to inspect, not independent samples.

@@ -11,7 +11,9 @@ local model = assert(arg[2], "specify control, rounded or development")
 local mode = assert(arg[3], "specify a probe")
 local heldOut = arg[4] == "--held-out"
 local coreMasses = arg[4] == "--core-masses"
+local paired = arg[4] == "--paired"
 assert(not arg[5] and (not arg[4] or (heldOut and mode == "drops") or
+    (paired and mode == "matches") or
     (coreMasses and mode == "sweep" and model == "development")), "unexpected probe flags")
 if coreMasses then
     -- A separate process and the same rounded profile. Install the masses
@@ -249,6 +251,16 @@ end
 assert(mode=="drops" or mode=="spin" or mode=="matches")
 local lo,hi=201,260
 local taps={-1,0,1}
+local function repeatDrill(original,s,a,ground)
+ -- Preserve the chosen release, including scatter and wobble. Do not
+ -- ask the computer to aim again after removing the other pieces.
+ local w=W.new{surface=s.surface,ground=ground,side=s.side,scene="day",stakes=false}
+ local b=A.launch(w,s,a)
+ for _,key in ipairs{"x","y","z","qw","qx","qy","qz","vx","vy","vz","wx","wy","wz","aeroK","dragK"} do
+  assert(b[key]==original[key],"isolated launch changed "..key)
+ end
+ return w,string.format("%.4f",b.r13*b.wx+b.r23*b.wy+b.r33*b.wz)
+end
 -- New marks, both spin directions and the full SPIN range. Reuse each swing
 -- across settings, including the planner's normal roll compensation.
 if mode=="spin" then lo,hi,taps=461,660,{-3,-2,-1,0,1,2,3} end
@@ -298,10 +310,19 @@ for g=lo,hi do
    local s=assert(M.setup(m))
    local a=A.choose(s,r,nil,level)
    local w=W.new{surface=s.surface,pieces=M.worldPieces(s),ground=ground,side=s.side,scene="day"}
-   A.launch(w,s,a)
+   local thrown=A.launch(w,s,a)
+   local alone,spin
+   if paired and s.kind=="toss" then alone,spin=repeatDrill(thrown,s,a,ground) end
    W.run(w)
    assert(W.completion(w)=="rest","seed "..g.." turn "..m.game.turn)
-   if s.kind=="toss" then log(w,s.kubb,g,s.n,s.rethrow and "retry" or "initial",level,s.side,"cpu",m.game.turn) end
+   if s.kind=="toss" then
+    log(w,s.kubb,g,s.n,s.rethrow and "retry" or "initial",level,s.side,spin or "cpu",m.game.turn)
+    if alone then
+     W.run(alone)
+     assert(W.completion(alone)=="rest")
+     log(alone,s.kubb,g,s.n,"isolated",level,s.side,spin,m.game.turn)
+    end
+   end
    M.resolve(m,W.result(w),not a.legal)
   end
   assert(M.over(m))
