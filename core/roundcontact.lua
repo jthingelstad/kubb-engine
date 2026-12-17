@@ -9,30 +9,61 @@ local piece = tw.piece
 local sqrt = math.sqrt
 local contact = {}
 
+-- Support of each corner's own quarter of the rounded end. Sharing
+-- the lowest disk offset between all four corners moves the uphill
+-- foot *inward* whenever an upright piece leans even by roundoff.
+-- Near vertical the outward direction of an arc is undetermined.
+-- Resolve its diagonal continuously until the drop across the side
+-- radius exceeds one micron. The low octant's chosen radius points
+-- into the downhill quadrant. Its support error is thus at most the
+-- inset loss (r-e)*xy plus the end return e*(1-|r33|) <= e*xy.
+-- Outside that narrow band the lowest point is exact.
+local function arc(u,v,w,r,e,flat)
+	-- Horizontal and vertical components of down in this octant.
+	-- Stay on its outward arc even when this is the high side.
+	local x,y = math.max(0,u),math.max(0,v)
+	local bias = math.max(0,flat-sqrt(x*x+y*y))
+	x,y = x+bias,y+bias
+	local inv = 1/sqrt(x*x+y*y)
+	x,y = x*inv,y*inv
+	-- On that radius take the lowest point of the end roundover.
+	local radial,axial = math.max(0,u*x+v*y),math.max(0,w)
+	if radial==0 and axial==0 then axial=1 end
+	local scale = e/sqrt(radial*radial+axial*axial)
+	local arm = r-e+radial*scale
+	return arm*x,arm*y,scale*axial
+end
+
 function contact.ground(C, b, margin, sx, sy, sz)
 	local r, e = b.sideRadius, b.endRadius
 	local hx, hy, hz = b.hx-r, b.hy-r, b.hz-e
 	local a, c = b.r31, b.r32
-	local xy = sqrt(a*a+c*c)
-	local dx, dy = 0, 0
-	if xy > 1e-12 then dx, dy = -(r-e)*a/xy, -(r-e)*c/xy end
+	local xy, flat = sqrt(a*a+c*c), 1e-6 / r
+	local dx,dy = 0,0
+	if xy>=flat then dx,dy = -(r-e)*a/xy,-(r-e)*c/xy end
 	for k = 1, 8 do
-		-- For each core vertex the disk shifts to its lowest point. On
-		-- an end the support set is a whole disk: use its outer diagonal.
-		local x, y, z = sx[k]*hx+dx, sy[k]*hy+dy, sz[k]*hz
-		if xy <= 1e-12 then
-			local d = (r-e)*math.sqrt(0.5)
-			x, y = x+sx[k]*d, y+sy[k]*d
-		end
-		local gap = b.z + a*x + c*y + b.r33*z - e
-		if gap < margin then
-			local i = C.n + 1
-			C.n = i
-			C.A[i], C.B[i], C.slot[i] = b, false, k
-			C.px[i] = b.x + b.r11*x + b.r12*y + b.r13*z
-			C.py[i] = b.y + b.r21*x + b.r22*y + b.r23*z
-			C.pz[i], C.sep[i] = gap, gap
-			C.nx[i], C.ny[i], C.nz[i] = 0, 0, 1
+		local u,v,w = -sx[k]*a,-sy[k]*c,-sz[k]*b.r33
+		-- Cheap lower bound using the full disk and ball.
+		if b.z-hx*u-hy*v-hz*w-(r-e)*xy-e < margin then
+			local x,y,z = sx[k]*hx+dx,sy[k]*hy+dy,sz[k]*hz
+			local gap = b.z + a*x + c*y + b.r33*z - e
+			-- Preserve the analytic support and its arithmetic for
+			-- all resolved approaches. Other points may only be
+			-- needed as the face rocks onto the rest of the foot.
+			if xy<flat or u<0 or v<0 or w<0 then
+				local ax,ay,az = arc(u,v,w,r,e,flat)
+				x,y,z = sx[k]*(hx+ax),sy[k]*(hy+ay),sz[k]*(hz+az)
+				gap = b.z + a*x + c*y + b.r33*z
+			end
+			if gap < margin then
+				local i = C.n + 1
+				C.n = i
+				C.A[i], C.B[i], C.slot[i] = b, false, k
+				C.px[i] = b.x + b.r11*x + b.r12*y + b.r13*z
+				C.py[i] = b.y + b.r21*x + b.r22*y + b.r23*z
+				C.pz[i], C.sep[i] = gap, gap
+				C.nx[i], C.ny[i], C.nz[i] = 0, 0, 1
+			end
 		end
 	end
 end

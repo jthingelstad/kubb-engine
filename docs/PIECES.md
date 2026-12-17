@@ -54,9 +54,12 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
 - Separate distinct corner arrivals on fast drills. Solve the resisting
   torque while updating pressure and slip. A contact that loses all its
   pressure loses the associated torque too.
+- Follow each corner around the foot and share fast grass impacts over
+  a finite loading distance. See [Grass contact](#grass-contact) for
+  the provisional stiffness and limitations.
 
 Run the focused checks with
-`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,flat_hand,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,support_graph,crowded_lower,long_baton}.lua`
+`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,flat_hand,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,ground_foot,support_graph,crowded_lower,long_baton}.lua`
 in a shell with brace expansion. For a visual comparison generate the
 inspector below. The ordinary engine and its replays keep their old profile.
 Earlier results farther down are checkpoints in the development history.
@@ -932,3 +935,52 @@ swaps body order and reverses travel, checks momentum and energy and
 rejects sideways motion in a symmetric strike. It also includes the two
 endpoint normals from a captured 1.8 m transfer. Keep the timing test
 short enough to exclude a second collision between the opposite ends.
+
+## Grass contact
+
+Only the offline profile enables a finite loading distance on grass.
+The rounded Kubb and King use it on every impact, including after a
+wood collision. The baton keeps its own rim contact. No pitch height,
+permanent indentation, aiming offset or correction to the final pose
+is involved.
+
+**The foot.** Previously the downhill offset of a single support point
+moved all four positions across the base. Reversing a tiny tilt moved
+the support pattern by 9 mm on a Kubb. Each corner now samples its own
+outer quadrant. In the nearly vertical case, use the diagonal as the
+common limit of that quadrant. The lowest point differs from the analytic
+support by at most one micrometre in this transition. Discard a trial
+pressure that vanishes in the final solve even when the point is on the
+plane. Run the same convergence test when the dig lever rounds to zero.
+
+**The estimate.** [Low and Dixon, 2014](https://journals.sagepub.com/doi/10.1177/0020294014546942)
+report 80 and 102 g mean peak deceleration for a 0.5 kg hammer dropped
+from 30 cm on natural turf. They recorded the fifth drop. For a linear
+spring with no damping, equating incoming kinetic energy and spring
+energy gives a scale `k = m (a_peak / v)^2`, with
+`v = sqrt(2 g h)`. This gives about 52 and 85 kN/m. Use the stiffer
+end as a provisional, smaller deformation in the offline build. The
+tester, contact area, turf preparation and velocity differ from a Kubb
+striking undisturbed grass. We have no measured stiffness for a wooden
+corner. This assumption needs a field check.
+
+**The approximation.** After an actual load reaches the plane, find
+the remaining gap of each closing corner at that first arrival. With
+normal effective mass m, closing speed v and local yield factor Y,
+use `d = v sqrt(m Y / k)` as the compression scale. Interpolate the
+corner's requested change in normal speed from `(1 + e) v` at zero
+gap to zero at d. Preserve the existing constraint against penetration.
+The shared pressure solve can unload a candidate completely. Include
+the full possible patch in the search even at short substeps. Recompute
+it at each impact. This approximates loading in impulse space without
+integrating a deforming soil or storing spring energy across steps.
+
+**Checks.** Run `lua5.4 tests/lua/run.lua tests/lua/session/test_ground_foot.lua`.
+These cover surface locations, both pitch frames, a sliding foot, a
+disabled stiffness, separate impacts and a second bounce at two time
+resolutions. In a 32-pitch open grass comparison at neutral SPIN, median
+velocity difference against a 16× finer clock about 25 ms after impact
+fell from 0.601 to 0.045 m/s. On the same 320 crowded launches, upright
+finishes rose from 15 to 19. The improvement in numerical consistency
+does not establish real-world accuracy. Check the rebound on open turf
+and against one flat neighbor before promoting the model.
