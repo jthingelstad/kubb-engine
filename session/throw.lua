@@ -136,7 +136,7 @@ local function newItem(p, surface, pitch)
 	end
 	local seated = false
 	if surface then
-		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, pitch)
+		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, pitch, p.seatAnchor)
 	end
 	local z
 	if p.z and not seated then
@@ -148,7 +148,7 @@ local function newItem(p, surface, pitch)
 		id = p.id, kind = p.kind, x = p.x, y = p.y, z = z,
 		qw = qw, qx = qx, qy = qy, qz = qz,
 		toppled = p.toppled or false, base = p.base, role = p.role, half = p.half,
-		debris = p.debris, exact = p.z ~= nil,
+		debris = p.debris, exact = p.z ~= nil, seatAnchor = p.seatAnchor,
 	}
 end
 
@@ -1573,7 +1573,7 @@ function throw.fire(s, L, how, info)
 	local pieces = {}
 	for i, it in ipairs(s.items) do
 		pieces[i] = { id = it.id, kind = it.kind, x = it.x, y = it.y, z = it.z,
-			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled }
+			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled, seatAnchor = it.seatAnchor }
 	end
 	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY,
 		ground = s.ground, scene = s.scene, side = s.side }
@@ -1687,12 +1687,13 @@ function throw.fire(s, L, how, info)
 		if rb then
 			it.x, it.y, it.z, it.qw, it.qx, it.qy, it.qz = rb.x, rb.y, rb.z, rb.qw, rb.qx, rb.qy, rb.qz
 			it.toppled = rb.toppled
+			it.seatAnchor = rb.seatAnchor
 		end
 	end
 	if kubb then
 		local rb = res.bodies[b.id]
 		s.projItem = { id = b.id, kind = "kubb", x = rb.x, y = rb.y, z = rb.z, qw = rb.qw, qx = rb.qx,
-			qy = rb.qy, qz = rb.qz, toppled = rb.toppled }
+			qy = rb.qy, qz = rb.qz, toppled = rb.toppled, seatAnchor = rb.seatAnchor }
 	else
 		s.projItem = nil
 	end

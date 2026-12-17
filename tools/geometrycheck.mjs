@@ -4,14 +4,14 @@ import {createEngine} from '../tests/node/wasm.mjs';
 import {bundleLua} from './bundle.mjs';
 const [model, mode, flag, ...extra] = process.argv.slice(2);
 if (!['control','rounded','development'].includes(model) ||
-    !['groups','sweep','ticks','contacts','player','flat','drops','spin','matches','terrain'].includes(mode) ||
+    !['groups','sweep','ticks','contacts','player','flat','drops','spin','matches','terrain','resume'].includes(mode) ||
     (flag !== undefined && !(flag === '--held-out' && mode === 'drops') &&
       !(flag === '--paired' && mode === 'matches') &&
       !(flag === '--core-masses' && mode === 'sweep' && model === 'development')) || extra.length) {
-  throw Error('node tools/geometrycheck.mjs control|rounded|development groups|sweep|ticks|contacts|player|flat|drops|spin|matches|terrain [--held-out (drops) | --core-masses (development sweep) | --paired (matches)]');
+  throw Error('node tools/geometrycheck.mjs control|rounded|development groups|sweep|ticks|contacts|player|flat|drops|spin|matches|terrain|resume [--held-out (drops) | --core-masses (development sweep) | --paired (matches)]');
 }
 const sources = bundleLua();
-for (const name of ['tools/development-profile','tests/fixtures/terrain-rest']) {
+for (const name of ['tools/development-profile','tests/fixtures/terrain-rest','tests/lua/session/helpers']) {
   sources[name] = readFileSync(name + '.lua','utf8');
 }
 const {lua} = await createEngine({sources});

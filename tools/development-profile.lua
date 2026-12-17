@@ -7,6 +7,7 @@ tw.web.throw.tune.fixedAimHeight = true
 tw.web.throw.tune.carryArc = true
 tw.world.tune.groundDisk = 1
 tw.world.tune.supportPatch = 1
+tw.world.tune.seatHistory = 1
 tw.world.tune.overlapIterations = 32
 tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1
