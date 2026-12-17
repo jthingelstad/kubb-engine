@@ -74,6 +74,29 @@ trial("one metre reaches wood before ground in both frames",function()
 	end
 end)
 
+trial("even at point blank the real baton travels before first contact",function()
+	local b,k=tw.body.kinds.baton,tw.body.kinds.kubb
+	for _,side in ipairs{"A","B"} do
+		for _,d in ipairs{0.20,0.25,0.35,0.45,0.50} do
+			local s=T.new{surface="grass"}
+			local line=4.15-d
+			T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+				batonId="b",targets={"k"},pieces={{kind="kubb",id="k",x=1.32,y=4.15,half="B",role="field"}}})
+			T.setTarget(s,1.32,4.15,false)
+			T.setStance(s,1.32,line)
+			local gap=d-s.sol.handFwd-b.length/2-k.hx
+			expect.truthy(gap>=0.1-1e-9,"gap at "..d.." m was "..gap)
+			local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+				flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+			local _,r=T.fire(s,L,how)
+			expect.eq(r.firstContact.with,"k")
+			expect.near(L.speed,tw.flight.tune.nearDriveSpeed,1e-4)
+			expect.near(r.firstContact.t,gap/(L.speed*math.cos(math.rad(L.loft))),0.003)
+			expect.eq(r.completion,"rest")
+		end
+	end
+end)
+
 trial("the leading end meets the face throughout the arm transition",function()
 	-- A wood-first check alone also accepts a glancing touch above the top.
 	-- Test the contact on the actual piece, without requiring a score.
@@ -114,7 +137,7 @@ trial("timed release validates and altered launch fields are rejected",function(
 		s:setTarget(0,4.6+d,false)
 		return s
 	end
-	for _,d in ipairs{1,1.1,1.35,1.75,1.999,2.001} do
+	for _,d in ipairs{0.25,0.35,1,1.1,1.35,1.75,1.999,2.001} do
 		local s = at(d)
 		local p = s:aimView().plan
 		local back,stop = (p.powerLo+p.powerHi)/2, p.release
