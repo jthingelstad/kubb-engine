@@ -150,10 +150,32 @@ trial("aiming through a row does not start a throw in the front Kubb",function()
 				expect.eq(s.markerY,pieces[index].y)
 				local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
 					flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+				-- Measure the clear flight explicitly, including when aiming
+				-- above the first block at the far end of the row.
+				local gap=pieces[1].y-tw.body.kinds.kubb.hy
+					-(s.playerY+s.sol.handFwd+tw.body.kinds.baton.length/2)
+				expect.near(gap,0.26,1e-9)
 				local _,r=T.fire(s,L,how)
-				expect.eq(r.firstContact.with,"k1")
-				expect.truthy(r.firstContact.t>0,"started in k1 aiming at "..ids[index].." from "..line)
+				expect.truthy(r.firstContact.t>=gap/L.speed-0.001,"early contact aiming at "..ids[index])
 				expect.eq(r.completion,"rest")
+				if line==3.9 and index==5 then
+					-- The level shaft grazes k1 as the lip reaches k2. In the
+					-- ordinary step only k2 retains pressure. Refining the
+					-- interval resolves k1 first, less than 0.2 ms apart.
+					expect.eq(r.firstContact.with,"k2")
+					expect.near(r.firstContact.z,2*tw.body.kinds.kubb.hz,0.001)
+					local t=tw.world.tune
+					local dt=t.dt
+					t.dt=dt/8
+					local ok,rec,fine=pcall(T.fire,s,L,how)
+					t.dt=dt
+					if not ok then error(rec,0) end
+					expect.eq(fine.firstContact.with,"k1")
+					expect.near(fine.firstContact.t,r.firstContact.t,0.0002)
+					expect.eq(fine.completion,"rest")
+				else
+					expect.eq(r.firstContact.with,"k1")
+				end
 			end
 		end
 	end
