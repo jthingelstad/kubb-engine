@@ -119,6 +119,8 @@ world.tune = {
 	warm = 0.9,            -- fraction of last step's ground impulses applied up front
 	gyro = true,           -- gyroscopic term (torque-free precession; implicit, stable)
 	freeTurn = 0,          -- exact symmetric-top motion between contacts, absent air torque
+	airSplit = 0,          -- development: symmetric air kicks around this many exact free turns,
+	                       -- or 0 for the original flightTurns integrator
 	flightTurns = 4,       -- a drilled kubb's turn in flight (the air's turn, the gyroscopic term
 	                       -- and its attitude) is stepped this many times a step: a drill spinning
 	                       -- at 25 rad/s or more precesses too far in one 1/240 s step (docs/notes/physics.md,
@@ -962,8 +964,24 @@ end
 -- it is normalized and the rotation matrix, world inverse inertia and world
 -- spin are made once at the end. Called by the lone step and by world.step's
 -- stage 5, so the two stay identical; stage 1 applies neither term to it.
--- Written out: one call a step, no tables, one square root.
+-- The original integrator below stays available for replay.
 local function flightTurn(w, b, dt, n, useGyro)
+	-- Normalizing a first-order quaternion step turns a spinning face by
+	-- 2 atan(|w| h / 2) instead of |w| h. A check of the nose alone misses
+	-- that phase loss. Split the air torque symmetrically around the same
+	-- exact free motion used between bounces. The relative air velocity
+	-- stays fixed over dt, but each kick sees the updated attitude.
+	local parts = world.tune.airSplit
+	if parts > 0 and useGyro and b.Ix == b.Iy then
+		local h = dt / parts
+		aeroTurn(w, b, 0.5 * h)
+		for i = 1, parts do
+			body.freeTurn(b, b.wx, b.wy, b.wz, h)
+			-- Adjacent half kicks at the same attitude combine.
+			aeroTurn(w, b, i == parts and 0.5 * h or h)
+		end
+		return
+	end
 	local hs = dt / n
 	local h = 0.5 * hs
 	local r11, r12, r13, r21, r22, r23, r31, r32, r33 =
