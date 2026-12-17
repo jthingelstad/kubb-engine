@@ -69,18 +69,44 @@ end
 local function edge(i,j,B,margin,r,feature,sign,prune)
 	local x,y,z = X[i],Y[i],Z[i]
 	local u,v,w = X[j]-x,Y[j]-y,Z[j]-z
-	-- Supporting planes at both endpoints give lower bounds along the line.
-	local a = u*U[i]+v*V[i]+w*W[i]
-	if a >= -1e-12 or D[i]+a >= margin then return end
-	local b = u*U[j]+v*V[j]+w*W[j]
-	if b <= 1e-12 or D[j]-b >= margin then return end
-	-- The endpoint tangents D[i]+a*t and D[j]+b*(t-1) bound the
-	-- distance from below. Weight them by b and -a to eliminate t.
-	-- If even this bound misses, there is no need to bisect the edge.
-	if prune and b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
+	if not B.crown or math.max(z,Z[j])<=B.crown.base-B.hx then
+		-- Endpoint tangents bound a convex surface, but a line across
+		-- the saw cuts can have more than one minimum.
+		local a = u*U[i]+v*V[i]+w*W[i]
+		if a >= -1e-12 or D[i]+a >= margin then return end
+		local b = u*U[j]+v*V[j]+w*W[j]
+		if b <= 1e-12 or D[j]-b >= margin then return end
+		if prune and b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
+	end
 	local t,d,nx,ny,nz = piece.nearest(B,x,y,z,u,v,w,0,1)
 	x,y,z = x+t*u, y+t*v, z+t*w
 	if d-r < margin then candidate(B,x,y,z,d-r,nx,ny,nz,r,feature,sign) end
+end
+
+-- The uncut top ring would span air between the tips. Test the exposed
+-- edges and creases instead. Most pairs are far below the crown.
+local function crown(A,B,ax,ay,az,margin,base,sign)
+	local x,y,z = A.r13,A.r23,A.r33
+	local reach = piece.extent(B,x*B.r11+y*B.r21+z*B.r31,
+		x*B.r12+y*B.r22+z*B.r32,x*B.r13+y*B.r23+z*B.r33)
+	if ax*x+ay*y+az*z+A.crown.base>reach+margin then return end
+	local lines = A.crown.edges
+	for i=1,#lines do
+		local s = lines[i]
+		local dx = ax+A.r11*s[1]+A.r12*s[2]+A.r13*s[3]
+		local dy = ay+A.r21*s[1]+A.r22*s[2]+A.r23*s[3]
+		local dz = az+A.r31*s[1]+A.r32*s[2]+A.r33*s[3]
+		local a,b,c = s[4]-s[1],s[5]-s[2],s[6]-s[3]
+		local u,v,w = A.r11*a+A.r12*b+A.r13*c,A.r21*a+A.r22*b+A.r23*c,A.r31*a+A.r32*b+A.r33*c
+		local px,py,pz = B.r11*dx+B.r21*dy+B.r31*dz,B.r12*dx+B.r22*dy+B.r32*dz,B.r13*dx+B.r23*dy+B.r33*dz
+		local vx,vy,vz = B.r11*u+B.r21*v+B.r31*w,B.r12*u+B.r22*v+B.r32*w,B.r13*u+B.r23*v+B.r33*w
+		local limit = searchLimit(margin)
+		if math.abs(px+vx/2)<=B.hx+limit+math.abs(vx)/2 and math.abs(py+vy/2)<=B.hy+limit+math.abs(vy)/2
+			and math.abs(pz+vz/2)<=B.hz+limit+math.abs(vz)/2 then
+			local t,d,nx,ny,nz = piece.nearest(B,px,py,pz,vx,vy,vz,0,1)
+			if d<margin then candidate(B,px+t*vx,py+t*vy,pz+t*vz,d,nx,ny,nz,0,base+i,sign) end
+		end
+	end
 end
 
 local near = {}
@@ -141,8 +167,11 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 		local j = i == n and 1 or i+1
 		if not prune or near[i] or near[i+n] then edge(i,i+n,B,margin,r,base+2*n+i,sign,prune) end
 		if not prune or near[i] or near[j] then edge(i,j,B,margin,r,base+3*n+i,sign,prune) end
-		if not prune or near[i+n] or near[j+n] then edge(i+n,j+n,B,margin,r,base+4*n+i,sign,prune) end
+		if (not A.crown or i%(piece.segments+1)~=0) and (not prune or near[i+n] or near[j+n]) then
+			edge(i+n,j+n,B,margin,r,base+4*n+i,sign,prune)
+		end
 	end
+	if A.crown then crown(A,B,ax,ay,az,margin,base+5*n,sign) end
 end
 
 local function localXYZ(b,x,y,z)

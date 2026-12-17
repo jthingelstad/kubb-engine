@@ -5,6 +5,8 @@ tw.tune.faithfulplan.refreshDrag()
 tw.plan.tune.flatHand = 1
 tw.autothrow.tune.sharedHand = 1
 tw.body.tune.rounded = 1
+tw.body.tune.crown = 1
+tw.body.tune.profileInertia = 1
 tw.body.tune.recoverContact = 1
 tw.world.tune.contactOnPressure = 1
 tw.world.tune.contactFrame = 1

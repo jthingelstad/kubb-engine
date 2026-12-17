@@ -351,10 +351,77 @@ local lim = 2 * a - c
 	return crown(m,w,top,clip)
 end
 
+-- Join successive sections of each tooth. At the groove bottoms the
+-- nine sections share edges. Above them the exposed faces are the actual
+-- saw cuts. Only the four outside corners have a rounded quadrant.
+local function cutTop(m,b,L,p)
+	local n,w,h = tw.piece.segments,2*b.hx,2*b.hz
+	local tangent = b.hx-b.sideRadius
+	local function uv(q) return {q[1]/w+0.5,q[2]/w+0.5} end
+	local function section(ix,iy,row,ring)
+		local pts = {}
+		for q=0,3 do
+			local right,back = q==0 or q==3,q<2
+			local x,y = right and ix+1 or ix,back and iy+1 or iy
+			if (x==1 or x==6) and (y==1 or y==6) then
+				for i=0,n do
+					local r = ring[q*(n+1)+i+1]
+					pts[#pts+1] = {r[1],r[2],row.z,q,i}
+				end
+			else
+				pts[#pts+1] = {row[x],row[y],row.z,q,n}
+			end
+		end
+		return pts
+	end
+	local function join(a,b,c,d)
+		local ux,uy = b[1]-a[1],b[2]-a[2]
+		local vx,vy,vz = d[1]-a[1],d[2]-a[2],d[3]-a[3]
+		local nx,ny,nz = uy*vz,-ux*vz,ux*vy-uy*vx
+		local q,i = a[4],a[5]
+		local u,v
+		if i<n then
+			local f = 2*q+2
+			local du = (L.edges[f+1]-L.edges[f])/n
+			u,v = L.edges[f]+i*du,L.edges[f]+(i+1)*du
+		elseif math.abs(a[1])>=tangent and ux==0 or math.abs(a[2])>=tangent and uy==0 then
+			local first = L.edges[1+2*((q+1)%4)]
+			local x,y = normalize(ux,uy,0)
+			u,v = first+(tangent+x*a[1]+y*a[2])/L.total,first+(tangent+x*b[1]+y*b[2])/L.total
+		end
+		if u then
+			local lo,hi = a[3]/h+0.5,d[3]/h+0.5
+			face(m,{a,b,c,d},{{u,lo},{v,lo},{v,hi},{u,hi}},nx,ny,nz,0)
+		else
+			face(m,{a,b,c,d},{uv(a),uv(b),uv(c),uv(d)},nx,ny,nz,1)
+		end
+	end
+	local rings = {}
+	for i,row in ipairs(p.rows) do rings[i] = tw.piece.ring(b,b.hx-row[6]) end
+	for ix=1,5,2 do
+		for iy=1,5,2 do
+			local prev
+			for i,row in ipairs(p.rows) do
+				local pts = section(ix,iy,row,rings[i])
+				if prev then
+					for j,a in ipairs(prev) do
+						local k = j%#prev+1
+						join(a,prev[k],pts[k],pts[j])
+					end
+				end
+				prev = pts
+			end
+			local cap = {}
+			for i,q in ipairs(prev) do cap[i]=uv(q) end
+			face(m,prev,cap,0,0,1,1)
+		end
+	end
+	return m
+end
+
 -- The same inset curve as contact, with a quarter-circle return at
--- each end. The King uses the convex envelope for contact and the
--- carved top for the visible model. Keep the difference inspectable.
-local function roundedBlock(b, carved)
+-- each end. Keep the earlier uncut contact top for the control only.
+local function roundedBlock(b, carved, profile)
 	local m, e, h, w = newMesh(), b.endRadius, b.hz, 2*b.hx
 	local ring, n = tw.piece.ring(b,0), tw.piece.segments
 	table.insert(ring,1,table.remove(ring))
@@ -401,6 +468,14 @@ local function roundedBlock(b, carved)
 		end
 		if not carved then
 			side(bottom[1][i],bottom[1][j],upper[1][j],upper[1][i],u,v,normalX,normalY,0)
+		elseif profile then
+			local points,uv = {bottom[1][i],bottom[1][j]}, {{u,e/(2*h)},{v,e/(2*h)}}
+			local t = 0.5-profile.groove/(w-2*b.sideRadius)
+			for _,s in ipairs(k==0 and {1,1-t,t,0} or {1,0}) do
+				points[#points+1] = {p[1]+s*(q[1]-p[1]),p[2]+s*(q[2]-p[2]),profile.base}
+				uv[#uv+1] = {u+s*(v-u),(profile.base+h)/(2*h)}
+			end
+			face(m,points,uv,normalX,normalY,0,0)
 		else
 			-- The four straight sides cross three crown break points.
 			local stops = {0,1}
@@ -423,6 +498,7 @@ local function roundedBlock(b, carved)
 	end
 	cap(bottom[5],-1)
 	if not carved then cap(upper[5],1); return m end
+	if profile then return cutTop(m,b,L,profile) end
 	return crown(m,w,top,function(poly)
 		for i,r in ipairs(ring) do
 			local s = ring[i%#ring+1]
@@ -618,7 +694,8 @@ function wood.piece(kind, set, look, team)
 	if kind == "baton" or kind == "stake" then
 		mesh = wood.baton(size.length, size.r, size.rim, kind == "stake" and 16 or nil)
 	elseif size.sideRadius then
-		mesh = roundedBlock(tw.body.kinds[kind],kind == "king")
+		local k = tw.body.kinds[kind]
+		mesh = roundedBlock(k,kind=="king",k.crownCut and tw.body.tune.crown>0 and tw.piece.crown(k))
 	elseif kind == "king" then
 		mesh = wood.king(size.w, size.h, size.bevel)
 	else
@@ -641,9 +718,29 @@ local function outline(mesh)
 	return pts
 end
 
--- The inspector draws the uncut contact envelope over the King's crown.
+-- The inspector draws the contact surface over the King's crown.
 function wood.kingEnvelope()
+	if tw.body.tune.crown>0 and tw.body.tune.rounded>0 then return wood.piece("king").mesh end
 	return roundedBlock(tw.piece.kinds.king,false)
+end
+
+-- Orthographic outline of a crown face. Across the full width, give
+-- the fraction of cut depth below the tips, including the eased ends.
+local function crownProfile(p)
+	local rows,points = p.rows,{}
+	local function point(x,depth)
+		points[#points+1] = {(x+p.a)/(2*p.a),depth}
+	end
+	for i=2,#rows do point(rows[i][1],(p.h-rows[i].z)/p.depth) end
+	local top = rows[#rows]
+	point(top[2],0)
+	point(rows[1][2],1)
+	point(top[3],0)
+	point(top[4],0)
+	point(rows[1][5],1)
+	point(top[5],0)
+	for i=#rows,2,-1 do point(rows[i][6],(p.h-rows[i].z)/p.depth) end
+	return points
 end
 
 -- Once per engine instance. Normalised only by the client camera, never
@@ -659,6 +756,13 @@ function wood.geometry()
 			p.center = {0,0,0}
 		end
 		if kind == "king" then p.crownDepth = p.h*wood.crownCut end
+		if b.crown then
+			p.crownDepth,p.crownTip,p.crownGroove = b.crown.depth,b.crown.tip,b.crown.groove
+			p.crownProfile = crownProfile(b.crown)
+		end
+		if b.properties then
+			p.volume,p.profileCenterZ = b.properties.volume,b.properties.centerZ
+		end
 		if b.sideRadius then
 			p.section = tw.piece.ring(b,0)
 			p.endSection = tw.piece.ring(b,b.endRadius)

@@ -1605,16 +1605,7 @@ local function gapAt(B, t, ex, ey, ez, rc, rho, dx, dy, dz, fx, fy, fz)
 	local c, s = math.cos(t), math.sin(t)
 	return ballGap(B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho)
 end
-local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
-	local rc, rho = A.rc, A.rim
-	local RC, RS = RIMC[8], RIMS[8]
-	local best, bk = math.huge, 0
-	for k = 0, 7 do
-		local c, s = RC[k + 1], RS[k + 1]
-		local g = ballGap(B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho)
-		if g < best then best, bk = g, k end
-	end
-	local lo, hi = (bk - 1) * math.pi / 4, (bk + 1) * math.pi / 4
+local function refineRim(B,lo,hi,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
 	local t1, t2 = hi - GOLD * (hi - lo), lo + GOLD * (hi - lo)
 	local g1 = gapAt(B, t1, ex, ey, ez, rc, rho, dx, dy, dz, fx, fy, fz)
 	local g2 = gapAt(B, t2, ex, ey, ez, rc, rho, dx, dy, dz, fx, fy, fz)
@@ -1630,7 +1621,38 @@ local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 		end
 	end
 	local t = 0.5 * (lo + hi)
-	if gapAt(B, t, ex, ey, ez, rc, rho, dx, dy, dz, fx, fy, fz) >= best then t = bk * math.pi / 4 end
+	return t,gapAt(B,t,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+end
+local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
+	local rc, rho = A.rc, A.rim
+	local best, t = math.huge, 0
+	if B.crown and B.r13*(ex-B.x)+B.r23*(ey-B.y)+B.r33*(ez-B.z)+rc>=B.crown.base then
+		-- Different teeth can produce separate minima around the lip.
+		-- Sample more closely than a flat's width, refine every local
+		-- minimum, and keep the deepest without allocating a sample list.
+		local step = math.pi/16
+		local prev = gapAt(B,-step,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+		local cur = gapAt(B,0,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+		for k=0,31 do
+			local nextGap = gapAt(B,(k+1)*step,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+			if cur<best then best,t=cur,k*step end
+			if cur<=prev and cur<=nextGap and (cur<prev or cur<nextGap) then
+				local a,g = refineRim(B,(k-1)*step,(k+1)*step,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+				if g<best then best,t=g,a end
+			end
+			prev,cur = cur,nextGap
+		end
+	else
+		local RC, RS = RIMC[8], RIMS[8]
+		local bk = 0
+		for k = 0, 7 do
+			local c, s = RC[k + 1], RS[k + 1]
+			local g = ballGap(B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho)
+			if g < best then best, bk = g, k end
+		end
+		local a,g = refineRim(B,(bk-1)*math.pi/4,(bk+1)*math.pi/4,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
+		t = g>=best and bk*math.pi/4 or a
+	end
 	local c, s = math.cos(t), math.sin(t)
 	local nx, ny, nz = c * dx + s * fx, c * dy + s * fy, c * dz + s * fz
 	return nx, ny, nz, uy * nz - uz * ny, uz * nx - ux * nz, ux * ny - uy * nx
@@ -1639,9 +1661,7 @@ end
 -- A rounded corner can meet the flat interior of a baton's end while
 -- the *entire* rim is clear. Look up the block's support toward the end,
 -- then check that it projects inside the disk. n points from B to A.
-local function flatEnd(A,B,ex,ey,ez,nx,ny,nz,margin,first)
-	local x,y,z = tw.piece.corner(B,B.r11*nx+B.r21*ny+B.r31*nz,
-		B.r12*nx+B.r22*ny+B.r32*nz,B.r13*nx+B.r23*ny+B.r33*nz)
+local function diskPoint(A,B,ex,ey,ez,nx,ny,nz,margin,first,x,y,z)
 	if not x then return end
 	local px = B.x + B.r11*x + B.r12*y + B.r13*z
 	local py = B.y + B.r21*x + B.r22*y + B.r23*z
@@ -1660,6 +1680,30 @@ local function flatEnd(A,B,ex,ey,ez,nx,ny,nz,margin,first)
 		local far = first+1
 		for i=far+1,C.n-1 do if cSep[i]>cSep[far] then far=i end end
 		keepDeeper(far)
+	end
+end
+
+local function flatEnd(A,B,ex,ey,ez,nx,ny,nz,margin,first)
+	local u,v,w = B.r11*nx+B.r21*ny+B.r31*nz,B.r12*nx+B.r22*ny+B.r32*nz,B.r13*nx+B.r23*ny+B.r33*nz
+	if B.crown and w>0 then
+		-- A whole tooth can fit inside the rim. Check local supports,
+		-- including all corners on a level tip, against the disk.
+		if B.r13*(ex-B.x)+B.r23*(ey-B.y)+B.r33*(ez-B.z)+A.r+margin<B.crown.base then return end
+		local base = FEAT==18 and 100 or 200
+		for sx=-1,1,2 do
+			for sy=-1,1,2 do
+				if sx*u>=-1e-12 and sy*v>=-1e-12 then
+					for i=-1,1 do
+						for j=-1,1 do
+							FEAT = base+4*(3*(i+1)+j+1)+(sx+1)+(sy+1)//2
+							diskPoint(A,B,ex,ey,ez,nx,ny,nz,margin,first,tw.piece.tip(B.crown,i,j,u,v,w,sx,sy))
+						end
+					end
+				end
+			end
+		end
+	else
+		diskPoint(A,B,ex,ey,ez,nx,ny,nz,margin,first,tw.piece.corner(B,u,v,w))
 	end
 end
 
