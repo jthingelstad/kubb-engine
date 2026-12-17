@@ -20,8 +20,8 @@ A client's label shows only the app's version when the engine has the same numbe
 
 Engines overlap again from 2.0 (the owner, 2026-12-08: "now a requirement with 2.0 and
 going forward"): a client keeps the previous release's engine playable beside the newest,
-so the App Store build and the one after it share a pitch while people update. "Carrying
-several engines" below is changed as that lands in each client.
+so the App Store build and the one after it can share a pitch while people update.
+See [Carrying several engines](#carrying-several-engines) below.
 
 ## What each part means
 
@@ -81,26 +81,18 @@ match runs on the pitch's engine, the newest that the host and every player carr
 that carries one agrees. Records of a match name the engine it was played on
 (`replayOf` carries `engine`), so a replay knows which engine reproduces it.
 
-Old matches are not carried forward (the owner, 2026-12-01: "Just drop backward
-compatibility and playing saved games as a requirement until we get further along"). From
-1.10.0 an engine need not load, migrate or replay a match, save, pitch document or
-recording from an earlier minor; it refuses one cleanly (the snapshot's engine tag, `mayPlay`,
-`engineFor`), and code that served only older minors' state is removed.
+A client opens a supported older match with its original engine minor. A newer
+engine need not load, migrate or replay an earlier minor's state. The snapshot's
+engine tag, `mayPlay` and `engineFor` guard that boundary.
 
 ## Carrying several engines
 
-A client carries an engine only while we have decided it is supported, never because it
-was once released (the owner, 2026-11-21: "We should only support engines that we decide
-are worth supporting not just ones that have published so that we can push players to
-the new engines"). **The supported set today is the newest minor alone.** With backward
-compatibility suspended (the owner, 2026-12-01, above), the web, the iPhone app (and its
-Apple TV and Vision Pro apps) and the Playdate each carry the newest engine and no other;
-Pitchside keeps its own tag for record mode and shares no match. This suspends the rule of
-2026-11-22, under which the web also carried the engines of the current App Store,
-TestFlight Beta and TestFlight Dev builds of the iPhone app, until the owner puts it back
-(the web's docs/ENGINES.md). The machinery below lets a client carry more than one, each
-at that minor's last tag, byte for byte, and load only the one a page needs; it is not a
-promise to keep any engine past that rule. How a pitch picks between engines is the pitch's (docs/PITCH.md).
+The web keeps the previous minor live when it adopts a new one. After retirement
+it keeps that minor for replays for another 28 days. Apple bundles the supported
+older tags alongside its current tag. Each client's `docs/ENGINES.md` defines its
+supported set and adoption steps. Playdate uses one core at a time. Pitchside
+keeps its own tag for record mode and shares no match. See [CLIENTS.md](CLIENTS.md)
+for the sync commands and [PITCH.md](PITCH.md) for how a pitch picks an engine.
 
 - **The principle.** A match runs, replays, renders and is checked on its own
   `match.engine`. A client that carries it uses it; one that does not says so, as

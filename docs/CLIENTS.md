@@ -16,23 +16,21 @@ is new and optional.
 
 ## Every client, every release
 
-- **Sync the tag**, each by its own command, from a kubb-engine checkout beside it (each
-  reads the tag's tree through git, never the working tree, and only reads the checkout):
-  - web: `npm run vendor:sync -- --tag vX.Y.Z --drop` (it carries the newest alone), then
-    `npm run vendor:check`;
-  - iPhone: `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`, then
-    `scripts/vendor-engine.sh sync`;
-  - Playdate: `make vendor-sync TAG=vX.Y.Z` (core and `version.lua` only), then `make test`
-    (it runs `make vendor-check`);
-  - Pitchside: `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`, then
-    `scripts/vendor-engine.sh sync` and `scripts/vendor-engine.sh check`.
-- **Carry the newest engine alone.** Backward compatibility is suspended (the owner,
-  2026-12-01; docs/VERSIONING.md "Carrying several engines"): the web, the iPhone app and
-  the Playdate each carry the newest engine and no other. The web drops any older minor it
-  still carries, so `older` in its `vendor/engine.json` is empty (its docs/ENGINES.md).
-  Pitchside stays on its own tag for record mode. A match, save, replay, reel or pitch made
-  on an engine a client no longer carries is refused cleanly, never replayed on another;
-  the client says it was made on an older version of the game.
+- **Sync the tag.** Each client reads a tag's tree through git in the adjacent
+  kubb-engine checkout. Verify the result against the tag's manifest.
+  - **Web** uses `npm run vendor:sync -- --tag vX.Y.Z --keep` for a new minor.
+    Omit `--keep` for a patch. Run `npm run vendor:check`. Follow the web's
+    `docs/ENGINES.md` for the live engine list, replay fixtures and retirement.
+  - **Apple** sets `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`. For a new minor,
+    include the previous tag in `OLDER` per the app's `docs/ENGINES.md`.
+    Run `scripts/vendor-engine.sh sync` and `scripts/vendor-engine.sh check`.
+  - **Playdate** takes the core and `version.lua` with `make vendor-sync TAG=vX.Y.Z`.
+    Run `make test` for the vendor check.
+  - **Pitchside** stays on its own record-mode tag. When updating it separately,
+    set `TAG` in `scripts/vendor-engine.sh` and run that script with `sync` and `check`.
+- **Keep each match on its own minor.** Follow the
+  [overlap rules](VERSIONING.md#carrying-several-engines). A client that no longer
+  carries a required engine tells the player the game was made on an older version.
 - **Web and iPhone share a match only on the same major.minor.** A pitch whose players
   carry no common engine says who must update (`engineFor`'s `missing`). A player whose
   client has no supported engine is told to update; ship both clients close together so
