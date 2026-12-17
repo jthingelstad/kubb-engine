@@ -3407,7 +3407,9 @@ local function run(w, t, dt, stamp, P)
 				-- (tune.ground) on the pitch: held up by what carries it (supported), checked every
 				-- step once slow long enough
 				if ready and PITCH and groundBox then ready = supported(b, nPair, slop) end
-				if ready and b.mateStep == stamp and b.mateMin > 0
+				-- With pressure-based contacts a zero timer is a loaded
+				-- neighbor still moving, not the absence of a neighbor.
+				if ready and b.mateStep == stamp and (pressure or b.mateMin > 0)
 					and b.mateMin + dt < sleepTime then ready = false end
 				if ready then
 					epoch = epoch + 1

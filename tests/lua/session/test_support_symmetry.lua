@@ -133,3 +133,25 @@ patch("wood woken without pressure starts from its own velocity",function(t)
 		end
 	end
 end)
+
+patch("a load from a moving neighbor interrupts sleep even with a zero timer",function(t)
+	-- Reduced from the sand drill at 1:154. The first Kubb is one step
+	-- from sleep as the other slides against it, still above sleep speed.
+	for _,surface in ipairs{"sand","grass"} do
+		local w=W.new{surface=surface,stakes=false,groundSeed=1456587941}
+		local a=W.addPiece(w,{id="a",kind="kubb",x=0,y=4})
+		local b=W.addPiece(w,{id="b",kind="kubb",x=0.07,y=4})
+		W.wake(a)
+		W.wake(b)
+		a.sleepTime=t.sleepTime-t.dt
+		b.vx,b.vy=-0.01,0.1
+		W.step(w)
+		expect.eq(a.mateMin,0)
+		expect.truthy(b.vy>t.sleepLin)
+		expect.truthy(a.awake)
+		W.step(w)
+		expect.truthy(a.awake)
+		W.run(w)
+		expect.eq(W.completion(w),"rest")
+	end
+end)
