@@ -1466,7 +1466,7 @@ collide.RIM_SLOT1, collide.RIM_SLOT2 = RIM_SLOT1, RIM_SLOT2
 -- Sample the rim from d, most opposed to the contact normal, and e = u x d.
 -- The circular end has no preferred roll. Even at a shallow angle, its
 -- support toward the other surface must be among the points tested.
-local function rimDirs(b, ux, uy, uz, nx, ny, nz)
+local function rimDirs(b, ux, uy, uz, nx, ny, nz, box)
 	local k = nx * ux + ny * uy + nz * uz
 	local dx, dy, dz = k * ux - nx, k * uy - ny, k * uz - nz
 	local l2 = dx * dx + dy * dy + dz * dz
@@ -1474,7 +1474,18 @@ local function rimDirs(b, ux, uy, uz, nx, ny, nz)
 		-- Exactly end on, the projection has no direction. Take the
 		-- horizontal tangent, or project pitch X for a vertical baton.
 		if l2 < 1e-18 then
-			if abs(uz) < 0.9 then
+			if box and box.sideRadius then
+				-- A square hit has a whole circle of equally deep points.
+				-- Use the struck face to orient the ring. Rolling both
+				-- bodies together must leave the same supports in play.
+				local x,y,z = box.r11,box.r21,box.r31
+				k = x*ux+y*uy+z*uz
+				if abs(k)>0.9 then
+					x,y,z = box.r12,box.r22,box.r32
+					k = x*ux+y*uy+z*uz
+				end
+				dx,dy,dz = x-k*ux,y-k*uy,z-k*uz
+			elseif abs(uz) < 0.9 then
 				dx, dy, dz = uy, -ux, 0
 			else
 				dx, dy, dz = 1 - ux * ux, -ux * uy, -ux * uz
@@ -1648,10 +1659,10 @@ local function deepest(A, B, ex, ey, ez, ux, uy, uz, dx, dy, dz, fx, fy, fz)
 		for k = 0, 7 do
 			local c, s = RC[k + 1], RS[k + 1]
 			local g = ballGap(B, ex + rc * (c * dx + s * fx), ey + rc * (c * dy + s * fy), ez + rc * (c * dz + s * fz), rho)
-			if g < best then best, bk = g, k end
+			if g < best and (not B.sideRadius or g < best-1e-12) then best, bk = g, k end
 		end
 		local a,g = refineRim(B,(bk-1)*math.pi/4,(bk+1)*math.pi/4,ex,ey,ez,rc,rho,dx,dy,dz,fx,fy,fz)
-		t = g>=best and bk*math.pi/4 or a
+		t = (g>=best or (B.sideRadius and g>=best-1e-12)) and bk*math.pi/4 or a
 	end
 	local c, s = math.cos(t), math.sin(t)
 	local nx, ny, nz = c * dx + s * fx, c * dy + s * fy, c * dz + s * fz
@@ -1798,7 +1809,7 @@ capsuleRim = function(A, B, margin)
 			-- the end's centre against the box: every rim point is within rc of it
 			local dist, nx, ny, nz = pointBox(B, ex, ey, ez)
 			if dist - rc - rho < margin then
-				local dx, dy, dz, fx, fy, fz = rimDirs(A, ux, uy, uz, nx, ny, nz)
+				local dx, dy, dz, fx, fy, fz = rimDirs(A, ux, uy, uz, nx, ny, nz, B)
 				if tw.body.tune.rimExact > 0 then
 					-- (body.tune.rimExact) the ring turned so its first point is the rim's
 					-- deepest: the end's centre's normal only approximates it where the box

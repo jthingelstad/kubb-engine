@@ -130,6 +130,21 @@ profile("support plane pruning preserves the entire contact patch", function()
 			end
 		end
 	end
+	-- The +X side joins the last and first columns. Exercise both
+	-- ends there at the usual resolution, at 32 columns and beyond
+	-- the support mask's capacity. Compare every witness in order.
+	for _,segments in ipairs{piece.segments,7,8} do
+		local a,b = upright("kubb",0,0,0.075),upright("kubb",0,0,0.075)
+		local original = piece.segments
+		piece.segments = segments
+		a.ring,b.ring = piece.ring(a,a.endRadius),piece.ring(b,b.endRadius)
+		piece.segments = original
+		for _,sign in ipairs{-1,1} do
+			body.setPose(b,2*a.hx,0.012,a.z+sign*0.04,q.fromAxisAngle(0,1,0,sign*0.017))
+			check(a,b,0.002)
+			expect.truthy(C.n > 0)
+		end
+	end
 	-- A line of wood at slight angles exercises nearly parallel
 	-- tangents. More general orientations stress the patch cutoff.
 	local rng=tw.autothrow.rng(6253)

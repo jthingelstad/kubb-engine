@@ -56,7 +56,9 @@ local function candidate(B, x,y,z, gap, u,v,w, radius, feature, sign)
 	local nz = B.r31*u+B.r32*v+B.r33*w
 	local i = count + 1
 	count = i
-	if i == 1 or gap < G[deepest] then deepest = i end
+	-- Retain feature order on ties, including roundoff after rotating
+	-- the bodies. Depth is in metres, spread below in square metres.
+	if i == 1 or gap < G[deepest] - 1e-12 then deepest = i end
 	-- The solver takes P on A, then P - gap*N on B. When testing
 	-- B into A, go from the sampled ball all the way to A instead.
 	local t = sign == 1 and radius or radius + gap
@@ -69,6 +71,7 @@ end
 local function edge(i,j,B,margin,r,feature,sign,prune)
 	local x,y,z = X[i],Y[i],Z[i]
 	local u,v,w = X[j]-x,Y[j]-y,Z[j]-z
+	local bracketed = false
 	if not B.crown or math.max(z,Z[j])<=B.crown.base-B.hx then
 		-- Endpoint tangents bound a convex surface, but a line across
 		-- the saw cuts can have more than one minimum.
@@ -76,9 +79,16 @@ local function edge(i,j,B,margin,r,feature,sign,prune)
 		if a >= -1e-12 or D[i]+a >= margin then return end
 		local b = u*U[j]+v*V[j]+w*W[j]
 		if b <= 1e-12 or D[j]-b >= margin then return end
-		if prune and b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
+		if prune then
+			-- Edges already visited can tighten the contact band further.
+			margin = searchLimit(margin)
+			if b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
+			-- Reuse the endpoint normals only when reconstructing the far
+			-- endpoint introduces no rounding at a face or corner.
+			bracketed = x+u==X[j] and y+v==Y[j] and z+w==Z[j]
+		end
 	end
-	local t,d,nx,ny,nz = piece.nearest(B,x,y,z,u,v,w,0,1)
+	local t,d,nx,ny,nz = piece.nearest(B,x,y,z,u,v,w,0,1,bracketed)
 	x,y,z = x+t*u, y+t*v, z+t*w
 	if d-r < margin then candidate(B,x,y,z,d-r,nx,ny,nz,r,feature,sign) end
 end
@@ -109,7 +119,6 @@ local function crown(A,B,ax,ay,az,margin,base,sign)
 	end
 end
 
-local near = {}
 local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 	local ring, r = A.ring, A.endRadius or 0
 	local n = ring and #ring or 4
@@ -120,7 +129,10 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 	-- axis. The projection varies linearly along a generator. Its entire
 	-- length is clear if both endpoints are beyond the supporting plane
 	-- plus the search margin and the radius of the ball.
-	local prune = ring and overlap
+	-- One bit per column of the ring (28 on both blocks). A finer
+	-- mesh than fits in a 32-bit mask falls back to the full search.
+	local prune = ring and overlap and n<=32
+	local low,high = 0,0
 	if prune then
 		local u = sign*(A.r11*nx+A.r21*ny+A.r31*nz)
 		local v = sign*(A.r12*nx+A.r22*ny+A.r32*nz)
@@ -130,21 +142,32 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 		-- a micrometre of slack for roundoff at the margin.
 		local limit = overlap+searchLimit(margin)+r+1e-6
 			- A.hx*math.abs(u)-A.hy*math.abs(v)-A.hz*math.abs(w)
+		local mid = h*w
 		for i = 1,n do
-			local d = ring[i][1]*u+ring[i][2]*v-limit
-			near[i], near[i+n] = d <= h*w, d <= -h*w
+			local p = ring[i]
+			local d = p[1]*u+p[2]*v-limit
+			local bit = 1 << (i-1)
+			if d <= mid then low = low | bit end
+			if d <= -mid then high = high | bit end
 		end
 	end
+	-- Keep an edge when either endpoint can reach. Circular shifts
+	-- connect the last column to the first. Both ends of each retained
+	-- edge need a distance, including an otherwise remote neighbour.
+	local vertical = low | high
+	local bottom = low | (low >> 1) | ((low & 1) << (n-1))
+	local top = high | (high >> 1) | ((high & 1) << (n-1))
+	local lower = vertical | bottom | (bottom << 1) | ((bottom >> (n-1)) & 1)
+	local upper = vertical | top | (top << 1) | ((top >> (n-1)) & 1)
+	local points = lower | upper
+	local br,be = B.sideRadius or 0,B.endRadius or 0
+	local hx,hy,hz,dr = B.hx-br,B.hy-br,B.hz-be,br-be
 	local a11,a12,a13,a21,a22,a23,a31,a32,a33 = A.r11,A.r12,A.r13,A.r21,A.r22,A.r23,A.r31,A.r32,A.r33
 	local b11,b12,b13,b21,b22,b23,b31,b32,b33 = B.r11,B.r12,B.r13,B.r21,B.r22,B.r23,B.r31,B.r32,B.r33
 	for i = 1, n do
-		-- Remote endpoints can still bracket a crossing with a neighbour.
-		local lo,hi = true,true
-		if prune and not near[i] and not near[i+n] then
-			local prev,following = i==1 and n or i-1, i==n and 1 or i+1
-			lo,hi = near[prev] or near[following], near[prev+n] or near[following+n]
-			if not lo and not hi then goto skip end
-		end
+		local bit = 1 << (i-1)
+		if prune and points & bit == 0 then goto skip end
+		local lo,hi = not prune or lower & bit ~= 0, not prune or upper & bit ~= 0
 		local x = ring and ring[i][1] or (i < 3 and A.hx or -A.hx)
 		local y = ring and ring[i][2] or ((i==2 or i==3) and A.hy or -A.hy)
 		local px = ax + a11*x + a12*y
@@ -156,7 +179,9 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 			local u = b11*dx+b21*dy+b31*dz
 			local v = b12*dx+b22*dy+b32*dz
 			local w = b13*dx+b23*dy+b33*dz
-			local d,nx,ny,nz = piece.distance(B,u,v,w)
+			local d,nx,ny,nz
+			if B.crown then d,nx,ny,nz = piece.distance(B,u,v,w)
+			else d,nx,ny,nz = piece.blockDistance(u,v,w,hx,hy,hz,dr,be) end
 			X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
 			if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
 		end
@@ -165,9 +190,10 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 	if prune then margin = searchLimit(margin) end
 	for i = 1, n do
 		local j = i == n and 1 or i+1
-		if not prune or near[i] or near[i+n] then edge(i,i+n,B,margin,r,base+2*n+i,sign,prune) end
-		if not prune or near[i] or near[j] then edge(i,j,B,margin,r,base+3*n+i,sign,prune) end
-		if (not A.crown or i%(piece.segments+1)~=0) and (not prune or near[i+n] or near[j+n]) then
+		local bit = 1 << (i-1)
+		if not prune or vertical & bit ~= 0 then edge(i,i+n,B,margin,r,base+2*n+i,sign,prune) end
+		if not prune or bottom & bit ~= 0 then edge(i,j,B,margin,r,base+3*n+i,sign,prune) end
+		if (not A.crown or i%(piece.segments+1)~=0) and (not prune or top & bit ~= 0) then
 			edge(i+n,j+n,B,margin,r,base+4*n+i,sign,prune)
 		end
 	end
@@ -312,7 +338,7 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 				local x,y,z = PX[i]-PX[j],PY[i]-PY[j],PZ[i]-PZ[j]
 				local d = x*x+y*y+z*z
 				if pass == 1 or d < spread[i] then spread[i] = d end
-				if spread[i] > best then best,nextIndex = spread[i],i end
+				if spread[i] > best + 1e-15 then best,nextIndex = spread[i],i end
 			end
 		end
 		if not nextIndex then return end

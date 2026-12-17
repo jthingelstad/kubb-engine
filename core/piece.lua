@@ -197,20 +197,23 @@ end
 -- Signed gap to the surface and its outward unit normal. On the medial
 -- axis choose x, then y, then z. The nearest point is p - gap * normal.
 local function distance(x, y, z, hx, hy, hz, dr, e)
-	local u, v, w = abs(x) - hx, abs(y) - hy, abs(z) - hz
-	local a, c, d = 0, 0, 0
+	-- Fold once per axis. Reuse the signs for the outward normal and
+	-- avoid three library calls at every step of the edge search.
+	local a, c, s = 1, 1, 1
+	if x < 0 then x, a = -x, -1 end
+	if y < 0 then y, c = -y, -1 end
+	if z < 0 then z, s = -z, -1 end
+	local u, v, w = x - hx, y - hy, z - hz
+	local d
 	if u > 0 and v > 0 then
 		d = sqrt(u*u + v*v)
-		a, c = u/d, v/d
+		a, c = a*(u/d), c*(v/d)
 	elseif u >= v then
-		d, a = u, 1
+		d, c = u, 0
 	else
-		d, c = v, 1
+		d, a = v, 0
 	end
 	d = d - dr
-	if x < 0 then a = -a end
-	if y < 0 then c = -c end
-	local s = z < 0 and -1 or 1
 	if d > 0 and w > 0 then
 		local l = sqrt(d*d + w*w)
 		return l - e, a*d/l, c*d/l, s*w/l
@@ -218,6 +221,7 @@ local function distance(x, y, z, hx, hy, hz, dr, e)
 	if w > d then return w - e, 0, 0, s end
 	return d - e, a, c, 0
 end
+piece.blockDistance = distance -- uncut block, inset dimensions already known
 
 local function ramp(p,h,u,v,sx,sy,y)
 	local s = p.slope
@@ -380,21 +384,27 @@ end
 -- inset dimensions fixed through the search. A convex distance
 -- field has monotone directional derivative. For a baton the interval is
 -- at most 300 mm, so 17 halvings localise a change in slope within 3 µm.
-function piece.nearest(b, x, y, z, ux, uy, uz, lo, hi)
+function piece.nearest(b, x, y, z, ux, uy, uz, lo, hi, bracketed)
 	if b.crown and math.max(z+lo*uz,z+hi*uz)>b.crown.base-b.hx then
 		return crownNearest(b,x,y,z,ux,uy,uz,lo,hi)
 	end
 	local r, e = b.sideRadius or 0, b.endRadius or 0
 	local hx, hy, hz, dr = b.hx-r, b.hy-r, b.hz-e, r-e
-	local d, a, c, f = distance(x+lo*ux, y+lo*uy, z+lo*uz, hx, hy, hz, dr, e)
-	if a*ux + c*uy + f*uz >= 0 then return lo,d,a,c,f end
-	d, a, c, f = distance(x+hi*ux, y+hi*uy, z+hi*uz, hx, hy, hz, dr, e)
-	if a*ux + c*uy + f*uz <= 0 then return hi,d,a,c,f end
+	-- roundcontact.edge may have tested both of these exact points.
+	local d, a, c, f
+	if not bracketed then
+		d, a, c, f = distance(x+lo*ux, y+lo*uy, z+lo*uz, hx, hy, hz, dr, e)
+		if a*ux + c*uy + f*uz >= 0 then return lo,d,a,c,f end
+		d, a, c, f = distance(x+hi*ux, y+hi*uy, z+hi*uz, hx, hy, hz, dr, e)
+		if a*ux + c*uy + f*uz <= 0 then return hi,d,a,c,f end
+	end
 	for _ = 1, 17 do
 		local t = (lo + hi) / 2
 		d, a, c, f = distance(x+t*ux, y+t*uy, z+t*uz, hx, hy, hz, dr, e)
 		local slope = a*ux + c*uy + f*uz
-		if slope == 0 then return t,d,a,c,f end
+		-- A parallel segment has many equally near points. Preserve its
+		-- witness when a rigid rotation only adds roundoff to the slope.
+		if abs(slope) < 1e-14 then return t,d,a,c,f end
 		if slope < 0 then lo = t else hi = t end
 	end
 	local t = (lo + hi) / 2
