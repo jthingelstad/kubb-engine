@@ -267,6 +267,163 @@ function raising.options(p, ctx)
 	return { mode = "displaced", ends = ends, choices = choices }
 end
 
+-- The centers where a moving rectangle just touches a fixed one form
+-- a polygon. Its sides have the face normals of the two pieces. The
+-- projection of each rectangle on each normal gives the half-width.
+local function contactLines(moving, fixed)
+	local lines = {}
+	for _,r in ipairs{moving,fixed} do
+		local c,s = cos(r.a),sin(r.a)
+		for i=1,2 do
+			local width = 0
+			for _,box in ipairs{moving,fixed} do
+				local u,v = cos(box.a),sin(box.a)
+				width = width + box.hl*math.abs(c*u+s*v) + box.hw*math.abs(c*v-s*u)
+			end
+			lines[#lines+1] = {c,s,width}
+			c,s = -s,c
+		end
+	end
+	return {x=fixed.x,y=fixed.y,lines=lines}
+end
+
+-- Interval along the line where both rectangles touch or overlap.
+local function crossing(box,x,y,u,v)
+	local lo,hi = -huge,huge
+	for _,q in ipairs(box.lines) do
+		local d = q[1]*(x-box.x)+q[2]*(y-box.y)
+		local speed = q[1]*u+q[2]*v
+		if math.abs(speed)<1e-12 then
+			if math.abs(d)>q[3]+1e-10 then return end
+		else
+			local t,w = -d/speed,q[3]/math.abs(speed)
+			lo,hi = math.max(lo,t-w),math.min(hi,t+w)
+			if lo>hi+1e-10 then return end
+		end
+	end
+	return lo,hi
+end
+
+-- When the direct lowering is blocked, search the entire boundary of
+-- the lower piece. A closest legal position is the perpendicular foot,
+-- an endpoint, another obstacle's boundary or an in-bounds limit. A
+-- narrow open strip between two neighbours must survive the search.
+local function touching(p,lr,ctx)
+	local r = raising.kubbRect(p)
+	local support = contactLines(r,lr)
+	local boxes,pins = {},{}
+	local fixed = {others={},king=ctx.king,obstacles=ctx.obstacles}
+	local movable = {}
+	local function obstacle(o)
+		if math.abs(o.x-lr.x)<=o.hl+o.hw+lr.hl+lr.hw+2*(r.hl+r.hw)
+			and math.abs(o.y-lr.y)<=o.hl+o.hw+lr.hl+lr.hw+2*(r.hl+r.hw) then
+			boxes[#boxes+1] = contactLines(r,o)
+		end
+	end
+	if ctx.king then obstacle(raising.kingRect(ctx.king)) end
+	for _,o in ipairs(ctx.others or {}) do
+		local box = raising.kubbRect(o.pose)
+		obstacle(box)
+		if ctx.resolve and ctx.resolve[o.id] and not o.pose.standing then
+			movable[#movable+1] = {id=o.id,box=box}
+		else
+			fixed.others[#fixed.others+1]=o
+		end
+	end
+	for _,o in ipairs(ctx.obstacles or {}) do obstacle(rect.new(o.x,o.y,0,o.hx,o.hy)) end
+	for _,s in ipairs(pitch.stakes) do
+		local radius = pitch.stakeRadius
+		if rect.pointDistance(lr,s.x,s.y)<=pitch.kubbLong+pitch.kubbSide+radius then
+			-- A pin excludes a rounded rectangle of centers. Its
+			-- boundaries are four straight runs and four corner arcs.
+			obstacle(rect.new(s.x,s.y,r.a,radius,radius))
+			for _,v in ipairs(rect.corners(rect.new(s.x,s.y,r.a,r.hl,r.hw))) do pins[#pins+1]=v end
+		end
+	end
+	local best,dist,blocked = nil,huge,{}
+	local function edge(n,sign)
+		local x,y = lr.x+sign*n[1]*n[3],lr.y+sign*n[2]*n[3]
+		local u,v = -n[2],n[1]
+		local lo,hi = crossing(support,x,y,u,v)
+		if not lo then return end
+		local function try(t)
+			if not t or t<lo-1e-10 or t>hi+1e-10 then return end
+			if raising.probe then raising.probe() end
+			local q = raising.pose(x+t*u,y+t*v,false,p.angle)
+			local d = (q.x-p.x)^2+(q.y-p.y)^2
+			if d>=dist-1e-14 or not raising.canRaise(q,ctx.half) then return end
+			if raising.obstruction(q,fixed) then return end
+			local box,clear = raising.kubbRect(q),true
+			for _,o in ipairs(movable) do
+				if rect.overlap(box,o.box) then blocked[o.id],clear = true,false end
+			end
+			if clear then best,dist=q,d end
+		end
+		try(lo)
+		try(hi)
+		try((p.x-x)*u+(p.y-y)*v)
+		for _,box in ipairs(boxes) do
+			local a,b = crossing(box,x,y,u,v)
+			try(a)
+			try(b)
+		end
+		for _,c in ipairs(pins) do
+			local dx,dy = c[1]-x,c[2]-y
+			local d = pitch.stakeRadius^2-(dx*v-dy*u)^2
+			if d>=0 then
+				local t = dx*u+dy*v
+				try(t-sqrt(d))
+				try(t+sqrt(d))
+			end
+		end
+		for _,f in ipairs(raising.footprints(raising.pose(x,y,false,p.angle))) do
+			if math.abs(u)>1e-12 then
+				try((-pitch.halfWidth-f.x)/u)
+				try((pitch.halfWidth-f.x)/u)
+			end
+			if math.abs(v)>1e-12 then
+				try((pitch.center-f.y)/v)
+				try((pitch.baseline[ctx.half]-f.y)/v)
+			end
+		end
+	end
+	for _,n in ipairs(support.lines) do edge(n,1); edge(n,-1) end
+	return best,blocked
+end
+
+-- II.D.6b. Only resolve a lying field Kubb actually blocking a possible
+-- touch. Try its legal ends against the pitch as it stands. Never move
+-- the support. Keep tentative raises local until the lowering succeeds.
+local function resolveLower(p,lr,ctx,limit)
+	local q,blocked = touching(p,lr,ctx)
+	if q or not ctx.resolve or limit==0 then return q end
+	local best,sequence
+	for _,o in ipairs(ctx.others) do
+		if blocked[o.id] and not o.pose.standing then
+			local c = {half=ctx.half,king=ctx.king,others={},obstacles=ctx.obstacles}
+			for _,other in ipairs(ctx.others) do
+				if other~=o then c.others[#c.others+1]=other end
+			end
+			local old = o.pose
+			for _,choice in ipairs(raising.options(old,c).choices) do
+				if not choice.crowded then
+					o.pose = choice.pose
+					local result,moves = resolveLower(p,lr,ctx,limit-1)
+					o.pose = old
+					if result then
+						moves = moves or {}
+						moves[#moves+1] = {id=o.id,pose=choice.pose}
+						-- Leave as many raises as possible to the defender.
+						if #moves==1 then return result,moves end
+						best,sequence,limit = result,moves,#moves-1
+					end
+				end
+			end
+		end
+	end
+	return best,sequence
+end
+
 -- II.D.6: a kubb resting on another is lowered straight down to the pitch,
 -- touching the lower kubb. It keeps its axis, lies flat, and slides out
 -- along the line from the lower kubb's center to its own (or across the
@@ -288,29 +445,16 @@ function raising.lower(upper, lowerPose, ctx)
 
 	-- II.D.6(a). A Kubb can bridge two others. Clearing just the
 	-- selected support can put it straight through the second one.
-	-- Keep the original lowering when possible. Otherwise find the
-	-- first touch on each ray, THEN test the whole pitch. Searching
-	-- for a gap beyond a blocker would lose contact with the support.
+	-- Keep the original lowering when possible. A gap beyond a
+	-- blocker would lose contact with the support.
 	local function clear(r)
 		return raising.canRaise(r, ctx.half) and not raising.obstruction(r, ctx)
 	end
 	if clear(q) and rect.distance(raising.kubbRect(q), lr) <= rect.eps then return q end
-	local center = copyPose(p)
-	center.x, center.y = lowerPose.x, lowerPose.y
-	local best, dist
-	for i = 0, raising.tune.searchDirections - 1 do
-		if raising.probe then raising.probe() end
-		local a = p.angle + 2 * pi * i / raising.tune.searchDirections
-		local r = raising.nearestClear(center, ok, { { cos(a), sin(a) } })
-		if r and clear(r) then
-			local d = (r.x-p.x)^2 + (r.y-p.y)^2
-			if not dist or d < dist then best, dist = r, d end
-		end
-	end
-	if best then return best end
-	-- A completely surrounded support needs a defender's raise order
-	-- (II.D.6b). The automatic placement can only approximate that.
-	-- Keep the lower fixed and avoid putting two solids in one space.
+	local best,moves = resolveLower(p,lr,ctx,#(ctx.others or {}))
+	if best then return best,moves end
+	-- Even if fixed obstacles make contact impossible, preserve the
+	-- support and avoid placing the two solids in the same space.
 	return raising.nearestClear(p, clear) or q
 end
 
