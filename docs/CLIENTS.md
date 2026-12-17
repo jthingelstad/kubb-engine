@@ -21,8 +21,8 @@ is new and optional.
   - **Web** uses `npm run vendor:sync -- --tag vX.Y.Z --keep` for a new minor.
     Omit `--keep` for a patch. Run `npm run vendor:check`. Follow the web's
     `docs/ENGINES.md` for the live engine list, replay fixtures and retirement.
-  - **Apple** sets `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`. For a new minor,
-    include the previous tag in `OLDER` per the app's `docs/ENGINES.md`.
+  - **Apple** sets `TAG=vX.Y.Z` in `scripts/vendor-engine.sh`. Keep the previous
+    App Store release's engine in `OLDER` per the app's `docs/ENGINES.md`.
     Run `scripts/vendor-engine.sh sync` and `scripts/vendor-engine.sh check`.
   - **Playdate** takes the core and `version.lua` with `make vendor-sync TAG=vX.Y.Z`.
     Run `make test` for the vendor check.
@@ -42,8 +42,11 @@ A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the interven
 
 ## 3.2.0
 
-- **Web and Apple.** Take the tag together for new matches. Preserve 3.1
-  for its existing matches and replays. The new automatic position is checked
+- **Web and Apple.** Coordinate adoption of v3.2.0 for new matches. Web
+  keeps 3.1 live. On Apple, while the previous App Store version is 2.0,
+  keep `v1.13.13` in `OLDER`. A 3.1 TestFlight match or replay requires
+  engine 3.1. If that minor is absent, show the older-version message.
+  The new automatic position is checked
   by the 3.2 validator. Send the engine's stance and target as returned.
   A tap can call `setTarget` with snap. A drag can keep its last unsnapped
   point through lift on either engine. No new action fields. In the web,
