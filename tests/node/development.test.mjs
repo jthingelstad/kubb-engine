@@ -10,6 +10,20 @@ import { createEngine } from './wasm.mjs';
 // any change in the power target, release bar or sample interpretation.
 const stroke = JSON.parse(readFileSync(new URL('../fixtures/timed-blast.json', import.meta.url)));
 
+test('the arrival sweep switches physical masses even under the session tune', () => {
+  for (const flags of [[], ['--core']]) {
+    const result = execFileSync(process.env.LUA || 'lua5.4', [
+      'tools/arrivalprobe.lua', ...flags, '--parts', 'sweep', '--speeds', '7',
+      '--step', '90', '--phases', '1', '--layouts', 'lone', '--weights', 'real,engine,real',
+    ], { encoding: 'utf8', cwd: new URL('../../', import.meta.url) });
+    const [, first, core, again] = result.split(/\n weights /);
+    assert.match(first, /^real: kubb 460 g, baton 320 g/);
+    assert.match(core, /^engine: kubb 400 g, baton 250 g/);
+    assert.equal(first.trim(), again.trim());
+    assert.notEqual(first.match(/energy .+/)[0], core.match(/energy .+/)[0]);
+  }
+});
+
 test('development group contacts follow the baton and respect the energy limit', () => {
   execFileSync(process.execPath, ['tools/geometrycheck.mjs', 'development', 'contacts'], {
     cwd: new URL('../../', import.meta.url),
