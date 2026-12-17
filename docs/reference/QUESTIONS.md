@@ -367,8 +367,9 @@ census of 2026-11-21.
   `tools/arrivalprobe.lua`, above), so the plan comes next, a release attitude that goes
   with the release (upright low, flat at 3 or 4 o'clock) and turns by distance (half at
   4 m, one at 8 m) so that a clean throw arrives level and head on (`field.square`); then
-  the real weights; then the real end and edge shapes (a flat baton end with a rim,
-  bevelled long kubb edges), which change what an end-on and an edge hit pass on. The
+  the mass estimates and the modeled shapes (a flat baton end with a rim and
+  bevelled long kubb edges), which affect energy transfer. The bevel was a
+  modeling choice. The current rounded profile is in docs/PIECES.md. The
   shapes and weights move every golden hash and go together in 1.5.0's impact work.
 - **Settle by:** `gym versus` on the arc; the reference engine (docs/notes/reference-engine.md)
   on a baton through a standing group; the Gym's base-kubb hits from 8 m by turns at first
@@ -467,7 +468,8 @@ census of 2026-11-21.
   it is a baton meeting the front kubb level and head on (owner-2026-11-28#s8,
   owner-2026-11-28#s9); he also says real groups stand loose and uneven, kubbs leaning
   (owner-2026-11-28#s16, owner-2026-11-28#s17, the reader's description of his photograph),
-  and gives the real weights (owner-2026-11-28#s1). Measured in the engine
+  and gave reference weights, later clarified as estimates (owner-2026-11-28#s1).
+  Measured in the engine
   (`tools/arrivalprobe.lua`, docs/notes/throw.md "How batons arrive"): into a touching
   column of five at 8 m/s, level and head on fells 4.3 to 5.0, upright 1.3 to 1.5, mid-turn
   lower end first 1.0 to 1.3; into a loose group of five the attitude makes no clear
@@ -483,8 +485,8 @@ census of 2026-11-21.
   wood to aim at.
   From 2026-11-28 the arrival comes before the physics: a plan that arrives level and
   head on (Q14's next steps, `field.square`) is the largest lever the engine's own physics
-  offers at a tight group, and costs no physics change; the real weights and shapes follow
-  in 1.5.0.
+  offers at a tight group, and costs no physics change. The historical mass and
+  shape estimates follow in 1.5.0.
 - **Settle by:** `gym versus` after each; for the physics, a filmed baton into a touching
   column or pile, and into a touching row across the throw; the reference engine on the
   same row (docs/notes/reference-engine.md), which costs no hash.
