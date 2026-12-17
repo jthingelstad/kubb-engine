@@ -109,12 +109,12 @@
     "session/wide.lua": "71c551538e823aef765d8ddaae71adfbf1d6007f15bf5cf5c91de132db3c11ab",
     "tune/drillaim.lua": "14a1d70809cdfd4a1047fc0f3021f7307f58dd310141ee8fd2aa9313e6c498c0",
     "tune/faithful.lua": "db1662357a9ef494ce94a0584869cbe26fcf78e4d253dd7bba5a6b7f2746e094",
-    "tune/faithfulplan.lua": "268d78151096b0cde9a4ad2588992a8f1e208a5ca92a789a22e7e9cc8f55bb04",
+    "tune/faithfulplan.lua": "59904843b9515116311c30cc405709792479500b8788ee939e1e762190b06574",
     "tune/pointer.lua": "02a56edc8f6adf3e3af29bbee6e0a4f0430c173ff14d6ad160d32a2e0ebeeb1a",
     "tune/touch.lua": "b7c3f2851c4c386cc39a76d891cf273d703ac231fe51c235db5d1bc404915221",
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "c8f336d7064d300dbb9961c343b6b120e2dc8a0ef3f0352c79a454765643e7d8"
+    "sha256": "3c4138125dafa51b6c10406184e1b6bd5ab1803c07c66e71ae5f285e25b99c3f"
   }
 }

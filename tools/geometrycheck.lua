@@ -10,27 +10,30 @@ import "session/api"
 local model = assert(arg[2], "specify control, rounded or development")
 local mode = assert(arg[3], "specify a probe")
 local heldOut = arg[4] == "--held-out"
-local coreMasses = arg[4] == "--core-masses"
+local legacyMasses = arg[4] == "--legacy-masses"
 local paired = arg[4] == "--paired"
 local hundred = arg[4] == "--hundred" and mode == "rulings"
 assert(not arg[5] and (not arg[4] or (heldOut and mode == "drops") or
     hundred or (paired and mode == "matches") or
-    (coreMasses and mode == "sweep" and model == "development")), "unexpected probe flags")
-if coreMasses then
-    -- A separate process and the same rounded profile. Install the masses
-    -- before the host tune computes drag. New bodies derive their inertia.
-    local weights = {}
-    for _,kind in ipairs{"kubb","baton","king"} do
-        local piece=tw.body.kinds[kind]
-        assert(piece.minMass <= piece.mass and piece.mass <= piece.maxMass)
-        weights[kind]=piece.mass
-    end
-    tw.body.weights=weights
-end
+    (legacyMasses and mode == "sweep" and model == "development")), "unexpected probe flags")
 if mode ~= "terrain" or model == "development" then tw.web.session.useTune(arg[1]) end
 if model == "development" then
     assert(mode ~= "flat" and mode ~= "groups", "use sweep or player for the development hand")
     import "tools/development-profile"
+    if legacyMasses then
+        tw.body.tune.realWeights=1
+        tw.tune.faithfulplan.refreshDrag()
+    end
+    for _,kind in ipairs{"kubb","baton","king"} do
+        local piece=tw.body.kinds[kind]
+        local mass=tw.body.massOf(kind,piece)
+        if legacyMasses then
+            assert(mass==tw.piece.legacy.weights[kind] and mass~=piece.mass)
+        else
+            assert(mass==piece.mass and piece.minMass<=mass and mass<=piece.maxMass)
+        end
+        assert(tw.flight.tune.dragK[kind]==tw.tune.faithfulplan.dragFor(kind))
+    end
 else
     assert(model == "control" or model == "rounded")
     tw.body.tune.rounded = model == "rounded" and 1 or 0
