@@ -101,6 +101,30 @@ profile("support plane pruning preserves the entire contact patch", function()
 	local ref={n=0,A={},B={},slot={}}
 	for _,key in ipairs(fields) do ref[key]={} end
 	local hits,misses=0,0
+	local function check(a,b,margin)
+		for _,pair in ipairs{{a,b},{b,a}} do
+			local p,r=pair[1],pair[2]
+			ref.n=0
+			-- No separating axis supplied, so every generator is sampled.
+			tw.roundcontact.pair(ref,p,r,margin)
+			collide.reset()
+			collide.boxBox(p,r,margin)
+			expect.eq(C.n,ref.n)
+			if ref.n>0 then hits=hits+1 else misses=misses+1 end
+			for j=1,ref.n do
+				for _,key in ipairs(fields) do expect.eq(C[key][j],ref[key][j],key) end
+			end
+		end
+	end
+	-- A line of wood at slight angles exercises nearly parallel
+	-- tangents. More general orientations stress the patch cutoff.
+	local rng=tw.autothrow.rng(6253)
+	local function rand() return 2*rng.next()-1 end
+	local function turn(scale)
+		local x,y,z=rand(),rand(),rand()
+		local n=sqrt(x*x+y*y+z*z)
+		return q.fromAxisAngle(x/n,y/n,z/n,scale*rand())
+	end
 	for _,kind in ipairs{"king","kubb"} do
 		local a,b=body.new("kubb"),body.new(kind)
 		for i=0,119 do
@@ -109,19 +133,15 @@ profile("support plane pruning preserves the entire contact patch", function()
 			body.setPose(a,0,4,0.075,q.fromAxisAngle(0,1,0,t))
 			body.setPose(b,(a.hx+b.hx+gap)*cos(t),(a.hx+b.hx+gap)*sin(t)+4,
 				0.075+(i%7)*0.019,q.fromAxisAngle(1,0,0,3*t))
-			for _,pair in ipairs{{a,b},{b,a}} do
-				local p,r=pair[1],pair[2]
-				ref.n=0
-				-- No separating axis supplied, so every generator is sampled.
-				tw.roundcontact.pair(ref,p,r,0.002)
-				collide.reset()
-				collide.boxBox(p,r,0.002)
-				expect.eq(C.n,ref.n)
-				if ref.n>0 then hits=hits+1 else misses=misses+1 end
-				for j=1,ref.n do
-					for _,key in ipairs(fields) do expect.eq(C[key][j],ref[key][j],key) end
-				end
-			end
+			check(a,b,0.002)
+		end
+		local scales={1e-6,0.001,0.1,math.pi}
+		local margins={0.002,0.012,0.0001}
+		for i=1,320 do
+			local scale,margin=scales[i%4+1],margins[i%3+1]
+			body.setPose(a,0,4,0.075,turn(scale))
+			body.setPose(b,a.hx+b.hx+rand()*margin*2,4+rand()*0.07,0.075+rand()*0.095,turn(scale))
+			check(a,b,margin)
 		end
 	end
 	expect.truthy(hits>0 and misses>0)

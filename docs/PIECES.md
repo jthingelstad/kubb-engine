@@ -214,13 +214,19 @@ A midpoint misplaced each lever by half the gap.
 
 An edge can be skipped when both endpoints project beyond the opposing
 support plane plus the search margin and the generator radius. Keep both
-ends for a possible crossing. Compare every feature, gap, normal and
-point against full sampling in 480 poses and pair orders. The 672 sweep
-rows match. On a local web engine run the median time to solve a centered
-one-meter throw fell from 264 to 225 ms over five timed throws per build
-before the joint support change. The current median in five desktop web
-throws is 247 ms, with a 95th percentile slice of 5.75 ms. The host
-divides the solve into slices with a 4 ms target.
+ends for a possible crossing. As deeper samples arrive, the 0.15 mm band
+of eligible contacts moves inwards. Tighten the remaining search to that
+band. The tangent planes at both ends also bound the entire edge from
+below. Skip bisection if the combined bound already excludes the edge.
+The geometry suite compares every selected feature, gap, normal and point
+to full sampling in 1,760 poses and pair orders, including close-to-parallel
+faces and larger search margins (seed 6253).
+
+Time the same offline practice stroke on the desktop web host, changing
+only the search above. In two runs of five timed throws per build, the
+one-meter median fell from 272–279 ms to 203–204 ms. At 1.8 m it fell from
+278 ms to 214 ms. Individual slices still exceeded the 4 ms target. These
+figures measure solve time on one machine, with other tests running.
 
 ### Impact and ground contact
 

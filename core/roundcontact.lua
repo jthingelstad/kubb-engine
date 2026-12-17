@@ -42,7 +42,15 @@ end
 local X,Y,Z,D,U,V,W = {},{},{},{},{},{},{}
 local PX,PY,PZ,NX,NY,NZ,G,F = {},{},{},{},{},{},{},{}
 local count, deepest = 0, 0
+-- The final patch can only shrink as deeper points arrive. Once a
+-- candidate lies outside that band it cannot become a support later.
+local band <const> = 0.00015
+local function searchLimit(margin)
+	if count == 0 then return margin end
+	return math.min(margin, G[deepest] + band + 1e-6)
+end
 local function candidate(B, x,y,z, gap, u,v,w, radius, feature, sign)
+	if count > 0 and gap > G[deepest] + band then return end
 	local nx = B.r11*u+B.r12*v+B.r13*w
 	local ny = B.r21*u+B.r22*v+B.r23*w
 	local nz = B.r31*u+B.r32*v+B.r33*w
@@ -58,7 +66,7 @@ local function candidate(B, x,y,z, gap, u,v,w, radius, feature, sign)
 	NX[i],NY[i],NZ[i],G[i],F[i] = sign*nx,sign*ny,sign*nz,gap,feature
 end
 
-local function edge(i,j,B,margin,r,feature,sign)
+local function edge(i,j,B,margin,r,feature,sign,prune)
 	local x,y,z = X[i],Y[i],Z[i]
 	local u,v,w = X[j]-x,Y[j]-y,Z[j]-z
 	-- Supporting planes at both endpoints give lower bounds along the line.
@@ -66,6 +74,10 @@ local function edge(i,j,B,margin,r,feature,sign)
 	if a >= -1e-12 or D[i]+a >= margin then return end
 	local b = u*U[j]+v*V[j]+w*W[j]
 	if b <= 1e-12 or D[j]-b >= margin then return end
+	-- The endpoint tangents D[i]+a*t and D[j]+b*(t-1) bound the
+	-- distance from below. Weight them by b and -a to eliminate t.
+	-- If even this bound misses, there is no need to bisect the edge.
+	if prune and b*(D[i]-margin) - a*(D[j]-b-margin) > 1e-6*(b-a) then return end
 	local t = piece.nearest(B,x,y,z,u,v,w,0,1)
 	x,y,z = x+t*u, y+t*v, z+t*w
 	local d,nx,ny,nz = piece.distance(B,x,y,z)
@@ -90,39 +102,46 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz)
 		-- overlap is for the enclosing boxes. Remove A's projected
 		-- half-width to locate B's support plane relative to A. Leave
 		-- a micrometre of slack for roundoff at the margin.
-		local limit = overlap+margin+r+1e-6
+		local limit = overlap+searchLimit(margin)+r+1e-6
 			- A.hx*math.abs(u)-A.hy*math.abs(v)-A.hz*math.abs(w)
 		for i = 1,n do
 			local d = ring[i][1]*u+ring[i][2]*v-limit
 			near[i], near[i+n] = d <= h*w, d <= -h*w
 		end
 	end
+	local a11,a12,a13,a21,a22,a23,a31,a32,a33 = A.r11,A.r12,A.r13,A.r21,A.r22,A.r23,A.r31,A.r32,A.r33
+	local b11,b12,b13,b21,b22,b23,b31,b32,b33 = B.r11,B.r12,B.r13,B.r21,B.r22,B.r23,B.r31,B.r32,B.r33
 	for i = 1, n do
+		-- Remote endpoints can still bracket a crossing with a neighbour.
+		local lo,hi = true,true
+		if prune and not near[i] and not near[i+n] then
+			local prev,following = i==1 and n or i-1, i==n and 1 or i+1
+			lo,hi = near[prev] or near[following], near[prev+n] or near[following+n]
+			if not lo and not hi then goto skip end
+		end
 		local x = ring and ring[i][1] or (i < 3 and A.hx or -A.hx)
 		local y = ring and ring[i][2] or ((i==2 or i==3) and A.hy or -A.hy)
-		local px = ax + A.r11*x + A.r12*y
-		local py = ay + A.r21*x + A.r22*y
-		local pz = az + A.r31*x + A.r32*y
-		for j = i, i+n, n do
-			-- A remote endpoint can still bracket a crossing with its neighbour.
-			if not prune or near[j] or near[j==i and j+n or i]
-				or near[i==1 and j+n-1 or j-1] or near[i==n and j-n+1 or j+1] then
-				local z = j == i and -h or h
-				local dx,dy,dz = px+A.r13*z, py+A.r23*z, pz+A.r33*z
-				local u = B.r11*dx+B.r21*dy+B.r31*dz
-				local v = B.r12*dx+B.r22*dy+B.r32*dz
-				local w = B.r13*dx+B.r23*dy+B.r33*dz
-				local d,nx,ny,nz = piece.distance(B,u,v,w)
-				X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
-				if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
-			end
+		local px = ax + a11*x + a12*y
+		local py = ay + a21*x + a22*y
+		local pz = az + a31*x + a32*y
+		for j = lo and i or i+n, hi and i+n or i, n do
+			local z = j == i and -h or h
+			local dx,dy,dz = px+a13*z, py+a23*z, pz+a33*z
+			local u = b11*dx+b21*dy+b31*dz
+			local v = b12*dx+b22*dy+b32*dz
+			local w = b13*dx+b23*dy+b33*dz
+			local d,nx,ny,nz = piece.distance(B,u,v,w)
+			X[j],Y[j],Z[j],D[j],U[j],V[j],W[j] = u,v,w,d-r,nx,ny,nz
+			if d-r < margin then candidate(B,u,v,w,d-r,nx,ny,nz,r,base+j,sign) end
 		end
+		::skip::
 	end
+	if prune then margin = searchLimit(margin) end
 	for i = 1, n do
 		local j = i == n and 1 or i+1
-		if not prune or near[i] or near[i+n] then edge(i,i+n,B,margin,r,base+2*n+i,sign) end
-		if not prune or near[i] or near[j] then edge(i,j,B,margin,r,base+3*n+i,sign) end
-		if not prune or near[i+n] or near[j+n] then edge(i+n,j+n,B,margin,r,base+4*n+i,sign) end
+		if not prune or near[i] or near[i+n] then edge(i,i+n,B,margin,r,base+2*n+i,sign,prune) end
+		if not prune or near[i] or near[j] then edge(i,j,B,margin,r,base+3*n+i,sign,prune) end
+		if not prune or near[i+n] or near[j+n] then edge(i+n,j+n,B,margin,r,base+4*n+i,sign,prune) end
 	end
 end
 
@@ -135,7 +154,7 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	sample(B,A,margin,512,-1,overlap,nx,ny,nz)
 	if count == 0 then return end
 	local j = deepest
-	local cutoff = G[j] + 0.00015
+	local cutoff = G[j] + band
 	for pass = 1, 4 do
 		local k = C.n+1
 		C.n = k

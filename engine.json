@@ -60,7 +60,7 @@
     "core/record.lua": "88977a6c5629d75cb8dce680cd4c17e7a9196e3b89aefb07a514c533f668bc48",
     "core/rect.lua": "9a89203a29c6c8bc6fbea6cc6b393399622c9eaf9072a4ff47f05faa650c4619",
     "core/roster.lua": "ea99aba74cfc6456d3b6875bfdd64d8b50e3a23ec515835306d5ab95e97072cd",
-    "core/roundcontact.lua": "d56d60aad8809873ec60dd5481e6e355e66508a30ba27f33adc572c95cf317f0",
+    "core/roundcontact.lua": "53e7ddf19e12affb25113c12030551bbc9f111287a464ec001fb09d4f15950e7",
     "core/rules.lua": "9e45c370f01934dad2fb79be37ea67cc840817fe11dc173bf8b583e033fd6218",
     "core/save.lua": "27cb87941e929a186884b3d38c4eae6ef86adca764b3af04ca5bb9ce3b5cfff2",
     "core/scenes.lua": "6cd1b072c64c17241900d80b9afb02ffb6db67597d190b5c859798fdb829894c",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "69dd5cd4f58236808147b0f058eed9fa75a09ca3f5900d840bea2e82e54bbf17"
+    "sha256": "4f8566dd60453ff6716280b26fc47206b0d5bbe29e35063f6c2acb9912cc7f1c"
   }
 }
