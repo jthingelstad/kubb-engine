@@ -57,6 +57,12 @@ A client on 3.1.1 reads 3.2.0 below. For earlier releases also read the interven
   flag for measured strokes. ARC determines launch elevation on batons
   and drills. Show EARLY, ON TIME and LATE as timing verdicts. Keep the
   previous LOW, ON and HIGH labels for older recordings.
+  When the engine advertises `pieceGeometry`, use `wood.geometry` for the
+  [shared piece meshes](PIECES.md). Keep fractional SPIN values through
+  release and allow a return to exactly zero. Read `spin.launchRad` for
+  the actual rate. The first mark and later marks have different increments.
+  Verify the vendored files against the tag's `engine.json`. The offline
+  `--field` preview includes an extra practice layout and has a different hash.
 - **Playdate and Pitchside.** The core keeps the corner option off. No recording changes.
 
 ## 3.1.1

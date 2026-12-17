@@ -1,7 +1,7 @@
 # Piece model and checks for 3.2
 
-The unreleased 3.2 pointer and touch sessions use this model. The
-offline candidate adds a practice layout to the same engine. Playdate
+The 3.2 pointer and touch sessions use this model. The
+offline preview adds a practice layout to the same engine. Playdate
 uses the core defaults. Keep earlier recordings on their own minor.
 Use [U.S. Championship Rules v4.0, section I.B](https://www.usakubb.org/_files/ugd/3aa048_8c85ba7f0ffd4381b1d463d766307189.pdf#page=2)
 for the envelopes. The King uses the upper size. Weights are recommendations.
@@ -20,7 +20,7 @@ density of the Kubb over a full box. That and the old baton override exceed
 the recommended ranges. Pin dimensions, radii and the crown cuts remain
 estimates. About 80 mm of buried pin is separate from its exposed height.
 
-## Current candidate, December 17
+## Release 3.2.0, December 17
 
 - All computer turns, including the opening toss, go through the same
   `plan.timedLaunch` as the player. The computer uses Standard. Beginner,

@@ -16,7 +16,7 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
-## 3.2.0 (unreleased)
+## 3.2.0 (2026-12-17)
 
 - **Throws** change for ARC, automatic stance, close drives, inkasts and contact. The match
   version moves the golden hashes.
