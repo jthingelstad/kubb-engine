@@ -342,7 +342,7 @@ end
 
 local function poseFrom(o, fallback)
 	if not o then return copyPose(fallback) end
-	return { x = o.x, y = o.y, standing = o.standing and true or false, angle = o.angle or 0, onTop = o.onTop }
+	return { x = o.x, y = o.y, standing = o.standing and true or false, angle = o.angle or 0, onTop = o.onTop, lean = o.lean }
 end
 
 -- The kubb throwing is judged at the final position (Jamie, 2026-11-13):

@@ -43,11 +43,28 @@ end
 local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
 if mode=="rulings" then
     -- These matches reached the world deadline after a put-back (12)
-    -- and a Kubb lowered off two supports (17, 72). Check final worlds,
+    -- and a Kubb lowered off two supports (17, 72). Also check a
+    -- propped drill (35) and a hit in the thrower's half (95).
+    -- Check final worlds,
     -- including the throws AFTER the ruling, without changing the moves.
     local session=tw.web.session
     local item, step, worlds, deadlines, restores=0,0,0,0,0
-    local result=W.result
+    -- Check the starting solids before the projectile can mask a
+    -- placement error. Log maximum penetration in micrometres.
+    local launch, result = W.launch, W.result
+    local worst = 0
+    W.launch=function(w,...)
+        for i,a in ipairs(w.bodies) do
+            for j=i+1,#w.bodies do
+                local b=w.bodies[j]
+                if not (a.static and b.static) then
+                    local depth=tw.collide.depth(a,b)
+                    if depth>worst then worst=depth end
+                end
+            end
+        end
+        return launch(w,...)
+    end
     W.result=function(w,...)
         worlds=worlds+1
         if W.completion(w)~="rest" then
@@ -57,7 +74,7 @@ if mode=="rulings" then
         return result(w,...)
     end
     for i=1,100 do
-        if hundred or i==12 or i==17 or i==72 then
+        if hundred or i==12 or i==17 or i==35 or i==72 or i==95 then
             item,step=i,0
             local s=session.new{mode="match",seed=20261215+i,first=i%2==0 and "B" or "A",
                 cpu="both",computer="pro",surface="grass",scene="day",raising="auto",maxTurns=40,
@@ -71,17 +88,20 @@ if mode=="rulings" then
                 local applied=s:apply(action)
                 assert(applied.ok~=false,applied.why)
                 local j=g.judgment
-                if j and j~=before and (j.lowered>0 or #j.lifted>0) then
+                local restore=j and j~=before and (j.lowered>0 or #j.lifted>0)
+                for _,k in ipairs(g:onPitch()) do if k.pose.lean then restore=true end end
+                if restore then
                     local snap=s:snapshot()
                     local copy=session.restore(snap,nil,{strict=true,names="check"})
                     assert(copy:snapshot()==snap,"restore after judgment "..i.."/"..step)
                     restores=restores+1
                 end
             end
-            print(i,s.m.game.turn,step,s:hash(),worlds,deadlines,restores)
+            print(i,s.m.game.turn,step,s:hash(),worlds,deadlines,restores,math.floor(worst*1e6+0.5))
         end
     end
     assert(deadlines==0,"unfinished worlds")
+    if model=="development" then assert(worst < 2*W.tune.slop,"overlap between throws") end
     return
 end
 if mode=="resume" then

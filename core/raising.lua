@@ -7,6 +7,7 @@
 --   angle     lying: direction of the long axis (radians from +x);
 --             standing: yaw of the 7 x 7 square
 --   onTop     id of a kubb it rests on (II.D.6), else nil
+--   lean      signed vertical component of the long axis when propped (II.D.5d)
 --
 -- Raising a lying kubb tips it onto one end, keeping that end's two bottom
 -- corners on the ground (II.D.1). Pivoting about that bottom edge leaves the
@@ -58,12 +59,25 @@ function raising.pose(x, y, standing, angle, onTop)
 end
 
 local function copyPose(p)
-	return { x = p.x, y = p.y, standing = p.standing, angle = p.angle or 0, onTop = p.onTop }
+	return { x = p.x, y = p.y, standing = p.standing, angle = p.angle or 0, onTop = p.onTop, lean = p.lean }
 end
 raising.copyPose = copyPose
 
+-- The flat starting pose for the two-corner raise. Keep the lower
+-- edge fixed as the upper end comes down. Only the raise uses this
+-- projection. The next drill still sees the original 3D pose.
+function raising.flat(p)
+	if not p.lean then return p end
+	local h = p.lean
+	local offset = HALF_LONG * (1 - sqrt(math.max(0,1-h*h))) + HALF_SIDE * math.abs(h)
+	if h < 0 then offset = -offset end
+	local a = p.angle or 0
+	return raising.pose(p.x+offset*cos(a), p.y+offset*sin(a), false, a)
+end
+
 -- The ground rectangle a kubb occupies in this pose.
 function raising.kubbRect(p)
+	p = raising.flat(p)
 	if p.standing then return rect.new(p.x, p.y, p.angle or 0, HALF_SIDE, HALF_SIDE) end
 	return rect.new(p.x, p.y, p.angle or 0, HALF_LONG, HALF_SIDE)
 end
@@ -75,6 +89,7 @@ end
 
 -- Both standing poses of a lying kubb: { [1] = +axis end, [2] = -axis end }.
 function raising.footprints(p)
+	p = raising.flat(p)
 	local a = p.angle or 0
 	local c, s = cos(a), sin(a)
 	return {
@@ -89,6 +104,7 @@ end
 -- qy, qz (the long axis is the body's local z, as core/body has it), for
 -- drawing the crank raise. Pure numbers, no tables.
 function raising.tipPose(p, which, t)
+	p = raising.flat(p)
 	local a = p.angle or 0
 	local ux, uy = cos(a), sin(a)
 	if which == 2 then ux, uy = -ux, -uy end
@@ -210,8 +226,12 @@ function raising.options(p, ctx)
 		ends[i] = { pose = fps[i], inBounds = raising.inBounds(fps[i], ctx.half), obstructedBy = raising.obstruction(fps[i], ctx) }
 	end
 	local clear = {}
+	-- II.D.5d: raise a lean on its ground end. If that end is out,
+	-- the defender may lower it and use the in-bounds end instead.
+	local low = p.lean and (p.lean > 0 and 2 or 1)
+	local forced = low and ends[low].inBounds and low
 	for i = 1, 2 do
-		if ends[i].inBounds and not ends[i].obstructedBy then clear[#clear + 1] = i end
+		if (not forced or i == forced) and ends[i].inBounds and not ends[i].obstructedBy then clear[#clear + 1] = i end
 	end
 	if #clear == 2 then
 		return { mode = "choice", ends = ends, choices = {
@@ -229,7 +249,7 @@ function raising.options(p, ctx)
 		return raising.inBounds(q, ctx.half) and not raising.obstruction(q, ctx)
 	end
 	for i = 1, 2 do
-		if ends[i].inBounds then
+		if (not forced or i == forced) and ends[i].inBounds then
 			local q = raising.nearestClear(fps[i], ok)
 			if q then choices[#choices + 1] = { which = i, pose = q, displaced = true } end
 		end
@@ -238,7 +258,9 @@ function raising.options(p, ctx)
 		-- Nowhere clear within reach (a crowded corner): an in-bounds
 		-- footprint is used as it is rather than leaving the kubb down.
 		for i = 1, 2 do
-			if ends[i].inBounds then choices[#choices + 1] = { which = i, pose = fps[i], displaced = false, crowded = true } end
+			if (not forced or i == forced) and ends[i].inBounds then
+				choices[#choices + 1] = { which = i, pose = fps[i], displaced = false, crowded = true }
+			end
 		end
 		if #choices == 0 then return { mode = "out", ends = ends, choices = {} } end
 	end
