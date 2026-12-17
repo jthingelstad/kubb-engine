@@ -29,8 +29,8 @@ local function patch(title,fn)
 		local t=W.tune
 		local keys={"contactOnPressure","groundDisk","warmClosing","releaseDig","groundSub",
 			"supportPatch","contactFrame"}
-		local saved={dt=t.dt,islands=t.islands,overlapIterations=t.overlapIterations}
-		t.overlapIterations=32
+		local saved={dt=t.dt,islands=t.islands,contactIterations=t.contactIterations}
+		t.contactIterations=32
 		for _,key in ipairs(keys) do saved[key],t[key]=t[key],1 end
 		local rounded=B.tune.rounded
 		B.tune.rounded=1

@@ -75,16 +75,19 @@ world.tune = {
 	iterations = 4,        -- velocity passes per step with the position bias (guess: enough for
 	                       -- a kubb on its edge and three-kubb dominoes at 240 Hz)
 	relaxIterations = 1,   -- passes without the bias
-	overlapIterations = 0, -- extra convergence for overlapping wood, max passes per stage
+	contactIterations = 0, -- development: converge each connected set, max passes per stage
 	slop = 0.0005,         -- m of overlap left alone (stops resting contacts flickering)
 	pushRate = 0.2,        -- fraction of the overlap beyond slop removed per step
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
+	pairDisk = 0,         -- development: solve wood friction in the full contact plane
 	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
 	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
 	supportDrag = 0,      -- development: share a ground load continuously between side and end
+	groundSplit = 0,      -- development: separate distinct fast ground arrivals within a substep
+	coupledDig = 0,       -- development: solve a rounded block's dig with its ground reaction
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
 	groundSub = 0,        -- development: use the island step for ground approaches too
 	warmClosing = 0,      -- development: discard the last impulse if already separating
@@ -1050,7 +1053,7 @@ end
 -- K_REST): the normal impulse, then the friction, capped at mu times the
 -- normal impulse accumulated so far. Returns the largest change it made to
 -- any impulse (N s), for the bounce passes' convergence test.
-local groundTangent  -- shared by the single-point and patch solvers below
+local friction = {}  -- shared by the single-point and patch solvers below
 
 -- A rim end's manifold (K_GN, set in world.step's prepare): the records of one end of a
 -- rim baton against the ground or one other piece, normals alike. Solved together, as a
@@ -1134,6 +1137,14 @@ local function preparePatch(h)
 	end
 	for k = 1, n do MI[k] = k end
 	factorPatch(MK, MK.full, n)
+end
+
+-- In two perpendicular directions along the face, a friction push
+-- along one changes slip along both. Include the off-diagonal term
+-- of J I^-1 J^T. Otherwise the chosen coordinate axes affect a slide.
+function friction.crossMass(b,x,y,z,u,v,w)
+	return x*(b.i11*u + b.i12*v + b.i13*w) + y*(b.i12*u + b.i22*v + b.i23*w)
+		+ z*(b.i13*u + b.i23*v + b.i33*w)
 end
 
 local function solveManifold(tk, h)
@@ -1264,7 +1275,7 @@ local function solveManifold(tk, h)
 				local v2 = vy + wx * r[K_A2X] + wz * r[K_A2Z]
 				local cross = r[K_A1Y] * r[K_WA2Y] + r[K_A1Z] * r[K_WA2Z]
 				local share = lam / total
-				l1, l2 = groundTangent(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2,
+				l1, l2 = friction.disk(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2,
 					v1 * share, v2 * share, r[K_MU] * lam)
 			end
 			r[K_LT1], r[K_LT2] = l1, l2
@@ -1318,9 +1329,12 @@ local function solveManifold(tk, h)
 		-- the effective mass along each tangent at the centre
 		local i11, i12, i13, i22, i23, i33 = fa.i11, fa.i12, fa.i13, fa.i22, fa.i23, fa.i33
 		local jx, jy, jz = ray * t1z - raz * t1y, raz * t1x - rax * t1z, rax * t1y - ray * t1x
+		local joint = world.tune.pairDisk > 0
+		local x1,y1,z1 = jx,jy,jz
 		local k1 = ima + jx * (i11 * jx + i12 * jy + i13 * jz) + jy * (i12 * jx + i22 * jy + i23 * jz)
 			+ jz * (i13 * jx + i23 * jy + i33 * jz)
 		jx, jy, jz = ray * t2z - raz * t2y, raz * t2x - rax * t2z, rax * t2y - ray * t2x
+		local cross = joint and friction.crossMass(fa,x1,y1,z1,jx,jy,jz) or 0
 		local k2 = ima + jx * (i11 * jx + i12 * jy + i13 * jz) + jy * (i12 * jx + i22 * jy + i23 * jz)
 			+ jz * (i13 * jx + i23 * jy + i33 * jz)
 		wnx, wny, wnz = i11 * nx + i12 * ny + i13 * nz, i12 * nx + i22 * ny + i23 * nz, i13 * nx + i23 * ny + i33 * nz
@@ -1329,21 +1343,27 @@ local function solveManifold(tk, h)
 		if b then
 			local j11, j12, j13, j22, j23, j33 = fb.i11, fb.i12, fb.i13, fb.i22, fb.i23, fb.i33
 			jx, jy, jz = rby * t1z - rbz * t1y, rbz * t1x - rbx * t1z, rbx * t1y - rby * t1x
+			x1,y1,z1 = jx,jy,jz
 			k1 = k1 + imb + jx * (j11 * jx + j12 * jy + j13 * jz) + jy * (j12 * jx + j22 * jy + j23 * jz)
 				+ jz * (j13 * jx + j23 * jy + j33 * jz)
 			jx, jy, jz = rby * t2z - rbz * t2y, rbz * t2x - rbx * t2z, rbx * t2y - rby * t2x
+			if joint then cross = cross + friction.crossMass(fb,x1,y1,z1,jx,jy,jz) end
 			k2 = k2 + imb + jx * (j11 * jx + j12 * jy + j13 * jz) + jy * (j12 * jx + j22 * jy + j23 * jz)
 				+ jz * (j13 * jx + j23 * jy + j33 * jz)
 			vnx, vny, vnz = j11 * nx + j12 * ny + j13 * nz, j12 * nx + j22 * ny + j23 * nz, j13 * nx + j23 * ny + j33 * nz
 			kt = kt + nx * vnx + ny * vny + nz * vnz
 			tw = tw - (bwx * nx + bwy * ny + bwz * nz)
 		end
-		L1, L2 = L1o - v1 / k1, L2o - v2 / k2
-		local cap = mu * S
-		local m2 = L1 * L1 + L2 * L2
-		if m2 > cap * cap then
-			local s = cap / sqrt(m2)
-			L1, L2 = L1 * s, L2 * s
+		if joint then
+			L1,L2 = friction.disk(k1,k2,cross,L1o,L2o,v1,v2,mu*S)
+		else
+			L1, L2 = L1o - v1 / k1, L2o - v2 / k2
+			local cap = mu * S
+			local m2 = L1 * L1 + L2 * L2
+			if m2 > cap * cap then
+				local s = cap / sqrt(m2)
+				L1, L2 = L1 * s, L2 * s
+			end
 		end
 		-- the twist: the points' mean distance from the centre is the friction's lever
 		local lever = 0
@@ -1406,7 +1426,7 @@ end
 -- tangential velocities vanish. When sliding, (K + t I) p = u, |p| = cap.
 -- K is the complete symmetric 2x2 inverse effective mass in the plane.
 -- The previous impulse o is already in v, hence u = K o - v.
-groundTangent = function(k1, k2, c, o1, o2, v1, v2, cap)
+function friction.disk(k1, k2, c, o1, o2, v1, v2, cap)
 	if cap <= 0 then return 0, 0 end
 	local u = k1 * o1 + c * o2 - v1
 	local v = k2 * o2 + c * o1 - v2
@@ -1449,12 +1469,60 @@ local function groundLoad(r, lam, v1, v2, cross, l1, l2)
 	for _ = 1, 48 do
 		n = (lo + hi) * 0.5
 		local d = n - lam
-		l1, l2 = groundTangent(k1, k2, cross, 0, 0, v1 + cx * d, v2 + cy * d, mu * n)
+		l1, l2 = friction.disk(k1, k2, cross, 0, 0, v1 + cx * d, v2 + cy * d, mu * n)
 		local gap = kn * d + cx * l1 + cy * l2
 		if abs(gap) < 1e-12 then break end
 		if gap > 0 then hi = n else lo = n end
 	end
 	return n, l1, l2
+end
+
+-- A resisting couple changes the velocity of the corner supplying its
+-- pressure. Applying it after the solve can turn sticking into a skid
+-- and add a second rebound. Revise it alongside the normal and friction
+-- impulses instead. Each loaded corner contributes lever * normal impulse.
+function DRAG.solveDig(h, a, n)
+	local limit = 0
+	if n > 0 then
+		for q = 0, n - 1 do
+			local r = REC[h[K_G1 + q]]
+			limit = limit + r[K_LN] * max(a.dig, r[K_DIG])
+		end
+	else
+		limit = h[K_LN] * max(a.dig, h[K_DIG])
+	end
+	-- Remove the previous trial correction first. In the fixed impact
+	-- frame a square block has one transverse inertia and one axial.
+	-- Project the angular impulse that would stop each part onto its
+	-- allowed disk or interval. Zero pressure removes the trial entirely.
+	local wx, wy, wz = a.wx - h.dwx, a.wy - h.dwy, a.wz - h.dwz
+	local x, y, z = 0, 0, 0
+	if limit > 0 then
+		local u, v, w = h.axisX, h.axisY, h.axisZ
+		local spin = u*wx + v*wy + w*wz
+		local px, py, pz = wx - u*spin, wy - v*spin, wz - w*spin
+		local mag = sqrt(px*px + py*py + pz*pz)
+		local f = mag > 0 and min(1, limit * a.iIx / mag) or 0
+		local cap = limit * world.tune.kubbSpinHold * a.iIz
+		local axial = min(cap, max(-cap, spin))
+		x, y, z = -f*px - axial*u, -f*py - axial*v, -f*pz - axial*w
+	end
+	-- Express the change as an impulse at the bounding radius for
+	-- comparison with the other constraints' convergence tolerance.
+	local dm = max(abs(x-h.dwx), abs(y-h.dwy), abs(z-h.dwz)) * a.Ix / a.radius
+	a.wx, a.wy, a.wz = wx + x, wy + y, wz + z
+	h.dwx, h.dwy, h.dwz = x, y, z
+	return dm
+end
+
+-- A fixed partner contributes no angular response. For a moving pair
+-- the two sign reversals on the second body cancel in this product.
+function friction.point(r,lam,o1,o2,v1,v2)
+	local cross = r[K_A1X]*r[K_WA2X] + r[K_A1Y]*r[K_WA2Y] + r[K_A1Z]*r[K_WA2Z]
+	if r[K_KIND] == 2 then
+		cross = cross + r[K_B1X]*r[K_WB2X] + r[K_B1Y]*r[K_WB2Y] + r[K_B1Z]*r[K_WB2Z]
+	end
+	return friction.disk(1/r[K_MT1],1/r[K_MT2],cross,o1,o2,v1,v2,r[K_MU]*lam)
 end
 
 local function solve(tk, list, n)
@@ -1466,6 +1534,7 @@ local function solve(tk, list, n)
 			if gn > 0 then
 				local d = solveManifold(tk, r)
 				if d > dm then dm = d end
+				if r[K_KIND] == 1 and r.solveDig then dm = max(dm, DRAG.solveDig(r, r[K_A], gn)) end
 			end
 			goto continue
 		end
@@ -1502,7 +1571,7 @@ local function solve(tk, list, n)
 			local l1, l2
 			if world.tune.groundDisk > 0 and a.shape == 1 then
 				local cross = a1y * r[K_WA2Y] + a1z * r[K_WA2Z]
-				l1, l2 = groundTangent(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2, v1, v2, r[K_MU] * lam)
+				l1, l2 = friction.disk(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2, v1, v2, r[K_MU] * lam)
 				if old == 0 and lam > 0 and o1 == 0 and o2 == 0 then
 					local prior = lam
 					lam, l1, l2 = groundLoad(r, lam, v1, v2, cross, l1, l2)
@@ -1536,6 +1605,7 @@ local function solve(tk, list, n)
 				awz = awz + d1 * r[K_WA1Z] + d2 * r[K_WA2Z]
 			end
 			a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
+			if r.solveDig then dm = max(dm, DRAG.solveDig(r, a, 0)) end
 		elseif kind >= 3 then
 			-- B asleep or static, or a landing on a tilted patch (4): nothing
 			-- moves on the other side
@@ -1559,12 +1629,17 @@ local function solve(tk, list, n)
 			local v2 = avx * t2x + avy * t2y + avz * t2z
 				+ awx * r[K_A2X] + awy * r[K_A2Y] + awz * r[K_A2Z]
 			local o1, o2 = r[K_LT1], r[K_LT2]
-			local l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
-			local cap = r[K_MU] * lam
-			local m2 = l1 * l1 + l2 * l2
-			if m2 > cap * cap then
-				local s = (m2 > 0) and (cap / sqrt(m2)) or 0
-				l1, l2 = l1 * s, l2 * s
+			local l1, l2
+			if world.tune.pairDisk > 0 then
+				l1,l2 = friction.point(r,lam,o1,o2,v1,v2)
+			else
+				l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
+				local cap = r[K_MU] * lam
+				local m2 = l1 * l1 + l2 * l2
+				if m2 > cap * cap then
+					local s = (m2 > 0) and (cap / sqrt(m2)) or 0
+					l1, l2 = l1 * s, l2 * s
+				end
 			end
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
@@ -1610,12 +1685,17 @@ local function solve(tk, list, n)
 				+ awx * r[K_A2X] + awy * r[K_A2Y] + awz * r[K_A2Z]
 				- bwx * r[K_B2X] - bwy * r[K_B2Y] - bwz * r[K_B2Z]
 			local o1, o2 = r[K_LT1], r[K_LT2]
-			local l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
-			local cap = r[K_MU] * lam
-			local m2 = l1 * l1 + l2 * l2
-			if m2 > cap * cap then
-				local s = (m2 > 0) and (cap / sqrt(m2)) or 0
-				l1, l2 = l1 * s, l2 * s
+			local l1, l2
+			if world.tune.pairDisk > 0 then
+				l1,l2 = friction.point(r,lam,o1,o2,v1,v2)
+			else
+				l1, l2 = o1 - r[K_MT1] * v1, o2 - r[K_MT2] * v2
+				local cap = r[K_MU] * lam
+				local m2 = l1 * l1 + l2 * l2
+				if m2 > cap * cap then
+					local s = (m2 > 0) and (cap / sqrt(m2)) or 0
+					l1, l2 = l1 * s, l2 * s
+				end
 			end
 			r[K_LT1], r[K_LT2] = l1, l2
 			local d1, d2 = l1 - o1, l2 - o2
@@ -1641,24 +1721,24 @@ local function solve(tk, list, n)
 	return dm
 end
 
--- A stack can need more passes to carry a correction to the ground
--- and back. Partition the solve only when a pair is past slop. Keep
--- each connected set in contact order with its own stopping test. A
--- separate piece sliding on the pitch must get exactly its usual passes.
-local overlapGroups = { [0] = {} }
-function overlapGroups.prepare(n)
-	local groups = overlapGroups
+-- Carry each push to the ground and back before integrating motion.
+-- Slop limits position correction, not the velocity a contact can
+-- still have. A row can still be closing when every gap is within
+-- slop. Keep each connected set in contact order with its own stopping
+-- test so a second impact elsewhere cannot extend this one's solve.
+local contactGroups = {}
+function contactGroups.prepare(n)
+	local groups = contactGroups
 	for i = 1, n do
 		local r = REC[i]
 		r[K_A].solveGroup = 0
 		if r[K_B] then r[K_B].solveGroup = 0 end
 	end
 	local count = 0
-	groups[0].n = 0
 	for i = 1, n do
 		local r = REC[i]
 		local a = r[K_A]
-		if a.solveGroup == 0 and r[K_BIAS] > 0 and (r[K_KIND] == 2 or r[K_KIND] == 3) then
+		if a.solveGroup == 0 then
 			count = count + 1
 			if not groups[count] then groups[count] = {} end
 			groups[count].n = 0
@@ -1688,16 +1768,14 @@ end
 
 -- Carry the push and remove it through the same chain before rebound.
 -- Both passes use the row solver's impulse tolerance.
-function overlapGroups.solve(tk, count, least, t)
-	local groups = overlapGroups
-	for i = 0, count do
+function contactGroups.solve(tk, count, least, t)
+	local groups = contactGroups
+	local limit = max(least, t.contactIterations)
+	for i = 1, count do
 		local group = groups[i]
-		if group.n > 0 then
-			local limit = i == 0 and least or max(least, t.overlapIterations)
-			for pass = 1, limit do
-				local change = solve(tk, group, group.n)
-				if pass >= least and change < t.restitutionTol then break end
-			end
+		for pass = 1, limit do
+			local change = solve(tk, group, group.n)
+			if pass >= least and change < t.restitutionTol then break end
 		end
 	end
 end
@@ -2486,7 +2564,6 @@ local function run(w, t, dt, stamp, P)
 	local slop, pushRate, maxPush = t.slop, t.pushRate, t.maxPush
 	local warmF, pairMu, pairE = t.warm, t.pairMu, t.pairE
 	local pressure = t.contactOnPressure > 0
-	local overlap = false
 	local warm = false
 	local m = 0
 	for i = 1, n do
@@ -2529,7 +2606,6 @@ local function run(w, t, dt, stamp, P)
 			if sep > 0 then
 				bias, relax = -sep * invDt, -sep * invDt
 			elseif sep < -slop then
-				if i <= nPair and t.overlapIterations > 0 then overlap = true end
 				bias = pushRate * (-sep - slop) * invDt
 				if bias > maxPush then bias = maxPush end
 				relax = 0
@@ -2543,6 +2619,7 @@ local function run(w, t, dt, stamp, P)
 				-- the ground: n = +z, t1 = +x, t2 = +y. (ra x d) and I^-1 (ra x d)
 				-- with the zero terms left out.
 				r[K_KIND] = 1
+				r.solveDig = false
 				r[K_NX], r[K_NY], r[K_NZ] = 0, 0, 1
 				r[K_T1X], r[K_T1Y], r[K_T1Z], r[K_T2X], r[K_T2Y], r[K_T2Z] = 1, 0, 0, 0, 1, 0
 				-- n: j = (ray, -rax, 0)
@@ -2894,6 +2971,17 @@ local function run(w, t, dt, stamp, P)
 		-- a manifold of one point is a contact as any other
 		for g = 1, nGH do
 			local h = REC[GH[g]]
+			if GE[g] == 3 and t.coupledDig > 0 and pressure then
+				local a = h[K_A]
+				for q = 0, h[K_GN] - 1 do
+					if a.dig > 0 or REC[h[K_G1 + q]][K_DIG] > 0 then
+						h.solveDig, a.digStep = true, stamp
+						h.dwx, h.dwy, h.dwz = 0, 0, 0
+						h.axisX, h.axisY, h.axisZ = a.r13, a.r23, a.r33
+						break
+					end
+				end
+			end
 			if h[K_GN] == 1 then
 				h[K_GN] = 0
 			else
@@ -2969,9 +3057,9 @@ local function run(w, t, dt, stamp, P)
 
 	if P then local now = pc(); P.prepare = P.prepare + now - pt; pt = now end
 	-- 4. solve with the push bias
-	local groupCount = overlap and overlapGroups.prepare(m)
+	local groupCount = t.contactIterations > 0 and m > 0 and contactGroups.prepare(m)
 	if groupCount and t.iterations > 0 then
-		overlapGroups.solve(K_BIAS, groupCount, t.iterations, t)
+		contactGroups.solve(K_BIAS, groupCount, t.iterations, t)
 	else
 		for _ = 1, t.iterations do solve(K_BIAS, REC, m) end
 	end
@@ -3051,7 +3139,7 @@ local function run(w, t, dt, stamp, P)
 	if P then local now = pc(); P.integrate = P.integrate + now - pt; pt = now end
 	-- 6. relax: remove the push-apart speed
 	if groupCount and t.relaxIterations > 0 then
-		overlapGroups.solve(K_RELAX, groupCount, t.relaxIterations, t)
+		contactGroups.solve(K_RELAX, groupCount, t.relaxIterations, t)
 	else
 		for _ = 1, t.relaxIterations do solve(K_RELAX, REC, m) end
 	end
@@ -3101,9 +3189,17 @@ local function run(w, t, dt, stamp, P)
 		if pressure and r[K_KIND] == 1 and r[K_LN] == 0 and cSep[r[K_IDX]] > 0 then
 			r[K_LNMAX] = 0
 		end
-		if r[K_V0] < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
+		-- A fully plugged end has zero restitution. It still needs the
+		-- same coupled impact solve, with zero normal speed as the target.
+		local dug = r[K_KIND] == 1 and r[K_A].digStep == stamp
+		r.impact = r[K_V0] < -rs and r[K_LNMAX] > 0 and (r[K_E] > 0 or dug)
+		if r.impact then
 			any = true
 			local kind = r[K_KIND]
+			-- A turf couple, friction and rebound must converge together.
+			if dug then
+				r[K_A].rowStep, row = stamp, true
+			end
 			if kind ~= 1 then
 				pair = true
 				r[K_A].bounceStep = stamp
@@ -3180,8 +3276,8 @@ local function run(w, t, dt, stamp, P)
 				for q = 0, h[K_GN] - 1 do
 					local r = REC[h[K_G1 + q]]
 					local a, kind = r[K_A], r[K_KIND]
-					if r[K_LNMAX] > 0 and ((r[K_V0] < -rs and r[K_E] > 0) or (pair and (a.bounceStep == stamp
-						or (kind == 2 and r[K_B].bounceStep == stamp)))) then
+					if r.impact or (r[K_LNMAX] > 0 and pair and (a.bounceStep == stamp
+						or (kind == 2 and r[K_B].bounceStep == stamp))) then
 						h[K_GF] = stamp
 					end
 				end
@@ -3197,7 +3293,7 @@ local function run(w, t, dt, stamp, P)
 				if h[K_GF] == stamp then
 					nb = nb + 1
 					BOUNCE[nb] = r
-					if v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
+					if r.impact then
 						r[K_REST] = -r[K_E] * v0
 					else
 						r[K_REST] = r[K_RELAX]
@@ -3207,7 +3303,7 @@ local function run(w, t, dt, stamp, P)
 						end
 					end
 				end
-			elseif v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
+			elseif r.impact then
 				nb = nb + 1
 				BOUNCE[nb] = r
 				r[K_REST] = -r[K_E] * v0
@@ -3439,6 +3535,8 @@ local function run(w, t, dt, stamp, P)
 						wx, wy, wz = wx - L * ix, wy - L * iy, wz - L * iz
 					end
 					b.wx, b.wy, b.wz = wx, wy, wz
+				elseif b.digStep == stamp then
+					-- Already solved at the loaded support.
 				elseif t.kubbSpinHold < 1 and b.dig > 0 then
 					-- a kubb's spin about its long axis is held by kubbSpinHold of the
 					-- plug only, the rest of its turn by all of it: as one vector the
@@ -3636,6 +3734,49 @@ local function run(w, t, dt, stamp, P)
 	if P then local now = pc(); P.tail = P.tail + now - pt end
 end
 
+-- A fast approach can cross two corners in the same step. If their
+-- unforced arrivals are distinct, place one boundary between them so
+-- pressure at the first point can change the second point's approach.
+function DRAG.groundBoundary(bodies, nb, h, g, t)
+	local split = h
+	for i = 1, nb do
+		local b = bodies[i]
+		if b.isle == ISLE and b.awake and b.sideRadius and b.groundImpulse <= 0 then
+			local w2 = b.wx * b.wx + b.wy * b.wy + b.wz * b.wz
+			local reach = (sqrt(w2) * b.radius - b.vz + g * h) * h
+			if reach > 0 then
+				local z = body.lowestZ(b)
+				if z > 0 and z <= reach then
+					C.n = 0
+					groundBox(b, reach)
+					local first, second, v1, v2 = h, h, 0, 0
+					for k = 1, C.n do
+						local close = -b.vz - b.wx * (cPy[k] - b.y) + b.wy * (cPx[k] - b.x)
+						if close > t.restitutionSpeed and cSep[k] > 0 then
+							-- gap = speed * time + g * time^2 / 2
+							local time = 2 * cSep[k] / (close + sqrt(close * close + 2 * g * cSep[k]))
+							if time < first then
+								first, second, v1, v2 = time, first, close, v1
+							elseif time < second then
+								second, v2 = time, close
+							end
+						end
+					end
+					-- Advance just past the first arrival by the estimated
+					-- second-order position error from rotation and discrete
+					-- gravity. Keep indistinguishable arrivals together.
+					local errorZ = 0.5 * (g + w2 * b.radius) * h * h
+					if second < h and (second - first) * min(v1, v2) > 2 * errorZ then
+						local when = first + errorZ / v1
+						if when < split then split = when end
+					end
+				end
+			end
+		end
+	end
+	return split
+end
+
 -- (tune.islands) The step with islands: the island (every awake piece within reach of
 -- another piece, sleeping or awake or a stake: the pair loop's own test, the bounding
 -- spheres apart by less than the margin and what both can close in the step) in
@@ -3707,11 +3848,23 @@ local function islandStep(w, t, P)
 		SEL = 1
 		collide.dt = h
 		for s = 1, n do
-			w.runs = w.runs + 1
+			-- At most one extra run. Both parts advance the same island
+			-- with the usual forces, for a total of h.
+			local cut = t.groundSplit > 0 and DRAG.groundBoundary(bodies, nb, h, g, t) or h
 			w.time = t0 + (s - 1) * h
-			run(w, t, h, w.runs, P)
+			if cut < h then
+				collide.dt = cut
+				w.runs = w.runs + 1
+				run(w, t, cut, w.runs, P)
+				if w.awakeCount > awake then awake = w.awakeCount end
+				contacts = contacts + w.contacts
+				collide.dt = h - cut
+			end
+			w.runs = w.runs + 1
+			run(w, t, collide.dt, w.runs, P)
 			if w.awakeCount > awake then awake = w.awakeCount end
 			contacts = contacts + w.contacts
+			collide.dt = h
 		end
 	end
 	local na = awake

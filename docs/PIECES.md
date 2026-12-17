@@ -469,7 +469,7 @@ lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
   --set body.rounded=1 --set world.contactOnPressure=1 \
   --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
   --set world.groundSub=1 --set world.contactFrame=1 --set world.supportPatch=1 \
-  --set world.freeTurn=1 --set world.overlapIterations=32 \
+  --set world.freeTurn=1 --set world.contactIterations=32 \
   --only energy,penetration,rest,finite
 ```
 
