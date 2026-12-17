@@ -581,7 +581,7 @@ function world.batonLaunchState(x, lineY, swivel, loftDeg, speed, tumbleRate, ti
 	-- A motionless turn plane for a level, end-on cylinder changes only
 	-- the arbitrary roll of its local axes. Give equivalent launches
 	-- identical frames. Keep the measured tilt in the action for replay.
-	if body.tune.rounded > 0 and tumbleRate == 0 and tip and abs(tip - math.pi / 2) < 1e-12 then
+	if body.tune.rounded > 0 and tw.flight.levelGrip(tumbleRate, tip) then
 		tau = 0
 	end
 	-- u: "up" of the turning plane, z turned about d toward the right by tau

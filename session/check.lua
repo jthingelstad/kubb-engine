@@ -310,6 +310,8 @@ local function tryPlan(ctx, rel, tilts, taps)
 	elseif L.tip ~= nil then
 		return false, 2, "a lean at the release this plan does not give"
 	end
+	local legal = kubb or plan.batonLegal(sol, L, ctx.setup)
+	if (L.legal ~= false) ~= legal then return false, 2, "launch.legal does not fit the tilt" end
 	local bestStage, bestWhy = 0, nil
 	for _, p in ipairs(tilts) do
 		local ok, stage, why = tryTilt(ctx, sol, p, taps)
@@ -374,9 +376,6 @@ local function personThrow(s, a)
 	if not (v.releaseV == -1 or v.releaseV == 0 or v.releaseV == 1) then return fail("releaseV") end
 	if not (v.sideV == -1 or v.sideV == 0 or v.sideV == 1) then return fail("sideV") end
 	if type(v.steady) ~= "boolean" then return fail("steady") end
-	-- legal: a helicopter is a baton tilted past legalTiltDeg; a kubb always counts
-	local legal = kubb or abs(L.tilt) <= t.legalTiltDeg
-	if (L.legal ~= false) ~= legal then return fail("launch.legal does not fit the tilt") end
 	if kubb then
 		for _, k in ipairs { "noseDown", "rollLand", "spin", "wobble" } do
 			if not num(L[k]) then return fail("a kubb's launch." .. k .. " is not a number") end
@@ -429,7 +428,7 @@ local function personThrow(s, a)
 	end
 	local aimZ = throw.aimHeight(ts, target.x, target.y, target.on)
 	local ctx = {
-		a = a, L = L, v = v, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
+		a = a, L = L, v = v, setup = ts, kubb = kubb, px = stance.x, py = stance.y, tx = target.x, ty = target.y,
 		surface = ts.surface, law = ts.law, aimZ = aimZ, back = sw.back, stop = sw.stop, sky = sw.stop >= st.skyDeg,
 		cant = sw.cant or 0,
 		meter = throw.meterFor(ts), -- the thrower's meter
