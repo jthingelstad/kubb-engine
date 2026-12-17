@@ -218,7 +218,16 @@ one-meter throw fell from 264 to 225 ms over five timed throws per build.
 The host divides the solve into slices. Individual slices can still exceed
 the 4 ms target. This is a desktop measurement.
 
-### Ground contact
+### Impact and ground contact
+
+Relaxation and rebound run after the pose update. The individual points
+already use the original contact arms and inverse inertia. The baton end
+used to recompute those values at the new pose when solving slip and
+twist. The development profile keeps them fixed together for that solve.
+An off-centre strike on a spinning Kubb in midair used to leave a
+1.48e-7 N·m·s residual about the face normal in the contact frame.
+All eight mirrored impact checks now agree within 1e-12 N·m·s. This
+checks the impulse calculation separately from free rotation.
 
 The development solver preserves free flight until there is a positive
 normal impulse. A turf lever belongs to the patch where the piece pressed
@@ -272,7 +281,7 @@ limit in place while investigating long throws.
 lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
   --set body.rounded=1 --set world.contactOnPressure=1 \
   --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
-  --set world.groundSub=1 --only energy,penetration,rest,finite
+  --set world.groundSub=1 --set world.contactFrame=1 --only energy,penetration,rest,finite
 ```
 
 For a second sample, run `node tools/geometrycheck.mjs development drops --held-out`
