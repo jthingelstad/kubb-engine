@@ -477,8 +477,29 @@ fixed angular momentum vector. Combine that turn with the remaining spin
 about the long axis. The 48 cases in `test_free_turn.lua` check energy,
 momentum and attitude on each step in both integration paths. Start from
 the original spin only when the contact solve finds no load and there is
-no air torque. The aerodynamic turn during a drill still has its own
-integration. An impact still uses the loaded solver.
+no air torque. An impact still uses the loaded solver.
+
+### Rotation of the faces in flight
+
+With four normalized first-order turns per frame, a free spin of 69 rad/s
+rotated the faces about 1.7° too little in a second. Normalizing each
+quaternion advanced it by `2 atan(ωh/2)` per step. The long axis alone
+can point the right way even when the wrong corner arrives first.
+
+The development build applies half the aerodynamic impulse, advances
+the exact free motion, then applies the other half using the new pose.
+The existing wind, geometry, launch speeds and contact rules stay fixed.
+The time step is still 1/240 s. The release profile retains its original
+integration for replays.
+
+Run `lua5.4 tests/lua/run.lua tests/lua/session/test_air_turn.lua`.
+The test checks the faces against a known free spin and compares full
+orientation and angular speed with 16 subdivisions of the air step for
+both ends of the pitch. The largest discrepancy in 22 one-second trials
+on the native math host was under 0.001°. The cost per flight step on
+that host rose about 3% for a single body and 6% on the full path.
+These checks measure integration accuracy. They leave the size of the
+air torque and the response of the ground open to physical measurement.
 
 ### Impact and ground contact
 

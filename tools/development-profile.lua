@@ -11,6 +11,7 @@ tw.body.tune.recoverContact = 1
 tw.world.tune.contactOnPressure = 1
 tw.world.tune.contactFrame = 1
 tw.world.tune.freeTurn = 1
+tw.world.tune.airSplit = 1
 tw.web.throw.tune.fixedAimHeight = true
 tw.web.throw.tune.carryArc = true
 tw.world.tune.groundDisk = 1
