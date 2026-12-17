@@ -82,28 +82,32 @@ test("the sliding corner of a drill cannot add energy on sand", function()
 	if not ok then error(err,0) end
 end)
 
-test("a King's sand landing is not repeated when the step grows", function()
-	local t=W.tune
-	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
-	local ok,err=pcall(function()
-		-- Flat on its long side. This short descent ends in the last
-		-- substep, then the slower King returns to an ordinary step.
-		local w=W.new{surface="sand",stakes=false}
-		local c=math.sqrt(0.5)
-		local k=W.launch(w,"king","king",0,4,0,c,0,c,0,0,0,-1.5,0,0,0)
-		k.z=k.z-B.lowestZ(k)+0.006
-		W.step(w)
-		expect.eq(k.impact,k.runNow)
-		local energy=W.energy(w)
-		W.step(w)
-		expect.truthy(k.dtNow>k.dtPrev)
-		expect.truthy(W.energy(w)<=energy,"the cached landing was scaled as sustained pressure")
-		W.run(w)
-		expect.eq(W.completion(w),"rest")
+local function substeps(name, fn)
+	test(name, function()
+		local t=W.tune
+		local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
+		t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
+		local ok,err=pcall(fn,t)
+		t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
+		if not ok then error(err,0) end
 	end)
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
-	if not ok then error(err,0) end
+end
+
+substeps("a King's sand landing is not repeated when the step grows", function()
+	-- Flat on its long side. This short descent ends in the last
+	-- substep, then the slower King returns to an ordinary step.
+	local w=W.new{surface="sand",stakes=false}
+	local c=math.sqrt(0.5)
+	local k=W.launch(w,"king","king",0,4,0,c,0,c,0,0,0,-1.5,0,0,0)
+	k.z=k.z-B.lowestZ(k)+0.006
+	W.step(w)
+	expect.eq(k.impact,k.runNow)
+	local energy=W.energy(w)
+	W.step(w)
+	expect.truthy(k.dtNow>k.dtPrev)
+	expect.truthy(W.energy(w)<=energy,"the cached landing was scaled as sustained pressure")
+	W.run(w)
+	expect.eq(W.completion(w),"rest")
 end)
 
 test("an untouched gap cannot wake a sleeping neighbour again",function()
@@ -132,51 +136,57 @@ test("an untouched gap cannot wake a sleeping neighbour again",function()
 	if not ok then error(err,0) end
 end)
 
-test("a Kubb falling onto a grounded baton cannot drive a second bounce from the grass",function()
-	local t=W.tune
-	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
-	local ok,err=pcall(function()
-		for _,speed in ipairs{0.8,1.6} do
-			local w=W.new{surface="grass",stakes=false,pieces={{id="b",kind="baton",x=0,y=4}}}
-			local b=w.byId.b
-			-- Approach one end of the baton during the final substep.
-			local h=2*b.r+B.kinds.kubb.hz+speed*t.dt*15/16
-			W.launch(w,"kubb","k",0,4.13,h,1,0,0,0,0,0,-speed,0,0,0)
-			W.step(w)
-			expect.eq(w.firstHit.with,"b")
-			expect.truthy(b.groundImpulse>0)
-			local e=W.energy(w)
-			W.step(w)
-			expect.truthy(W.energy(w)<=e,"a previous ground reaction was replayed")
-		end
-	end)
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
-	if not ok then error(err,0) end
+substeps("a Kubb falling onto a grounded baton cannot drive a second bounce from the grass", function(t)
+	for _,speed in ipairs{0.8,1.6} do
+		local w=W.new{surface="grass",stakes=false,pieces={{id="b",kind="baton",x=0,y=4}}}
+		local b=w.byId.b
+		-- Approach one end of the baton during the final substep.
+		local h=2*b.r+B.kinds.kubb.hz+speed*t.dt*15/16
+		W.launch(w,"kubb","k",0,4.13,h,1,0,0,0,0,0,-speed,0,0,0)
+		W.step(w)
+		expect.eq(w.firstHit.with,"b")
+		expect.truthy(b.groundImpulse>0)
+		local e=W.energy(w)
+		W.step(w)
+		expect.truthy(W.energy(w)<=e,"a previous ground reaction was replayed")
+	end
 end)
 
-test("a touching row stays asleep until the first baton impact",function()
-	local t=W.tune
-	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
-	local ok,err=pcall(function()
-		local blocks={}
-		for i=1,5 do
-			blocks[i]={kind="kubb",id="k"..i,x=0,y=4+(i-1)*2*B.kinds.kubb.hy}
-		end
-		local w=W.new{surface="grass",stakes=false,pieces=blocks}
-		-- Within the search margin, but still short of the first face
-		-- after one step. The second step closes the remaining gap.
-		local gap=0.0014
-		local y=4-B.kinds.kubb.hy-B.kinds.baton.length/2-gap
-		W.launchBaton(w,0,y,0,0,0.2,0,0,"b",0.08,0,math.pi/2)
-		W.step(w)
-		expect.truthy(not w.firstContact)
-		for i=1,5 do expect.eq(w.byId["k"..i].awake,false,"early wake k"..i) end
-		W.step(w)
-		expect.eq(w.firstHit.with,"k1")
-		for i=1,5 do expect.eq(w.byId["k"..i].awake,true,"missed wake k"..i) end
-	end)
-	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
-	if not ok then error(err,0) end
+substeps("a touching row stays asleep until the first baton impact", function()
+	local blocks={}
+	for i=1,5 do
+		blocks[i]={kind="kubb",id="k"..i,x=0,y=4+(i-1)*2*B.kinds.kubb.hy}
+	end
+	local w=W.new{surface="grass",stakes=false,pieces=blocks}
+	-- Within the search margin, but still short of the first face
+	-- after one step. The second step closes the remaining gap.
+	local gap=0.0014
+	local y=4-B.kinds.kubb.hy-B.kinds.baton.length/2-gap
+	W.launchBaton(w,0,y,0,0,0.2,0,0,"b",0.08,0,math.pi/2)
+	W.step(w)
+	expect.truthy(not w.firstContact)
+	for i=1,5 do expect.eq(w.byId["k"..i].awake,false,"early wake k"..i) end
+	W.step(w)
+	expect.eq(w.firstHit.with,"k1")
+	for i=1,5 do expect.eq(w.byId["k"..i].awake,true,"missed wake k"..i) end
+end)
+
+substeps("a slower collision cannot multiply its pressure on the next full step", function()
+	-- A falling block meets the side of a fallen one at less
+	-- than the bounce speed, but still transfers an impulse.
+	local c=math.sqrt(0.5)
+	local w=W.new{surface="grass",stakes=false,pieces={
+		{id="base",kind="kubb",x=0,y=4,qw=c,qx=-c,qy=0,qz=0}
+	}}
+	local base=w.byId.base
+	local h=2*base.hx+B.kinds.kubb.hz+0.0008
+	W.launch(w,"kubb","k",0,4+base.hz,h,1,0,0,0,0,-0.36,-0.35,0,0,0)
+	W.step(w)
+	expect.eq(w.firstHit.with,"base")
+	expect.truthy(base.groundImpulse>0)
+	expect.truthy(base.bounceStep~=base.runNow and base.impact~=base.runNow)
+	local e=W.energy(w)
+	W.step(w)
+	expect.truthy(base.dtNow>base.dtPrev)
+	expect.truthy(W.energy(w)<=e,"the longer step multiplied an earlier load")
 end)
