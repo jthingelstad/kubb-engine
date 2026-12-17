@@ -30,7 +30,8 @@ test('both client tunes play the same timed shot on the offline field', async ()
       assert.equal(dial.timedStopMax, 180 - 1 / 1024);
       for (const deg of [0, -20, 20]) {
         call('setTilt', { deg });
-        const { plan } = call('aim').aim;
+        const { plan, rail } = call('aim').aim;
+        assert.equal(rail.r1, 'FIELD 5');
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);
         assert.equal(plan.flatBaton, true);
         const { action, recording } = call('frame', stroke);
@@ -49,6 +50,7 @@ test('both client tunes play the same timed shot on the offline field', async ()
         assert.equal(result.verdicts.power, 'ON');
         // Replay regression for this specific layout and stroke.
         assert.deepEqual(result.toppled, ['k1', 'k2', 'k3', 'k4', 'k5']);
+        assert.equal(call('aim').aim.rail.r1, 'FIELD 0');
         // TILT names a plane of rotation. There is no turn on this
         // launch, so even the later bounces must be identical.
         const shot = { timeline, toppled: result.toppled };
@@ -64,6 +66,10 @@ test('both client tunes play the same timed shot on the offline field', async ()
       assert.equal(call('aim').aim.plan.flatBaton, false);
       call('setDrill', { on: true });
       assert.equal(call('aim').aim.plan.flatBaton, undefined);
+      assert.match(call('aim').aim.rail.r1, /^\d+\.\d M$/);
+      assert.equal(call('aim').aim.advText, undefined);
+      call('setDrill', { on: false });
+      assert.equal(call('aim').aim.rail.r1, 'FIELD 5');
     } finally {
       lua.global.close();
     }
