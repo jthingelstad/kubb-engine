@@ -236,6 +236,24 @@ the remaining contact depth. Each candidate still has to reach the
 rounded surface. At 0.001 rad tilt and 0.1 mm overlap the previous test
 lost the shallow 0.0265 mm contact. The shaft could rock between supports.
 
+In the development build, a rounded block on flat ground shares its
+normal reaction across the contact points. Solve the pressure together
+and use the same pre-friction velocities for all the tangents in a pass.
+Weight the corrections by the normal loads and limit friction separately
+at each corner. Their moments already include the twist. A struck block
+that loads a patch uses the same convergence check as a connected row.
+Ignore a separated corner's transient load after rebound as well as
+before it when reporting a ground touch.
+
+The old sequential corner order could push a centred shot sideways.
+On a uniform pitch, mirror the release across the centre of the target
+and compare both bodies at the first wood impulse. Lateral speeds and
+angular velocities around the forward and vertical axes must reverse.
+The other three components must agree. Run
+`lua5.4 tests/lua/run.lua tests/lua/session/test_support_symmetry.lua`
+for the 1.8 m case, individual friction limits and a spinning landing.
+The pitch in a game can have different resistance under each corner.
+
 The development solver preserves free flight until there is a positive
 normal impulse. A turf lever belongs to the patch where the piece pressed
 the ground. Clear it after a step without pressure once the piece is above
@@ -288,7 +306,8 @@ limit in place while investigating long throws.
 lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
   --set body.rounded=1 --set world.contactOnPressure=1 \
   --set world.groundDisk=1 --set world.warmClosing=1 --set world.releaseDig=1 \
-  --set world.groundSub=1 --set world.contactFrame=1 --only energy,penetration,rest,finite
+  --set world.groundSub=1 --set world.contactFrame=1 --set world.supportPatch=1 \
+  --only energy,penetration,rest,finite
 ```
 
 For a second sample, run `node tools/geometrycheck.mjs development drops --held-out`

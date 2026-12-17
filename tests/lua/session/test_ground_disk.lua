@@ -31,7 +31,22 @@ local function impact(side,spin,deg,wind)
 	expect.eq(W.completion(w),"rest")
 	return result
 end
-test("turning a drill and steady wind together preserves the ground impulse",function()
+-- These invariants apply to single contacts and to the joint solve,
+-- including a corner in the search margin that carries no pressure.
+local function both(name,fn)
+	for _,patch in ipairs{0,1} do
+		test(name..(patch==1 and " (joint support)" or ""),function()
+			local t=W.tune
+			local old,frame=t.supportPatch,t.contactFrame
+			t.supportPatch,t.contactFrame=patch,patch
+			local ok,err=pcall(fn)
+			t.supportPatch,t.contactFrame=old,frame
+			if not ok then error(err,0) end
+		end)
+	end
+end
+
+both("turning a drill and steady wind together preserves the ground impulse",function()
 	local pressure,disk,warm,rounded=W.tune.contactOnPressure,W.tune.groundDisk,W.tune.warmClosing,B.tune.rounded
 	W.tune.contactOnPressure,W.tune.groundDisk,W.tune.warmClosing,B.tune.rounded=1,1,1,1
 	local ok,err=pcall(function()
@@ -54,7 +69,7 @@ test("turning a drill and steady wind together preserves the ground impulse",fun
 end)
 
 -- Sand, physfuzz 9237:39 reduced to just its drilled kubb.
-test("the sliding corner of a drill cannot add energy on sand", function()
+both("the sliding corner of a drill cannot add energy on sand", function()
 	local t=W.tune
 	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig}
 	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig=1,1,1,1,1
@@ -83,7 +98,7 @@ test("the sliding corner of a drill cannot add energy on sand", function()
 end)
 
 local function substeps(name, fn)
-	test(name, function()
+	both(name, function()
 		local t=W.tune
 		local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
 		t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1

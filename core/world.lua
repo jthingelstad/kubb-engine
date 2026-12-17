@@ -82,6 +82,7 @@ world.tune = {
 	                       -- the pieces can close in one step (speculative contacts)
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
 	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
+	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
 	groundSub = 0,        -- development: use the island step for ground approaches too
 	warmClosing = 0,      -- development: discard the last impulse if already separating
@@ -971,6 +972,8 @@ end
 -- K_REST): the normal impulse, then the friction, capped at mu times the
 -- normal impulse accumulated so far. Returns the largest change it made to
 -- any impulse (N s), for the bounce passes' convergence test.
+local groundTangent  -- shared by the single-point and patch solvers below
+
 -- A rim end's manifold (K_GN, set in world.step's prepare): the records of one end of a
 -- rim baton against the ground or one other piece, normals alike. Solved together, as a
 -- flat face meets a plane: their normal impulses solved as one small system in each pass (so
@@ -1124,6 +1127,43 @@ local function solveManifold(tk, h)
 			end
 		end
 	end
+	-- A block on the pitch gets one friction disk per loaded point.
+	-- Use the same slip snapshot for every point (a Jacobi pass).
+	-- Share the correction by normal load. With weights w summing to
+	-- one, the kinetic cost of the combined velocity change is bounded
+	-- by the sum of individual costs divided by w (Cauchy-Schwarz).
+	-- Scaling slip by w gives that local step without dividing by a
+	-- grazing load. Friction at the corners already accounts for twist.
+	if kind == 1 and a.sideRadius then
+		local total = 0
+		for i = 1, n do total = total + REC[h[K_G1 + i - 1]][K_LN] end
+		local vx, vy, wx, wy, wz = avx, avy, awx, awy, awz
+		for q = 0, n - 1 do
+			local r = REC[h[K_G1 + q]]
+			local o1, o2 = r[K_LT1], r[K_LT2]
+			local lam = r[K_LN]
+			local l1, l2 = 0, 0
+			if lam > 0 then
+				local v1 = vx + wy * r[K_A1Y] + wz * r[K_A1Z]
+				local v2 = vy + wx * r[K_A2X] + wz * r[K_A2Z]
+				local cross = r[K_A1Y] * r[K_WA2Y] + r[K_A1Z] * r[K_WA2Z]
+				local share = lam / total
+				l1, l2 = groundTangent(1 / r[K_MT1], 1 / r[K_MT2], cross, o1, o2,
+					v1 * share, v2 * share, r[K_MU] * lam)
+			end
+			r[K_LT1], r[K_LT2] = l1, l2
+			local d1, d2 = l1 - o1, l2 - o2
+			if d1 ~= 0 or d2 ~= 0 then
+				dm = max(dm, abs(d1), abs(d2))
+				avx, avy = avx + ima * d1, avy + ima * d2
+				awx = awx + d1 * r[K_WA1X] + d2 * r[K_WA2X]
+				awy = awy + d1 * r[K_WA1Y] + d2 * r[K_WA2Y]
+				awz = awz + d1 * r[K_WA1Z] + d2 * r[K_WA2Z]
+			end
+		end
+		a.vx, a.vy, a.vz, a.wx, a.wy, a.wz = avx, avy, avz, awx, awy, awz
+		return dm
+	end
 	local fa, fb = a, b
 	if world.tune.contactFrame > 0 then fa, fb = a.manifoldFrame, b and b.manifoldFrame end
 	-- the centre of pressure, the push, its friction coefficient and the friction so far
@@ -1250,7 +1290,7 @@ end
 -- tangential velocities vanish. When sliding, (K + t I) p = u, |p| = cap.
 -- K is the complete symmetric 2x2 inverse effective mass in the plane.
 -- The previous impulse o is already in v, hence u = K o - v.
-local function groundTangent(k1, k2, c, o1, o2, v1, v2, cap)
+groundTangent = function(k1, k2, c, o1, o2, v1, v2, cap)
 	if cap <= 0 then return 0, 0 end
 	local u = k1 * o1 + c * o2 - v1
 	local v = k2 * o2 + c * o1 - v2
@@ -2559,9 +2599,11 @@ local function run(w, t, dt, stamp, P)
 	-- one normal, are one manifold (solveManifold). Its ground contacts are slots 1, 3 to
 	-- rimN + 1 (the end at -u) and 2, rimN + 2 to 2 rimN (+u); its contacts with a piece
 	-- slots 11 and 12
-	-- (core/collide). Nothing runs here in a step with no rim baton.
+	-- (core/collide). Rounded blocks can also have several points on
+	-- flat ground. Each gets one patch (3), including speculative points
+	-- so that the set of loaded corners can change inside a solve.
 	MANIFOLDS = false
-	if anyRim then
+	if anyRim or t.supportPatch > 0 then
 		nGH = 0
 		for i = 1, m do
 			local r = REC[i]
@@ -2573,7 +2615,11 @@ local function run(w, t, dt, stamp, P)
 			if kind == 1 or kind == 4 then
 				-- (a landing on a tilted patch, kind 4, has the patch's normal: all of an end's
 				-- points are in one patch)
-				if a.rim > 0 then e = (s == 1 or (s >= 3 and s <= a.rimN + 1)) and 1 or 2 end
+				if kind == 1 and t.supportPatch > 0 and a.sideRadius then
+					e = 3
+				elseif a.rim > 0 then
+					e = (s == 1 or (s >= 3 and s <= a.rimN + 1)) and 1 or 2
+				end
 			elseif s == 11 or s == 12 then
 				e = s
 			end
@@ -2609,7 +2655,7 @@ local function run(w, t, dt, stamp, P)
 			local h = REC[GH[g]]
 			if h[K_GN] == 1 then
 				h[K_GN] = 0
-			elseif t.contactFrame > 0 then
+			elseif t.contactFrame > 0 and GE[g] ~= 3 then
 				manifoldFrame(h[K_A])
 				if h[K_KIND] == 2 then manifoldFrame(h[K_B]) end
 			end
@@ -2826,6 +2872,23 @@ local function run(w, t, dt, stamp, P)
 				end
 			end
 		end
+		-- The reaction under a struck block couples the wood impulse
+		-- to the turf just as an extra piece couples a row. Continue
+		-- only that connected group until the usual impulse tolerance.
+		if t.supportPatch > 0 and MANIFOLDS then
+			for g = 1, nGH do
+				local h = REC[GH[g]]
+				local a = h[K_A]
+				if GE[g] == 3 and a.bounceStep == stamp then
+					for q = 0, h[K_GN] - 1 do
+						if REC[h[K_G1 + q]][K_LNMAX] > 0 then
+							a.rowStep, row = stamp, true
+							break
+						end
+					end
+				end
+			end
+		end
 		if row then
 			-- the islands that grew: spread rowStep from the pieces the bounce
 			-- reached through the same contacts, so only their contacts get the
@@ -2879,7 +2942,10 @@ local function run(w, t, dt, stamp, P)
 						r[K_REST] = -r[K_E] * v0
 					else
 						r[K_REST] = r[K_RELAX]
-						if AT_ON and kind == 1 and r[K_U] < -rs and r[K_E] > 0 then r[K_REST] = -r[K_E] * r[K_U] end
+						if AT_ON and kind == 1 and r[K_U] < -rs and r[K_E] > 0
+							and (not a.sideRadius or t.supportPatch == 0 or r[K_LNMAX] > 0) then
+							r[K_REST] = -r[K_E] * r[K_U]
+						end
 					end
 				end
 			elseif v0 < -rs and r[K_LNMAX] > 0 and r[K_E] > 0 then
@@ -2934,6 +3000,10 @@ local function run(w, t, dt, stamp, P)
 			local k = cSlot[idx]
 			local ln = r[K_LN]
 			local l1, l2 = r[K_LT1], r[K_LT2]
+			-- Restitution takes the whole patch, so a speculative
+			-- corner can gain and lose pressure again in those passes.
+			-- Do not emit a touch from a discarded trial impulse.
+			if pressure and kind == 1 and ln == 0 and cSep[idx] > 0 then r[K_LNMAX] = 0 end
 			if kind == 4 then
 				-- (its friction in the ground's x and y, for next step's warm start)
 				l1, l2 = l1 * r[K_T1X] + l2 * r[K_T2X], l1 * r[K_T1Y] + l2 * r[K_T2Y]
