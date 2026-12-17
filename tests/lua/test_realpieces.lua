@@ -1,5 +1,5 @@
 -- The real pieces (1.5.0, built switched off; docs/notes/physics.md "The real pieces"):
--- the weighed set's weights (body.tune.realWeights), the baton's flat end with a rounded
+-- the session's legacy mass estimates (body.tune.realWeights), the baton's flat end with a rounded
 -- rim (body.tune.batonEnd) and the moment of touch (world.tune.atTouch). Each test turns
 -- its switches on and puts them back; off, every piece is as before (the golden hashes and
 -- tools/physdump.lua's output are unchanged).
@@ -45,7 +45,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Weights
 
-test("real weights: off, the engine's; on, the weighed set's, the inertia following", function()
+test("switching from core to legacy session masses also updates inertia", function()
 	local k0, b0 = body.new("kubb"), body.new("baton")
 	expect.near(k0.m, 0.40, 1e-12, "kubb off")
 	expect.near(b0.m, 0.25, 1e-12, "baton off")
@@ -57,7 +57,7 @@ test("real weights: off, the engine's; on, the weighed set's, the inertia follow
 		-- the inertia scales with the mass, shape for shape
 		expect.near(k.Ix / k0.Ix, 0.46 / 0.40, 1e-9, "kubb inertia")
 		expect.near(b.Iz / b0.Iz, 0.32 / 0.25, 1e-9, "baton inertia")
-		-- the king at the weighed kubb's density
+		-- the King at the legacy Kubb density
 		local dk = k.m / (8 * k.hx * k.hy * k.hz)
 		expect.near(K.m / (8 * K.hx * K.hy * K.hz), dk, 1e-6, "king's density is the kubb's")
 		expect.near(K.m, 1.52, 0.005, "king about 1.52 kg")

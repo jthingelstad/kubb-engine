@@ -791,8 +791,9 @@ clients. The number 1.6 is not used.
 
 ## 1.7.0: the faithful pieces
 
-1.7.0 gives the web and the iPhone the pieces as a weighed tournament set has them
-(docs/notes/physics.md "The real pieces"): kubbs of 460 g, batons of 320 g with a flat end
+1.7.0 gives the web and the iPhone a set with estimated masses. See
+[the equipment reference](PIECES.md) for the recommended ranges. The
+legacy profile uses Kubbs of 460 g, batons of 320 g with a flat end
 and a rounded rim, a king of 1.52 kg, the kubbs' and the king's long edges bevelled, a
 standing kubb's base held by the turf, and the pieces that touch stepped together in
 substeps as fast as the island needs. With them come the air's drag read from those masses

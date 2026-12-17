@@ -44,9 +44,9 @@
 --          centre at the kubb's mid-height where that allows (higher where an upright
 --          baton needs it), turning at --rate rad/s (default: the pro plan's at 8 m), at
 --          each --speeds, into a lone kubb, a touching column of five and a loose group of
---          five, at the engine's weights (kubb 400 g, baton 250 g, core/body) and at a
---          weighed tournament set's (460 g and 320 g, owner-2026-11-28#s1; set here in the
---          tool's copy of body.kinds, never in core). --phases throws a cell, the gap
+--          five, at the core weights (kubb 400 g, baton 250 g) and the legacy session
+--          estimates (460 g and 320 g). The historical --weights name "real" means
+--          those estimates. Both come from core/piece. --phases throws a cell, the gap
 --          stepped by a millimetre each so the 240 Hz step falls differently. Reported:
 --          the attitude met (mean), energy (the most kinetic energy the front kubb holds in
 --          the 0.05 s after the touch, a share of the baton's at the touch, mean), kubbs
@@ -64,8 +64,8 @@
 --     the throw and turn, and every pair's normal impulse in the step, N s)
 --   (--set plan.square=1 or 0: the square arrival at every level and meter, plan.squareFor; on from
 --   1.5.0 at club, pro and a person's meters; also --set world.|body.|collide.name=value:
---   body.batonEnd=1 and world.atTouch=1, built switched off. With body.realWeights=1 the
---   core's own weights apply and --weights engine keeps them)
+--   body.batonEnd=1 and world.atTouch=1, built switched off. The sweep applies --weights
+--   independently of the arrival section's body.realWeights setting.)
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 import = dofile(here .. "/import.lua")(sourceDir)
@@ -140,10 +140,13 @@ end
 local K, B = body.kinds.kubb, body.kinds.baton
 local HL, R = B.hl, B.r
 local FACE_R = 0.015 -- m from the axis: a real baton's flat face, inside its ~7 mm rim
-local WEIGHTS = { engine = { kubb = K.mass, baton = B.mass }, real = { kubb = 0.46, baton = 0.32 } }
+local WEIGHTS = { engine = 0, real = 1 }
 local function setWeights(name)
-	local wt = assert(WEIGHTS[name], "no weights " .. name)
-	K.mass, B.mass = wt.kubb, wt.baton
+	-- Editing the base masses has no effect when the session override is on.
+	body.tune.realWeights = assert(WEIGHTS[name], "no weights " .. name)
+	if piecesMode == "web" then
+		flight.tune.dragK.baton = tw.tune.faithfulplan.dragFor("baton")
+	end
 end
 
 -- ---------------------------------------------------------------------------
@@ -413,6 +416,7 @@ if parts.sweep then
 	end
 	local GAP = 0.35
 	local G = 9.81
+	local previous, drag = body.tune.realWeights, flight.tune.dragK.baton
 	print(fmt("\narrivalprobe: the arrival set directly, %d throws a cell (the gap stepped 1 mm each), turning %.2f rad/s (grass)",
 		phases, rate))
 	for _, wname in ipairs(weights) do
@@ -477,5 +481,5 @@ if parts.sweep then
 			end
 		end
 	end
-	setWeights("engine")
+	body.tune.realWeights, flight.tune.dragK.baton = previous, drag
 end
