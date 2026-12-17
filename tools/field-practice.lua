@@ -16,6 +16,16 @@ do
 		throw.setStance(s.ts,1.32,3.15)
 	end
 	local create,reset,drill=session.new,Session.reset,Session.setDrill
+	local aim=Session.aimView
+	function Session:aimView()
+		local view=aim(self)
+		if self.kind=="practice" and not self.ts.drill and self.ts.advY then
+			-- The same standing targets that drive the camera exclude our
+			-- line Kubb, the king, fallen pieces and previous batons.
+			view.rail.r1="FIELD "..#self.ts.targets
+		end
+		return view
+	end
 	function session.new(o)
 		local s=create(o)
 		field(s)
@@ -30,6 +40,7 @@ do
 		drill(self,on)
 		if on then
 			self.ts.forwardY,self.ts.advY,self.ts.advMeters,self.ts.advText=0,nil,nil,nil
+			self.ts.targetIds=nil
 			self.ts.playerY,self.ts.playerX=0,0
 			reset(self)
 		else
