@@ -37,8 +37,15 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
   recoil as the single nearest tooth changes. Tests cover either groove
   axis, reflected setups, gaps, contact order and recoil after one step.
 
+- Use the full two-dimensional friction calculation on wood as well as
+  turf. Follow a load through all supporting pieces before letting a
+  stack sleep. Two neighbors touching in the air have no ground support.
+- Separate distinct corner arrivals on fast drills. Solve the resisting
+  torque while updating pressure and slip. A contact that loses all its
+  pressure loses the associated torque too.
+
 Run the focused checks with
-`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,shared_hand,cpu_guide,packed_impact,support_drag}.lua`
+`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,support_graph,crowded_lower,long_baton}.lua`
 in a shell with brace expansion. For a visual comparison generate the
 inspector below. The ordinary engine and its replays keep their old profile.
 Earlier results farther down are checkpoints in the development history.
@@ -215,20 +222,21 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Field | Control ARC 45 | Field ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 133 | 16 | 42 |
-| 1.5 | 130 | 120 | 58 | 38 |
-| 1.75 | 123 | 119 | 66 | 38 |
-| 1.8 | 128 | 127 | 78 | 38 |
-| 1.85 | 124 | 121 | 84 | 38 |
-| 1.999 | 120 | 119 | 23 | 40 |
-| 2.001 | 100 | 125 | 32 | 30 |
+| 1 | 106 | 142 | 16 | 42 |
+| 1.5 | 130 | 129 | 58 | 40 |
+| 1.75 | 123 | 120 | 66 | 34 |
+| 1.8 | 128 | 127 | 78 | 30 |
+| 1.85 | 124 | 120 | 84 | 31 |
+| 1.999 | 120 | 116 | 23 | 41 |
+| 2.001 | 100 | 122 | 32 | 30 |
 
-All 294 default group shots reached wood first. At 1 m, 32/42 took
-at least three. Over the longer distances the field default took 731
-vs 725 on control. ARC 45 took 222 vs 341. These are synthetic layouts,
-including reflected cases. Comparing with the previous preview matters
-too. It took 159 at 1 m and 867 farther out, with 51 and 263 at ARC 45.
-The current sweep shows a loss relative to that build.
+At 9f81224 all 294 default group shots reached wood first. At 1 m,
+35/42 took at least three. The default took 142 at 1 m and 734 over
+the longer distances, up from 133 and 731 at 44e2ab7. ARC 45 stayed
+at 42 close up and dropped from 222 to 206 farther out. An older
+preview took 159 and 867, with 51 and 263 at ARC 45. Keep the losses
+visible. The reflected cases and repeated layouts are controlled
+comparisons, not independent samples of tournament play.
 
 Use `node tools/geometrycheck.mjs development sweep --legacy-masses` to
 restore the historical mass overrides alone on the current profile.
@@ -245,10 +253,10 @@ Run `node tools/geometrycheck.mjs development ticks` for 224 paired
 direct shots. Hold release fixed and compare ideal power with the nearest
 touch tick and its two neighbors. These probes isolate power rounding.
 Actual timed controls run in the two client tests. Compare the raw ground
-seed 0 and practice seed 2086116039, on both sides. With the centered 1 m practice shot the middle tick took four and
-the adjacent ticks took three each. The earlier saved 7.0034 m/s throw
-still clears all five. At 1.8 m the 16 centered packed variants each
-took only the rear Kubb. On the raw pitch, impact propagated from the
+seed 0 and practice seed 2086116039 on both sides. On the latter from
+side A, 1 m, the three power ticks in increasing order took five, five
+and three. The earlier saved 7.0034 m/s throw clears five. At 1.8 m
+the centered packed throw took only the rear Kubb. On the raw pitch, impact propagated from the
 first piece at 228.1 ms to the last at 250.5 ms. ARC 45 reached the
 first at 407.8 ms. Its peak kinetic energy was 726 mJ against 2,312 mJ
 on default. None fell on that arc.
@@ -258,8 +266,55 @@ match a single target in both pitch directions at default and ARC 45,
 90 and 165. The baton reaches wood before grass. The next Kubb can
 reverse the front one's rotation. After the baton hits grass, a later
 push below center can help the front piece back up. In mobile Chromium,
-a 15 mm drag right took two at 1.5, 1.8 and 2 m where center took one.
+a 15 mm drag took three, two and three at 1.5, 1.8 and 2 m respectively.
+Center took one at each distance.
+The offsets were right, left and right.
 There is no automatic offset or additional knockdown force.
+
+### Contact checks at 9f81224
+
+- Rotate an isolated strike around the normal to the face. The
+  two off-center friction directions affect each other. Solving them
+  independently and clipping their sum made the result depend on the
+  axes. A square end also needs the same physical supports after rotation.
+  Choose them in the face frame and retain the same feature on numerical
+  ties. Across two striking pieces, three tilts, two speeds, six rotations
+  and both pitch frames, both bodies' velocities agree within 1e-8 after
+  undoing the rotation. The original discrepancy reached 27 rad/s.
+- Five identical blocks approach a common velocity of 0.2 m/s after
+  one moving at 1 m/s compresses a touching row without rebound or
+  gravity. Four passes left the outer pieces at 0.294 and 0.133 m/s.
+  The test requires every speed to be within 0.002 m/s of the
+  momentum prediction. Check impulse convergence per connected group
+  through both stages even inside the 0.5 mm position tolerance.
+  Stop at the usual tolerance or 32 passes. The limit can bind.
+- A baton tip sliding over sand could alternate between an excessive
+  impulse and zero load. The first 300 sand trials included 12 excessive
+  penetrations and three energy failures. A slanted rim couples the
+  pressure and friction impulses. Let k = μ ‖Knt‖ / Knn bound the ratio
+  of their effects on normal speed. Divide the correction by sqrt(1+k²).
+  For aligned sliding the magnitude of the remaining error
+  factor is at most sqrt(2)−1. Test against an analytical sliding tip
+  at gains 0.99, 1, 1.01 and 1.6 in three orientations. This changes
+  the iteration, leaving the friction limit intact.
+- Applying the turf couple after the solve could turn sticking into a
+  skid. In the ten previously upright spinning trials, solving it with
+  the ground reaction reduced the worst first-contact slip from
+  1.09 m/s to under 0.0001 m/s in the isolated correction test.
+  A separate timing error could treat two arriving corners as one
+  edge. In each nominal substep estimate their arrival using gap,
+  point velocity and gravity. Split just past the first arrival only
+  when the difference exceeds the estimated second-order error.
+  Allow one split per connected group. Verify the signed spin against
+  512 subdivisions and check equal pressure on a simultaneous edge.
+  A distant landing formerly reversed +21.42 rad/s to −1.25 rad/s.
+  Running separate intervals preserves both impulses and spin.
+- A four-piece stack in a prior match stayed awake for 12 seconds.
+  Each upper piece remembered the other as its last contact, losing
+  the two pieces carrying their weight. Trace positive vertical force
+  through actual net pressure, including friction, to the pitch or a
+  fixed or sleeping body. The same turn settled after 2.075 seconds.
+  The sleep duration, thresholds and time limit are unchanged.
 
 ### Earlier checks and implementation notes
 
@@ -447,10 +502,10 @@ energy gain fell from 12.817 to below 0.001 mJ per step.
 With free rotation corrected, three fallen Kubbs could stack up and
 overlap by several millimeters. At 1.75 m on side B, pairs 30 mm right,
 the normal four passes to push them apart and one to remove the push
-left an extra 23.717 mJ in one step. For a pair past the overlap tolerance,
-carry both corrections through its connected contacts, using the row
+left an extra 23.717 mJ in one step. The first fix for a pair past the overlap tolerance
+carried both corrections through its connected contacts, using the row
 impulse tolerance and a limit of 32 passes per stage. Disconnected sliders
-retain their original passes. The worst of the 672 shots now gained
+kept their original passes. The worst of those 672 shots gained
 0.188 mJ in a step, under the 5 mJ check in physcheck.
 
 Sand drill 1:154 exposed a separate sleep error. A moving neighbor has a
@@ -462,7 +517,9 @@ Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
 All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
 750. Throw 154 exceeded the 20 m travel check on all three surfaces and
 settled naturally. Control also exceeded it on grass and snow. Leave that
-limit in place while investigating long throws.
+limit as a diagnostic. A legal full-power miss at ARC 135 also travels
+beyond 20 m, settles and survives strict restore in both pitch frames.
+The command below now uses the current convergence setting.
 
 ```sh
 lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
@@ -497,17 +554,19 @@ vertical at rest. The thresholds only classify the output.
 | 2 | 47 | 400 | 0 | 0 |
 | 3 | 69 | 400 | 1 | 1 |
 
-All 1,400 settled. The control left 106 on edges, development zero.
-Across all three sets one of 1,720 nonzero dial throws stood on end.
-Five of 460 with the dial at zero stood on end. In the spinning case
-(590 at −3), after four impacts the Kubb pivoted on a rounded corner and
-rocked onto its end before sleep. The shallow pivot started below the
-grass dig threshold. The grass model gives that corner no rolling
-resistance after detachment. This needs measurement. No rest pose is forced.
-Compare with real spin measurements before inferring match frequencies.
-The web and native hosts agreed on the 672 group and single throws, the
-original 780 drill cases, these additional 1,400 drills, the six terrain
-fixtures and three Pro match traces at the probes' logged precision.
+Across the three isolated sets at 9f81224, one of 1,720 nonzero dial
+throws stood on end, down from ten at the last checkpoint. Four of
+460 neutral throws stood. None of the 2,180 rested on a long edge.
+The spinning exception (639, +3) still has substantial spin after the
+first hit and tumbles through further contacts. No rule forces a
+particular resting pose. Test the grip of real grass and measure spin
+before using these frequencies to predict games.
+
+In three Pro games, two of 167 releases stood on end on the actual
+boards, both from seed 903. Neither stood when replayed alone. Seven
+further poses were neither flat nor upright. The same 167 launches
+on empty grass all came to rest on a side. Keep this test separate
+from the isolated player-hand panel.
 
 To check real match layouts in the simulation, run
 `node tools/geometrycheck.mjs development matches --paired`. Every
@@ -595,10 +654,17 @@ For a raise the rules still use the nominal two-corner footprint.
 The field build projects a leaning piece about that edge for the raise
 and obstruction check. It does not yet reconstruct the low corner
 of a rolled piece at a boundary. The defender's sequencing when the
-low end is out (II.D.5d) and the order and side of lowering when
-surrounded (II.D.6) are approximations. The automatic search can place
-a piece in a clear gap if no touching placement is found. These cases
-need a decision before release.
+low end is out (II.D.5d) remains approximate. The lean alone does not
+identify the supporting piece.
+
+For II.D.6 lower along the original line first. If blocked, check the
+continuous boundary of placements touching the support, including pitch
+limits, pins, neighboring footprints and their intersections. One test
+has only a 2 mm opening. Another used to leave a 71 mm gap. If necessary
+try the fewest legal raises of obstructing field Kubbs first. The search
+never moves a support. The engine chooses among equal alternatives in
+pitch and end order. This still approximates the defender's choice.
+If fixed obstacles prevent all touching placements, seek a clear position.
 
 Run the five cases with `node tools/geometrycheck.mjs development rulings`.
 Append `--hundred` for the whole sample. The equivalent Apple math command
