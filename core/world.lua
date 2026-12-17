@@ -1847,7 +1847,7 @@ local function loneStep(w, b, t, P)
 	return true
 end
 
--- The search margin alone cannot wake a settled piece again. Check the
+-- The search margin alone cannot wake a piece. Check the
 -- same approach speed and gap used by the speculative normal constraint.
 -- Both possible contact points have the same velocity along the normal.
 local function reachesSleeper(b,first,dt)
@@ -2051,7 +2051,9 @@ local function run(w, t, dt, stamp, P)
 								or a.wx * a.wx + a.wy * a.wy + a.wz * a.wz > wakeAng2
 								or a.wokeStep == stamp then o, s = b, j end
 						end
-						if o and o.everAwake and t.contactOnPressure > 0
+						-- A fresh row must also wait for an actual approach.
+						-- Once reached, wake its neighbours in this same solve.
+						if o and t.contactOnPressure > 0
 							and a.wokeStep ~= stamp and b.wokeStep ~= stamp
 							and not reachesSleeper(o==a and b or a,before+1,dt) then o=nil end
 						if o then
