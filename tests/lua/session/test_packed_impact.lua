@@ -19,7 +19,7 @@ end
 
 local engine = development()
 local T,W,B = engine.web.throw,engine.world,engine.body
-local x,y,line = 1.32,4.15,4.15-1.8
+local x,y = 1.32,4.15
 
 test("the offline pieces use their core masses and matching air drag",function()
 	for kind,mass in pairs{kubb=0.400,baton=0.250,king=1.200} do
@@ -44,7 +44,7 @@ end
 -- Let the same baton fly through the empty target. The reported impact
 -- pose is already moving under the impulse, so it cannot tell us where
 -- the leading end would have crossed the intended strike point.
-local function checkFlight(p,L)
+local function checkFlight(p,L,line)
 	local w = W.new{stakes=false}
 	local b = W.launchBaton(w,x,line,L.swivel,L.loft,L.speed,L.tumble,L.tilt,"b",p.handZ,p.handFwd,L.tip)
 	local half = b.ec+b.rim
@@ -59,7 +59,8 @@ local function checkFlight(p,L)
 	expect.near(z+f*(b.z+half*b.r33-z),p.aimZ,0.0005,"height at near face")
 end
 
-local function impact(side,arc,count)
+local function impact(side,arc,count,distance)
+	local line = y-(distance or 1.8)
 	local pieces,targets = {},{}
 	for i=1,count do
 		targets[i] = "k"..i
@@ -76,7 +77,7 @@ local function impact(side,arc,count)
 	local p = s.sol
 	local L = T.playerLaunch(s,{back=p.back,releaseAngle=p.release,flickFrac=1,
 		smoothness=1,shake=0,pull=1,how="stopped"})
-	if count==1 then checkFlight(p,L) end
+	if count==1 then checkFlight(p,L,line) end
 	local w = W.new{surface="grass",ground=ground,pieces=pieces,stakes=false,side=side}
 	local b = W.launchBaton(w,x,line,L.swivel,L.loft,L.speed,L.tumble,L.tilt,"b",p.handZ,p.handFwd,L.tip)
 	local k = w.byId.k1
@@ -103,7 +104,12 @@ local function impact(side,arc,count)
 	expect.eq(W.completion(w),"rest")
 	expect.eq(w.firstContact.with,k.id)
 	expect.truthy(first and grass and grass>first.time,"wood before grass")
-	if count>1 and not arc then expect.truthy(late,"exercise the late push") end
+	if count>1 and not arc then
+		expect.truthy(late,"exercise the late push")
+		-- At the old high release the tail hit turf only 29–37 ms
+		-- after the face. Keep a clean follow-through on this pitch.
+		expect.truthy(grass-first.time>0.040,"early ground contact")
+	end
 	-- Contact timestamps mark the start of the substep. The incoming
 	-- rim can still be a few mm above its planned crossing there.
 	expect.near(first.time,p.touchT,0.001,"time to the near face")
@@ -119,3 +125,9 @@ for _,arc in ipairs{false,45,90,165} do
 		end
 	end)
 end
+
+test("the centered drive carries through before the tail touches grass",function()
+	for _,side in ipairs{"A","B"} do
+		for _,d in ipairs{1.5,1.6,1.7,1.9,2} do impact(side,false,5,d) end
+	end
+end)

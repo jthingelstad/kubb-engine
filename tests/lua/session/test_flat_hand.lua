@@ -278,6 +278,62 @@ trial("the leading end meets the face throughout the arm transition",function()
 	end
 end)
 
+trial("the default keeps the low hand through two metres without adding power",function()
+	local ft=tw.flight.tune
+	local low=solve(P.tune.flatUntil,nil,"kubb").handZ
+	local last=low
+	for cm=111,300 do
+		local d=cm/100
+		local p=solve(d,nil,"kubb")
+		local touch=solve(d,45,"kubb")
+		expect.near(p.handZ,touch.handZ,1e-10,"ARC moved the hand")
+		expect.near(touch.loft,P.loftFor(45)*p.loftShare,1e-10,"ARC lost control of loft")
+		expect.truthy(p.handZ>=last-1e-8 and p.handZ-last<0.006)
+		last=p.handZ
+		if cm<=200 then
+			expect.near(p.handZ,low,1e-8)
+			expect.near(p.speed,ft.nearDriveSpeed,0.1)
+			expect.truthy(touch.loft>p.loft and touch.speed<p.speed)
+			expect.near(P.wrapArrival(p.arrival),0,1e-8)
+		end
+	end
+	expect.near(last,ft.handHeight,1e-8)
+end)
+
+trial("a low grip clears an own line Kubb with manual or automatic feet",function()
+	for _,side in ipairs{"A","B"} do
+		local sign=side=="A" and 1 or -1
+		local x,line=sign*1.32,2.75
+		local other=side=="A" and "B" or "A"
+		for _,c in ipairs{{1.5,0,0},{1.8,0,0},{2,0.08,-20},{2.001,0,0},{2.1,-0.08,20}} do
+			local d,dx,tilt=table.unpack(c)
+			local s=T.new{surface="grass"}
+			s.kingGuard=true
+			T.prepare(s,{side=side,lineY=0,forwardY=line,advY=line,projectile="baton",
+				batonId="b",targets={"k"},pieces={
+					{id="own",kind="kubb",role="field",half=side,x=x+sign*dx,y=line},
+					{id="k",kind="kubb",role="field",half=other,x=x,y=line+d},
+				}})
+			T.setTarget(s,x,line+d,false)
+			T.freeStance(s)
+			local auto=s.playerX
+			T.setTilt(s,sign*tilt)
+			expect.eq(s.playerX,auto)
+			-- A clear automatic stance must not need a step. An explicit
+			-- stance on this line must be physically possible too.
+			expect.eq(auto,x)
+			T.setStance(s,x,line)
+			local p=s.sol
+			local L,how=T.playerLaunch(s,{back=p.back,releaseAngle=p.release,
+				flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+			local _,r=T.fire(s,L,how)
+			expect.eq(r.firstContact.with,"k")
+			expect.truthy(r.firstContact.t>0)
+			expect.eq(r.completion,"rest")
+		end
+	end
+end)
+
 trial("the recorded cant can only tilt a turning baton on the advantage line",function()
 	local session,check = tw.web.session,tw.web.check
 	local function at(d,role)
@@ -350,7 +406,11 @@ trial("the recorded cant can only tilt a turning baton on the advantage line",fu
 	-- turn a helicopter into a straight throw.
 	local s=at(1.2,"field")
 	s:setArc(165)
-	local p,back=s.ts.sol,173.08888201
+	local p=s.ts.sol
+	-- Invert the minimum flick and the part of the power error outside
+	-- the bar. Start just past the rotation threshold at this height.
+	local back=P.backForSpeed(p.speed/tw.swing.tune.minFlickFrac)
+		+p.level.powerHalf*(1-p.level.inGain)+1e-8
 	local L,how=T.playerLaunch(s.ts,{back=back,releaseAngle=p.release,
 		flickFrac=tw.swing.tune.minFlickFrac,smoothness=1,pull=1,how="stopped",cantDeg=11})
 	local a=s:throwAction(L,how,{back=back,stop=p.release,input="touch",cant=L.cant,verdicts=L})

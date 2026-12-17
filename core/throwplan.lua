@@ -792,10 +792,9 @@ function plan.clampSpin(taps)
 	return taps
 end
 
--- The default release (degrees): a drilled kubb's (kind "drill"), or a baton's for a
--- target d metres from the stance, whatever the target (plan.tune.arcLine, 0.16; any
--- other kind, which does not count; d nil: arcFarM, a baseline throw).
-function plan.arcFor(kind, d)
+-- Reference release in degrees. The regular arm follows this line.
+-- The low hand uses its power and selects a shallower trajectory below.
+local function lineArc(kind, d)
 	local t = plan.tune
 	if kind == "drill" then return t.arc.drill end
 	local k = t.arcLine
@@ -1034,53 +1033,129 @@ function plan.armShare(d)
 	return t*t*(3-2*t)
 end
 
--- Keep the axis one rim radius below the Kubb top throughout a blast.
--- Changing the grip alone must not lower the line or reduce the pace.
--- At longer range ease back to the ordinary reference as the default
--- throw levels out. A taller target can still ask for a higher strike.
-local function strikeHeight(height,share,d)
+-- The old full-height line becomes level just short of three metres.
+-- Use its slope to blend back to that posture, independent of the
+-- chosen ARC, power, target, and whether other wood is present.
+local function lowShare(d)
+	if d <= flight.tune.nearM then return 1 end
+	local loft = plan.loftFor(lineArc("baton",d))
+	if loft >= 0 then return 0 end
+	local full = plan.loftFor(lineArc("baton",flight.tune.nearM))
+	if full >= 0 then return 0 end
+	local t = math.min(1,loft/full)
+	return t*t*(3-2*t)
+end
+
+local function strikeHeight(height,d)
 	local mid = height * plan.tune.squareMidShare
 	if plan.tune.flatHand ~= 1 then return mid end
 	local high = 2*body.kinds.kubb.hz - body.kinds.baton.rim
-	if share then return high + share*math.max(0,mid-high) end
-	if mid >= high then return mid end
-	local loft = plan.loftFor(plan.arcFor("baton",d))
-	if loft >= 0 then return mid end
-	local full = plan.loftFor(plan.arcFor("baton",flight.tune.nearM))
-	if full >= 0 then return mid end
-	local t = math.min(1,loft/full)
-	return mid + (high-mid)*t*t*(3-2*t)
+	if mid >= high then return high + plan.armShare(d)*(mid-high) end
+	if d <= flight.tune.nearM then return high end
+	return mid + (high-mid)*lowShare(d)
+end
+
+local function driveReach()
+	return body.kinds.baton.length/2 + body.kinds.kubb.hx
+end
+
+-- Keep the blast's hand height as the wrist starts to turn. Previously
+-- the hand climbed to 0.6 m while the default still pointed down. A
+-- level baton then reached wood with a steep downward velocity.
+local function lowHeight(law,share)
+	local ft,d = flight.tune,plan.tune.flatUntil
+	local h,fwd,flat = flight.handBounds(d)
+	local z = strikeHeight(2*body.kinds.kubb.hz,d)
+	local e = rad(plan.loftFor(lineArc("baton",d))*flat)
+	local low = flight.driveHeight(h,z,d-fwd-driveReach(),z,ft.nearDriveSpeed,e,law)
+	return low + (ft.handHeight-low)*(1-share)
+end
+
+-- Preserve the power of the original drive. At the end of the wrist
+-- transition and beyond, use the old line's speed from full height.
+function plan.drivePace(d,law)
+	local ft = flight.tune
+	local share = plan.armShare(d)
+	if share == 0 then return ft.nearDriveSpeed end
+	local range = math.max(d,ft.nearM)
+	local z = strikeHeight(2*body.kinds.kubb.hz,range)
+	local e = rad(plan.loftFor(lineArc("baton",range)))
+	local pace = carrySpeed(range-driveReach(),e,ft.handHeight-z,law)
+	return ft.nearDriveSpeed + share*(pace-ft.nearDriveSpeed)
+end
+
+-- Find the shallow departure angle for the requested carry. Start at
+-- the drag-free line and refine against the same flight as the power
+-- solver. This only selects the initial slider position.
+local function driveLoft(R,h,v,law)
+	local ft = flight.tune
+	local g = law and law.g or ft.g
+	local a = g*R/(v*v)
+	-- Rationalized low root of h + R tan(e) = g R² / (2 v² cos²(e)).
+	local e = atan((a-2*h/R)/(1+sqrt(1+2*g*h/(v*v)-a*a)))
+	local previous = e
+	local r = flight.carry(v,e,h,ft.dragK.baton,law)
+	if abs(r-R)<1e-7 then return e end
+	e = e + 0.001
+	for _=1,6 do
+		local nextR = flight.carry(v,e,h,ft.dragK.baton,law)
+		if nextR == r or abs(nextR-R)<1e-7 then break end
+		local nextE = e-(nextR-R)*(e-previous)/(nextR-r)
+		previous,r,e = e,nextR,nextE
+	end
+	return e
+end
+
+function plan.arcFor(kind,d,law)
+	if kind == "drill" or plan.tune.flatHand ~= 1 or not d or d <= plan.tune.flatUntil then
+		return lineArc(kind,d)
+	end
+	local share = lowShare(d)
+	if share == 0 then return lineArc(kind,d) end
+	local _,fwd,flat = flight.handBounds(math.min(d,flight.tune.nearM))
+	local z = strikeHeight(2*body.kinds.kubb.hz,d)
+	local e = driveLoft(d-fwd-driveReach(),lowHeight(law,share)-z,plan.drivePace(d,law),law)
+	return plan.releaseFor(deg(e)/flat)
+end
+
+-- A low hand cannot hang the full length of the baton vertically
+-- over an advantage line. Keep the lower end a hand clearance above
+-- standing wood, regardless of where the player sets their feet.
+-- The greatest departure from level is share*pi/2 radians. Bound
+-- the axial projection using sin(a) <= a, including a tilted plane.
+local function gripShare(d,h)
+	local b = body.kinds.baton
+	local room = h - 2*body.kinds.kubb.hz - flight.tune.nearLow - b.r
+	local limit = math.max(0,room)/((b.length/2-b.rim)*pi/2)
+	return math.min(plan.armShare(d),limit)
 end
 
 -- Use the same nominal release for the planner, stance and actual throw.
--- The level hand needs clearance from the playing half even when the
--- marker is behind the first row. No piece search or correction to aim.
+-- Keep a low hand behind midfield even when aiming through the front row.
 function plan.handAt(d,law,arm,py)
-	if not arm or plan.tune.flatHand ~= 1 or d >= flight.tune.nearM then
-		return flight.handAt(d,law)
-	end
-	local baton,kubb = body.kinds.baton,body.kinds.kubb
-	local reach = baton.length/2 + kubb.hx
-	local share,ft = plan.armShare(d),flight.tune
-	local height = strikeHeight(2*kubb.hz,share,d)
-	-- Meet the normal arm at its own speed in this gravity. The former
-	-- soft bowl speed made the hand rise too quickly in the transition.
-	local endLoft = plan.loftFor(plan.arcFor("baton",ft.nearM))
-	local pace = carrySpeed(ft.nearM-reach,rad(endLoft),ft.handHeight-height,law)
-	pace = ft.nearDriveSpeed + share*(pace-ft.nearDriveSpeed)
-	local rel = plan.arcFor("baton",d)
-	local tip = pi/2 + share*(plan.armTip(rel)-pi/2)
-	local h,fwd,flat,near = flight.handBounds(d)
-	-- Leave room for a real flight to the marker. Keep the low hand
-	-- on the thrower's side of the nearest possible wood (the King
-	-- straddles midfield). Give the reach back as the arm rises.
-	fwd = math.min(fwd,d-reach-flight.minCarry)
+	if not arm or plan.tune.flatHand ~= 1 then return flight.handAt(d,law) end
+	local ft = flight.tune
+	local low = lowShare(d)
+	if low == 0 then return flight.handAt(d,law) end
+	local rel = plan.arcFor("baton",d,law)
+	local h,fwd,flat,near = flight.handBounds(math.min(d,ft.nearM))
+	-- Leave room for a real flight. If the arm has to retract, refit
+	-- the hand height for the longer carry at the same default pace.
+	local reach = driveReach()
 	local line = math.max(0,tw.pitch.center-py)
-	local limit = line - body.kinds.king.hx - baton.length/2 - flight.minCarry
-	if limit < fwd then fwd = limit + share*(fwd-limit) end
-	local lo = math.max(flight.lowHand(tip),height)
-	h = flight.driveHeight(h,lo,d-fwd-reach,height,pace,rad(plan.loftFor(rel)*flat),law)
-	return h,fwd,flat,near,tip
+	local limit = line - body.kinds.king.hx - body.kinds.baton.length/2 - flight.minCarry
+	if d > plan.tune.flatUntil and (near == 0 or fwd <= limit) then
+		h = lowHeight(law,low)
+	else
+		local share = plan.armShare(d)
+		fwd = math.min(fwd,d-reach-flight.minCarry)
+		if limit < fwd then fwd = limit + share*(fwd-limit) end
+		local height = strikeHeight(2*body.kinds.kubb.hz,d)
+		local lo = math.max(flight.lowHand(pi/2+share*(plan.armTip(rel)-pi/2)),height)
+		h = flight.driveHeight(h,lo,d-fwd-reach,height,plan.drivePace(d,law),rad(plan.loftFor(rel)*flat),law)
+	end
+	local grip = gripShare(d,h)
+	return h,fwd,flat,near,pi/2+grip*(plan.armTip(rel)-pi/2),grip
 end
 
 -- A firm grip cancels the arm's turn at *actual* release speed. The
@@ -1170,7 +1245,7 @@ function plan.solve(q, out)
 		-- a short throw (flight.tune "The hand at a short throw"): the hand lower
 		-- and ahead of the feet, the loft flatter, and the centre aimed through a
 		-- piece's face rather than over its top
-		local h, fwd, flat, near, tip = plan.handAt(d, law, plan.armFor(lv), py)
+		local h, fwd, flat, near, tip, grip = plan.handAt(d, law, plan.armFor(lv), py)
 		out.handZ, out.handFwd, out.loftShare, out.handTip, out.nearShare = h, fwd, flat, tip, near
 		if near > 0 and z > 0 then z = z + (ft.nearAimZ - z) * near end
 		if flat ~= 1 then loft = loft * flat end
@@ -1217,11 +1292,8 @@ function plan.solve(q, out)
 		out.square, out.squareTip, out.squareTurn = nil, nil, nil
 		out.arm, out.arrival, out.touchT, out.wristAngle, out.wristRate = nil, nil, nil, nil, nil
 		if plan.armFor(lv) and (near == 0 or pt.flatHand == 1) and T and T > 0 then
-			local share
-			if near > 0 then
-				share = plan.armShare(d)
-				out.armShare = share
-			end
+			local share = grip and grip < 1 and grip or nil
+			out.armShare = share
 			-- the arm's release (plan.armFor, plan.tune "The arm's release"): two links, the arm
 			-- and the wrist. The arm leans the baton plan.armTip(rel) and turns it at
 			-- plan.armRate(speed); the wrist, the thrower's setting as the aim is, adds its turn
@@ -1239,14 +1311,14 @@ function plan.solve(q, out)
 			-- changes the trajectory and flight time, never the turn count.
 			local halfTurns
 			if pt.flatHand == 1 then
-				local habitual = plan.armTip(plan.arcFor("baton",d))
+				local habitual = plan.armTip(lineArc("baton",d))
 				halfTurns = floor((2 * pi * pt.squareTurnsPerM * d + habitual) / pi)
 			end
 			local wa, wr, turn = armPose(tip,r,Tc,d,share,halfTurns)
 			local A = tip + wa + turn * Tc
 			if z > 0 then
 				local face = q.aimZ or z
-				local mid = strikeHeight((face - B.hl) / pt.aimHeightShare,share,d)
+				local mid = strikeHeight((face - B.hl) / pt.aimHeightShare,d)
 				if mid > 0 and mid < face then
 					local c, sn = cos(A), sin(A)
 					if c < 0 then c = -c end
@@ -1255,7 +1327,7 @@ function plan.solve(q, out)
 					local R2 = R - lead * sn
 					if R2 < flight.minCarry then R2 = flight.minCarry end
 					z = mid + (face - mid) * c
-					if share and share > 0 then z = math.min(z,h-0.005) end
+					if grip and d > pt.flatUntil then z = math.min(z,h-0.005) end
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)

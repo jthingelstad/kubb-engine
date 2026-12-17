@@ -203,6 +203,7 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
     local step,peaks=W.step,{}
     local seen
     local rise=0
+    local peakTilt,firstTime,impulse=0,nil,0
     local function sample(w)
         for i,id in ipairs(ids) do
             local energy=body.kinetic(w.byId[id])
@@ -219,6 +220,10 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
             local listener=w.onContact
             w.onContact=function(time,a,b,peak,net)
                 if b then sample(w) end
+                if mode=="drive" and a==w.projectile and b==w.byId.k1 and net>0 then
+                    firstTime=firstTime or time
+                    if time==firstTime then impulse=impulse+net end
+                end
                 if listener then listener(time,a,b,peak,net) end
             end
         end
@@ -233,6 +238,10 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         local before=W.energy(w)
         local done=step(w)
         if w.firstContact then rise=math.max(rise,W.energy(w)-before) end
+        if mode=="drive" then
+            local k=w.byId.k1
+            peakTilt=math.max(peakTilt,math.deg(math.atan(k.r23,k.r33)))
+        end
         sample(w)
         return done
     end
@@ -260,6 +269,14 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         local up=math.abs(1-2*(b.qx*b.qx+b.qy*b.qy))
         lean[i]=string.format("%.2f",math.deg(math.acos(math.min(1,up))))
     end
+    if mode=="drive" then
+        local grass=assert(rec.timeline.batonLanding).t
+        assert(firstTime and grass>firstTime and res.firstContact.with=="k1")
+        print(string.format("%s,%d,%d,%d,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.4f,%.2f,%s",
+            side,mm,layout[1],ground and ground.seed or 0,s.sol.handZ*1000,L.loft,L.speed,L.tumble,
+            1000*firstTime,1000*(grass-firstTime),impulse,peakTilt,table.concat(bits)))
+        return
+    end
     for _,hit in ipairs(rec.timeline.contacts) do
         contacts[#contacts+1]=string.format("%s>%s@%.1f",hit.idA,hit.idB,hit.t*1000)
     end
@@ -269,6 +286,25 @@ local function measure(side,mm,layout,dx,arc,ground,tick)
         res.firstHit and string.format("%.2f",1000*res.firstHit.z) or "-",
         ground and ground.seed or 0,tick or "exact",string.format("%.8f",back),
         table.concat(lean,"/"),string.format("%.3f",rise*1000)},","))
+end
+if mode=="drive" then
+    -- Centered shots only. Change the spacing behind the same front
+    -- Kubb, never the throw. Tick 0 is the nearest available power.
+    assert(model=="development","drive checks the offline arm")
+    print("side,mm,gap_mm,ground_seed,hand_mm,loft_deg,speed_mps,spin_rad_s,wood_ms,wood_to_grass_ms,first_normal_Ns,front_peak_deg,down")
+    local practice=assert(tw.web.session.groundFor(0,nil,"grass"))
+    for _,gap in ipairs{0,5,10,20,40} do
+        local row={}
+        for i=0,4 do row[i+1]={0,i*(2000*body.kinds.kubb.hy+gap)} end
+        for _,mm in ipairs{1000,1500,1600,1700,1800,1900,2000} do
+            for _,side in ipairs{"A","B"} do
+                for _,ground in ipairs{false,practice} do
+                    measure(side,mm,{gap,row},0,0,ground or nil,0)
+                end
+            end
+        end
+    end
+    return
 end
 if mode=="contacts" then
     assert(model=="development","contacts checks the development solver")

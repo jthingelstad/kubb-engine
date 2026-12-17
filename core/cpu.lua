@@ -653,7 +653,7 @@ local function decideBaton(s, t, lname)
 	-- field kubb when the arc is a drive (under the knee), unless field.line moved the stance
 	local drive = false
 	if knows("drive", lname) and not king then
-		arc = plan.arcFor("baton", dist)
+		arc = plan.arcFor("baton", dist, s.law)
 		drive = target.role == "field" and not king and arc < plan.tune.driveKneeDeg
 		if drive and play ~= "field.line" and play ~= "field.king" then play = "field.drive" end
 	end
