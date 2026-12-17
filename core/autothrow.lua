@@ -397,7 +397,7 @@ function autothrow.choose(s, r, scale, level)
 	local ks = (q.projectile == "baton" and it.on == "king") and ((apart and apart.kingScale or t.kingScale)[lname] or 1) or 1
 	if ks ~= 1 then
 		scale = scale * ks
-		launchLevel = kingLevel(sol.level, ks)
+		launchLevel = kingLevel(q.level, ks)
 	end
 	local sw = autothrow.swing(sol, r, scale, {})
 	-- the tilt apart from the shake (a baton; none on the clean throw), drawn before the nerves

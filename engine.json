@@ -19,7 +19,7 @@
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"
   },
   "files": {
-    "core/autothrow.lua": "f34b6a4449f55fe544bcf97b0e134b034371240b39ec1edac7cfc0dc18294704",
+    "core/autothrow.lua": "b1794a912b038afc184369276c2e2f1809e59bf94846efd231bfb16de1770a38",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "f5869d9d2acd231d7d3306437d6644a4ee1e532ef2d4332202141a0d4b325ffb",
     "core/botnames.lua": "da9c937812374d8f17f1536b41e86603418afcfb022460d840eef42786c61710",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "3c4138125dafa51b6c10406184e1b6bd5ab1803c07c66e71ae5f285e25b99c3f"
+    "sha256": "62b1ef9997119d41cb971106d8a72fbfd5929a3ff04b6c6f761d32e0647dbaff"
   }
 }
