@@ -61,7 +61,7 @@ zero-turn throws. It is a causal control, separate from the player implementatio
 
 These are paired simulations of seven layouts in two pitch frames at lateral
 offsets −30, 0 and 30 mm. Exclude the six single controls. No match frequencies
-can be inferred. In 180 isolated drills the old 14 bevel and two end rests
+can be inferred. With only the geometry changed, in 180 isolated drills the old 14 bevel and two end rests
 became zero bevel and five end rests. Three were high spin (seeds 228, 233, 257).
 For those three the first impact step left 3.2–3.6 rad/s of 25 rad/s axial spin.
 Check the contact torque and dig response before drawing conclusions. Zero on
@@ -69,8 +69,9 @@ the control dial still gives 3 rad/s. There is no rule to force drilled pieces d
 
 The rounded run of `lua5.4 tools/physfuzz.lua --set body.rounded=1 --n 300 --seed 1
 --only energy,penetration,rest,finite --surface grass` flags 1:297, a tilted baton
-at the King (+0.0064 J in a step). Repeat on sand and snow. Evaluate per-case
-failures even when the existing aggregate gate passes.
+at the King (+0.0064 J in a step). With the development profile, check grass 1:297 and 1:126
+and sand 1:157. Add `--set world.contactOnPressure=1` to the command above.
+Inspect individual cases even when the aggregate gate passes.
 
 ## Play the development build
 
@@ -102,27 +103,73 @@ high strike, independent of the number of pieces behind the first one.
 The vertical aim transitions to the usual target height with the arm.
 Aiming the center at the marker throughout the change of grip caused
 grazes. Lowering the whole end onto the face reduced the torque arm.
-The aim height still depends on which target the session selects.
+The low hand stays back from midfield even when the marker is behind the
+front row. Its clearance comes from the stance, marker and pitch geometry.
+The hand can release behind the feet. When it does, automatic stance checks
+whether the trailing end can descend onto the thrower's own line Kubb.
+It uses the default arc and carry, leaving manual stance and the marker alone.
+Weak swings respect the same minimum turn as their plans. The recorded
+action is checked against the same model.
 
-Run `node tools/geometrycheck.mjs rounded sweep` for the working hand or
-`rounded player` for one meter. Compare against `control groups` (both
-old) and `rounded groups` (shape only). As above, discard the single rows.
-Each cell below totals fallen Kubbs on 42 throws. The high ARC column
-uses the 45° slider setting, not a 45° launch angle.
+Free aim uses a Kubb-height reference across gaps. Crossing the 25 cm snap
+radius used to change the power target even at a fixed distance. Only an
+explicit tap snaps in mixed practice. A King-only objective uses King height.
+Drills and targetless throws have separate plans.
+
+## Verify the playable profile
+
+`tools/development-profile.lua` supplies the switches for the local build
+and both host probes. Run `node --test tests/node/development.test.mjs`
+to play the same saved timed input through the bundled session on both
+pointer and touch tunes. The test also runs in the regular Node suite.
+It checks this particular row, including reset. There are no gameplay
+rules for how many pieces fall.
+
+Run `node tools/geometrycheck.mjs development sweep` for the full profile,
+or use `development player` for one meter. Compare with `control groups`
+(original), `rounded groups` (shape only) and `control sweep` (hand only).
+Each cell totals fallen Kubbs on 42 throws, excluding the single targets.
+ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 152 | 16 | 51 |
-| 1.5 | 130 | 137 | 58 | 28 |
-| 1.75 | 123 | 109 | 66 | 28 |
-| 1.8 | 128 | 106 | 78 | 23 |
-| 1.85 | 124 | 102 | 84 | 28 |
-| 1.999 | 120 | 107 | 23 | 21 |
-| 2.001 | 100 | 99 | 32 | 25 |
+| 1 | 106 | 159 | 16 | 49 |
+| 1.5 | 130 | 136 | 58 | 29 |
+| 1.75 | 123 | 108 | 66 | 24 |
+| 1.8 | 128 | 104 | 78 | 24 |
+| 1.85 | 124 | 108 | 84 | 28 |
+| 1.999 | 120 | 107 | 23 | 22 |
+| 2.001 | 100 | 101 | 32 | 24 |
 
 At one meter, 42/42 reached wood first, 36/42 took at least three and
-none blanked. The group scores at intermediate distances and on the higher
-arc remain open concerns. A continuous release does not guarantee a smooth
-score. Inspect contact points, energy transfer and piece order on the
-same throws before considering further changes. The two hosts produced
-identical CSVs for all 672 throws, including the single targets.
+none blanked. The six packed-row trials took 27 of 30, up from 7.
+Intermediate distances and higher arcs remain open concerns. The legacy
+wrist still switches half-turns as the ARC setting passes 90. A continuous
+release across two meters does not guarantee continuous rotation over ARC.
+
+### Ground contact
+
+A candidate contact is a prediction. The development solver keeps free
+flight until the velocity solve produces a positive normal impulse. It
+only records a turf lever when a piece presses the ground. For a regression
+test, compare the same spinning piece a few millimeters off the surface and
+300 mm higher. Until the first impulse the paths must differ only in height.
+
+For a second sample, run `node tools/geometrycheck.mjs development drops --held-out`
+and repeat with `control` and `rounded`. Count the single rows. The spin rows
+bracket the first full step with ground pressure. The native harness takes
+`tools/geometrycheck.lua touch development drops --held-out`.
+
+| Seeds 261–460 | Edge rests / 600 | End rests / 600 | Strong-spin end rests / 400 |
+|---|---:|---:|---:|
+| Control | 41 | 10 | 6 |
+| Rounded only | 0 | 12 | 10 |
+| Development | 0 | 14 | 8 |
+
+The two hosts agreed on the 672 launches, all 780 drill cases, the six
+terrain fixtures and the three Pro match traces. All drills came to rest.
+The solver still leaves too many spinning pieces upright. On uniform turf,
+rotating the throw and wind together can change the rebound in the player's
+frame. A common friction step removed the heading dependence in the first
+impact check but created other energy increases in stress tests. That change
+is excluded. Check the friction solve and dig resistance separately.
