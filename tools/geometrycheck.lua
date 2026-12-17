@@ -162,6 +162,10 @@ if mode=="contacts" then
         measure(side,1000,byName.fan,0,0)
         measure(side,1500,byName.stagger,-30,0)
         measure(side,1000,byName.pairs,30,0)
+        -- Three fallen Kubbs can land on top of each other. A load
+        -- through the stack must not turn overlap correction into lift.
+        measure(side,1500,byName.pairs,30,0)
+        measure(side,1750,byName.pairs,30,0)
         measure(side,1850,byName.fan,-30,45)
     end
     return
