@@ -153,19 +153,19 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 154 | 16 | 52 |
-| 1.5 | 130 | 153 | 58 | 49 |
-| 1.75 | 123 | 131 | 66 | 36 |
-| 1.8 | 128 | 136 | 78 | 50 |
-| 1.85 | 124 | 135 | 84 | 51 |
-| 1.999 | 120 | 150 | 23 | 42 |
-| 2.001 | 100 | 142 | 32 | 51 |
+| 1 | 106 | 152 | 16 | 52 |
+| 1.5 | 130 | 154 | 58 | 44 |
+| 1.75 | 123 | 144 | 66 | 41 |
+| 1.8 | 128 | 140 | 78 | 44 |
+| 1.85 | 124 | 146 | 84 | 44 |
+| 1.999 | 120 | 148 | 23 | 44 |
+| 2.001 | 100 | 139 | 32 | 47 |
 
 All 294 default group throws hit wood first and knocked at least one down.
-At one meter, 37/42 took at least three. The packed row took 17 of 30,
+At one meter, 35/42 took at least three. The packed row took 17 of 30,
 up from 7 on control. The centered timed practice shot takes five.
 At 1.8 m the centered sweep still takes only the last piece. Over the six
-longer distances, defaults took 847 vs 725 and ARC 45 took 279 vs 341.
+longer distances, defaults took 871 vs 725 and ARC 45 took 264 vs 341.
 These are repeatable stress cases. Small input changes still matter.
 
 Run `node tools/geometrycheck.mjs development ticks` for 224 paired
@@ -175,7 +175,11 @@ Actual timed controls run in the two client tests. Compare the raw ground
 seed 0 and practice seed 2086116039, on both sides. The one-meter packed
 row clears on every practice variant. At 1.8 m all 16 packed variants
 leave the first four up. Putting those same five pieces in contact takes
-two to four. Check the difference between the two layouts before tuning.
+two in 15 cases and one in the other. The 1.8 m centered drive reaches
+the first Kubb at 228.1 ms and the last at 249.5 ms in the raw sweep.
+The same layout at ARC 45 sees the first impact at 407.3 ms. The first
+piece peaks at 931 mJ against 2,941 mJ on default. None fall at ARC 45.
+These throws reach the wood and transfer energy down the entire row.
 
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted
@@ -193,10 +197,9 @@ Read `peak_mJ` as sampled kinetic energy for each Kubb, in layout order.
 Sampling only at 240 Hz missed fast transfers. The probe now also samples
 after the solver on substeps with a pair contact. For example, the first
 two impacts of the centered A-side packed row at 1.999 m were only 2.1 ms
-apart. The first Kubb reached 2,925 mJ, compared with 2,933 mJ at 2.001 m.
-The two finishes were five and two. In `lean_deg` the first three props
-settled around 25–25.5° and 24–24.1° respectively, on opposite sides of
-the tipping threshold. This is still sensitive to the integration step.
+apart. The first Kubb reached 2,936 mJ, compared with 2,937 mJ at 2.001 m.
+Both now lose just the last piece. In `lean_deg` the first three settled
+around 23.8° and 23.4° respectively. This records the final pose only.
 `first_wood_z_mm` is the first reported contact point. The axis and
 the rest of the contact patch may be at other heights.
 
@@ -214,9 +217,10 @@ support plane plus the search margin and the generator radius. Keep both
 ends for a possible crossing. Compare every feature, gap, normal and
 point against full sampling in 480 poses and pair orders. The 672 sweep
 rows match. On a local web engine run the median time to solve a centered
-one-meter throw fell from 264 to 225 ms over five timed throws per build.
-The host divides the solve into slices. Individual slices can still exceed
-the 4 ms target. This is a desktop measurement.
+one-meter throw fell from 264 to 225 ms over five timed throws per build
+before the joint support change. The current median in five desktop web
+throws is 247 ms, with a 95th percentile slice of 5.75 ms. The host
+divides the solve into slices with a 4 ms target.
 
 ### Impact and ground contact
 
@@ -293,8 +297,8 @@ Discard the ground reaction after a landing or an impact through wood.
 When the step grows, cap the initial guess for ground and pair impulses
 at the old scale. A slower squeeze can also carry a short-lived load.
 In the B-side pairs at one meter, 30 mm right, the largest post-contact
-energy gain fell from 12.817 to 0.004 mJ per step. The worst of the 672
-shots gained 0.465 mJ in a step, under the 5 mJ check in physcheck.
+energy gain fell from 12.817 to below 0.001 mJ per step. The worst of
+the 672 shots gained 0.607 mJ in a step, under the 5 mJ check in physcheck.
 
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
 All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
@@ -319,7 +323,7 @@ bracket the first full step with ground pressure. The native harness takes
 |---|---:|---:|---:|
 | Control | 41 | 10 | 6 |
 | Rounded only | 0 | 12 | 10 |
-| Development | 0 | 2 | 0 |
+| Development | 0 | 1 | 0 |
 
 Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
 (seeds 461–660) at each whole SPIN setting. Both directions use the same
