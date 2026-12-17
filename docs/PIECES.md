@@ -790,6 +790,19 @@ separate three paired Pro games one of 106 drills stood on end and none
 of the same releases did on empty grass. Keep the earlier cases above
 for diagnosis. The seeds now reach different positions.
 
+## Removing a support before a rethrow
+
+A resting bridge records only one support. The nearest one can be
+out. The development judgment now checks the projected footprint
+against the lying field Kubbs already judged in before clearing the
+support. When another remains underneath, apply the regular lowering
+beside that Kubb. A clear lift keeps its position and still adds no N.
+Two full-game fixtures previously started the next throw with overlaps
+of 43.25 and 32.81 mm. The tests in `tests/lua/test_rules.lua` also
+remove the second support to check the ordinary clear lift. This uses
+the rules layer's two-dimensional footprints, so it does not reconstruct
+the loads shared across a stack.
+
 ## The timed release
 
 The computer still decides where to stand, which piece or gap to aim at

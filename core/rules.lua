@@ -410,6 +410,24 @@ function Game:_settle(k, pid, j, status)
 	return false
 end
 
+-- A bridge can have more than one support. The rest pose names the
+-- nearest one. When it goes out, check where the upper block would
+-- actually come down. Only consider retained, already judged wood.
+-- Keep the same nearest-centre ordering and use pitch order for ties.
+local function remainingSupport(k, candidates, status)
+	local p, best, distance = k.pose
+	local area = raising.kubbRect(p)
+	for _, other in ipairs(candidates) do
+		local q = other.pose
+		if other ~= k and status[other.id] == "in" and not q.onTop and not q.standing
+			and tw.rect.overlap(area, raising.kubbRect(q)) then
+			local d = (p.x-q.x)^2 + (p.y-q.y)^2
+			if not distance or d < distance then best, distance = other.id, d end
+		end
+	end
+	return best
+end
+
 -- The judgment at the end of a round, on every field kubb of the target
 -- half as it lies now (II.C.4, II.C.5a/b/c, II.C.6, II.D.6, II.D.11):
 --   * a kubb resting on another is lowered beside it (N), unless the kubb
@@ -445,6 +463,10 @@ function Game:_judge(pid)
 				rest[#rest + 1] = k
 			else
 				progress = true
+				if sup == "out" and raising.tune.clearPlacements > 0 then
+					local other = remainingSupport(k, cands, status)
+					if other then k.pose.onTop, sup = other, "in" end
+				end
 				if sup == "out" then
 					k.pose.onTop, k.pose.standing = nil, false
 					j.lifted[#j.lifted + 1] = k.id

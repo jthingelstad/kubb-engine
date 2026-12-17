@@ -501,3 +501,47 @@ test("ten kubbs are always accounted for", function()
 	c = g:census()
 	expect.eq(c.pitch, 7); expect.eq(c.hand, 3)
 end)
+
+test("a rethrow takes only one support out from under a bridge", function()
+	local R = tw.raising
+	local saved = R.tune.clearPlacements
+	R.tune.clearPlacements = 1
+	local ok,err = pcall(function()
+		-- Two crowded field throws, expressed in A's frame. The first
+		-- support is out. Flattening the bridge in place would bury it
+		-- 43 and 33 mm in the wood that stays on the field.
+		for _,row in ipairs{
+			{1.468190,4.045465,0.015292,1.430017,3.971059,1.085739},
+			{-2.097827,4.025336,-0.059179,-2.154104,3.971939,-0.785431},
+		} do
+			for _,clear in ipairs{false,true} do
+				local g = toInkastOf(newGame(), 3)
+				g:toss(land(row[4],3.92,0))
+				local support = lie(clear and 0.8 or row[1],row[2],row[3])
+				g:toss{rest=support}
+				local upper = lie(row[4],row[5],row[6])
+				upper.onTop = "a1"
+				g:toss{rest=upper}
+				local k = g.kubbs.a3
+				expect.eq(g.judgment.rethrow,1)
+				expect.eq(g:need().kubb,"a1")
+				expect.eq(k.where,"pitch")
+				expect.eq(k.pose.onTop,nil)
+				expect.eq(k.pose.angle,upper.angle)
+				expect.eq(g.judgment.lowered,clear and 0 or 1)
+				expect.eq(#g.judgment.lifted,clear and 1 or 0)
+				if clear then
+					expect.eq(k.pose.x,upper.x)
+					expect.eq(k.pose.y,upper.y)
+				else
+					local a,b = R.kubbRect(k.pose),R.kubbRect(support)
+					expect.eq(tw.rect.overlap(a,b),false)
+					expect.near(tw.rect.distance(a,b),0,tw.rect.eps)
+					expect.eq(g.judgment.loweredIds[1],"a3")
+				end
+			end
+		end
+	end)
+	R.tune.clearPlacements = saved
+	if not ok then error(err,0) end
+end)
