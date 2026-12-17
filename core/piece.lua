@@ -219,6 +219,52 @@ local function distance(x, y, z, hx, hy, hz, dr, e)
 	return d - e, a, c, 0
 end
 
+local function ramp(p,h,u,v,sx,sy,y)
+	local s = p.slope
+	-- Project onto one ramp, then onto the intersection of both if
+	-- needed. Above the flats the projection stops at the tip.
+	local weight = 1+s*s
+	local t = (h+s*u)/weight
+	if s*math.min(t,p.depth)>v then t = (h+s*(u+v))/(1+2*s*s) end
+	local w,lip = abs(y),p.a-p.e
+	local side = p.a
+	if w>lip and t>p.depth-p.e then
+		-- A through cut can meet the rounded end of the other axis.
+		-- Minimise weight*(height-t)^2 + max(0,w-side)^2 around the
+		-- quarter circle. Its derivative changes sign only once.
+		local lo,hi = 0,math.pi/2
+		for _=1,21 do
+			local a = (lo+hi)/2
+			local sn,cs = math.sin(a),math.cos(a)
+			local slope = weight*(p.depth-p.e+p.e*sn-t)*cs + math.max(0,w-lip-p.e*cs)*sn
+			if slope<0 then lo=a else hi=a end
+		end
+		local a = (lo+hi)/2
+		t,side = p.depth-p.e+p.e*math.sin(a),lip+p.e*math.cos(a)
+	else
+		t = math.min(t,p.depth)
+	end
+	local a,b,f = sx*math.max(0,s*t-u),sy*math.max(0,s*t-v),h-t
+	if w>side then b = y<0 and side-w or w-side end
+	local q = sqrt(a*a+b*b+f*f)
+	if q==0 then return 0,0,0,1 end
+	return q,a/q,b/q,f/q
+end
+
+-- A point above a groove can lie within a shaft radius of both
+-- teeth. For the opposite flank the distance into its half is negative.
+-- The second ramp still clips the contact, including at a through cut.
+function piece.opposite(p,x,y,z,acrossY)
+	if acrossY then x,y=y,x end
+	local h,u,v = z-p.base,abs(x)-p.groove,abs(y)-p.groove
+	if h<=p.slope*abs(u) then return end -- projection below the cut
+	local sx = (x<0 and -1 or 1)*(u<0 and -1 or 1)
+	local sy = (y<0 and -1 or 1)*(v<0 and 1 or -1)
+	local q,a,b,f = ramp(p,h,-abs(u),abs(v),sx,sy,y)
+	if acrossY then return q,b,a,f end
+	return q,a,b,f
+end
+
 -- For a point over a groove, the closer tooth is on the same side of
 -- the groove's centre. Write u,v for distances from the saw centre lines
 -- and t for height above their bottoms. Wood requires u,v >= slope*t.
@@ -250,35 +296,10 @@ local function crownDistance(p,x,y,z,d,nx,ny,nz)
 		if swap then return q,0,a,b end
 		return q,a,0,b
 	end
-	-- Project onto one ramp, then onto the intersection of both if
-	-- needed. Above the flats the projection stops at the tip.
-	local weight = 1+s*s
-	local t = (h+s*u)/weight
-	if s*math.min(t,p.depth)>v then t = (h+s*(u+v))/(1+2*s*s) end
-	local w,lip = abs(y),p.a-p.e
-	local side = p.a
-	if w>lip and t>p.depth-p.e then
-		-- A through cut can meet the rounded end of the other axis.
-		-- Minimise weight*(height-t)^2 + max(0,w-side)^2 around the
-		-- quarter circle. Its derivative changes sign only once.
-		local lo,hi = 0,math.pi/2
-		for _=1,21 do
-			local a = (lo+hi)/2
-			local sn,cs = math.sin(a),math.cos(a)
-			local slope = weight*(p.depth-p.e+p.e*sn-t)*cs + math.max(0,w-lip-p.e*cs)*sn
-			if slope<0 then lo=a else hi=a end
-		end
-		local a = (lo+hi)/2
-		t,side = p.depth-p.e+p.e*math.sin(a),lip+p.e*math.cos(a)
-	else
-		t = math.min(t,p.depth)
-	end
-	local a,b,f = sx*math.max(0,s*t-u),sy*math.max(0,s*t-v),h-t
-	if w>side then b = y<0 and side-w or w-side end
-	local q = sqrt(a*a+b*b+f*f)
+	local q,a,b,f = ramp(p,h,u,v,sx,sy,y)
 	if q==0 then return d,nx,ny,nz end
-	if swap then return q,b/q,a/q,f/q end
-	return q,a/q,b/q,f/q
+	if swap then return q,b,a,f end
+	return q,a,b,f
 end
 
 -- Extreme point of one tooth facing a flat disk. i,j select the tooth,

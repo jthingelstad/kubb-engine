@@ -26,7 +26,7 @@
     "core/burstpick.lua": "2c3f468a44b041a4161f2f7db7f49efbba2d16c2585ec7ac5b2610af22a4ce10",
     "core/camera.lua": "96de47d09057752f6b48e6a03d8e02b872b46b966bec397efaec7023fc86ca18",
     "core/cards.lua": "ec1bd088a06b1dc4f4a8294050800ddde891d25189ee339aa5568cf61f65cafc",
-    "core/collide.lua": "58e7afae85b6679c758e0aa628b43741fa74d46b9cb823b68913006b630c9993",
+    "core/collide.lua": "498eaab9df3f3b19cdd24b56e725f72b8bde717d010cbe24ca30f8ecf22e4688",
     "core/cpu.lua": "e8350f7f0f17413d5781ad404dab62230f12edd230c9a1d4f8edf79c379534b8",
     "core/debris.lua": "8b83667ca5b8e13af488b558820fd07af32734d4d25b685796a63c7fe6b2d700",
     "core/drill.lua": "c597a3ece220dec8f0a95ac9986f6e8a9a1cb2835c938727885ecee8d3465807",
@@ -49,7 +49,7 @@
     "core/order.lua": "6f33b8cbf5aacf73ae8d6a8999b5a1a1d33c8185803a0f51fc025947dc051aff",
     "core/outcome.lua": "43b1d503ac7ae882acad2a60813c23eb13421bb6ba77a4f40fe8ce3906a2aec5",
     "core/palette.lua": "e651528f8baaf9c402f12bf8162fcb4705f89715c56461570cbb0ff0e8c8dc1e",
-    "core/piece.lua": "7d5836bfbd4037929faeae85e6ef7e8d1e3964694daf54fd57637c7d9d7ff1ee",
+    "core/piece.lua": "2d2acf2df57f928c72492bd5e811e52da51ad3c21f8db5d4960405e76d4ba28b",
     "core/pitch.lua": "225d7ce5e55158978b5f5faa60eada0c14a59cc1906e9dd3e9301e84884dd4b1",
     "core/pitchnames.lua": "e34c18a0ad1cebd0224c4e5c54d7bba870346297732ec11ad56dc0cdd9fbca63",
     "core/playback.lua": "80f2053e7b41ee977f22b7b15a9386d79c678370f12ab138ea521c612ad95012",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "6aecdc958f9dee169fa0b52c856c3e7e0bf5ffe1d85e7497c396e0ff8059b27f"
+    "sha256": "d8969f5b6ac8f759143ce79017caff2340c672053f13115887d1b27f9db7cf65"
   }
 }
