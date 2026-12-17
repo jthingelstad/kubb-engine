@@ -370,11 +370,25 @@ function Game:liesNow(id)
 end
 
 -- Lower a kubb resting on another (II.D.6) and count N.
-function Game:_settle(k, pid)
+function Game:_settle(k, pid, j, status)
 	if k.pose.onTop then
 		local lower = self.kubbs[k.pose.onTop]
 		local lp = lower and lower.pose or self.king.pose
-		k.pose = raising.lower(k.pose, lp)
+		local ctx
+		if raising.tune.clearPlacements > 0 then
+			ctx = self:context(self.defender, k.id)
+			-- A piece already judged out will be picked up. Another
+			-- elevated Kubb is not yet an obstacle on the ground.
+			for i = #ctx.others, 1, -1 do
+				local o = ctx.others[i]
+				if o.id ~= k.pose.onTop and (status[o.id] == "out" or o.pose.onTop) then
+					table.remove(ctx.others, i)
+				end
+			end
+			j.loweredIds = j.loweredIds or {}
+			j.loweredIds[#j.loweredIds + 1] = k.id
+		end
+		k.pose = raising.lower(k.pose, lp, ctx)
 		self.sheet:ink(pid, "N")
 		return true
 	end
@@ -419,7 +433,7 @@ function Game:_judge(pid)
 				if sup == "out" then
 					k.pose.onTop, k.pose.standing = nil, false
 					j.lifted[#j.lifted + 1] = k.id
-				elseif self:_settle(k, pid) then
+				elseif self:_settle(k, pid, j, status) then
 					j.lowered = j.lowered + 1
 				end
 				status[k.id] = self:_outNow(k) and "out" or "in"
@@ -428,7 +442,7 @@ function Game:_judge(pid)
 		if not progress then
 			-- a ring of kubbs on each other (cannot happen in practice)
 			for _, k in ipairs(rest) do
-				if self:_settle(k, pid) then j.lowered = j.lowered + 1 end
+				if self:_settle(k, pid, j, status) then j.lowered = j.lowered + 1 end
 				status[k.id] = self:_outNow(k) and "out" or "in"
 			end
 			rest = {}

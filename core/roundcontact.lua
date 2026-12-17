@@ -84,11 +84,12 @@ local function edge(i,j,B,margin,r,feature,sign,prune)
 end
 
 local near = {}
-local function sample(A,B,margin,base,sign,overlap,nx,ny,nz)
+local function sample(A,B,margin,base,sign,overlap,nx,ny,nz,shift)
 	local ring, r = A.ring, A.endRadius or 0
 	local n = ring and #ring or 4
 	local h = A.hz-r
 	local ax,ay,az = A.x-B.x,A.y-B.y,A.z-B.z
+	if shift then ax,ay,az = ax+shift*nx,ay+shift*ny,az+shift*nz end
 	-- Project the centres of the generating balls onto the separating
 	-- axis. The projection varies linearly along a generator. Its entire
 	-- length is clear if both endpoints are beyond the supporting plane
@@ -144,6 +145,103 @@ local function sample(A,B,margin,base,sign,overlap,nx,ny,nz)
 	end
 end
 
+local function localXYZ(b,x,y,z)
+	return b.r11*x+b.r21*y+b.r31*z, b.r12*x+b.r22*y+b.r32*z, b.r13*x+b.r23*y+b.r33*z
+end
+
+-- Deep inside B the nearest exit for a ball on A can be a side or the
+-- back of B. Its point of contact then lies inside A's own wood. Check
+-- the retained patch only, allowing for the chord error of the ring.
+local function wrongExit(A,B)
+	local cutoff = G[deepest] + band
+	for i=1,count do
+		local g = G[i]
+		if g <= cutoff then
+			local x,y,z = PX[i],PY[i],PZ[i]
+			if piece.distance(A,localXYZ(A,x-A.x,y-A.y,z-A.z)) < -band
+				or piece.distance(B,localXYZ(B,x-g*NX[i]-B.x,y-g*NY[i]-B.y,z-g*NZ[i]-B.z)) < -band then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function axis(b,i)
+	if i == 1 then return b.r11,b.r21,b.r31 end
+	if i == 2 then return b.r12,b.r22,b.r32 end
+	return b.r13,b.r23,b.r33
+end
+
+-- A separating translation for a bad initial overlap. Test the six
+-- face normals and nine edge crosses against the rounded supports.
+-- These give an upper bound. Sampling again finds the actual surfaces.
+local function separation(A,B)
+	local dx,dy,dz = A.x-B.x,A.y-B.y,A.z-B.z
+	local best,nx,ny,nz = math.huge
+	for i=0,14 do
+		local x,y,z
+		if i < 6 then
+			x,y,z = axis(i < 3 and A or B, i%3+1)
+		else
+			local u,v,w = axis(A,(i-6)//3+1)
+			local a,b,c = axis(B,i%3+1)
+			x,y,z = v*c-w*b,w*a-u*c,u*b-v*a
+			local l = sqrt(x*x+y*y+z*z)
+			if l < 1e-9 then goto parallel end
+			x,y,z = x/l,y/l,z/l
+		end
+		local d = x*dx+y*dy+z*dz
+		local depth = piece.extent(A,localXYZ(A,x,y,z)) + piece.extent(B,localXYZ(B,x,y,z)) - math.abs(d)
+		if depth <= 0 then return 0 end
+		if depth < best then
+			if d < 0 then x,y,z = -x,-y,-z end
+			best,nx,ny,nz = depth,x,y,z
+		end
+		::parallel::
+	end
+	return best,nx,ny,nz
+end
+
+-- Sample with A translated to clear B, without moving either body. An
+-- original penetrating sample lies within 'shift' of B after this move.
+-- Pull the witness on A back by exactly that translation. The vector
+-- between it and its mate on B now supplies both the depth and normal.
+local function recover(A,B)
+	-- Stable order for ties in the separating axes and the patch spread.
+	local flip = A.index > B.index
+	if A.index == B.index then
+		-- A query on two pieces outside a world has no body ordering.
+		flip = A.x>B.x or (A.x==B.x and (A.y>B.y or (A.y==B.y and A.z>B.z)))
+	end
+	if flip then A,B = B,A end
+	local shift,nx,ny,nz = separation(A,B)
+	-- Leave ordinary contact, including the whole rounded shoulder, alone.
+	if shift <= math.max(A.sideRadius or 0,B.sideRadius or 0) then return false end
+	count = 0
+	sample(A,B,shift,0,1,nil,nx,ny,nz,shift)
+	local forward = count
+	sample(B,A,shift,512,-1,nil,nx,ny,nz,-shift)
+	if count == 0 then return nil end
+	local qx,qy,qz = shift*nx,shift*ny,shift*nz
+	local cutoff = G[deepest]+band
+	for i=1,count do
+		local g = G[i]
+		if g <= cutoff then
+			-- The reverse sample already computed P in A's unshifted frame.
+			if i <= forward then PX[i],PY[i],PZ[i] = PX[i]-qx,PY[i]-qy,PZ[i]-qz end
+			local x,y,z = qx-g*NX[i],qy-g*NY[i],qz-g*NZ[i]
+			local depth = sqrt(x*x+y*y+z*z)
+			if not (depth > 1e-12 and depth < math.huge) then return nil end
+			NX[i],NY[i],NZ[i],G[i] = x/depth,y/depth,z/depth,-depth
+			if G[i]<G[deepest] then deepest=i end
+		else
+			G[i] = math.huge
+		end
+	end
+	return flip
+end
+
 -- Keep the deepest point, then fill the patch from its most distant
 -- remaining supports. Avoid clustering impulses on the tessellated arcs.
 local spread = {}
@@ -152,6 +250,19 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	sample(A,B,margin,0,1,overlap,nx,ny,nz)
 	sample(B,A,margin,512,-1,overlap,nx,ny,nz)
 	if count == 0 then return end
+	local flip = false
+	if tw.body.tune.recoverContact > 0 and G[deepest] < -math.max(A.endRadius or 0,B.endRadius or 0)
+		and wrongExit(A,B) then
+		flip = recover(A,B)
+		if flip == nil then
+			-- No usable translation. Rebuild the original patch in the
+			-- shared scratch, before writing any contacts to the solver.
+			count = 0
+			sample(A,B,margin,0,1,overlap,nx,ny,nz)
+			sample(B,A,margin,512,-1,overlap,nx,ny,nz)
+			if count == 0 then return end
+		end
+	end
 	local j = deepest
 	local cutoff = G[j] + band
 	for pass = 1, 4 do
@@ -160,6 +271,11 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 		C.A[k],C.B[k],C.slot[k],C.feat[k] = A,B,0,F[j]
 		C.px[k],C.py[k],C.pz[k] = PX[j],PY[j],PZ[j]
 		C.nx[k],C.ny[k],C.nz[k],C.sep[k] = NX[j],NY[j],NZ[j],G[j]
+		if flip then
+			C.feat[k] = F[j] ~ 512
+			C.px[k],C.py[k],C.pz[k] = PX[j]-G[j]*NX[j],PY[j]-G[j]*NY[j],PZ[j]-G[j]*NZ[j]
+			C.nx[k],C.ny[k],C.nz[k] = -NX[j],-NY[j],-NZ[j]
+		end
 		if pass == 4 then return end
 		local nextIndex, best = nil, 1e-8
 		for i = 1, count do

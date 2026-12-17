@@ -51,6 +51,7 @@ body.tune = {
 	bevel = 0,
 	bevelSize = tw.piece.legacy.cut,
 	rounded = 0,
+	recoverContact = 0, -- recover invalid surface points in deep rounded block overlaps
 }
 body.weights = tw.piece.legacy.weights
 
