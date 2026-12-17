@@ -41,7 +41,7 @@
 --                power verdict still do)
 --   kubb         noseDown, spin, wobble and rollLand exactly drill.body's for the shake,
 --                the pull, the planned spin (any value in -spinSteps..spinSteps taps since
---                0.9: the launch's spin less the spiral, over spinPerStep; an action's
+--                0.9: drill.plannedSpin of the launch, over spinPerStep; an action's
 --                plan.spin must be that) and the loft
 --   swing        back startBackDeg..backswingMaxDeg; stop over 0; a sky ball (stop at or
 --                past skyDeg) has releaseV 1, else releaseV is the stop against the window
@@ -461,11 +461,15 @@ local function personThrow(s, a)
 	local pl = type(a.plan) == "table" and a.plan or {}
 	local tapsList = { 0 }
 	if kubb then
-		-- the spiral goes the taps' way (0.11: drill.body)
 		local planned = drill.plannedSpin(L.spin)
 		local taps = planned / t.spinPerStep
-		local whole = floor(taps + 0.5)
-		if abs(whole * t.spinPerStep - planned) <= TOL then taps = whole end
+		-- Retain the old whole-tap rounding only for the original mapping.
+		-- Inside the first tap the launch changes faster than the planned
+		-- rate, so rounding a tiny spin to zero can fail the launch check.
+		if drill.tune.zeroSpin ~= 1 then
+			local whole = floor(taps + 0.5)
+			if abs(whole * t.spinPerStep - planned) <= TOL then taps = whole end
+		end
 		if abs(taps) > t.spinSteps + EPS then return fail("the kubb's spin is not a planned spin") end
 		if pl.spin ~= nil and not (num(pl.spin) and abs(pl.spin - taps) <= TOL) then
 			return fail("the plan's spin is not the launch's")
