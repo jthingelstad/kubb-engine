@@ -1575,6 +1575,7 @@ end
 -- The gap of a ball (centre c, radius r) to box B rounded by the baton's batonRound: sphereBox's
 -- arithmetic, nothing added.
 local function ballGap(B, cx, cy, cz, r)
+	if B.shape == 2 then return tw.piece.rodDistance(B,cx,cy,cz)-r end
 	local dx, dy, dz = cx - B.x, cy - B.y, cz - B.z
 	local lx = B.r11 * dx + B.r21 * dy + B.r31 * dz
 	local ly = B.r12 * dx + B.r22 * dy + B.r32 * dz
@@ -1789,12 +1790,88 @@ local function rimCapsule(R, O, margin)
 	end
 end
 
+-- A shaft lying across the flat end presses along a chord. Clip that
+-- line to the disk and the straight part of the other shaft. Sampling
+-- only the rim would change the support with the heading of the shaft.
+local function chord(R,O,x,y,z,nx,ny,nz,margin,slot,feat)
+	local u,v,w = O.r13,O.r23,O.r33
+	local dx,dy,dz = x-O.x,y-O.y,z-O.z
+	local h = dx*nx+dy*ny+dz*nz
+	local gap = h-O.r-R.rim
+	if h <= 0 or gap >= margin then return false end
+	local s = dx*u+dy*v+dz*w
+	local px,py,pz = dx-s*u-h*nx,dy-s*v-h*ny,dz-s*w-h*nz
+	local span = R.rc^2 - (px*px+py*py+pz*pz)
+	if span < 0 then return false end
+	local half = sqrt(span)
+	local lo,hi = math.max(s-half,-O.ec),math.min(s+half,O.ec)
+	if hi < lo then return false end
+	local d = h-R.rim
+	local ax,ay,az = O.x+d*nx,O.y+d*ny,O.z+d*nz
+	FEAT = feat
+	add(R,O,ax+lo*u,ay+lo*v,az+lo*w,nx,ny,nz,gap,slot)
+	if hi-lo > 1e-9 then
+		FEAT = feat+1
+		add(R,O,ax+hi*u,ay+hi*v,az+hi*w,nx,ny,nz,gap,slot)
+	end
+	return true
+end
+
+-- An oblique lip contact can also be found from the opposite lip.
+-- Compare midpoints of the two surface points, not one point on each
+-- rod. Two 15 mm rings sampled to 0.05 degrees can differ by 26 µm.
+local function uniqueLip(first,last)
+	local j = C.n
+	local nx,ny,nz = cNx[j],cNy[j],cNz[j]
+	local h = cSep[j]*0.5
+	local x,y,z = cPx[j]-h*nx,cPy[j]-h*ny,cPz[j]-h*nz
+	for i=first,last do
+		if cNx[i]*nx+cNy[i]*ny+cNz[i]*nz < -0.9999 then
+			local d = cSep[i]*0.5
+			local u,v,w = cPx[i]-d*cNx[i]-x,cPy[i]-d*cNy[i]-y,cPz[i]-d*cNz[i]-z
+			if u*u+v*v+w*w <= 0.00003^2 then keepDeeper(i); return end
+		end
+	end
+end
+
+-- Each circular lip sees the other rod's actual shaft, lip and flat
+-- disk. In particular, a whole pin top can fit inside the baton's end.
+local function rodEnd(R,O,a,margin,first,last)
+	local ux,uy,uz = R.r13,R.r23,R.r33
+	local x,y,z = R.x+a*R.ec*ux,R.y+a*R.ec*uy,R.z+a*R.ec*uz
+	local rc,rho = R.rc,R.rim
+	local dist,nx,ny,nz = tw.piece.rodDistance(O,x,y,z)
+	if dist-rc-rho >= margin then return end
+	local slot = a < 0 and RIM_SLOT1 or RIM_SLOT2
+	local feat = a < 0 and 10 or 30
+	local dot = ux*O.r13 + uy*O.r23 + uz*O.r33
+	if abs(dot) < 1e-10 and chord(R,O,x,y,z,-a*ux,-a*uy,-a*uz,margin,slot,feat) then return end
+	local dx,dy,dz,fx,fy,fz = rimDirs(R,ux,uy,uz,nx,ny,nz)
+	dx,dy,dz,fx,fy,fz = deepest(R,O,x,y,z,ux,uy,uz,dx,dy,dz,fx,fy,fz)
+	local RC,RS = RIMC[R.rimN],RIMS[R.rimN]
+	local m = margin
+	for k=1,R.rimN do
+		local c,s = RC[k],RS[k]
+		local px,py,pz = x+rc*(c*dx+s*fx),y+rc*(c*dy+s*fy),z+rc*(c*dz+s*fz)
+		local d,mx,my,mz = tw.piece.rodDistance(O,px,py,pz)
+		local gap = d-rho
+		if gap < m and a*(mx*ux+my*uy+mz*uz) <= 1e-8 then
+			FEAT = feat+k-1
+			add(R,O,px-rho*mx,py-rho*my,pz-rho*mz,mx,my,mz,gap,slot)
+			if first then uniqueLip(first,last) end
+			if k == 1 then m = math.min(m,gap+RIM_SPAN*rc) end
+		end
+	end
+end
+
 -- Capsule against capsule where either is a rim baton: the closest points of the two
 -- segments as capsuleCapsule finds them, unless that contact is on a rim baton's cap;
 -- then each rim baton's ends against the other as a capsule.
 capsuleCapsuleRim = function(A, B, margin)
 	local before = C.n
 	local ahl, bhl = A.hl, B.hl
+	local rods = tw.body.tune.rounded > 0 and (A.rim or 0) > 0 and (B.rim or 0) > 0
+	if rods then ahl,bhl = A.ec,B.ec end
 	local aux, auy, auz = A.r13, A.r23, A.r33
 	local bux, buy, buz = B.r13, B.r23, B.r33
 	local ax, ay, az = aux * ahl, auy * ahl, auz * ahl
@@ -1835,6 +1912,21 @@ capsuleCapsuleRim = function(A, B, margin)
 		nx, ny, nz = nx / d, ny / d, nz / d
 	end
 	local sep = d - A.r - B.r
+	if rods then
+		-- The straight sections reach the lip centers. The spheres of
+		-- the extended segments overhang the ends, so use only a true
+		-- interior crossing and let the lips own the boundaries.
+		if sep >= margin then return false end
+		if s>0 and s<1 and t>0 and t<1 then
+			FEAT = 1
+			add(A,B,cax-nx*A.r,cay-ny*A.r,caz-nz*A.r,nx,ny,nz,sep,0)
+		end
+		local first = C.n+1
+		for a=-1,1,2 do rodEnd(A,B,a,margin) end
+		local last = C.n
+		for a=-1,1,2 do rodEnd(B,A,a,margin,first,last) end
+		return C.n > before
+	end
 	if sep < margin then
 		-- on A's cap: the contact is r against n from an end ball; on B's, r along n
 		local nua, nub = nx * aux + ny * auy + nz * auz, nx * bux + ny * buy + nz * buz

@@ -77,6 +77,14 @@ function body.inertia(k, mass)
 	return t, t, 0.5 * m * r * r
 end
 
+-- The shaft ends in a disk swept by a ball of radius rho. Recompute
+-- the enclosing sphere too when a pitch sets its own exposed pin size.
+function body.rodRim(b, rho)
+	b.rim, b.rc, b.ec = rho, b.r - rho, b.hl + b.r - rho
+	b.radius = sqrt(b.ec * b.ec + b.rc * b.rc) + rho
+	b.rimN = (body.tune.rimPoints >= 8) and 8 or 4
+end
+
 function body.new(kind, id, shape)
 	local k = shape or body.kinds[kind]
 	assert(k, "unknown body kind " .. tostring(kind))
@@ -124,13 +132,9 @@ function body.new(kind, id, shape)
 		index = 0,
 	}
 	if kind == "baton" and body.tune.batonEnd > 0 then
-		-- a flat face at the capsule's tip (hl + r from the centre), its rim rounded by rho:
-		-- the rim is the circle of radius r - rho at hl + r - rho, swept by rho. Its
-		-- farthest point is a little past the capsule's tip, so the bounding sphere grows
-		local rho = body.tune.batonRim
-		b.rim, b.rc, b.ec = rho, b.r - rho, b.hl + b.r - rho
-		b.radius = sqrt(b.ec * b.ec + b.rc * b.rc) + rho
-		b.rimN = (body.tune.rimPoints >= 8) and 8 or 4
+		body.rodRim(b, body.tune.batonRim)
+	elseif kind == "stake" and body.tune.rounded > 0 then
+		body.rodRim(b, k.rim)
 	end
 	if k.shape == 1 and not k.static then
 		if body.tune.rounded > 0 and k.sideRadius then

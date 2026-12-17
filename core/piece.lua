@@ -28,6 +28,35 @@ piece.legacy = { cut = 0.007, hitRadius = 0.010, weights = {
 	kubb = 0.46, king = 0.46 * volume(king) / volume(k), baton = 0.32,
 } }
 
+-- Signed distance to a cylinder with a rounded lip, and its outward
+-- normal. Work along and across the axis in world space so axial roll
+-- cannot affect contact. The flat face includes the whole inner disk.
+function piece.rodDistance(b, x, y, z)
+	local ux, uy, uz = b.r13, b.r23, b.r33
+	x, y, z = x-b.x, y-b.y, z-b.z
+	local h = x*ux + y*uy + z*uz
+	local px, py, pz = x-h*ux, y-h*uy, z-h*uz
+	local r = sqrt(px*px + py*py + pz*pz)
+	local side, endGap = r-b.rc, abs(h)-b.ec
+	local sign = h < 0 and -1 or 1
+	if side > 0 and endGap > 0 then
+		local d = sqrt(side*side + endGap*endGap)
+		local a, c = side/(d*r), sign*endGap/d
+		return d-b.rim, a*px+c*ux, a*py+c*uy, a*pz+c*uz
+	end
+	if endGap >= side then return endGap-b.rim, sign*ux, sign*uy, sign*uz end
+	if r < 1e-12 then
+		-- On the shaft axis any perpendicular is a nearest exit.
+		if abs(ux) < 0.9 then
+			local d = sqrt(uy*uy+uz*uz)
+			return side-b.rim, 0, uz/d, -uy/d
+		end
+		local d = sqrt(ux*ux+uy*uy)
+		return side-b.rim, uy/d, -ux/d, 0
+	end
+	return side-b.rim, px/r, py/r, pz/r
+end
+
 -- A box with independent rounding along the shaft (R) and at the ends (e).
 -- Sum of a box with half sides (hx-R, hy-R, hz-e), an xy disk of radius
 -- R-e and a ball of radius e. The disk is why the end is still broad.
