@@ -789,8 +789,7 @@ local cFeat = C.feat
 -- velocity past it, and k = 0.5 rho Cd A / m per kind (b.dragK,
 -- tw.flight.tune.dragK, where the figures and their sources are). Still air
 -- or wind, the same quadratic drag; the aim solves with it in still air
--- (flight.carry). Applied by world.step and the lone step alike (written out
--- there, term for term: no call per step), right after gravity, only to
+-- (flight.carry). Applied by world.step and the lone step alike, right after gravity, only to
 -- w.projectile until its first contact: after that the
 -- pieces move slowly and briefly through the air (a kubb knocked flying at
 -- 3 m/s for 0.3 s would lose about 5 cm/s) and the ground's forces dwarf it.
@@ -801,6 +800,38 @@ local function airDrag(w, b, dt)
 	b.vx, b.vy, b.vz = b.vx + kd * rx, b.vy + kd * ry, b.vz + kd * rz
 end
 world.airDrag = airDrag
+
+-- Integrate the centre only when no contact impulse acted on the body.
+local function moveFree(b, vx, vy, vz, h)
+	b.x, b.y, b.z = b.x + (vx + b.vx) * h, b.y + (vy + b.vy) * h, b.z + (vz + b.vz) * h
+end
+
+-- Clean baton in the vertical plane of its launch. Use the world's actual
+-- fixed steps, including the order of gravity and drag. Interpolate inside a
+-- step rather than changing the simulation rate with the number of dashes.
+-- No geometry, impacts, rotation or wind enter this centre-line preview.
+function world.batonArc(speed, loft, h, law, duration, n, ranges, heights)
+	local dt, g = world.tune.dt, law and law.g or world.tune.g
+	local _, dy, dz = launchDir(0, loft)
+	local air = { windX = 0, windY = 0 }
+	local b = { x = 0, y = 0, z = h, vx = 0, vy = speed * dy, vz = speed * dz,
+		dragK = tw.flight.tune.dragK.baton * (law and law.drag or 1) }
+	ranges[0], heights[0] = 0, h
+	local t, y, z = 0, 0, h
+	for i = 1, n do
+		local at = duration * i / n
+		while t < at do
+			y, z = b.y, b.z
+			local vy, vz = b.vy, b.vz
+			b.vz = vz - g * dt
+			airDrag(air, b, dt)
+			moveFree(b, 0, vy, vz, 0.5 * dt)
+			t = t + dt
+		end
+		local f = 1 - (t - at) / dt
+		ranges[i], heights[i] = y + f * (b.y - y), z + f * (b.z - z)
+	end
+end
 
 -- The air's turn on the thrown piece in flight (2026-11-16, "Drilling"): a
 -- block moving at an angle to its long axis is turned broadside by the air
@@ -1832,11 +1863,7 @@ local function loneStep(w, b, t, P)
 	w.awakeCount = 1
 	b.vz = vz - g * dt
 	if b == w.projectile and not w.firstContact then
-		-- the air's drag (airDrag, written out)
-		local k = b.dragK
-		local rx, ry, rz = w.windX - b.vx, w.windY - b.vy, -b.vz
-		local kd = k * dt * sqrt(rx * rx + ry * ry + rz * rz)
-		b.vx, b.vy, b.vz = b.vx + kd * rx, b.vy + kd * ry, b.vz + kd * rz
+		airDrag(w, b, dt)
 	end
 	-- the turn: a drill in flight takes the air's turn and the gyroscopic
 	-- term in substeps as it moves (flightTurn); anything else here
@@ -1850,7 +1877,7 @@ local function loneStep(w, b, t, P)
 	nRec = 0
 	-- 5. integrate (no contact: the trapezoid move, as world.step's stage 5)
 	local h = 0.5 * dt
-	b.x, b.y, b.z = b.x + (vx + b.vx) * h, b.y + (vy + b.vy) * h, b.z + (vz + b.vz) * h
+	moveFree(b, vx, vy, vz, h)
 	if drillTurn then
 		flightTurn(w, b, dt, t.flightTurns, t.gyro)
 	else
@@ -2016,11 +2043,7 @@ local function run(w, t, dt, stamp, P)
 			OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
 			b.vz = b.vz - g * dt
 			if inAir and b == proj then
-				-- the air's drag (airDrag, written out)
-				local k = b.dragK
-				local rx, ry, rz = w.windX - b.vx, w.windY - b.vy, -b.vz
-				local kd = k * dt * sqrt(rx * rx + ry * ry + rz * rz)
-				b.vx, b.vy, b.vz = b.vx + kd * rx, b.vy + kd * ry, b.vz + kd * rz
+				airDrag(w, b, dt)
 			end
 			-- a drill in flight takes the air's turn and the gyroscopic term
 			-- in substeps as it moves (stage 5, flightTurn)
@@ -2754,7 +2777,7 @@ local function run(w, t, dt, stamp, P)
 			if b.cStep == stamp then
 				b.x, b.y, b.z = b.x + b.vx * dt, b.y + b.vy * dt, b.z + b.vz * dt
 			else
-				b.x, b.y, b.z = b.x + (OVX[i] + b.vx) * h, b.y + (OVY[i] + b.vy) * h, b.z + (OVZ[i] + b.vz) * h
+				moveFree(b, OVX[i], OVY[i], OVZ[i], h)
 			end
 			if inAir and b == proj and b.aeroK and b.cStep ~= stamp then
 				-- the thrown piece in flight: its turn in substeps (flightTurn)

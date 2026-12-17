@@ -56,6 +56,7 @@ throw.tune = {
 	backMax = 3.0,        -- m the player may step back from the throwing line
 	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near
 	fixedAimHeight = false, -- development: plan the same strike through gaps between targets
+	carryArc = false, -- development: draw the baton through still air with drag
 	timedLimit = false, -- development: publish the last stop representable below sky
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
@@ -273,7 +274,7 @@ local function launchCarry(sol)
 	return carryR
 end
 
--- The arc's launch (scenes/throw.lua arcLaunch): the flight has the air's
+-- The original arc's launch (scenes/throw.lua arcLaunch): the flight has the air's
 -- drag (flight.carry), so the arc is drawn as the plain parabola from the
 -- hand to the same landing in the same time (within 2 to 4 cm of it). A
 -- drilled kubb's lands where drill.solveAt puts it: sol.land out, its centre
@@ -330,34 +331,65 @@ local function arcOrigin(s)
 	return s.playerX + f * math.sin(sw), s.playerY + f * math.cos(sw), h
 end
 
--- The planned arc's points (arcSkip..arcPoints), as drawn on the Playdate.
-local function arcPoints(s)
-	local t = throw.tune
-	local vx, vy, vz, T = arcLaunch(s)
-	local x0, y0, h = arcOrigin(s)
-	local g = s.law and s.law.g or flight.tune.g
-	local out = {}
-	for i = t.arcSkip, t.arcPoints do
-		local tt = T * i / t.arcPoints
-		out[#out + 1] = { x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt }
+-- A parabola through the right endpoints can miss a high arc by several
+-- centimetres. Sample the clean launch in the plane of the throw. Only the
+-- range and height are cached, so moving or turning the stance is harmless.
+-- Wind and errors in the stroke still belong to the throw, never the guide.
+local path = { r = {}, z = {} }
+local function carryArc(s)
+	local p = s.sol
+	if not throw.tune.carryArc or s.projectile == "kubb" or s.aimFace
+		or not (p.flightT and p.flightT > 0 and p.handZ and p.speed and p.loft) then return end
+	local n, k = throw.tune.arcPoints, flight.tune.dragK.baton
+	local g = s.law and s.law.g or phys.tune.g
+	local drag = s.law and s.law.drag or 1
+	if path.speed ~= p.speed or path.loft ~= p.loft or path.h ~= p.handZ or path.T ~= p.flightT
+		or path.n ~= n or path.g ~= g or path.k ~= k * drag or path.dt ~= phys.tune.dt then
+		phys.batonArc(p.speed, p.loft, p.handZ, s.law, p.flightT, n, path.r, path.z)
+		path.speed, path.loft, path.h, path.T = p.speed, p.loft, p.handZ, p.flightT
+		path.n, path.g, path.k, path.dt = n, g, k * drag, phys.tune.dt
 	end
-	return out
+	return path
 end
-throw.arcPoints = arcPoints
 
-local function shoulderFit(s, c)
+-- The camera and the client must see the same points, including the
+-- hand offset. Keep the parallel arrays for the camera's fit.
+local function sampleArc(s, xs, ys, zs)
 	local t = throw.tune
-	local xs, ys, zs, n, across = {}, {}, {}, 0, 0
-	if arcShown(s) and not s.watching then
+	local x0, y0, h = arcOrigin(s)
+	local curve = carryArc(s)
+	local n = 0
+	if curve then
+		local dx, dy = math.sin(s.sol.swivel), math.cos(s.sol.swivel)
+		for i = t.arcSkip, t.arcPoints do
+			n = n + 1
+			xs[n], ys[n], zs[n] = x0 + dx * curve.r[i], y0 + dy * curve.r[i], curve.z[i]
+		end
+	else
 		local vx, vy, vz, T = arcLaunch(s)
-		local x0, y0, h = arcOrigin(s)
 		local g = s.law and s.law.g or flight.tune.g
-		across = t.arcFitFrom - t.arcSkip
 		for i = t.arcSkip, t.arcPoints do
 			local tt = T * i / t.arcPoints
 			n = n + 1
 			xs[n], ys[n], zs[n] = x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt
 		end
+	end
+	return n
+end
+
+function throw.arcPoints(s)
+	local xs, ys, zs, out = {}, {}, {}, {}
+	local n = sampleArc(s, xs, ys, zs)
+	for i = 1, n do out[i] = { xs[i], ys[i], zs[i] } end
+	return out
+end
+
+local function shoulderFit(s, c)
+	local t = throw.tune
+	local xs, ys, zs, n, across = {}, {}, {}, 0, 0
+	if arcShown(s) and not s.watching then
+		across = t.arcFitFrom - t.arcSkip
+		n = sampleArc(s, xs, ys, zs)
 	end
 	local R = t.markerRadius
 	for k = 0, 3 do
@@ -885,11 +917,20 @@ function throw.laneBlocker(s)
 		return abs(a) * box.hx + abs(b) * box.hy + abs(c) * box.hz
 	end
 	if abs(u * dy - v * dx) > extent(dy, -dx, 0) + baton.r then return end
-	local vx, vy, vz, duration = arcLaunch(s)
-	local speed = sqrt(vx * vx + vy * vy)
-	if speed <= 0 then return end
-	local t = min(along / speed, duration)
-	local z = h + vz * t - 0.5 * (s.law and s.law.g or flight.tune.g) * t * t
+	local curve, z = carryArc(s)
+	if curve then
+		local i = 1
+		while i < curve.n and curve.r[i] < along do i = i + 1 end
+		local r0, r1 = curve.r[i-1], curve.r[i]
+		local f = r1 > r0 and min(1, (along - r0) / (r1 - r0)) or 1
+		z = curve.z[i-1] + f * (curve.z[i] - curve.z[i-1])
+	else
+		local vx, vy, vz, duration = arcLaunch(s)
+		local speed = sqrt(vx * vx + vy * vy)
+		if speed <= 0 then return end
+		local t = min(along / speed, duration)
+		z = h + vz * t - 0.5 * (s.law and s.law.g or flight.tune.g) * t * t
+	end
 	if z > p.z + extent(0, 0, 1) + baton.length / 2 then return end
 	return { id = p.id, x = p.x, y = p.y, z = p.z }
 end

@@ -31,6 +31,7 @@ test('both client tunes play the same timed shot on the offline field', async ()
       for (let trial = 0; trial < 2; trial++) {
         const { plan } = call('aim').aim;
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);
+        assert.equal(plan.flatBaton, true);
         const { action, recording } = call('frame', stroke);
         const { launch } = action;
         assert.equal(launch.tip, Math.PI / 2);
@@ -51,6 +52,14 @@ test('both client tunes play the same timed shot on the offline field', async ()
         assert.deepEqual(shot, first);
         call('reset');
       }
+      const { marker } = call('aim').aim;
+      call('setArc', { deg: 165 });
+      assert.equal(call('aim').aim.plan.flatBaton, true);
+      call('setStance', { x: marker.x, y: marker.y - 1.8 });
+      call('setArc', { deg: 7 });
+      assert.equal(call('aim').aim.plan.flatBaton, false);
+      call('setDrill', { on: true });
+      assert.equal(call('aim').aim.plan.flatBaton, undefined);
     } finally {
       lua.global.close();
     }

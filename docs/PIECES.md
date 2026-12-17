@@ -99,6 +99,18 @@ mistimed or weak release. Release timing still changes the line. The grip
 eases into the regular wrist by 2 m. These distances and a nominal speed
 of 7 m/s are design choices. At one meter the default line descends 3.1°.
 A horizontal baton can travel downward. No power mode has to be selected.
+The offline aim reports `plan.flatBaton` on baton throws. True means the
+baton stays horizontal without turning. A low ARC alone cannot tell the
+client whether that happens. Drills and the regular bundle omit the field.
+
+The guide, shoulder camera and fallen-piece warning now use the same
+sampled path. The earlier parabola joined the right endpoints but missed
+the middle of a high shot by up to 36 mm at 8 m. The new guide steps the
+baton center with the world's drag and free motion. It still leaves wind
+and the actual stroke to the player. Run
+`lua5.4 tests/lua/run.lua tests/lua/session/test_height_switch.lua` to
+compare the samples with a free body within 1 mm in both pitch frames.
+This checks the guide through first contact, without predicting a bounce.
 
 Solve the carry to the leading end. For a level blast the center of the end
 is aimed one rim radius below the top of a standing Kubb. This is a provisional
