@@ -53,6 +53,28 @@ trial("checking a weak throw at the wrist cannot spin the baton backwards",funct
 	end
 end)
 
+trial("ARC never adds a half-turn at a fixed stance and target",function()
+	-- The old selector changed branches wherever the requested lean
+	-- plus turns per metre crossed a multiple of 180 degrees.
+	for _,d in ipairs{1,1.2,1.5,1.8,1.999,2,2.001,2.5,3,3.6,3.75,4,5,6,6.7,7.1,8,9} do
+		local boundary=(-360*P.tune.squareTurnsPerM*math.max(d,tw.flight.tune.nearM))%180
+		for _,arc in ipairs{90,boundary} do
+			if arc>0 and arc<P.tune.releaseMaxDeg then
+				for _,target in ipairs{"kubb","king",false} do
+					local a=solve(d,arc-0.001,target or nil)
+					local b=solve(d,arc+0.001,target or nil)
+					for _,power in ipairs{false,100} do
+						local l,r=launch(a,power),launch(b,power)
+						for _,key in ipairs{"tip","loft","speed","tumble"} do
+							expect.near(l[key],r[key],0.01,tostring(d).." m at ARC "..arc.." "..key)
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
 trial("neither the old turn switch nor the hand joins jump in two millimetres",function()
 	for _,target in ipairs{"kubb","king",false} do
 		for _,arc in ipairs{false,1,6,8,15,45,90,135,165} do
@@ -211,10 +233,14 @@ trial("timed release validates and altered launch fields are rejected",function(
 		s:setTarget(0,4.6+d,false)
 		return s
 	end
-	for _,d in ipairs{0.25,0.35,1,1.1,1.35,1.75,1.999,2.001} do
+	for _,case in ipairs{{0.25},{0.35},{1},{1.1},{1.35},{1.75},{1.999},{2.001},
+		{1.5,89.99},{1.5,90},{1.8,90.01},{1.999,135},{2.001,165}} do
+		local d,arc = case[1],case[2]
 		local s = at(d)
+		if arc then s:setArc(arc) end
 		local p = s:aimView().plan
 		local back,stop = (p.powerLo+p.powerHi)/2, p.release
+		if arc then expect.near(stop,arc,1e-6) end
 		local points = {{phase="down",timed=true,x=0,y=0,t=0},
 			{x=0,y=back/600,t=0.3},{x=0,y=back/600,t=0.4}}
 		local n = math.max(2,math.ceil((back+stop)/1300*120))
