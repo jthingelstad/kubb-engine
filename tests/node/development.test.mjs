@@ -28,12 +28,14 @@ test('both client tunes play the same timed shot on the offline field', async ()
       const { dial } = call('new', { mode: 'practice', surface: 'grass' });
       assert.equal(dial.deadDeg, 30);
       assert.equal(dial.timedStopMax, 180 - 1 / 1024);
-      for (let trial = 0; trial < 2; trial++) {
+      for (const deg of [0, -20, 20]) {
+        call('setTilt', { deg });
         const { plan } = call('aim').aim;
         assert.ok(Math.abs(plan.dist - 1) < 1e-8);
         assert.equal(plan.flatBaton, true);
         const { action, recording } = call('frame', stroke);
         const { launch } = action;
+        assert.equal(launch.tilt, deg);
         assert.equal(launch.tip, Math.PI / 2);
         assert.equal(launch.tumble, 0);
         assert.ok(Math.abs(launch.speed - 7) < 0.001);
@@ -47,7 +49,9 @@ test('both client tunes play the same timed shot on the offline field', async ()
         assert.equal(result.verdicts.power, 'ON');
         // Replay regression for this specific layout and stroke.
         assert.deepEqual(result.toppled, ['k1', 'k2', 'k3', 'k4', 'k5']);
-        const shot = { launch, contacts: timeline.contacts, toppled: result.toppled };
+        // TILT names a plane of rotation. There is no turn on this
+        // launch, so even the later bounces must be identical.
+        const shot = { timeline, toppled: result.toppled };
         first ??= shot;
         assert.deepEqual(shot, first);
         call('reset');
