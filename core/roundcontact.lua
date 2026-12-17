@@ -301,6 +301,14 @@ end
 -- remaining supports. Avoid clustering impulses on the tessellated arcs.
 local spread = {}
 local spacing2 <const> = 1e-8 -- (0.1 mm)^2
+-- P lies on the first body. Measure patch spacing halfway between
+-- the two witnesses so exchanging the bodies does not change which
+-- points survive. The solver still takes moments on each surface.
+local function midpoint(i)
+	local h = 0.5 * G[i]
+	return PX[i]-h*NX[i],PY[i]-h*NY[i],PZ[i]-h*NZ[i]
+end
+
 function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 	count = 0
 	sample(A,B,margin,0,1,overlap,nx,ny,nz)
@@ -351,9 +359,11 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 		end
 		if pass == 4 then return end
 		local nextIndex, best = nil, spacing2
+		local ax,ay,az = midpoint(j)
 		for i = 1, count do
 			if G[i] <= cutoff then
-				local x,y,z = PX[i]-PX[j],PY[i]-PY[j],PZ[i]-PZ[j]
+				local x,y,z = midpoint(i)
+				x,y,z = x-ax,y-ay,z-az
 				local d = x*x+y*y+z*z
 				if pass == 1 or d < spread[i] then spread[i] = d end
 				if spread[i] > best + 1e-15 then best,nextIndex = spread[i],i end
@@ -365,12 +375,13 @@ function contact.pair(C,A,B,margin,overlap,nx,ny,nz)
 		-- from the first endpoint and have a different normal. Spread
 		-- chooses the region, depth chooses its contact, just as for
 		-- the first point. Keep clear of every point already retained.
-		local x,y,z = PX[nextIndex],PY[nextIndex],PZ[nextIndex]
+		local x,y,z = midpoint(nextIndex)
 		for i = 1, count do
 			local delta = G[i] - G[nextIndex]
 			if G[i] <= cutoff and spread[i] > spacing2
 				and (delta < -1e-12 or (i < nextIndex and delta <= 1e-12)) then
-				local u,v,w = PX[i]-x,PY[i]-y,PZ[i]-z
+				local u,v,w = midpoint(i)
+				u,v,w = u-x,v-y,w-z
 				if u*u+v*v+w*w <= spacing2 then nextIndex = i end
 			end
 		end

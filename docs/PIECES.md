@@ -894,7 +894,10 @@ neighbors. Three details of the solve mattered even at 1/1920 s.
   over the face. Now distance selects the region and the deepest sample
   within its existing 0.1 mm spacing supplies the contact. For convex
   blocks the extra normals must also agree with the supporting planes
-  within the contact band. Carved crowns and deep overlap recovery
+  within the contact band. Measure spacing halfway between the two
+  surface points so exchanging body order preserves the chosen contacts.
+  The solver still takes moments on each body's own surface.
+  Carved crowns and deep overlap recovery
   retain their separate geometry checks.
 * With `blockSplit`, a closing pair above rebound speed can split an
   island substep. Estimate arrival from the normal velocity at each
