@@ -37,6 +37,48 @@ both("a 2 mm opening is usable without disturbing the support",function(side)
 	expect.eq(R.obstruction(q,ctx),nil)
 end)
 
+both("try each single blocker before searching combinations",function(side)
+	local function at(x,y,a) return tw.frame.pose(side,R.pose(x,6+y,false,a)) end
+	local lower,upper = at(0,0,0),at(0,0,math.pi/4)
+	upper.onTop = "support"
+	local ctx = {half=tw.pitch.other(side),others={{id="support",pose=lower}},resolve={}}
+	-- The two blockers along the long sides cannot make enough room
+	-- alone. Either short side works. Keep the first in pitch order.
+	for i,v in ipairs{{0,0.111},{0,-0.111},{0.111,0},{-0.111,0},
+			{0.111,0.151},{-0.111,0.151},{0.111,-0.151},{-0.111,-0.151}} do
+		local p = at(v[1],v[2],math.pi/2)
+		expect.eq(R.obstruction(p,ctx),nil)
+		ctx.others[#ctx.others+1] = {id=i,pose=p}
+		ctx.resolve[i] = true
+	end
+	local probe,depth = R.probe,0
+	R.probe = function()
+		local n = 0
+		for _,o in ipairs(ctx.others) do if o.pose.standing then n=n+1 end end
+		depth = math.max(depth,n)
+	end
+	local ok,q,moves = pcall(R.lower,upper,lower,ctx)
+	R.probe = probe
+	if not ok then error(q,0) end
+	expect.eq(depth,1)
+	expect.eq(#moves,1)
+	expect.eq(moves[1].id,3)
+	expect.eq(ctx.others[4].pose.standing,false)
+	local old = ctx.others[4].pose
+	ctx.others[4].pose = moves[1].pose
+	expect.eq(R.obstruction(q,ctx),nil)
+	expect.near(tw.rect.distance(R.kubbRect(q),R.kubbRect(lower)),0,tw.rect.eps)
+
+	-- With both short sides fixed, the first legal sequence raises
+	-- blocker 1 then 5. The caller applies moves in reverse order.
+	ctx.others[4].pose = old
+	ctx.resolve[3],ctx.resolve[4] = nil,nil
+	local _,pair = R.lower(upper,lower,ctx)
+	expect.eq(#pair,2)
+	expect.eq(pair[2].id,1)
+	expect.eq(pair[1].id,5)
+end)
+
 both("a surrounded support stays down while a legal blocker is raised",function(side)
 	local prefix = side=="A" and "a" or "b"
 	local s = S.new{mode="match",first=tw.pitch.other(side),opening="six",seed=1,

@@ -394,10 +394,9 @@ end
 -- II.D.6b. Only resolve a lying field Kubb actually blocking a possible
 -- touch. Try its legal ends against the pitch as it stands. Never move
 -- the support. Keep tentative raises local until the lowering succeeds.
-local function resolveLower(p,lr,ctx,limit)
-	local q,blocked = touching(p,lr,ctx)
-	if q or not ctx.resolve or limit==0 then return q end
-	local best,sequence
+local function tryRaises(p,lr,ctx,blocked,limit)
+	if limit==0 then return nil,nil,true end
+	local more = false
 	for _,o in ipairs(ctx.others) do
 		if blocked[o.id] and not o.pose.standing then
 			local c = {half=ctx.half,king=ctx.king,others={},obstacles=ctx.obstacles}
@@ -408,20 +407,37 @@ local function resolveLower(p,lr,ctx,limit)
 			for _,choice in ipairs(raising.options(old,c).choices) do
 				if not choice.crowded then
 					o.pose = choice.pose
-					local result,moves = resolveLower(p,lr,ctx,limit-1)
+					local result,remaining = touching(p,lr,ctx)
+					local moves
+					if not result and next(remaining) then
+						local deeper
+						result,moves,deeper = tryRaises(p,lr,ctx,remaining,limit-1)
+						more = more or deeper
+					end
 					o.pose = old
 					if result then
 						moves = moves or {}
 						moves[#moves+1] = {id=o.id,pose=choice.pose}
-						-- Leave as many raises as possible to the defender.
-						if #moves==1 then return result,moves end
-						best,sequence,limit = result,moves,#moves-1
+						return result,moves
 					end
 				end
 			end
 		end
 	end
-	return best,sequence
+	return nil,nil,more
+end
+
+-- Try every single blocker before spending time on pairs, and so on.
+-- The first success leaves the most raises to the defender, with ties
+-- still decided in the original piece and end order. Stop when no path
+-- reached the depth limit with a blocker left to try.
+local function resolveLower(p,lr,ctx)
+	local q,blocked = touching(p,lr,ctx)
+	if q or not next(blocked) then return q end
+	for limit=1,#ctx.others do
+		local result,moves,more = tryRaises(p,lr,ctx,blocked,limit)
+		if result or not more then return result,moves end
+	end
 end
 
 -- II.D.6: a kubb resting on another is lowered straight down to the pitch,
@@ -451,7 +467,7 @@ function raising.lower(upper, lowerPose, ctx)
 		return raising.canRaise(r, ctx.half) and not raising.obstruction(r, ctx)
 	end
 	if clear(q) and rect.distance(raising.kubbRect(q), lr) <= rect.eps then return q end
-	local best,moves = resolveLower(p,lr,ctx,#(ctx.others or {}))
+	local best,moves = resolveLower(p,lr,ctx)
 	if best then return best,moves end
 	-- Even if fixed obstacles make contact impossible, preserve the
 	-- support and avoid placing the two solids in the same space.
