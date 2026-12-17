@@ -81,6 +81,7 @@ world.tune = {
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
 	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
+	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
 	groundDisk = 0,       -- development: solve a block's two ground tangents together
 	groundSub = 0,        -- development: use the island step for ground approaches too
 	warmClosing = 0,      -- development: discard the last impulse if already separating
@@ -984,6 +985,17 @@ end
 -- "The real pieces"). Returns the largest change it made to any impulse.
 local MF_EPS <const> = 1e-6
 local MK, MS, MB, MF, MV, ML, ML0, MA, MI = {}, {}, {}, {}, {}, {}, {}, {}, {}   -- (reused: no tables a step)
+-- A contact's arms and inverse inertia are fixed at preparation. The
+-- integrator advances the bodies before relaxation and restitution.
+-- Use that same frame for the centre of pressure and the twist too.
+local function manifoldFrame(b)
+	local f = b.manifoldFrame
+	if not f then f = {}; b.manifoldFrame = f end
+	f.x, f.y, f.z = b.x, b.y, b.z
+	f.i11, f.i12, f.i13 = b.i11, b.i12, b.i13
+	f.i22, f.i23, f.i33 = b.i22, b.i23, b.i33
+end
+
 local function solveManifold(tk, h)
 	local n, kind = h[K_GN], h[K_KIND]
 	local a = h[K_A]
@@ -1112,6 +1124,8 @@ local function solveManifold(tk, h)
 			end
 		end
 	end
+	local fa, fb = a, b
+	if world.tune.contactFrame > 0 then fa, fb = a.manifoldFrame, b and b.manifoldFrame end
 	-- the centre of pressure, the push, its friction coefficient and the friction so far
 	local S, cx, cy, cz, mu, L1o, L2o, sc = 0, 0, 0, 0, 0, 0, 0, 0
 	for q = 0, n - 1 do
@@ -1129,7 +1143,7 @@ local function solveManifold(tk, h)
 	local wnx, wny, wnz, vnx, vny, vnz = 0, 0, 0, 0, 0, 0   -- I^-1 n of a and of b
 	if S > 0 then
 		cx, cy, cz, mu, sc = cx / S, cy / S, cz / S, mu / S, sc / S
-		local rax, ray, raz = cx - a.x, cy - a.y, cz - a.z
+		local rax, ray, raz = cx - fa.x, cy - fa.y, cz - fa.z
 		-- the slip at the centre
 		local dvx = avx + awy * raz - awz * ray
 		local dvy = avy + awz * rax - awx * raz
@@ -1138,7 +1152,7 @@ local function solveManifold(tk, h)
 		if b then
 			-- B's arm reaches B's own surface, sep along -n from the point on A, as the
 			-- records' own (world.step's prepare): the pushes' mean gap at the centre
-			rbx, rby, rbz = cx - nx * sc - b.x, cy - ny * sc - b.y, cz - nz * sc - b.z
+			rbx, rby, rbz = cx - nx * sc - fb.x, cy - ny * sc - fb.y, cz - nz * sc - fb.z
 			dvx = dvx - (bvx + bwy * rbz - bwz * rby)
 			dvy = dvy - (bvy + bwz * rbx - bwx * rbz)
 			dvz = dvz - (bvz + bwx * rby - bwy * rbx)
@@ -1146,7 +1160,7 @@ local function solveManifold(tk, h)
 		local v1 = dvx * t1x + dvy * t1y + dvz * t1z
 		local v2 = dvx * t2x + dvy * t2y + dvz * t2z
 		-- the effective mass along each tangent at the centre
-		local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
+		local i11, i12, i13, i22, i23, i33 = fa.i11, fa.i12, fa.i13, fa.i22, fa.i23, fa.i33
 		local jx, jy, jz = ray * t1z - raz * t1y, raz * t1x - rax * t1z, rax * t1y - ray * t1x
 		local k1 = ima + jx * (i11 * jx + i12 * jy + i13 * jz) + jy * (i12 * jx + i22 * jy + i23 * jz)
 			+ jz * (i13 * jx + i23 * jy + i33 * jz)
@@ -1157,7 +1171,7 @@ local function solveManifold(tk, h)
 		local kt = nx * wnx + ny * wny + nz * wnz
 		local tw = awx * nx + awy * ny + awz * nz
 		if b then
-			local j11, j12, j13, j22, j23, j33 = b.i11, b.i12, b.i13, b.i22, b.i23, b.i33
+			local j11, j12, j13, j22, j23, j33 = fb.i11, fb.i12, fb.i13, fb.i22, fb.i23, fb.i33
 			jx, jy, jz = rby * t1z - rbz * t1y, rbz * t1x - rbx * t1z, rbx * t1y - rby * t1x
 			k1 = k1 + imb + jx * (j11 * jx + j12 * jy + j13 * jz) + jy * (j12 * jx + j22 * jy + j23 * jz)
 				+ jz * (j13 * jx + j23 * jy + j33 * jz)
@@ -1189,10 +1203,10 @@ local function solveManifold(tk, h)
 			if T > tcap then T = tcap elseif T < -tcap then T = -tcap end
 		end
 	elseif h[K_TW] ~= 0 then
-		local i11, i12, i13, i22, i23, i33 = a.i11, a.i12, a.i13, a.i22, a.i23, a.i33
+		local i11, i12, i13, i22, i23, i33 = fa.i11, fa.i12, fa.i13, fa.i22, fa.i23, fa.i33
 		wnx, wny, wnz = i11 * nx + i12 * ny + i13 * nz, i12 * nx + i22 * ny + i23 * nz, i13 * nx + i23 * ny + i33 * nz
 		if b then
-			local j11, j12, j13, j22, j23, j33 = b.i11, b.i12, b.i13, b.i22, b.i23, b.i33
+			local j11, j12, j13, j22, j23, j33 = fb.i11, fb.i12, fb.i13, fb.i22, fb.i23, fb.i33
 			vnx, vny, vnz = j11 * nx + j12 * ny + j13 * nz, j12 * nx + j22 * ny + j23 * nz, j13 * nx + j23 * ny + j33 * nz
 		end
 	end
@@ -2593,7 +2607,12 @@ local function run(w, t, dt, stamp, P)
 		-- a manifold of one point is a contact as any other
 		for g = 1, nGH do
 			local h = REC[GH[g]]
-			if h[K_GN] == 1 then h[K_GN] = 0 end
+			if h[K_GN] == 1 then
+				h[K_GN] = 0
+			elseif t.contactFrame > 0 then
+				manifoldFrame(h[K_A])
+				if h[K_KIND] == 2 then manifoldFrame(h[K_B]) end
+			end
 		end
 	end
 	-- warm start the ground contacts (n = +z, t1 = +x, t2 = +y), after every
