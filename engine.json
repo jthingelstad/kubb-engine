@@ -55,13 +55,13 @@
     "core/playback.lua": "80f2053e7b41ee977f22b7b15a9386d79c678370f12ab138ea521c612ad95012",
     "core/plays.lua": "ad86cf70ef996ecb937b234a8a7bd685d9908e5927b5a7e5cf951d181051e74b",
     "core/quat.lua": "b337eaaf99083d8aa3c6334eaad82ec6729cc6dc6128552ba2b61459a2993eee",
-    "core/raising.lua": "79e34f1a4de9ad2edf546d9c12ea0a91765d93de44732e00a3046c06d380db2b",
+    "core/raising.lua": "3dd100b3eeb82d3befcbe870f1505d26ebe56d677de508e55d0e0a8c90264b11",
     "core/read.lua": "48c7f9154879cd5075ac33a99bf7061ce1e9e544de425e6eb56ef3942512a6eb",
     "core/record.lua": "88977a6c5629d75cb8dce680cd4c17e7a9196e3b89aefb07a514c533f668bc48",
     "core/rect.lua": "9a89203a29c6c8bc6fbea6cc6b393399622c9eaf9072a4ff47f05faa650c4619",
     "core/roster.lua": "ea99aba74cfc6456d3b6875bfdd64d8b50e3a23ec515835306d5ab95e97072cd",
     "core/roundcontact.lua": "a0967cda53dcf895112e3cd86412d3f4a2bb89c90ef50c1458edca114b73b90d",
-    "core/rules.lua": "e27203fdbfde637acb9bb106607d48b835ef5f1a3a6713c9040470572a4015da",
+    "core/rules.lua": "5b9eef5b5b4aea25873598121303f1f2972ee301fea590e029fd9d9a8510e3b2",
     "core/save.lua": "27cb87941e929a186884b3d38c4eae6ef86adca764b3af04ca5bb9ce3b5cfff2",
     "core/scenes.lua": "6cd1b072c64c17241900d80b9afb02ffb6db67597d190b5c859798fdb829894c",
     "core/swing.lua": "640313d4a5858784af514a7cc05eaab09afd02a15c426cf1405b0159fad2fadf",
@@ -115,6 +115,6 @@
     "version.lua": "4db5445ebabb5cd305296ac172efdd6077cf9cc43e2eaf0af0e52cde4be3ddf1"
   },
   "bundle": {
-    "sha256": "d8969f5b6ac8f759143ce79017caff2340c672053f13115887d1b27f9db7cf65"
+    "sha256": "9ac07d76f2ed43daa4c86b7a76b2a9e6b2018a13d36fc600c47e7940ff92fc07"
   }
 }

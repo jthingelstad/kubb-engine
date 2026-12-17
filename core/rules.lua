@@ -377,18 +377,33 @@ function Game:_settle(k, pid, j, status)
 		local ctx
 		if raising.tune.clearPlacements > 0 then
 			ctx = self:context(self.defender, k.id)
+			ctx.resolve = {}
+			local supports = {[k.pose.onTop]=true}
+			for _,o in ipairs(ctx.others) do
+				if o.pose.onTop then supports[o.pose.onTop]=true end
+			end
 			-- A piece already judged out will be picked up. Another
 			-- elevated Kubb is not yet an obstacle on the ground.
 			for i = #ctx.others, 1, -1 do
 				local o = ctx.others[i]
 				if o.id ~= k.pose.onTop and (status[o.id] == "out" or o.pose.onTop) then
 					table.remove(ctx.others, i)
+				elseif status[o.id]=="in" and not supports[o.id] and not o.pose.standing then
+					-- Only this half's field Kubbs have a judgment.
+					ctx.resolve[o.id] = true
 				end
 			end
 			j.loweredIds = j.loweredIds or {}
 			j.loweredIds[#j.loweredIds + 1] = k.id
 		end
-		k.pose = raising.lower(k.pose, lp, ctx)
+		local lowered,moves = raising.lower(k.pose, lp, ctx)
+		-- II.D.6b is part of the lowering ruling. A raised blocker is
+		-- already standing for rethrows and the later defender choices.
+		for i=moves and #moves or 0,1,-1 do
+			local move = moves[i]
+			self.kubbs[move.id].pose = move.pose
+		end
+		k.pose = lowered
 		self.sheet:ink(pid, "N")
 		return true
 	end
