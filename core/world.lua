@@ -1865,6 +1865,14 @@ local function reachesSleeper(b,first,dt)
 	return false
 end
 
+local function warmScale(factor, dt, previous, closing)
+	-- A longer step may need more support, but even a slow closing
+	-- contact can carry a transient squeeze from a neighbour. Let
+	-- the solver find any extra load instead of multiplying the guess.
+	if closing > 0 and dt > previous then return factor end
+	return factor * dt / previous
+end
+
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
 local function run(w, t, dt, stamp, P)
@@ -2297,7 +2305,7 @@ local function run(w, t, dt, stamp, P)
 					if a.gN[k] > 0 then bite = a.gBite[k] * biteFade end
 					-- (tune.islands: the impulses of a run of another length, scaled to this one)
 					local wf = warmF
-					if ISL then wf = warmF * dt / a.dtPrev end
+					if ISL then wf = warmScale(warmF, dt, a.dtPrev, t.warmClosing) end
 					-- The ground cache includes the complete reaction to a
 					-- landing or a blow through neighbouring wood. Neither is
 					-- sustained support. Reusing it can launch a resting baton
@@ -2516,7 +2524,7 @@ local function run(w, t, dt, stamp, P)
 						local PS, PF, PB = pw.S, pw.F, pw.B
 						for q = 1, pw.n do
 							if PS[q] == prev and PF[q] == f and PB[q] == other then
-								local sc = warmF * dt / a.dtPrev
+								local sc = warmScale(warmF, dt, a.dtPrev, t.warmClosing)
 								if t.warmClosing > 0 and v0 >= 0 then sc = 0 end
 								local ln = pw.N[q] * sc
 								local fx, fy, fz = pw.X[q] * sc, pw.Y[q] * sc, pw.Z[q] * sc
