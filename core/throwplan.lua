@@ -709,7 +709,7 @@ end
 -- The wrist's setting (1.8.0, the arm's release): the angle (rad, forward of the arm's line)
 -- and the rate (rad/s, relative to the arm) a thrower's wrist adds for a baton the arm
 -- lets go leaning tip (rad) and turning at r (rad/s) that reaches its touch Tc (s) later, d
--- (m) from the stance. The angle is the wrist's neutral, 0: in line with the arm, so the lean
+-- (m) from the stance. With no halfTurns request the wrist is neutral, in line with the arm, so the lean
 -- stays the arm's measured angle. The rate is the thrower's habitual technique, taken from
 -- observation, as 1.7.0's square plan chose its turn: of the arrivals level and end on (the
 -- turn tip + turn a quarter turn plus a whole number of half turns) whose rate the wrist's
@@ -718,22 +718,29 @@ end
 -- owner's half a turn at 4 m and one at 8 m). The wrist rate follows from that turn and what
 -- the arm gives. When no level arrival lies inside the range, the range's nearer end, and the
 -- arrival is what that gives.
-function plan.wristFor(tip, r, Tc, d)
+function plan.wristFor(tip, r, Tc, d, halfTurns)
 	if not (Tc and Tc > 0) then return 0, 0 end
 	local t = plan.tune
 	local m = t.wristRateMax
 	local lo, hi = r - m, r + m
 	if lo < t.tumbleMin then lo = t.tumbleMin end
 	if hi < lo then return 0, lo - r end
-	-- the level arrival nearest the habit: a turn th = pi/2 + k pi - tip
-	local k = floor((2 * pi * t.squareTurnsPerM * (d or 0) + tip - 0.5 * pi) / pi + 0.5)
+	-- At a fixed range the development hand keeps the same leading end
+	-- across ARC. A short touch shot can reach horizontal at release.
+	-- Keep it there to avoid making the wrist reverse the baton.
+	local angle = 0
+	local k = halfTurns or floor((2 * pi * t.squareTurnsPerM * (d or 0) + tip - 0.5 * pi) / pi + 0.5)
 	local th = 0.5 * pi + pi * k - tip
-	-- inside the range: the nearest level arrival the wrist can give
-	while th / Tc > hi and (th - pi) / Tc >= lo do th = th - pi end
-	while th / Tc < lo and (th + pi) / Tc <= hi do th = th + pi end
+	if halfTurns ~= nil then
+		if th < 0 then angle, th = th, 0 end
+	else
+		-- The original wrist can choose another half-turn within its range.
+		while th / Tc > hi and (th - pi) / Tc >= lo do th = th - pi end
+		while th / Tc < lo and (th + pi) / Tc <= hi do th = th + pi end
+	end
 	local w = th / Tc
 	if w > hi then w = hi elseif w < lo then w = lo end
-	return 0, w - r
+	return angle, w - r
 end
 -- The arrival plan.solve predicts with the arm's release, wrapped to (-pi/2, pi/2]: 0 is
 -- level and end on, + turned past it, - short of it.
@@ -1079,8 +1086,8 @@ function plan.launchRate(sol,speed)
 	return rate
 end
 
-local function armPose(tip,rate,T,d,share)
-	local a,w = plan.wristFor(tip,rate,T,d)
+local function armPose(tip,rate,T,d,share,halfTurns)
+	local a,w = plan.wristFor(tip,rate,T,d,halfTurns)
 	if not share then return a,w,rate+w end
 	local locked = pi/2-tip
 	return locked+share*(a-locked),w,(rate+w)*share
@@ -1204,10 +1211,15 @@ function plan.solve(q, out)
 			local Tc = T
 			if z > 0 and R > lead then Tc = T * (R - lead) / R end
 			local tip, r = plan.armTip(rel), plan.armRate(speed)
-			-- Use the ordinary wrist's shortest range for the moving part.
-			-- Do not switch to another half-turn inside the transition.
-			local armD = share and math.max(d,ft.nearM) or d
-			local wa, wr, turn = armPose(tip,r,Tc,armD,share)
+			-- Choose the throwing technique once, using the habitual turn
+			-- count at the default release for this distance. The slider
+			-- changes the trajectory and flight time, never the turn count.
+			local halfTurns
+			if pt.flatHand == 1 then
+				local habitual = plan.armTip(plan.arcFor("baton",d))
+				halfTurns = floor((2 * pi * pt.squareTurnsPerM * d + habitual) / pi)
+			end
+			local wa, wr, turn = armPose(tip,r,Tc,d,share,halfTurns)
 			local A = tip + wa + turn * Tc
 			if z > 0 then
 				local face = q.aimZ or z
@@ -1224,7 +1236,7 @@ function plan.solve(q, out)
 					rel, loft, speed, T = batonLine(R2, rel0, loft0, flat, h, z, law)
 					Tc = T
 					tip, r = plan.armTip(rel), plan.armRate(speed)
-					wa, wr, turn = armPose(tip,r,Tc,armD,share)
+					wa, wr, turn = armPose(tip,r,Tc,d,share,halfTurns)
 					A = tip + wa + turn * Tc
 					out.loft, out.aimZ, out.speed = loft, z, speed
 				end
