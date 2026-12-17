@@ -1041,7 +1041,7 @@ function Session:aimView()
 	-- lean. A low ARC by itself says nothing about whether it turns.
 	local flatBaton
 	if plan.tune.flatHand == 1 and ts.projectile == "baton" then
-		flatBaton = sol.armShare == 0
+		flatBaton = plan.flatBaton(sol, sol.speed)
 	end
 	local arc = nil
 	if throw.tune.arc and (ts.drill or ts.projectile ~= "kubb") and not (ts.watching and not ts.cpuTarget) then

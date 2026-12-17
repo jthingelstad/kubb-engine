@@ -221,6 +221,86 @@ profile("rolling a circular rim about its axis cannot lift it off the ground", f
 	end
 end)
 
+profile("a baton rocking across vertical keeps each ground slot on the same side", function()
+	local q = tw.quat
+	for _, n in ipairs {4,8} do
+		for _, pole in ipairs {0,180} do
+			local b = body.new("baton")
+			b.rimN = n
+			local first = {}
+			for _, yaw in ipairs {0,180,90,270,0} do
+				local t = math.rad(yaw)
+				body.setPose(b,0,0,b.ec+b.rim-0.00005,
+					q.fromAxisAngle(-sin(t),cos(t),0,math.rad(pole+0.001)))
+				collide.reset()
+				collide.groundCapsule(b,0,true)
+				expect.eq(C.n,n)
+				local seen = {}
+				for i=1,n do
+					local k = C.slot[i]
+					local last = first[k]
+					expect.truthy(not seen[k])
+					seen[k] = true
+					if pole == 0 then
+						expect.truthy(k == 1 or (k >= 3 and k <= n+1))
+					else
+						expect.truthy(k == 2 or (k >= n+2 and k <= 2*n))
+					end
+					if last then
+						expect.near(C.px[i],last[1],6e-6,"rim slot "..k.." x")
+						expect.near(C.py[i],last[2],6e-6,"rim slot "..k.." y")
+					else
+						first[k] = {C.px[i],C.py[i]}
+					end
+				end
+			end
+		end
+	end
+end)
+
+profile("a rolling baton retains its support slots across a pitch azimuth boundary", function()
+	local q = tw.quat
+	for _, n in ipairs {4,8} do
+		local b = body.new("baton")
+		b.rimN = n
+		for _, angle in ipairs {89.9,90,90.1} do
+			for _, delta in ipairs {-0.001,0.001} do
+				local t = math.pi/n + math.rad(delta)
+				body.setPose(b,0,0,0,q.fromAxisAngle(-sin(t),cos(t),0,math.rad(angle)))
+				b.z = -body.lowestZ(b) - 0.00005
+				collide.reset()
+				collide.groundCapsule(b,0,true)
+				expect.eq(C.n,angle == 90 and 2 or 1)
+				expect.eq(C.slot[1],angle > 90 and 2 or 1)
+				if C.n == 2 then expect.eq(C.slot[2],2) end
+			end
+		end
+	end
+end)
+
+profile("ground probes leave a rocking baton's contact history untouched", function()
+	local b = body.new("baton")
+	local function probe(angle, height, track)
+		body.setPose(b,0,0,height,tw.quat.fromAxisAngle(0,1,0,math.rad(angle)))
+		collide.reset()
+		collide.groundCapsule(b,0,track)
+	end
+	local z = b.ec + b.rim - 0.00005
+	probe(0.001,z,true)
+	probe(-0.001,z)
+	local x,y,gap = C.px[1],C.py[1],C.sep[1]
+	expect.eq(C.slot[1],1)
+	probe(0,1)
+	probe(-0.001,z,true)
+	expect.eq(C.slot[1],2+b.rimN//2)
+	expect.eq(C.px[1],x)
+	expect.eq(C.py[1],y)
+	expect.eq(C.sep[1],gap)
+	probe(0,1,true)
+	probe(-0.001,z,true)
+	expect.eq(C.slot[1],1)
+end)
+
 profile("a rim can reach a corner the capsule alone would miss",function()
 	local a = upright("kubb",0,0,0.075)
 	local rod = body.new("baton")

@@ -100,8 +100,8 @@ eases into the regular wrist by 2 m. These distances and a nominal speed
 of 7 m/s are design choices. At one meter the default line descends 3.1°.
 A horizontal baton can travel downward. No power mode has to be selected.
 The offline aim reports `plan.flatBaton` on baton throws. True means the
-baton stays horizontal without turning. A low ARC alone cannot tell the
-client whether that happens. Drills and the regular bundle omit the field.
+baton stays horizontal without turning at planned power. A low ARC alone
+cannot tell the client whether that happens. Drills and the regular bundle omit the field.
 
 The guide, shoulder camera and fallen-piece warning now use the same
 sampled path. The earlier parabola joined the right endpoints but missed
@@ -210,13 +210,22 @@ the selected plane. At −20°, 0° and +20° the same one-meter timed input
 used to take three, five and two. Now its entire timeline is identical
 at all three settings, including the contacts after impact.
 
+As the baton rocks through vertical the lowest point can move across
+the whole end in one step. Keep each cached ground load on the nearest
+sample of the rim. A change of 0.002° previously moved a load about
+30 mm to the other side. Only the world step updates this history.
+Preview and collision queries leave it alone.
+
 Rule II.B.1 permits a straight throw from the advantage line at field
 Kubbs ([rules notes, p5.1](reference/observations/web-us-rules-v4.md)).
 In that situation, a 20° TILT setting plus 11° of finger cant used to
 produce a helicopter call on an end-on baton with zero angular velocity.
 Keep both numbers in the action. The validator reconstructs the grip and
 uses the receiving pitch to check the exception. The same 31° on a
-turning baton is still illegal.
+turning baton is still illegal. At 1.5 m and ARC 90 the wrist can cancel
+the turn at planned power. Extra power can start it again. Check rotation
+at the recorded speed and reject even a small change that would switch
+the verdict or select a different physical frame.
 
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted
@@ -341,7 +350,7 @@ When the step grows, cap the initial guess for ground and pair impulses
 at the old scale. A slower squeeze can also carry a short-lived load.
 In the B-side pairs at one meter, 30 mm right, the largest post-contact
 energy gain fell from 12.817 to below 0.001 mJ per step. The worst of
-the 672 shots gained 0.607 mJ in a step, under the 5 mJ check in physcheck.
+the 672 shots gained 0.594 mJ in a step, under the 5 mJ check in physcheck.
 
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
 All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of

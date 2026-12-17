@@ -2287,7 +2287,8 @@ local function run(w, t, dt, stamp, P)
 			if nvz < 0 then nvz = 0 end
 			local wx, wy, wz = b.wx, b.wy, b.wz
 			local margin = tmargin + nvz * dt + sqrt(wx * wx + wy * wy + wz * wz) * b.radius * dt
-			if b.shape == 1 then groundBox(b, margin) else groundCapsule(b, margin) end
+			-- Only the solve advances the rim's ground contact history.
+			if b.shape == 1 then groundBox(b, margin) else groundCapsule(b, margin, true) end
 		end
 	end
 	if P then local now = pc(); P.ground = P.ground + now - pt; pt = now end

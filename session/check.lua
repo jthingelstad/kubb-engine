@@ -310,6 +310,12 @@ local function tryPlan(ctx, rel, tilts, taps)
 	elseif L.tip ~= nil then
 		return false, 2, "a lean at the release this plan does not give"
 	end
+	-- Near equality of two numbers is insufficient when crossing zero
+	-- would select a different contact frame or a different verdict.
+	if not kubb and t.flatHand == 1 and sol.arm
+		and plan.flatBaton(sol, L.speed) ~= flight.levelGrip(L.tumble, L.tip) then
+		return false, 2, "the baton's rotation does not match the grip"
+	end
 	local legal = kubb or plan.batonLegal(sol, L, ctx.setup)
 	if (L.legal ~= false) ~= legal then return false, 2, "launch.legal does not fit the tilt" end
 	local bestStage, bestWhy = 0, nil

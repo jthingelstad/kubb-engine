@@ -293,28 +293,43 @@ trial("the recorded cant can only tilt a turning baton on the advantage line",fu
 		s:setTilt(20)
 		return s
 	end
-	for _,d in ipairs{1,1.5} do
+	-- On a high arc a rotating grip can also deliver zero rotation.
+	-- Extra power can start the turn again.
+	for _,c in ipairs{{1,false,0,true},{1.5,false,0,false},
+		{1.5,90,-5,true},{1.5,90,0,true},{1.5,90,5,false}} do
+		local d,arc,power,straight=table.unpack(c)
 		local s=at(d,"field")
+		if arc then s:setArc(arc) end
 		local p=s.ts.sol
-		local L,how=T.playerLaunch(s.ts,{back=p.back,releaseAngle=p.release,flickFrac=1,
+		local back=p.back+power
+		local L,how=T.playerLaunch(s.ts,{back=back,releaseAngle=p.release,flickFrac=1,
 			smoothness=1,pull=1,how="stopped",cantDeg=11})
 		expect.eq(L.tilt,31)
-		expect.eq(L.legal,d==1)
-		local a=s:throwAction(L,how,{back=p.back,stop=p.release,input="touch",cant=L.cant,verdicts=L})
+		expect.eq(L.tumble==0,straight)
+		expect.eq(L.legal,straight)
+		expect.eq(s:aimView().plan.flatBaton,d==1 or arc==90)
+		local a=s:throwAction(L,how,{back=back,stop=p.release,input="touch",cant=L.cant,verdicts=L})
 		local peer=at(d,"field")
 		local r=check.throw(peer,a)
 		expect.truthy(r.ok,tostring(r.why))
-		if d==1 then
+		if straight then
 			expect.eq(check.throw(at(d,"base"),a).ok,false)
 			local setup=peer.setup
 			setup.forwardY=setup.lineY
-			expect.eq(P.batonLegal(peer.ts.sol,L,setup),false)
+			expect.eq(P.batonLegal(p,L,setup),false)
 			a.swing.cant=2
 			expect.eq(check.throw(peer,a).ok,false)
 			a.swing.cant=L.cant
-			a.launch.tumble=0.01
+			-- Within the usual real-number tolerance, but enough to
+			-- change the contact frame and turn a legal throw into a foul.
+			a.launch.legal=false
+			a.launch.tumble=1e-8
 			expect.eq(check.throw(peer,a).ok,false)
 			a.launch.tumble=0
+			a.launch.tip=L.tip+1e-9
+			expect.eq(check.throw(peer,a).ok,false)
+			a.launch.tip=L.tip
+			a.launch.legal=true
 		end
 		a.launch.legal=not a.launch.legal
 		expect.eq(check.throw(peer,a).ok,false)
