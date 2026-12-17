@@ -30,6 +30,8 @@ test('both client tunes play the same timed shot on the offline field', async ()
         const { result, timeline } = recording;
         const hit = timeline.contacts[0];
         assert.equal(hit.idB, 'k1');
+        assert.equal(hit.idA, 'baton');
+        assert.ok(hit.t < timeline.batonLanding.t, 'baton must hit wood before turf');
         assert.ok(hit.t > 0 && hit.t < 1 / launch.speed);
         assert.equal(result.verdicts.release, 'ON TIME');
         assert.equal(result.verdicts.power, 'ON');
