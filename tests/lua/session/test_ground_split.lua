@@ -23,23 +23,28 @@ local function trial(name,run)
 	end)
 end
 
-local function impact(heading,roll,spin,gap)
+local function impact(heading,roll,spin,gap,others)
 	local s = {}
 	for k,v in pairs(W.surfaces.grass) do s[k] = v end
 	s.texture = nil
 	local w = W.new{surface=s,ground=false,stakes=false}
-	local b = W.addBody(w,"kubb","k")
-	local qw,qx,qy,qz = Q.fromAxisAngle(1,0,0,math.rad(-127))
-	local a,c,d,e = Q.fromAxisAngle(0,0,1,heading)
-	B.setPose(b,0,4,0,Q.mul(a,c,d,e,Q.mul(qw,qx,qy,qz,Q.fromAxisAngle(0,0,1,math.rad(roll)))))
-	b.z = -B.lowestZ(b)+gap
-	b.wx,b.wy,b.wz = spin*b.r13,spin*b.r23,spin*b.r33
-	b.vx,b.vy,b.vz = -3.5*math.sin(heading),3.5*math.cos(heading),-5.57
-	W.wake(b)
+	local function spawn(x,id,height)
+		local b = W.addBody(w,"kubb",id)
+		local qw,qx,qy,qz = Q.fromAxisAngle(1,0,0,math.rad(-127))
+		local a,c,d,e = Q.fromAxisAngle(0,0,1,heading)
+		B.setPose(b,x,4,0,Q.mul(a,c,d,e,Q.mul(qw,qx,qy,qz,Q.fromAxisAngle(0,0,1,math.rad(roll)))))
+		b.z = -B.lowestZ(b)+height
+		b.wx,b.wy,b.wz = spin*b.r13,spin*b.r23,spin*b.r33
+		b.vx,b.vy,b.vz = -3.5*math.sin(heading),3.5*math.cos(heading),-5.57
+		W.wake(b)
+		return b
+	end
+	for i,height in ipairs(others or {}) do spawn(-i,"distant"..i,height) end
+	local b = spawn(0,"k",gap)
 	local energy = W.energy(w)
 	local events = {}
 	w.onGround = function(time,body,n)
-		events[#events+1] = {time=time,n=n}
+		if body == b then events[#events+1] = {time=time,n=n} end
 	end
 	W.step(w)
 	expect.near(w.time,t.dt,1e-12)
@@ -89,5 +94,18 @@ trial("a simultaneous edge keeps equal loads and zero twist",function()
 		expect.eq(p[1].time,p[2].time)
 		expect.near(p[1].n,p[2].n,1e-9)
 		expect.near(omega,0,1e-9)
+	end
+end)
+
+trial("distant landings do not share a contact time",function()
+	local _,alone,original = impact(0,-.8,25,.001)
+	for _,others in ipairs{{.0005},{.0007,.0005},{.0005,.0007}} do
+		local runs,omega,events = impact(0,-.8,25,.001,others)
+		expect.eq(runs,7+2*(1+#others))
+		expect.near(omega,alone,1e-9)
+		for i,hit in ipairs(events) do
+			expect.near(hit.time,original[i].time,1e-12)
+			expect.near(hit.n,original[i].n,1e-9)
+		end
 	end
 end)

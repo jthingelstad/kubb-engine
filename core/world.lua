@@ -2184,7 +2184,7 @@ end
 -- Both a direct hit and a neighbour can wake a piece after the force
 -- pass. A tentative contact may carry no pressure. In that case moveFree
 -- needs this body's own velocity before gravity, just like an awake body.
-local function wakeInStep(b, i, stamp, dt, g)
+local function wakeInStep(b, i, stamp, dt, g, cut)
 	wake(b)
 	rememberMotion(b, i)
 	b.vz = b.vz - g * dt
@@ -2192,7 +2192,7 @@ local function wakeInStep(b, i, stamp, dt, g)
 	b.wokeStep = stamp
 	if ISL then
 		b.inRun = stamp
-		if SEL == 1 then b.isle = ISLE end
+		if SEL == 1 then b.isle, b.groundCut = ISLE, cut end
 		b.runPrev, b.runNow = b.runNow or -2, stamp
 		b.dtPrev, b.dtNow = b.dtNow or dt, dt
 	end
@@ -2254,7 +2254,7 @@ end
 
 -- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
 -- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
-local function run(w, t, dt, stamp, P)
+local function run(w, t, dt, stamp, P, cut)
 	local invDt = 1 / dt
 	local surf = w.surface
 	local biteFade = 1 - dt / (surf.biteTime or 1)
@@ -2328,6 +2328,7 @@ local function run(w, t, dt, stamp, P)
 		if ISL and take then
 			-- (tune.islands) this run's bodies, and each one's runs (its warm starts' stamps)
 			take = SEL == 0 or (b.isle == ISLE) == (SEL == 1)
+			if cut then take = take and b.groundCut == cut end
 			if take then
 				b.inRun = stamp
 				-- (never run yet: as the world's first step, where every ground slot's stamp, -1,
@@ -2440,7 +2441,7 @@ local function run(w, t, dt, stamp, P)
 							and a.wokeStep ~= stamp and b.wokeStep ~= stamp
 							and not reachesSleeper(o==a and b or a,before+1,dt) then o=nil end
 						if o then
-							wakeInStep(o, s, stamp, dt, g)
+							wakeInStep(o, s, stamp, dt, g, cut)
 							for k = s, 1, -1 do
 								if NXT[k] > s then NXT[k] = s else break end
 							end
@@ -2525,7 +2526,7 @@ local function run(w, t, dt, stamp, P)
 								else capsuleCapsule(a, b, margin) end
 							end
 							if C.n > before then
-								wakeInStep(c, k, stamp, dt, g)
+								wakeInStep(c, k, stamp, dt, g, cut)
 								nWoke = nWoke + 1
 								WK[nWoke] = k
 								WLO[nWoke] = nb + 1
@@ -3741,6 +3742,7 @@ function DRAG.groundBoundary(bodies, nb, h, g, t)
 	local split = h
 	for i = 1, nb do
 		local b = bodies[i]
+		b.groundCut = h
 		if b.isle == ISLE and b.awake and b.sideRadius and b.groundImpulse <= 0 then
 			local w2 = b.wx * b.wx + b.wy * b.wy + b.wz * b.wz
 			local reach = (sqrt(w2) * b.radius - b.vz + g * h) * h
@@ -3768,6 +3770,7 @@ function DRAG.groundBoundary(bodies, nb, h, g, t)
 					local errorZ = 0.5 * (g + w2 * b.radius) * h * h
 					if second < h and (second - first) * min(v1, v2) > 2 * errorZ then
 						local when = first + errorZ / v1
+						b.groundCut = when
 						if when < split then split = when end
 					end
 				end
@@ -3775,6 +3778,72 @@ function DRAG.groundBoundary(bodies, nb, h, g, t)
 		end
 	end
 	return split
+end
+
+-- Two independent landings can need different cuts. Only on a split,
+-- propagate the earliest boundary among bodies that could reach each
+-- other in h, including sleepers that a contact could wake. A fixed pin
+-- cannot transmit motion. Distant bodies retain their own step size.
+function DRAG.splitStep(w, t, h, g, P)
+	local bodies, nb = w.bodies, w.n
+	for i = 1, nb do
+		local b = bodies[i]
+		local v = 0
+		if b.awake then
+			v = sqrt(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz) + g*h
+				+ sqrt(b.wx*b.wx+b.wy*b.wy+b.wz*b.wz)*b.radius
+		end
+		b.splitReach = b.radius + v*h
+	end
+	local changed = true
+	while changed do
+		changed = false
+		for i = 1, nb do
+			local a = bodies[i]
+			if not a.static then
+				for j = i+1, nb do
+					local b = bodies[j]
+					if not b.static and a.groundCut ~= b.groundCut then
+						local d = a.splitReach + b.splitReach + t.margin
+						local x,y,z = a.x-b.x, a.y-b.y, a.z-b.z
+						if x*x+y*y+z*z < d*d then
+							local first = min(a.groundCut,b.groundCut)
+							a.groundCut,b.groundCut,changed = first,first,true
+						end
+					end
+				end
+			end
+		end
+	end
+	-- Run the first parts at the same start time. Resume each at its
+	-- boundary in time order. At most one split per connected set.
+	local start, awake, contacts, resumed = w.time, 0, 0, 0
+	local cuts = {}
+	for i = 1, nb do
+		local b = bodies[i]
+		if b.awake and b.isle == ISLE then
+			local j = 1
+			while cuts[j] and cuts[j] < b.groundCut do j = j+1 end
+			if cuts[j] ~= b.groundCut then table.insert(cuts,j,b.groundCut) end
+		end
+	end
+	for _,cut in ipairs(cuts) do
+		collide.dt = cut
+		w.runs, w.time = w.runs+1, start
+		run(w, t, cut, w.runs, P, cut)
+		awake, contacts = awake+w.awakeCount, contacts+w.contacts
+		if cut == h then resumed = w.awakeCount end
+	end
+	for _,cut in ipairs(cuts) do
+		if cut < h then
+			collide.dt = h-cut
+			w.runs, w.time = w.runs+1, start+cut
+			run(w, t, h-cut, w.runs, P, cut)
+			resumed, contacts = resumed+w.awakeCount, contacts+w.contacts
+		end
+	end
+	collide.dt = h
+	w.awakeCount, w.contacts, w.time = max(awake,resumed), contacts, start+h
 end
 
 -- (tune.islands) The step with islands: the island (every awake piece within reach of
@@ -3848,23 +3917,15 @@ local function islandStep(w, t, P)
 		SEL = 1
 		collide.dt = h
 		for s = 1, n do
-			-- At most one extra run. Both parts advance the same island
-			-- with the usual forces, for a total of h.
-			local cut = t.groundSplit > 0 and DRAG.groundBoundary(bodies, nb, h, g, t) or h
 			w.time = t0 + (s - 1) * h
-			if cut < h then
-				collide.dt = cut
+			if t.groundSplit > 0 and DRAG.groundBoundary(bodies, nb, h, g, t) < h then
+				DRAG.splitStep(w, t, h, g, P)
+			else
 				w.runs = w.runs + 1
-				run(w, t, cut, w.runs, P)
-				if w.awakeCount > awake then awake = w.awakeCount end
-				contacts = contacts + w.contacts
-				collide.dt = h - cut
+				run(w, t, h, w.runs, P)
 			end
-			w.runs = w.runs + 1
-			run(w, t, collide.dt, w.runs, P)
 			if w.awakeCount > awake then awake = w.awakeCount end
 			contacts = contacts + w.contacts
-			collide.dt = h
 		end
 	end
 	local na = awake
