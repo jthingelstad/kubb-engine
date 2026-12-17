@@ -154,3 +154,29 @@ test("a Kubb falling onto a grounded baton cannot drive a second bounce from the
 	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
 	if not ok then error(err,0) end
 end)
+
+test("a touching row stays asleep until the first baton impact",function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
+	local ok,err=pcall(function()
+		local blocks={}
+		for i=1,5 do
+			blocks[i]={kind="kubb",id="k"..i,x=0,y=4+(i-1)*2*B.kinds.kubb.hy}
+		end
+		local w=W.new{surface="grass",stakes=false,pieces=blocks}
+		-- Within the search margin, but still short of the first face
+		-- after one step. The second step closes the remaining gap.
+		local gap=0.0014
+		local y=4-B.kinds.kubb.hy-B.kinds.baton.length/2-gap
+		W.launchBaton(w,0,y,0,0,0.2,0,0,"b",0.08,0,math.pi/2)
+		W.step(w)
+		expect.truthy(not w.firstContact)
+		for i=1,5 do expect.eq(w.byId["k"..i].awake,false,"early wake k"..i) end
+		W.step(w)
+		expect.eq(w.firstHit.with,"k1")
+		for i=1,5 do expect.eq(w.byId["k"..i].awake,true,"missed wake k"..i) end
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
+	if not ok then error(err,0) end
+end)
