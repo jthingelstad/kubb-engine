@@ -1128,6 +1128,20 @@ local function preparePatch(h)
 	local im2 = h[K_A].im + (b and b.im or 0)
 	for k = 1, n do
 		local rk = REC[h[K_G1 + k - 1]]
+		-- A slanted rim under load can develop high sliding friction.
+		-- That friction can lift the rim faster than the pressure itself.
+		-- Bound the ratio of those normal speed changes by mu |Knt|/Knn.
+		-- Compute once in the contact frame for each point in this patch.
+		rk.rimFeedback = nil
+		if world.tune.pairDisk > 0 and h[K_KIND] == 1 and h[K_A].shape == 2 then
+			local cx = rk[K_ANX] * rk[K_WA1X] + rk[K_ANY] * rk[K_WA1Y]
+			local cy = rk[K_ANX] * rk[K_WA2X] + rk[K_ANY] * rk[K_WA2Y]
+			local scale = rk[K_MU] * rk[K_MN]
+			-- With aligned sliding feedback k the remaining signed error
+			-- factor is 1 - (1+k)/sqrt(1+k^2), bounded by sqrt(2)-1
+			-- in magnitude. The correction tends to a full pass at k=0.
+			rk.rimFeedback = sqrt(1 + scale*scale*(cx*cx + cy*cy))
+		end
 		for j = k, n do
 			local rj = REC[h[K_G1 + j - 1]]
 			local v = im2 * (rk[K_NX] * rj[K_NX] + rk[K_NY] * rj[K_NY] + rk[K_NZ] * rj[K_NZ])
@@ -1242,6 +1256,10 @@ local function solveManifold(tk, h)
 		local lam = ML[q + 1]
 		if lam < 0 then lam = 0 end
 		local old = r[K_LN]
+		-- Limit the correction per pass, leaving the converged impulse
+		-- and friction limit unchanged. Otherwise a buried tip can
+		-- alternate between the full trial pressure and none at all.
+		if r.rimFeedback then lam = old + (lam - old) / r.rimFeedback end
 		r[K_LN] = lam
 		if lam > r[K_LNMAX] then r[K_LNMAX] = lam end
 		local d = lam - old
