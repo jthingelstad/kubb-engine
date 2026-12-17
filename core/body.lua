@@ -51,6 +51,8 @@ body.tune = {
 	bevel = 0,
 	bevelSize = tw.piece.legacy.cut,
 	rounded = 0,
+	crown = 0, -- carve the King's crossed grooves into the rounded profile
+	profileInertia = 0, -- include the material removed at edges, grooves and rims
 	recoverContact = 0, -- recover invalid surface points in deep rounded block overlaps
 }
 body.weights = tw.piece.legacy.weights
@@ -65,10 +67,19 @@ end
 -- Box (full sides a, b, c): Ix = m (b^2 + c^2) / 12, and so on.
 -- Baton: a real baton is a solid wooden cylinder (the capsule is only its
 -- collision shape), so it gets the solid cylinder's inertia:
--- axial m r^2 / 2, transverse m (3 r^2 + L^2) / 12. (With batonEnd its rim takes off
--- about half a percent of the volume, all at the ends: left out.)
+-- axial m r^2 / 2, transverse m (3 r^2 + L^2) / 12. The optional measured
+-- profile integrates these moments from each section of the actual shape.
 function body.inertia(k, mass)
 	local m = mass or k.mass
+	if body.tune.profileInertia > 0 and not k.static then
+		local p
+		if k.shape==1 and k.sideRadius and k.hx==k.hy and body.tune.rounded>0 then
+			p = tw.piece.properties(k, k.crownCut and body.tune.crown>0 and tw.piece.crown(k) or nil)
+		elseif k.shape==2 and k.length and body.tune.batonEnd>0 then
+			p = tw.piece.properties(k,nil,body.tune.batonRim)
+		end
+		if p then return m*p.transverse,m*p.transverse,m*p.axial,p end
+	end
 	if k.shape == 1 then
 		local a, b, c = 2 * k.hx, 2 * k.hy, 2 * k.hz
 		return m * (b * b + c * c) / 12, m * (a * a + c * c) / 12, m * (a * a + b * b) / 12
@@ -90,7 +101,7 @@ function body.new(kind, id, shape)
 	local k = shape or body.kinds[kind]
 	assert(k, "unknown body kind " .. tostring(kind))
 	local mass = body.massOf(kind, k)
-	local Ix, Iy, Iz = body.inertia(k, mass)
+	local Ix, Iy, Iz, properties = body.inertia(k, mass)
 	local b = {
 		kind = kind, id = id or kind, shape = k.shape,
 		hx = k.hx or 0, hy = k.hy or 0, hz = k.hz or 0,
@@ -102,6 +113,7 @@ function body.new(kind, id, shape)
 		bevel = 0,
 		seated = false,      -- (world.tune.seatHold) its base held in the turf (world.addPiece)
 		m = mass, im = 1 / mass,
+		properties = properties,
 		Ix = Ix, Iy = Iy, Iz = Iz, iIx = 1 / Ix, iIy = 1 / Iy, iIz = 1 / Iz,
 		x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0,
 		qw = 1, qx = 0, qy = 0, qz = 0, wx = 0, wy = 0, wz = 0,
@@ -141,6 +153,7 @@ function body.new(kind, id, shape)
 		if body.tune.rounded > 0 and k.sideRadius then
 			b.sideRadius, b.endRadius = k.sideRadius, k.endRadius
 			b.ring = tw.piece.ring(k, k.endRadius)
+			if k.crownCut and body.tune.crown>0 then b.crown = tw.piece.crown(k) end
 		elseif body.tune.bevel > 0 then b.bevel = body.tune.bevelSize end
 	end
 	if k.static then
