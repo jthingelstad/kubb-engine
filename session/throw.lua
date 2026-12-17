@@ -601,27 +601,34 @@ local function obstructed(s, x, y, tx, ty)
 		local stake = pitch.stakes[i]
 		if gapTo(x, y, tx, ty, stake.x, stake.y) < gap then return true end
 	end
-	if d >= flight.tune.nearM then return false end
+	if d >= flight.tune.nearM and plan.tune.flatHand ~= 1 then return false end
 	local reach = flight.tune.nearReach + baton.length / 2 + body.kinds.kubb.hx * 2
 	for _, it in ipairs(s.items) do
 		if it.kind == "kubb" and it.role == "field" and it.half == s.side and not it.toppled
 			and abs(it.x - x) < reach and abs(it.y - y) < reach then
-			local h, fwd, flat, _, tip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
+			local h, fwd, flat, _, tip, grip = plan.handAt(d,s.law,plan.armFor(throw.meterFor(s)),y)
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
 			if overlaps(it, px, py, pz, w, i, j, k) then return true end
-			-- Even with the centre ahead of the line, the tail of a
-			-- level baton can descend onto a corner before it clears.
-			if plan.tune.flatHand == 1 and body.tune.rounded > 0 and d > 0 and d <= plan.tune.flatUntil then
+			-- As the tail passes the line, leave room for a legal
+			-- tilt in either direction and any starting ARC. The
+			-- grip turns from level through at most a quarter turn
+			-- times the share of arm motion. Keep the feet fixed
+			-- when the player subsequently changes ARC or TILT.
+			if grip and body.tune.rounded > 0 and d > 0 then
 				local ux, uy = dx/d, dy/d
 				local along = (it.x-x)*ux + (it.y-y)*uy
 				local across = abs((it.x-x)*uy - (it.y-y)*ux)
 				local exit = along + lineExtent(it,ux,uy,0) + baton.length/2 - fwd
-				if exit > 0 and across < lineExtent(it,uy,-ux,0) + baton.r then
-					local drop = h - (it.z + lineExtent(it,0,0,1) + baton.r + phys.tune.margin)
+				local axial = (baton.length/2-baton.rim)*math.sin(grip*math.pi/2)
+				local width = baton.r + axial*math.sin(rad(plan.tune.legalTiltDeg))
+				if exit > 0 and across < lineExtent(it,uy,-ux,0) + width then
+					local depth = axial + baton.r
+					local drop = h - (it.z + lineExtent(it,0,0,1) + depth + phys.tune.margin)
 					if drop <= 0 then return true end
-					local loft = rad(plan.loftFor(plan.arcFor("baton",d)) * flat)
+					local loft = rad(plan.loftFor(plan.arcFor("baton",d,s.law)) * flat)
 					local ft = flight.tune
-					if flight.carry(ft.nearDriveSpeed, loft, drop, ft.dragK.baton, s.law) <= exit then return true end
+					local pace = plan.drivePace(d,s.law)
+					if flight.carry(pace, loft, drop, ft.dragK.baton, s.law) <= exit then return true end
 				end
 			end
 		end
@@ -709,7 +716,7 @@ end
 function throw.defaultArc(s)
 	if s.projectile == "kubb" then return plan.arcFor("drill") end
 	local dx, dy = s.markerX - s.playerX, s.markerY - s.playerY
-	return plan.arcFor("baton", math.sqrt(dx * dx + dy * dy))
+	return plan.arcFor("baton", math.sqrt(dx * dx + dy * dy), s.law)
 end
 
 local function replan(s)

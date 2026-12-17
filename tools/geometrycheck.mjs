@@ -4,12 +4,12 @@ import {createEngine} from '../tests/node/wasm.mjs';
 import {bundleLua} from './bundle.mjs';
 const [model, mode, flag, ...extra] = process.argv.slice(2);
 if (!['control','rounded','development'].includes(model) ||
-    !['groups','sweep','ticks','contacts','player','flat','drops','spin','matches','terrain','resume','rulings'].includes(mode) ||
+    !['groups','sweep','ticks','drive','contacts','player','flat','drops','spin','matches','terrain','resume','rulings'].includes(mode) ||
     (flag !== undefined && !(flag === '--held-out' && mode === 'drops') &&
       !(flag === '--paired' && mode === 'matches') &&
       !(flag === '--hundred' && mode === 'rulings') &&
       !(flag === '--legacy-masses' && mode === 'sweep' && model === 'development')) || extra.length) {
-  throw Error('node tools/geometrycheck.mjs control|rounded|development groups|sweep|ticks|contacts|player|flat|drops|spin|matches|terrain|resume|rulings [--held-out (drops) | --legacy-masses (development sweep) | --paired (matches) | --hundred (rulings)]');
+  throw Error('node tools/geometrycheck.mjs control|rounded|development groups|sweep|ticks|drive|contacts|player|flat|drops|spin|matches|terrain|resume|rulings [--held-out (drops) | --legacy-masses (development sweep) | --paired (matches) | --hundred (rulings)]');
 }
 const sources = bundleLua();
 for (const name of ['tools/development-profile','tests/fixtures/terrain-rest','tests/lua/session/helpers']) {
