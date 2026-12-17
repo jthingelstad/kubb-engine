@@ -109,6 +109,58 @@ equipment("a narrow block in a through cut reaches the ramp without hitting an i
 	end
 end)
 
+equipment("a shaft straddling a groove sees both flanks in a stable order",function()
+	local b,rod = body.new("king"),body.new("baton")
+	local p = b.crown
+	local span = p.slope*p.depth
+	local z = b.hz+sqrt(rod.r^2-span^2)
+	for _,sign in ipairs{-1,1} do
+		for _,across in ipairs{false,true} do
+			for _,shift in ipairs{-0.0005,-1e-6,0,1e-6,0.0005} do
+				local d = sign*p.groove+shift
+				if across then body.setPose(rod,0,d,z,1,0,sign,0)
+				else body.setPose(rod,d,0,z,1,-sign,0,0) end
+				collide.reset()
+				collide.capsuleBox(rod,b,0.00025)
+				local paired = abs(shift)<0.0001
+				expect.eq(C.n,paired and 4 or 2)
+				local features = {}
+				for i=1,C.n do
+					local a = across and C.ny[i] or C.nx[i]
+					local r = across and C.py[i] or C.px[i]
+					local dir = a>0 and 1 or -1
+					if paired then expect.eq(dir,i<=2 and 1 or -1)
+					else expect.eq(dir,shift>0 and -1 or 1) end
+					expect.near(r-C.sep[i]*a,sign*p.groove-dir*span,1e-9)
+					expect.near(C.pz[i]-C.sep[i]*C.nz[i],b.hz,1e-9)
+					expect.near(C.sep[i],sqrt((span+dir*shift)^2+(z-b.hz)^2)-rod.r,1e-9)
+					expect.truthy(not features[C.feat[i]])
+					features[C.feat[i]]=true
+				end
+			end
+		end
+	end
+end)
+
+equipment("a micrometre across the groove does not reverse the King's recoil",function()
+	local world = tw.world
+	for _,sign in ipairs{-1,1} do
+		local last
+		for _,shift in ipairs{-1e-6,0,1e-6} do
+			local w = world.new {surface="grass",ground=tw.ground.build(0)}
+			world.addPiece(w,{kind="king",id="king"})
+			local b,r = w.byId.king,body.new("baton").r
+			local p = b.crown
+			local z = b.z+b.hz+sqrt(r^2-(p.slope*p.depth)^2)
+			world.launch(w,"baton","rod",sign*p.groove+shift,0,z,1,-sign,0,0,0,0,-2,0,0,0)
+			world.step(w)
+			expect.truthy(b.touched)
+			if last then expect.near(b.vx,last,0.001) end
+			last = b.vx
+		end
+	end
+end)
+
 equipment("disk, shaft and inclined lip find wood between the grooves in both pitch frames",function()
 	local b,rod = body.new("king"),body.new("baton")
 	local function check(expected)

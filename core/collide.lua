@@ -1707,6 +1707,49 @@ local function flatEnd(A,B,ex,ey,ez,nx,ny,nz,margin,first)
 	end
 end
 
+-- The closest surface alone is insufficient over a saw cut. Test
+-- the other flank at each clipped shaft support. Keep the two sides
+-- in a fixed local order, even if a tiny offset swaps the nearest one.
+local function grooveSupport(A,B,margin,i)
+	local nx,ny,nz = cNx[i],cNy[i],cNz[i]
+	if B.r13*nx+B.r23*ny+B.r33*nz<=0 then return end
+	local r = A.r
+	local x,y,z = cPx[i]+r*nx-B.x,cPy[i]+r*ny-B.y,cPz[i]+r*nz-B.z
+	local h = B.r13*x+B.r23*y+B.r33*z
+	if h<=B.crown.base then return end
+	local u,v = B.r11*nx+B.r21*ny+B.r31*nz,B.r12*nx+B.r22*ny+B.r32*nz
+	local across = abs(v)>abs(u)
+	local n = across and v or u
+	if n==0 then return end
+	local feature = cFeat[i]
+	if n<0 then cFeat[i]=feature+50 end
+	local d,a,b,c = tw.piece.opposite(B.crown,B.r11*x+B.r21*y+B.r31*z,B.r12*x+B.r22*y+B.r32*z,h,across)
+	if not d or d-r>=margin then return end
+	-- The other flank can project to a different point along an
+	-- inclined shaft. Its ends belong to the rim.
+	local px = x+B.x-d*(B.r11*a+B.r12*b+B.r13*c)
+	local py = y+B.y-d*(B.r21*a+B.r22*b+B.r23*c)
+	local pz = z+B.z-d*(B.r31*a+B.r32*b+B.r33*c)
+	local t = (px-A.x)*A.r13+(py-A.y)*A.r23+(pz-A.z)*A.r33
+	if abs(t)>=A.ec-1e-9 then return end
+	local dx,dy,dz = A.x+t*A.r13-px,A.y+t*A.r23-py,A.z+t*A.r33-pz
+	local side = across and B.r12*dx+B.r22*dy+B.r32*dz or B.r11*dx+B.r21*dy+B.r31*dz
+	if side*n>=0 or B.r13*dx+B.r23*dy+B.r33*dz<=0 then return end
+	local q = sqrt(dx*dx+dy*dy+dz*dz)
+	dx,dy,dz = dx/q,dy/q,dz/q
+	local gap = q-r
+	px,py,pz = px+gap*dx,py+gap*dy,pz+gap*dz
+	FEAT = feature+50
+	if n>0 then
+		add(A,B,px,py,pz,dx,dy,dz,gap,0)
+	else
+		add(A,B,cPx[i],cPy[i],cPz[i],nx,ny,nz,cSep[i],0)
+		cFeat[i],cSep[i] = feature,gap
+		cNx[i],cNy[i],cNz[i] = dx,dy,dz
+		cPx[i],cPy[i],cPz[i] = px,py,pz
+	end
+end
+
 -- A rim baton A against box B: the capsule's contacts less those on a dome's cap, then
 -- each end's rim.
 capsuleRim = function(A, B, margin)
@@ -1742,6 +1785,9 @@ capsuleRim = function(A, B, margin)
 		end
 	end
 	C.n = j
+	if B.crown then
+		for i=before+1,j do grooveSupport(A,B,margin,i) end
+	end
 	local ec, rc, rho = A.ec, A.rc, A.rim
 	local reach = B.radius + r + margin
 	reach = reach * reach
