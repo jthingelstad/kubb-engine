@@ -203,3 +203,34 @@ test("a symmetric edge impact shares friction and reaches the face before loadin
 		end
 	end
 end)
+
+-- A glancing hit loads one end, then the other, then returns to
+-- the first. Spacing contacts on one body alone changed the third
+-- impulse when only the insertion order was reversed.
+test("the third transfer of a glancing strike is independent of body order",function()
+	local function glancing(reverse)
+		local w = W.new{stakes=false,fixtures=false,ground=false}
+		w.law = {g=0,drag=0}
+		local a,b = W.addBody(w,"kubb","a"),W.addBody(w,"kubb","b")
+		if reverse then a,b = b,a end
+		B.setPose(a,-0.013558203839750689,-0.07363580565510279,0.99807964218165179,
+			engine.quat.fromAxisAngle(1,0,0,0.027319830032734211))
+		B.setPose(b,0,0,1,1,0,0,0)
+		B.setVelocity(a,0.3310376750614677,3.716839660369704,1.7759100855901602,-13.797907731874012,0,0)
+		W.wake(a)
+		local before,at,loads = W.energy(w),nil,{}
+		w.onContact = function(t,_,other,_,n)
+			if not other or n<=0 then return end
+			if t~=at then at=t; loads[#loads+1]=0 end
+			loads[#loads] = loads[#loads]+n
+		end
+		W.step(w)
+		expect.truthy(W.energy(w)<before)
+		expect.eq(#loads,3)
+		return b,loads
+	end
+	local a,left = glancing(false)
+	local b,right = glancing(true)
+	for i=1,3 do expect.near(left[i],right[i],1e-9) end
+	for _,key in ipairs{"vx","vy","vz","wx","wy","wz"} do expect.near(a[key],b[key],1e-9,key) end
+end)
