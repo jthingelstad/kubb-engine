@@ -57,7 +57,7 @@ throw.tune = {
 	snapRadius = 0.25,    -- m: aimAt (snap) puts the circle onto a standing target this near
 	fixedAimHeight = false, -- development: plan the same strike through gaps between targets
 	carryArc = false, -- development: draw the baton through still air with drag
-	timedLimit = false, -- development: publish the last stop representable below sky
+	timedLimit = false, -- development: keep POWER and RELEASE within the timed throw
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
 	overDeg = 150,        -- backswing degrees past which the clock shows overpowered (11 o'clock)
@@ -719,6 +719,12 @@ function throw.defaultArc(s)
 	return plan.arcFor("baton", math.sqrt(dx * dx + dy * dy), s.law)
 end
 
+-- Both timed clients let the throw down at 175 degrees. Keep the centre
+-- of POWER at least one touch tick inside that limit, as for RELEASE.
+function throw.timedBackLimit()
+	if throw.tune.timedLimit then return 175 - 1 / tw.tune.touch.precision end
+end
+
 local function replan(s)
 	local kubb = s.projectile == "kubb"
 	if not s.stanceSet then
@@ -744,10 +750,15 @@ local function replan(s)
 		s.aimFace = nil
 	end
 	local sol = plan.solve(q, {})
+	-- A stance or aim change can lift the floor above the player's kept
+	-- ARC. Use the reachable line now and keep the choice for the return.
+	local raised
+	s.arcMin, raised = plan.arcFloor(q, throw.timedBackLimit())
+	if raised and sol.release < s.arcMin then
+		q.release = s.arcMin
+		plan.solve(q, sol)
+	end
 	s.sol = sol
-	-- the lowest release this throw can be planned at (plan.solve's drive floor, 0.16):
-	-- ARC's real range for the throw in hand (throw.controls)
-	s.arcMin = plan.arcFloor(q)
 	s.swivel, s.loftDeg = sol.swivel, sol.loft
 	s.planLevel, s.planMeter, s.planDirty = throw.levelFor(s), q.meter, false
 end

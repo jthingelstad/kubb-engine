@@ -199,6 +199,23 @@ radius used to change the power target even at a fixed distance. Only an
 explicit tap snaps in mixed practice. A King-only objective uses King height.
 Drills and targetless throws have separate plans.
 
+### Reachable POWER on the timed meter
+
+On a flat grass pitch, stand 0.8 m behind the baseline and aim straight
+at a base Kubb. At ARC 15 the previous plan put the centre of POWER at
+181.74° while both clients let the throw down at 175°. The development
+session raises only the lower limit of ARC until the solved backswing
+fits, leaving at least one touch tick before letdown. Here the limit
+becomes ARC 18.46, or about 8.15° of physical loft. The centre is
+reachable. Part of the late side of the bar can still be past letdown.
+The limit is independent of the human meter's band width.
+
+Moving the stance back up to the baseline restores a previously chosen
+lower ARC. A drill retains its own ARC range. The Playdate and released
+session plans retain their existing limits. Run
+`lua5.4 tests/lua/run.lua tests/lua/session/test_timed_power.lua tests/lua/session/test_throwlevel.lua`
+for stance, validation, replay and the two difficulty settings.
+
 ## Verify the playable profile
 
 `tools/development-profile.lua` supplies the switches for the local build

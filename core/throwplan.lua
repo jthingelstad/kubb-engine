@@ -766,12 +766,48 @@ end
 -- knee where nothing under it can be made), a thrown kubb's the knee. q is not changed.
 -- A client that steps ARC itself (the Playdate's B + up/down) steps from
 -- max(release, floor) and never under the floor, so a step always moves the throw.
+-- With a timed power limit, return a second value true if it raised the floor.
 local floorSol = {}
-function plan.arcFloor(q)
+function plan.arcFloor(q, maxBack)
 	if q.projectile == "kubb" then return plan.tune.driveKneeDeg end
 	local r = q.release
 	q.release = plan.tune.releaseMinDeg
 	local f = plan.solve(q, floorSol).release
+	if maxBack and floorSol.back > maxBack then
+		-- At long range even the knee can require more power than a tap
+		-- can deliver. Solve the actual arrival (including the wrist and
+		-- the leading end), keeping the reachable side of the bracket.
+		local lo, hi = f, plan.tune.releaseMaxDeg
+		local a = floorSol.back - maxBack
+		q.release = hi
+		local b = plan.solve(q, floorSol).back - maxBack
+		if b <= 0 then
+			-- As in driveFloor, Illinois steps avoid dozens of full solves
+			-- per aim frame. Measure the gap in actual backswing degrees.
+			local side = 0
+			for _ = 1, 24 do
+				local mid = hi - b * (hi - lo) / (b - a)
+				if not (mid > lo and mid < hi) then mid = (lo + hi) / 2 end
+				if mid == lo or mid == hi then break end
+				q.release = mid
+				local gap = plan.solve(q, floorSol).back - maxBack
+				if gap <= 0 then
+					hi, b = mid, gap
+					if gap >= -1e-6 then break end
+					if side == 1 then a = a / 2 end
+					side = 1
+				else
+					lo, a = mid, gap
+					if side == -1 then b = b / 2 end
+					side = -1
+				end
+			end
+			q.release = r
+			return hi, true
+		end
+		-- Outside the legal pitch even the top of ARC might be out
+		-- of range. No floor can fix that. Keep the physical plan.
+	end
 	q.release = r
 	return f
 end

@@ -298,6 +298,13 @@ local function tryPlan(ctx, rel, tilts, taps)
 		release = rel, meter = ctx.meter, surface = ctx.surface, law = ctx.law, spin = kubb and taps or 0, aimZ = ctx.aimZ,
 	}
 	local sol = plan.solve(q, {})
+	local maxBack = throw.timedBackLimit()
+	if not kubb and maxBack and sol.back > maxBack + TOL then
+		-- A planless action can try many angles at the same stance. Find
+		-- the timed floor once, retaining the planner's out-of-range fallback.
+		if not ctx.arcMin then ctx.arcMin = plan.arcFloor(q, maxBack) end
+		if sol.release < ctx.arcMin - TOL then return false, 1, "ARC is below the timed power floor" end
+	end
 	local stop = ctx.stop
 	-- the release verdict and the loft
 	if ctx.sky then
