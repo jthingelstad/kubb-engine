@@ -81,3 +81,53 @@ test("the sliding corner of a drill cannot add energy on sand", function()
 	t.contactOnPressure,t.groundDisk,t.warmClosing,B.tune.rounded,t.releaseDig=table.unpack(saved)
 	if not ok then error(err,0) end
 end)
+
+test("a King's sand landing is not repeated when the step grows", function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
+	local ok,err=pcall(function()
+		-- Flat on its long side. This short descent ends in the last
+		-- substep, then the slower King returns to an ordinary step.
+		local w=W.new{surface="sand",stakes=false}
+		local c=math.sqrt(0.5)
+		local k=W.launch(w,"king","king",0,4,0,c,0,c,0,0,0,-1.5,0,0,0)
+		k.z=k.z-B.lowestZ(k)+0.006
+		W.step(w)
+		expect.eq(k.impact,k.runNow)
+		local energy=W.energy(w)
+		W.step(w)
+		expect.truthy(k.dtNow>k.dtPrev)
+		expect.truthy(W.energy(w)<=energy,"the cached landing was scaled as sustained pressure")
+		W.run(w)
+		expect.eq(W.completion(w),"rest")
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=table.unpack(saved)
+	if not ok then error(err,0) end
+end)
+
+test("an untouched gap cannot wake a sleeping neighbour again",function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundSub,B.tune.rounded}
+	t.contactOnPressure,t.groundSub,B.tune.rounded=1,1,1
+	local function wakes(reverse,v,gap)
+		local a={kind="kubb",id="sliding",x=0,y=4}
+		local b={kind="kubb",id="settled",x=2*B.kinds.kubb.hx+gap,y=4}
+		local w=W.new{surface="snow",stakes=false,pieces=reverse and {b,a} or {a,b}}
+		local moving,asleep=w.byId.sliding,w.byId.settled
+		asleep.everAwake=true
+		W.wake(moving)
+		moving.vx=v
+		W.step(w)
+		return asleep.awake
+	end
+	local ok,err=pcall(function()
+		for _,reverse in ipairs{false,true} do
+			expect.eq(wakes(reverse,0.1,0.001),false)
+			expect.eq(wakes(reverse,-0.1,0.0001),false)
+			expect.eq(wakes(reverse,0.1,0.0001),true)
+		end
+	end)
+	t.contactOnPressure,t.groundSub,B.tune.rounded=table.unpack(saved)
+	if not ok then error(err,0) end
+end)

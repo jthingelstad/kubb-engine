@@ -121,3 +121,42 @@ test("a trial impulse cannot make a separated corner bounce",function()
 	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,B.tune.rounded=table.unpack(saved)
 	if not ok then error(err,0) end
 end)
+
+-- A sleeping Kubb 18 cm behind the drill is close enough to trigger
+-- narrow steps, but the moving Kubb is travelling away and never hits it.
+test("nearby untouched wood cannot change the first landing",function()
+	local t=W.tune
+	local saved={t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded,W.loneFlight}
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded=1,1,1,1,1,1
+	local function impact(side,spin,h,near)
+		local w=W.new{surface="grass",stakes=false,ground=tw.ground.build(0),side=side}
+		if near then W.addPiece(w,{kind="kubb",id="behind",x=0.4,y=3.82}) end
+		local b=W.launchDrill(w,"k",0.4,4,0,-28,7,43,18,spin,1,0)
+		b.z=b.z-B.lowestZ(b)+h
+		for _=1,10 do
+			W.step(w)
+			if w.firstContact then break end
+		end
+		expect.eq(w.firstContact.with,"ground")
+		expect.truthy(not w.firstHit)
+		if near then expect.truthy(not w.byId.behind.everAwake) end
+		return {w.firstContact.t,b.vx,b.vy,b.vz,b.wx,b.wy,b.wz,B.kinetic(b)}
+	end
+	local ok,err=pcall(function()
+		for _,side in ipairs{"A","B"} do
+			for _,spin in ipairs{-69,-47,-25,25,47,69} do
+				for _,h in ipairs{0.006,0.012,0.021} do
+					W.loneFlight=false
+					local nearby=impact(side,spin,h,true)
+					for _,fast in ipairs{false,true} do
+						W.loneFlight=fast
+						local empty=impact(side,spin,h,false)
+						for i,v in ipairs(nearby) do expect.near(empty[i],v,1e-8) end
+					end
+				end
+			end
+		end
+	end)
+	t.contactOnPressure,t.groundDisk,t.warmClosing,t.releaseDig,t.groundSub,B.tune.rounded,W.loneFlight=table.unpack(saved)
+	if not ok then error(err,0) end
+end)
