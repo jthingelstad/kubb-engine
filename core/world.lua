@@ -112,6 +112,7 @@ world.tune = {
 	                       -- first step since 1.0 (from 4 s into a throw in 0.18)
 	warm = 0.9,            -- fraction of last step's ground impulses applied up front
 	gyro = true,           -- gyroscopic term (torque-free precession; implicit, stable)
+	freeTurn = 0,          -- exact symmetric-top motion between contacts, absent air torque
 	flightTurns = 4,       -- a drilled kubb's turn in flight (the air's turn, the gyroscopic term
 	                       -- and its attitude) is stepped this many times a step: a drill spinning
 	                       -- at 25 rad/s or more precesses too far in one 1/240 s step (docs/notes/physics.md,
@@ -774,6 +775,13 @@ local BX, BY, BZ, BR, AW, SPD, NXT = {}, {}, {}, {}, {}, {}, {}
 -- Per awake body, its velocity before this step's forces (world.step stage 1),
 -- for the trapezoid move of a body with no contact (stage 5)
 local OVX, OVY, OVZ = {}, {}, {}
+local OWX, OWY, OWZ = {}, {}, {}
+local function rememberMotion(b, i)
+	OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
+	if world.tune.freeTurn > 0 then
+		OWX[i], OWY[i], OWZ[i] = b.wx, b.wy, b.wz
+	end
+end
 -- Bodies woken in this step's pair loop (indices), and for each the index below
 -- which its pairs with sleepers were passed untested (world.step).
 local WK, WLO = {}, {}
@@ -1912,7 +1920,8 @@ local function loneStep(w, b, t, P)
 	-- the turn: a drill in flight takes the air's turn and the gyroscopic
 	-- term in substeps as it moves (flightTurn); anything else here
 	local drillTurn = b.aeroK and b == w.projectile and not w.firstContact
-	if not drillTurn and t.gyro then gyro(b, dt) end
+	local freeTurn = t.freeTurn > 0 and t.gyro and b.Ix == b.Iy and (not drillTurn or b.aeroK == 0)
+	if not freeTurn and not drillTurn and t.gyro then gyro(b, dt) end
 	b.groundImpulse = 0
 	b.plough = 0   -- in the air: as the full step does for a body off the ground
 	-- 2-4. no contacts
@@ -1922,7 +1931,9 @@ local function loneStep(w, b, t, P)
 	-- 5. integrate (no contact: the trapezoid move, as world.step's stage 5)
 	local h = 0.5 * dt
 	moveFree(b, vx, vy, vz, h)
-	if drillTurn then
+	if freeTurn then
+		body.freeTurn(b, wx, wy, wz, dt)
+	elseif drillTurn then
 		flightTurn(w, b, dt, t.flightTurns, t.gyro)
 	else
 		local qw, qx, qy, qz = b.qw, b.qx, b.qy, b.qz
@@ -2003,7 +2014,7 @@ end
 -- needs this body's own velocity before gravity, just like an awake body.
 local function wakeInStep(b, i, stamp, dt, g)
 	wake(b)
-	OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
+	rememberMotion(b, i)
 	b.vz = b.vz - g * dt
 	b.groundImpulse = 0
 	b.wokeStep = stamp
@@ -2104,7 +2115,7 @@ local function run(w, t, dt, stamp, P)
 		end
 		if take then
 			awakeCount = awakeCount + 1
-			OVX[i], OVY[i], OVZ[i] = b.vx, b.vy, b.vz
+			rememberMotion(b, i)
 			b.vz = b.vz - g * dt
 			if inAir and b == proj then
 				airDrag(w, b, dt)
@@ -2816,7 +2827,13 @@ local function run(w, t, dt, stamp, P)
 			else
 				moveFree(b, OVX[i], OVY[i], OVZ[i], h)
 			end
-			if inAir and b == proj and b.aeroK and b.cStep ~= stamp then
+			local drillTurn = inAir and b == proj and b.aeroK
+			if b.cStep ~= stamp and t.freeTurn > 0 and useGyro and b.Ix == b.Iy
+				and (not drillTurn or b.aeroK == 0) then
+				-- The implicit gyro prediction belongs to the contact
+				-- solver. Without a load, start from the original spin.
+				body.freeTurn(b, OWX[i], OWY[i], OWZ[i], dt)
+			elseif drillTurn and b.cStep ~= stamp then
 				-- the thrown piece in flight: its turn in substeps (flightTurn)
 				flightTurn(w, b, dt, t.flightTurns, useGyro)
 			else

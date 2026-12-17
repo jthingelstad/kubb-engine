@@ -186,6 +186,26 @@ function body.setVelocity(b, vx, vy, vz, wx, wy, wz)
 	b.wx, b.wy, b.wz = wx or 0, wy or 0, wz or 0
 end
 
+-- Exact torque-free motion for a symmetric body (Ix = Iy). Its world
+-- angular momentum L and axial spin are constant. Write the angular
+-- velocity as L/Ix plus a turn about local z. The first rotates the
+-- entire frame on the left, the second spins within it on the right.
+function body.freeTurn(b, wx, wy, wz, dt)
+	local ax, ay, az = b.r13, b.r23, b.r33
+	local turn = (1 - b.Iz / b.Ix) * (wx * ax + wy * ay + wz * az)
+	local x, y, z = wx - turn * ax, wy - turn * ay, wz - turn * az
+	local rate = sqrt(x*x + y*y + z*z)
+	if rate == 0 then return end
+	local qw, qx, qy, qz = quat.fromAxisAngle(x/rate, y/rate, z/rate, rate*dt)
+	qw, qx, qy, qz = quat.mul(qw, qx, qy, qz, b.qw, b.qx, b.qy, b.qz)
+	if turn ~= 0 then
+		qw, qx, qy, qz = quat.mul(qw, qx, qy, qz, quat.fromAxisAngle(0, 0, 1, turn*dt))
+	end
+	b.qw, b.qx, b.qy, b.qz = quat.normalize(qw, qx, qy, qz)
+	body.updateDerived(b)
+	b.wx, b.wy, b.wz = x + turn*b.r13, y + turn*b.r23, z + turn*b.r33
+end
+
 -- World inverse inertia times a vector.
 function body.invInertiaMul(b, x, y, z)
 	return b.i11 * x + b.i12 * y + b.i13 * z,
