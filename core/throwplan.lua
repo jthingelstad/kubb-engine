@@ -1496,10 +1496,27 @@ function plan.shortLoft(sol, loft, back)
 	return loft
 end
 
+-- II.B.1 allows a straight baton from an advantage line at field Kubbs.
+-- The recorded tilt still checks the hand and stroke. With a locked level
+-- grip it describes no actual rotation. Only the solved grip and the
+-- pitch before the throw can establish this exception.
+function plan.batonLegal(sol, launch, setup)
+	if abs(launch.tilt) <= plan.tune.legalTiltDeg then return true end
+	if sol.armShare ~= 0 or not flight.levelGrip(launch.tumble, launch.tip) then return false end
+	if not setup or not setup.forwardY or setup.forwardY <= setup.lineY then return false end
+	local other = setup.side == "A" and "B" or "A"
+	for _, p in ipairs(setup.items or setup.pieces) do
+		if p.kind == "kubb" and p.role == "field" and p.half == other and not p.toppled then
+			return true
+		end
+	end
+	return false
+end
+
 -- The launch for swing result `r` against the solution `sol`. r: back,
 -- releaseAngle, flickFrac, smoothness, shake, pull (+1 / -1), how ("stopped"
 -- or "sky"). opts = { projectile, tilt (planned degrees, a baton), spin
--- (planned taps, a kubb: + rolls right), level, nerves, handTilt, arcOnly } (projectile and
+-- (planned taps, a kubb: + rolls right), level, nerves, handTilt, arcOnly, setup } (projectile and
 -- level default to the solution's; nerves: nil or false none, true draws
 -- them from a stream seeded by the swing and the plan (plan.swingSeed: a
 -- player's throw), or a stream (plan.rng: the computer's own) to draw them
@@ -1509,7 +1526,7 @@ end
 -- release pose at every power and stop. Timing moves the line only.
 -- Fills and returns `out`:
 --   speed, loft, swivel, tilt, tumble   the launch (world.launchBaton's arguments)
---   legal      false for a helicopter: |tilt| over legalTiltDeg (a baton; a kubb is always legal)
+--   legal      false for a helicopter (batonLegal, using setup for a straight field throw)
 --   powerV     -1 short, 0 on, 1 long: the power the throw got (backswing times flick)
 --              against the power target; -2 slow: the backswing was enough, the flick was not
 --   releaseV   -1 early, 0 on, 1 late (low/on/high on the crank)
@@ -1625,7 +1642,6 @@ function plan.launch(sol, r, opts, out)
 			tilt = tilt + r.cantDeg
 		end
 		out.tilt = tilt
-		out.legal = (tilt < 0 and -tilt or tilt) <= t.legalTiltDeg
 		-- the release's tumble: the plan's rate (a solve without one: worked
 		-- out here), the flick's share of it, and the nerves' turns
 		local rate, T = sol.tumble, sol.flightT
@@ -1655,6 +1671,7 @@ function plan.launch(sol, r, opts, out)
 			out.tip = plan.armTip(stop) + (sol.wristAngle or 0)
 			out.tumble, out.sdTurns = plan.launchRate(sol,out.speed), 0
 		end
+		out.legal = plan.batonLegal(sol, out, opts.setup)
 	end
 	if kubb then out.tip = nil end
 	return out

@@ -278,6 +278,49 @@ trial("the leading end meets the face throughout the arm transition",function()
 	end
 end)
 
+trial("the recorded cant can only tilt a turning baton on the advantage line",function()
+	local session,check = tw.web.session,tw.web.check
+	local function at(d,role)
+		local s = session.new{mode="match",seed=7,cpu="B",
+			start={year=2026,month=12,day=16,hour=9,min=0}}
+		local setup = s.setup
+		setup.forwardY,setup.advY = 4.15-d,4.15-d
+		setup.targets = {"k"}
+		setup.pieces = {{id="k",kind="kubb",role=role,half="B",x=1.32,y=4.15}}
+		T.prepare(s.ts,setup)
+		s:setStance(1.32,setup.forwardY)
+		s:setTarget(1.32,4.15,false)
+		s:setTilt(20)
+		return s
+	end
+	for _,d in ipairs{1,1.5} do
+		local s=at(d,"field")
+		local p=s.ts.sol
+		local L,how=T.playerLaunch(s.ts,{back=p.back,releaseAngle=p.release,flickFrac=1,
+			smoothness=1,pull=1,how="stopped",cantDeg=11})
+		expect.eq(L.tilt,31)
+		expect.eq(L.legal,d==1)
+		local a=s:throwAction(L,how,{back=p.back,stop=p.release,input="touch",cant=L.cant,verdicts=L})
+		local peer=at(d,"field")
+		local r=check.throw(peer,a)
+		expect.truthy(r.ok,tostring(r.why))
+		if d==1 then
+			expect.eq(check.throw(at(d,"base"),a).ok,false)
+			local setup=peer.setup
+			setup.forwardY=setup.lineY
+			expect.eq(P.batonLegal(peer.ts.sol,L,setup),false)
+			a.swing.cant=2
+			expect.eq(check.throw(peer,a).ok,false)
+			a.swing.cant=L.cant
+			a.launch.tumble=0.01
+			expect.eq(check.throw(peer,a).ok,false)
+			a.launch.tumble=0
+		end
+		a.launch.legal=not a.launch.legal
+		expect.eq(check.throw(peer,a).ok,false)
+	end
+end)
+
 -- The clients both submit a timed touch stroke. Check its wire form
 -- against a fresh match with the same line, including the transition.
 trial("timed release validates and altered launch fields are rejected",function()

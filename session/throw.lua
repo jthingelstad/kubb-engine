@@ -1448,7 +1448,7 @@ end
 function throw.playerLaunch(s, r)
 	local kubb = s.projectile == "kubb"
 	-- (no level: the solution's, the person's meter at this distance)
-	local o = { projectile = kubb and "kubb" or "baton", tilt = s.tilt, spin = s.spin, arcOnly = true }
+	local o = { projectile = kubb and "kubb" or "baton", tilt = s.tilt, spin = s.spin, arcOnly = true, setup = s }
 	if stale(s) then replan(s) end
 	local L = plan.launch(s.sol, r, o, {})
 	return L, kubb and "drill" or "baton"

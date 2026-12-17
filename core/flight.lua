@@ -325,6 +325,12 @@ function flight.new(law)
 	}
 end
 
+-- With no turn and the long axis pointing down the line, the choice of
+-- turn plane is immaterial. Allow roundoff in the sum of arm and wrist.
+function flight.levelGrip(rate, tip)
+	return rate == 0 and tip ~= nil and math.abs(tip - math.pi / 2) < 1e-12
+end
+
 -- Start a throw. tiltDeg comes from the swing (0 = clean). h, fwd, tip: the
 -- hand (flight.handAt; nil: handHeight at the feet, upright).
 function flight.launch(fl, x, lineY, swivel, loftDeg, speed, tumbleRate, tiltDeg, h, fwd, tip)

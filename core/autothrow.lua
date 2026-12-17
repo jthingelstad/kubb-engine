@@ -384,7 +384,7 @@ function autothrow.choose(s, r, scale, level)
 	-- the nerves are the player's (tw.plan.launch), drawn from this stream;
 	-- scale 0 is the clean throw, no nerves either
 	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = q.spin, level = launchLevel,
-		nerves = scale > 0 and r or nil, handTilt = handTilt }, {})
+		nerves = scale > 0 and r or nil, handTilt = handTilt, setup = s }, {})
 	local a = { x = st.x, y = st.y, swivel = L.swivel, loftDeg = L.loft, speed = L.speed,
 		tumbleRate = L.tumble, tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = it.on,
 		tip = L.tip }

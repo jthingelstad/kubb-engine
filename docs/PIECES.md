@@ -210,6 +210,14 @@ the selected plane. At −20°, 0° and +20° the same one-meter timed input
 used to take three, five and two. Now its entire timeline is identical
 at all three settings, including the contacts after impact.
 
+Rule II.B.1 permits a straight throw from the advantage line at field
+Kubbs ([rules notes, p5.1](reference/observations/web-us-rules-v4.md)).
+In that situation, a 20° TILT setting plus 11° of finger cant used to
+produce a helicopter call on an end-on baton with zero angular velocity.
+Keep both numbers in the action. The validator reconstructs the grip and
+uses the receiving pitch to check the exception. The same 31° on a
+turning baton is still illegal.
+
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted
 timed releases. At ARC 165 a stop of 179.9996° used to round onto the
