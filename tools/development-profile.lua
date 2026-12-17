@@ -23,3 +23,4 @@ tw.world.tune.warmClosing = 1
 tw.world.tune.releaseDig = 1
 tw.world.tune.groundSub = 1
 tw.web.throw.tune.timedLimit = true
+tw.world.tune.supportDrag = 1
