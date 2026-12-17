@@ -1,0 +1,112 @@
+import "session/api"
+import "session/session"
+import "session/check"
+tw.web.session.useTune("pointer")
+local P, T = tw.plan, tw.web.throw
+local function trial(title,run)
+	test("short hand: "..title,function()
+		local hand,shape = P.tune.flatHand,tw.body.tune.rounded
+		P.tune.flatHand,tw.body.tune.rounded = 1,1
+		local ok,err = pcall(run)
+		P.tune.flatHand,tw.body.tune.rounded = hand,shape
+		if not ok then error(err,0) end
+	end)
+end
+
+local function solve(d, arc, target, meter)
+	return P.solve({ px=0,py=0,tx=0,ty=d,meter=P.meter(meter),surface="grass",
+		aimZ=P.aimZFor(target),release=arc or P.arcFor("baton",d) },{})
+end
+
+local function launch(s,power,offset)
+	return P.launch(s,{back=power or s.back,releaseAngle=s.release+(offset or 0),
+		flickFrac=1,pull=1,smoothness=1,how="stopped"},{arcOnly=true},{})
+end
+
+trial("a blast is level through impact at any power, tap and meter",function()
+	for _,level in ipairs{"easy","standard","hard"} do
+		local s=solve(1,nil,"kubb",level)
+		local touch=solve(1,45,"kubb",level)
+		expect.truthy(touch.loft>s.loft and touch.speed<s.speed)
+		for _,power in ipairs{s.back-15,s.back,s.back+15} do
+			local early,late=launch(s,power,-5),launch(s,power,5)
+			expect.truthy(early.swivel>late.swivel)
+			for _,L in ipairs{early,late} do
+				expect.near(L.tip,math.pi/2,1e-12)
+				expect.eq(L.tumble,0)
+				expect.eq(L.loft,s.loft)
+			end
+		end
+	end
+end)
+
+trial("neither the old turn switch nor the hand joins jump in two millimetres",function()
+	for _,target in ipairs{"kubb","king",false} do
+		for _,arc in ipairs{false,1,6,8,15,45,90,135,165} do
+			for _,d in ipairs{0.97,P.tune.flatUntil,1.5,tw.flight.tune.nearM} do
+				local a,b = solve(d-0.001,arc,target or nil),solve(d+0.001,arc,target or nil)
+				for _,back in ipairs{false,100} do
+					local l,r=launch(a,back),launch(b,back)
+					for k,epsilon in pairs{tip=0.02,loft=0.08,speed=0.06,tumble=0.10} do
+						expect.near(l[k],r[k],epsilon,table.concat({tostring(target),tostring(arc),d,k},"/"))
+					end
+				end
+			end
+		end
+	end
+end)
+
+trial("one metre reaches wood before ground in both frames",function()
+	for _,side in ipairs{"A","B"} do
+		for _,offset in ipairs{-0.03,0,0.03} do
+			local s=T.new{surface="grass"}
+			T.prepare(s,{side=side,lineY=0,forwardY=3.15,advY=3.15,projectile="baton",
+				batonId="b",targets={"k"},pieces={{kind="kubb",id="k",x=1.32,y=4.15,half="B",role="field"}}})
+			T.setTarget(s,1.32+offset,4.15,false)
+			T.setStance(s,1.32,3.15)
+			local L,how=T.playerLaunch(s,{back=s.sol.back,releaseAngle=s.sol.release,
+				flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+			local _,result=T.fire(s,L,how)
+			expect.eq(result.firstContact.with,"k")
+			expect.eq(result.completion,"rest")
+			expect.truthy(result.bodies.k.toppled)
+		end
+	end
+end)
+
+-- The clients both submit a timed touch stroke. Check its wire form
+-- against a fresh match with the same line, including the transition.
+trial("timed release validates and altered launch fields are rejected",function()
+	local session,json,check = tw.web.session,tw.web.json,tw.web.check
+	local function at(d)
+		local s = session.new{mode="match",seed=7,cpu="B",maxTurns=4,
+			start={year=2026,month=12,day=16,hour=9,min=0},
+			teams={A={name="Ada",players={{name="Ada",level="club",key="m1"}}},
+				B={name="Computer",players={{name="Computer"}}}}}
+		s.setup.forwardY,s.ts.forwardY = 4.6,4.6
+		s:setStance(0,4.6)
+		s:setTarget(0,4.6+d,false)
+		return s
+	end
+	for _,d in ipairs{1,1.1,1.35,1.75,1.999,2.001} do
+		local s = at(d)
+		local p = s:aimView().plan
+		local back,stop = (p.powerLo+p.powerHi)/2, p.release
+		local points = {{phase="down",timed=true,x=0,y=0,t=0},
+			{x=0,y=back/600,t=0.3},{x=0,y=back/600,t=0.4}}
+		local n = math.max(2,math.ceil((back+stop)/1300*120))
+		for i=1,n do
+			local angle=(back+stop)*i/n
+			points[#points+1]={phase=i==n and "up" or nil,x=0,y=(back-angle)/600,t=0.4+angle/1300}
+		end
+		local a=assert(s:frame{touch=points}.action)
+		local wire=json.encode(a)
+		local r=check.throw(at(d),json.decode(wire))
+		expect.truthy(r.ok,d.." m "..tostring(r.why))
+		for _,key in ipairs{"tip","tumble","loft"} do
+			local bad=json.decode(wire)
+			bad.launch[key]=bad.launch[key]+0.1
+			expect.eq(check.throw(at(d),bad).ok,false,"modified "..key)
+		end
+	end
+end)

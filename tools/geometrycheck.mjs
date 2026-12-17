@@ -2,8 +2,8 @@
 import {readFileSync} from 'node:fs';
 import {createEngine} from '../tests/node/wasm.mjs';
 const [model, mode] = process.argv.slice(2);
-if (!['control','rounded'].includes(model) || !['groups','flat','drops','matches','terrain'].includes(mode)) {
-  throw Error('node tools/geometrycheck.mjs control|rounded groups|flat|drops|matches|terrain');
+if (!['control','rounded'].includes(model) || !['groups','sweep','player','flat','drops','matches','terrain'].includes(mode)) {
+  throw Error('node tools/geometrycheck.mjs control|rounded groups|sweep|player|flat|drops|matches|terrain');
 }
 const {lua} = await createEngine();
 try {
