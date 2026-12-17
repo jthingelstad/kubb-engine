@@ -5,16 +5,43 @@ Use [U.S. Championship Rules v4.0, section I.B](https://www.usakubb.org/_files/u
 for the envelopes. The King uses the upper size. Weights are recommendations.
 Photos inform the profiles where the rules leave them open.
 
-| Piece | Millimeters | Recommended g | Session control g | Study assumptions |
-|---|---|---|---|---|
-| Kubb | 70 × 70 × 150 | 300–500 | 460 | 6 mm long edges, 1.5 mm returns at the ends |
-| Baton | Ø44 × 300 | 200–300 | 320 | flat ends, 7 mm rim |
-| King | 90 × 90 × 300 | 800–1,300 | ~1,521 | nine tips, legacy 7.3% groove depth |
-| Pin | Ø19 × 150 exposed | — | fixed | 2 mm rim, estimated exposed length 130–135 mm on one set |
+| Piece | Millimeters | Recommended g | Field g | Session control g | Profile assumptions |
+|---|---|---|---|---|---|
+| Kubb | 70 × 70 × 150 | 300–500 | 400 | 460 | 6 mm long edges, 1.5 mm end returns |
+| Baton | Ø44 × 300 | 200–300 | 250 | 320 | flat ends, 7 mm rim |
+| King | 90 × 90 × 300 | 800–1,300 | 1,200 | ~1,521 | nine tips, 6 mm flats, 21.9 mm cut depth |
+| Pin | Ø19 × 150 exposed | — | fixed | fixed | 2 mm rim, estimated exposure on one set 130–135 mm |
 
-The radius estimates still need verification. The control values were wrongly described
-as scale readings. The King uses the Kubb density over a full box. Keep mass fixed
-in the shape comparison. The baton and King control weights exceed the recommendations.
+Field masses are nominal choices within the recommendations. Neither column
+records scale readings. The historical session derived King mass from the
+density of the Kubb over a full box. That and the old baton override exceed
+the recommended ranges. Pin dimensions, radii and the crown cuts remain
+estimates. About 80 mm of buried pin is separate from its exposed height.
+
+## Current offline build, December 17
+
+- Computer batons now use the player's arm and wrist model. The level
+  still controls the computer's errors, including on King shots. No random
+  error enters a human release. When watching the computer, the guide
+  uses its chosen stance and ARC. The throw still accepts an off-center aim.
+- Ground drag used to switch abruptly as a block passed about 30°.
+  Blend end and side resistance by the squared vertical component of
+  its long axis and its complement. Apply resistance at contacts carrying
+  pressure, including the slip created by spin. Limit the impulse so the
+  combined force and torque cannot add kinetic energy. The blend and
+  turf coefficients need field evidence.
+- A returned Kubb could overlap a standing neighbor before the next
+  launch. Check the occupied space at the return, even on the last throw.
+- For a shaft over a crown groove, retain the other flank when it also
+  lies in contact range. Otherwise a micrometer either way can reverse
+  recoil as the single nearest tooth changes. Tests cover either groove
+  axis, reflected setups, gaps, contact order and recoil after one step.
+
+Run the focused checks with
+`lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,shared_hand,cpu_guide,packed_impact,support_drag}.lua`
+in a shell with brace expansion. For a visual comparison generate the
+inspector below. The ordinary engine and its replays keep their old profile.
+Earlier results farther down are checkpoints in the development history.
 
 ## Ownership
 
@@ -34,10 +61,16 @@ in the shape comparison. The baton and King control weights exceed the recommend
 - The rounded profile uses a cylinder with flat ends and a circular lip for
   batons and pins. The field sets the pin height before the final bounding
   radius is computed. Both client meshes use the same dimensions.
-- Known approximations include the King's uncut contact top and the finite
-  sampling of the lips after searching for the deepest contact. Inertia
-  still uses uniform boxes and a cylinder. Mass centers are at the model origins.
-  The inspector shows ideal surfaces. It does not claim a perfect collision mesh.
+- The carved King now uses the same crossed grooves for distance queries,
+  crown edges, the mesh and the normalized contour exported to both painters.
+  The flat painters simplify the interior when looking down. The ground
+  support and broad phase still bound the tips by the outer envelope.
+  Rim contacts use finite samples. The inspector shows the ideal surface.
+- Compute volume and moments from sections through the rounded stock,
+  including the cuts. The simulation still places mass centers at the
+  model origins. Uniform wood would put the King's center about 6.19 mm
+  below its origin. The inspector reports this separately. Moving the
+  reference frame would also affect poses, support, replay and rendering.
 
 ## Reproduce from the engine root
 
@@ -180,31 +213,30 @@ or use `development player` for one meter. Compare with `control groups`
 Each cell totals fallen Kubbs on 42 throws, excluding the single targets.
 ARC 45 is a slider setting. The actual launch angle varies with distance.
 
-| m | Control | Development | Control ARC 45 | Development ARC 45 |
+| m | Control | Field | Control ARC 45 | Field ARC 45 |
 |---:|---:|---:|---:|---:|
-| 1 | 106 | 159 | 16 | 51 |
-| 1.5 | 130 | 159 | 58 | 42 |
-| 1.75 | 123 | 139 | 66 | 40 |
-| 1.8 | 128 | 138 | 78 | 45 |
-| 1.85 | 124 | 145 | 84 | 45 |
-| 1.999 | 120 | 143 | 23 | 45 |
-| 2.001 | 100 | 143 | 32 | 46 |
+| 1 | 106 | 133 | 16 | 42 |
+| 1.5 | 130 | 120 | 58 | 38 |
+| 1.75 | 123 | 119 | 66 | 38 |
+| 1.8 | 128 | 127 | 78 | 38 |
+| 1.85 | 124 | 121 | 84 | 38 |
+| 1.999 | 120 | 119 | 23 | 40 |
+| 2.001 | 100 | 125 | 32 | 30 |
 
-All 294 default group throws hit wood first and knocked at least one down.
-At one meter, 40/42 took at least three. The packed row took 19 of 30,
-up from 7 on control. The centered timed practice shot takes five.
-At 1.8 m the centered sweep still takes only the last piece. Over the six
-longer distances, defaults took 867 vs 725 and ARC 45 took 263 vs 341.
-These are repeatable stress cases. Small input changes still matter.
+All 294 default group shots reached wood first. At 1 m, 32/42 took
+at least three. Over the longer distances the field default took 731
+vs 725 on control. ARC 45 took 222 vs 341. These are synthetic layouts,
+including reflected cases. Comparing with the previous preview matters
+too. It took 159 at 1 m and 867 farther out, with 51 and 263 at ARC 45.
+The current sweep shows a loss relative to that build.
 
-Use `node tools/geometrycheck.mjs development sweep --core-masses` for
-an isolated comparison with 400 g Kubbs, a 250 g baton and a 1,200 g King.
-Set the masses before applying the host tune so the plan, drag and inertia
-follow them. Keep the shape, materials, distances and requested swings.
-Default one-meter totals fell from 159 to 140 and longer totals from
-867 to 740. The set of fallen pieces changed on 124 of 294 default group
-throws. Both hosts agreed on the 672 rows. This comparison stays out of
-the game. These are choices within the ranges, not measured set averages.
+Use `node tools/geometrycheck.mjs development sweep --legacy-masses` to
+restore the historical mass overrides alone on the current profile.
+In the earlier isolated mass comparison, moving to the in-range values
+took totals from 159 to 140 and from 867 to 740. The set of fallen pieces
+changed on 124 of 294 default group shots. The new inertia and turf work
+came afterwards. Do not attribute the full difference to one change.
+
 Older `tools/arrivalprobe.lua` sweeps could label both trials differently
 while using 460 g and 320 g in both. The tool now switches the override and
 checks both orders in the development suite.
@@ -213,21 +245,26 @@ Run `node tools/geometrycheck.mjs development ticks` for 224 paired
 direct shots. Hold release fixed and compare ideal power with the nearest
 touch tick and its two neighbors. These probes isolate power rounding.
 Actual timed controls run in the two client tests. Compare the raw ground
-seed 0 and practice seed 2086116039, on both sides. The one-meter packed
-row clears on every practice variant. At 1.8 m all 16 packed variants
-leave the first four up. Putting those same five pieces in contact takes
-two in 12 cases and one in the other four. The 1.8 m centered drive reaches
-the first Kubb at 228.1 ms and the last at 249.5 ms in the raw sweep.
-The same layout at ARC 45 sees the first impact at 407.3 ms. The first
-piece peaks at 931 mJ against 2,941 mJ on default. None fall at ARC 45.
-These throws reach the wood and transfer energy down the entire row.
-In the centered practice row, the second Kubb reverses the first one's
-rotation on contact at both distances. At 1.8 m the baton then reaches
-grass about 32 ms after the first hit, compared with 55 ms at 1 m.
-Later it pushes below the first Kubb's center and helps it stand back up.
-On a phone-sized web pitch, moving the aim 15 mm off center took three
-or four on the default throws at 1.5, 1.8 and 2 m. No automatic aim offset
-is applied. These results describe one layout.
+seed 0 and practice seed 2086116039, on both sides. With the centered 1 m practice shot the middle tick took four and
+the adjacent ticks took three each. The earlier saved 7.0034 m/s throw
+still clears all five. At 1.8 m the 16 centered packed variants each
+took only the rear Kubb. On the raw pitch, impact propagated from the
+first piece at 228.1 ms to the last at 250.5 ms. ARC 45 reached the
+first at 407.8 ms. Its peak kinetic energy was 726 mJ against 2,312 mJ
+on default. None fell on that arc.
+
+At 1.8 m with the same swing, the first impact time, energy and impulse
+match a single target in both pitch directions at default and ARC 45,
+90 and 165. The baton reaches wood before grass. The next Kubb can
+reverse the front one's rotation. After the baton hits grass, a later
+push below center can help the front piece back up. In mobile Chromium,
+a 15 mm drag right took two at 1.5, 1.8 and 2 m where center took one.
+There is no automatic offset or additional knockdown force.
+
+### Earlier checks and implementation notes
+
+The tests below document the steps leading to the current profile.
+The historical counts and timings apply to their respective builds.
 
 The circular end used to pick contact points from the baton's own
 orientation within five degrees of a square hit. Rolling the wood around
