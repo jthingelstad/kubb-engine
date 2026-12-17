@@ -352,3 +352,17 @@ test("palette: kubbCall wood.palette", function()
 	local all = call("wood.palette")
 	expect.eq(all.scenes.night.ground.sky, 0x02040b)
 end)
+
+test("the rounded study exports watertight models including the carved crown", function()
+	local old = tw.body.tune.rounded
+	tw.body.tune.rounded = 1
+	local ok, err = pcall(function()
+		for _,kind in ipairs{"kubb","king","baton","stake"} do
+			local m = wood.piece(kind).mesh
+			expect.truthy(closed(m), kind.." isn't watertight")
+			if kind ~= "king" then expect.truthy(woundOutward(m),kind) end
+		end
+	end)
+	tw.body.tune.rounded = old
+	if not ok then error(err,0) end
+end)

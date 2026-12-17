@@ -339,16 +339,16 @@ census of 2026-11-21.
   baton takes 4 or 5 of a tight group (owner-2026-11-28#s9). The release sets the attitude:
   lower, more upright; at 3 or 4 o'clock, flat (owner-2026-11-28#s6). A good player turns
   half a turn at 4 m, the held end meeting the kubb squarely, and one turn at 8 m
-  (owner-2026-11-28#s7). He also gave the pieces' real weights and shapes, which the engine
-  does not have: kubbs 460 g and batons 320 g against 400 and 250 (owner-2026-11-28#s1); a
+  (owner-2026-11-28#s7). The comparison used legacy estimates for the weights,
+  kubbs 460 g and batons 320 g against 400 and 250 (owner-2026-11-28#s1); a
   baton's ends flat with a rounded rim, not domes (owner-2026-11-28#s2,
-  owner-2026-11-28#s3); a kubb's long edges bevelled (owner-2026-11-28#s4). This is
+  owner-2026-11-28#s3); a kubb's long edges softened (owner-2026-11-28#s4). This is
   `field.square`; it agrees with Dickinson's full turn and not with Weakland's corner.
   Measured the same day (`tools/arrivalprobe.lua`, engine 1.4.2; docs/notes/throw.md "How
   batons arrive"): the engine's own physics already rewards that arrival. Set directly, a
   baton level and head on gives a lone kubb 0.41 to 0.44 of its energy against 0.23 to 0.27
   upright and 0.11 to 0.17 mid-turn with the lower end leading, and fells 4.3 to 5.0 of a
-  touching column of five at 8 m/s against 1.0 to 1.5; the real weights change little. But
+  touching column of five at 8 m/s against 1.0 to 1.5; the alternative weights change little. But
   the engine's planned throws do not arrive that way: the baton leaves the hand upright at
   every release, so the planned half turn arrives upright from 5 m out (the pro computer
   within 20 degrees of level 1 to 11% of the time, a person's dead-centre swing never),

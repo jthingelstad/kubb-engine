@@ -2010,6 +2010,13 @@ drawing its scene; the game file's Surface line reads `Grid`.
 The pieces as 3D models (core/wood.lua; Jamie, 2026-12-04: "the models themselves should be
 in the engine"). No session is needed and a job in flight does not refuse them.
 
+- When `engineVersion.features` includes `pieceGeometry` after `useTune`, read
+  `wood.geometry` once per engine. The dictionary keys are kubb, king, baton and
+  stake. Each entry contains its size, `outline` (unique mesh vertices in local
+  meters, triples in x, y, z order), `static` and for moving pieces `mass` (kg),
+  `center` (m) and principal `inertia` (kg m²). Blocks carry `sideRadius`,
+  `endRadius`, `section` and `endSection` (x, y, outward x, outward y).
+  `crownDepth` is in meters. See [piece checks](PIECES.md).
 - `kubbCall("wood.piece", { kind, set, look, team })` -> `{ kind, size, mesh, paint }`.
   `kind` is `kubb`, `king`, `baton` or `stake` (since 1.13.8). `size` is the piece as the
   engine plays it with the tune in force: `{ w, h, bevel }` for a block, `{ length, r, rim }`

@@ -1307,7 +1307,7 @@ contact, its lowest point above the ground all the way (an upright baton's centr
 at the kubb's top, 15.5 cm, a level one's at mid-height), turning at 3.58 rad/s (the pro
 plan's at 8 m), six throws a cell with the gap stepped a millimetre so the 240 Hz step
 falls six ways. At 8 m/s, the engine's weights (400 g kubb, 250 g baton) and then a
-weighed tournament set's (460 g and 320 g, owner-2026-11-28#s1, set in the tool's copy
+second set of estimates (460 g and 320 g, owner-2026-11-28#s1, set in the tool's copy
 of the body table):
 
 | attitude at contact | 0 | 30 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 | 180 |
@@ -1541,7 +1541,7 @@ at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.
 
 ## The aim with the real pieces (2026-11-28, current state; built switched off with them)
 
-The faithful set (docs/notes/physics.md "The real pieces": the weighed weights, the baton's
+The faithful set (docs/notes/physics.md "The real pieces": the legacy weights, the baton's
 flat end with its rim, the bevels, the seated base) is switched on for the web and the
 iPhone in 1.7.0 (docs/notes/physics.md "1.7.0: switched on"); the Playdate keeps the core's
 pieces. Since then every tool here measures the web's pieces by default and `--core` the

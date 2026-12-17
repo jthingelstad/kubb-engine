@@ -1,0 +1,175 @@
+-- Session-level probe for web and Apple. Do not import a client vendor.
+local loaded = {}
+function import(name)
+    if not loaded[name] then loaded[name] = true; assert(loadfile(name .. ".lua"))() end
+end
+import "core/match"
+import "session/api"
+tw.web.session.useTune(arg[1])
+-- Run in a fresh Lua state. This is a controlled experiment, never a gameplay setting.
+local model = assert(arg[2], "specify control or rounded")
+assert(model == "control" or model == "rounded")
+tw.body.tune.rounded = model == "rounded" and 1 or 0
+local mode = assert(arg[3],"specify groups, flat, drops or matches")
+local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
+local function prepare(side, mm, layout, dx, dy, arc, snap)
+    local line = 4.15 - mm / 1000
+    local s = T.new {surface="grass"}
+    local ids, pieces = {}, {}
+    for i, pair in ipairs(layout) do
+        ids[i] = "k"..i
+        pieces[i] = {id=ids[i], kind="kubb", half="B", role="field",
+            x=1.32+pair[1]/1000, y=4.15+pair[2]/1000}
+    end
+    pieces[#pieces+1] = {id="king", kind="king", x=0, y=4}
+    pieces[#pieces+1] = {id="own", kind="kubb", half="A", role="field", x=-1.3, y=line}
+    T.prepare(s, {side=side, lineY=0, forwardY=line, advY=line, projectile="baton",
+        pieces=pieces, targets=ids, batonId="b"})
+    T.setTarget(s, 1.32+dx/1000, 4.15+dy/1000, snap)
+    T.setStance(s, 1.32, line)
+    if arc ~= 0 then T.setArc(s, arc) end
+    if not snap then
+        assert(math.abs(s.markerX-1.32-dx/1000)<1e-8 and math.abs(s.markerY-4.15-dy/1000)<1e-8)
+    end
+    return s, ids
+end
+
+local function launch(s, back, offset)
+    return T.playerLaunch(s, {back=back, releaseAngle=s.sol.release+offset, flickFrac=1,
+        smoothness=1, shake=0, pull=1, how="stopped"})
+end
+local single={{0,0}}
+local layouts = {
+    {"single",single},
+    {"touch",{{0,0},{0,70},{0,140},{0,210},{0,280}}},
+    {"packed",{{0,0},{0,80},{0,160},{0,240},{0,320}}},
+    {"gaps",{{0,0},{0,110},{0,220},{0,330},{0,440}}},
+    {"triangle",{{0,0},{-43,90},{43,90}}},
+    {"fan",{{0,0},{-50,95},{50,95},{0,190}}},
+    {"stagger",{{0,0},{17,97},{-13,196},{10,295},{-11,394},{4,493}}},
+    {"pairs",{{-40,0},{40,0},{-40,92},{40,92},{-40,184},{40,184}}}
+}
+local function measure(side,mm,layout,dx,arc)
+    local s,ids=prepare(side,mm,layout[2],dx,0,arc,false)
+    local L,how=launch(s,s.sol.back,0)
+    if mode == "flat" then
+        assert(L.tumble==0 and not L.tip and s.sol.handTip==math.pi/2)
+    end
+    local step,peaks=W.step,{}
+    W.step=function(w)
+        local done=step(w)
+        for i,id in ipairs(ids) do
+            local energy=body.kinetic(w.byId[id])
+            assert(energy>=0 and energy<math.huge)
+            peaks[i]=math.max(peaks[i] or 0, math.floor(energy*1000+0.5))
+        end
+        return done
+    end
+    local ok,rec,res=pcall(T.fire,s,L,how)
+    W.step=step
+    assert(ok,rec)
+    assert(L.legal and res.completion=="rest" and not res.kingToppled)
+    local bits,contacts={},{}
+    for i,id in ipairs(ids) do bits[i]=res.bodies[id].toppled and "1" or "0" end
+    for _,hit in ipairs(rec.timeline.contacts) do
+        contacts[#contacts+1]=string.format("%s>%s@%.1f",hit.idA,hit.idB,hit.t*1000)
+    end
+    print(table.concat({side,mm,layout[1],dx,arc,res.firstContact.with,
+        res.firstHit and res.firstHit.with or "-",table.concat(bits),
+        table.concat(peaks,"/"),table.concat(contacts,"/")},","))
+end
+if mode=="flat" or mode=="groups" then
+    -- Change just the release orientation. Keep height, reach, loft and pace.
+    -- Restrict this counterfactual to the one-metre default throws.
+    local ds,arcs={1000,1500,1750,1800,1850,1999,2001},{0,45}
+    if mode=="flat" then
+        ds,arcs={1000},{0}
+        local handAt=tw.flight.handAt
+        tw.flight.handAt=function(d,law)
+            local h,f,flat,n=handAt(d,law)
+            return h,f,flat,n,math.pi/2
+        end
+    end
+    print("side,mm,layout,dx,arc,first,wood,down,peak_mJ,contacts_ms")
+    for _,layout in ipairs(layouts) do
+        for _,mm in ipairs(ds) do
+            for _,arc in ipairs(arcs) do
+                for _,side in ipairs{"A","B"} do
+                    for _,dx in ipairs{-30,0,30} do measure(side,mm,layout,dx,arc) end
+                end
+            end
+        end
+    end
+    return
+end
+local function log(w,id,g,n,kind,level,side,spin,turn)
+ local b=assert(w.byId[id])
+ local x,y,z=math.abs(b.r31),math.abs(b.r32),math.abs(b.r33)
+ local roll=math.deg(math.atan(math.min(x,y),math.max(x,y)))
+ local pitch=math.deg(math.asin(math.min(1,z)))
+ local distance=100
+ for j=1,w.n do
+  local p=w.bodies[j]
+  if p~=b then distance=math.min(distance,math.sqrt((p.x-b.x)^2+(p.y-b.y)^2)) end
+ end
+ local state="other"
+ if pitch<2 and roll>=42 then state="bevel"
+ elseif pitch<2 and roll<2 then state="broad"
+ elseif pitch>88 then state="end" end
+ print(string.format("%s,%s,%d,%d,%s,%s,%s,%s,%.4f,%.4f,%.4f,%.6f,%.2f,%.2f,%.4f,%.4f,%s,%s,%s,%d",
+  kind,level,g,n,side,id,spin,state,b.x,b.y,b.z,b.bevel,roll,pitch,distance,w.time,W.completion(w),tostring(b.awake),tostring(w.firstHit and w.firstHit.with or "-"),turn))
+end
+assert(mode=="drops" or mode=="matches")
+local lo,hi=201,260
+if mode=="matches" then lo,hi=901,903 end
+for g=lo,hi do
+ if mode=="drops" then
+  local side=g%2==1 and "A" or "B"
+  local r=A.rng(12000+g)
+  local x,y=0.85+1.1*r.next(),4.3+1.7*r.next()
+  local back,release=8*r.next()-4,14*r.next()-7
+  for _,spin in ipairs{-1,0,1} do
+   local s=T.new{surface="grass",scene="day",ground=tw.web.session.groundFor(g,"day","grass")}
+   s.kingGuard=true
+   T.prepare(s,{kind="toss",kubb="k",projectile="kubb",side=side,n=1,of=1,lineY=0,pieces={}})
+   T.setTarget(s,x,y,false)
+   T.setSpin(s,spin)
+   local L,how=T.playerLaunch(s,{back=s.sol.back+back,releaseAngle=s.sol.release+release,
+     flickFrac=1,smoothness=1,shake=0,pull=1,how="stopped"})
+   assert(L.scatter==0)
+   local step,before,after = W.step
+   W.step=function(w)
+    local b=w.byId.k
+    local spinIn=b.r13*b.wx+b.r23*b.wy+b.r33*b.wz
+    local done=step(w)
+    if not before and b.groundImpulse>0 then
+     before,after=spinIn,b.r13*b.wx+b.r23*b.wy+b.r33*b.wz
+    end
+    return done
+   end
+   T.fire(s,L,how)
+   W.step=step
+   local w=s.last.w
+   assert(W.completion(w)=="rest")
+   print(string.format("spin,%d,%d,%.4f,%.4f,%.4f",g,spin,L.spin,before,after))
+   log(w,"k",g,1,"single","standard",side,spin,1)
+  end
+ else
+  local level="pro"
+  local m=M.new{start={year=2026,month=12,day=15,hour=9,min=0},first=g%2==0 and "A" or "B",surface="Grass"}
+  m.game.raisePolicy=tw.cpu.raisePolicy(level)
+  local r=A.rng(7919*950+g)
+  local ground=tw.web.session.groundFor(g,"day","grass")
+  while not M.over(m) and m.game.turn<=80 do
+   local s=assert(M.setup(m))
+   local a=A.choose(s,r,nil,level)
+   local w=W.new{surface=s.surface,pieces=M.worldPieces(s),ground=ground,side=s.side,scene="day"}
+   A.launch(w,s,a)
+   W.run(w)
+   assert(W.completion(w)=="rest","seed "..g.." turn "..m.game.turn)
+   if s.kind=="toss" then log(w,s.kubb,g,s.n,s.rethrow and "retry" or "initial",level,s.side,"cpu",m.game.turn) end
+   M.resolve(m,W.result(w),not a.legal)
+  end
+  assert(M.over(m))
+ end
+end

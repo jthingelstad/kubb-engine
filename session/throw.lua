@@ -116,6 +116,7 @@ local function restZ(kind, qw, qx, qy, qz)
 	local k = body.kinds[kind]
 	local _, _, _, _, _, _, r31, r32, r33 = quat.toMatrix(qw, qx, qy, qz)
 	if k.shape == 1 then
+		if body.tune.rounded > 0 and k.sideRadius then return tw.piece.extent(k,r31,r32,r33) end
 		return abs(r31) * k.hx + abs(r32) * k.hy + abs(r33) * k.hz
 	end
 	return k.hl * abs(r33) + k.r
@@ -485,7 +486,22 @@ end
 -- and add it to the radius. The squared distance along the segment is
 -- convex. Bisect its slope to within 4 microns, stopping at any overlap.
 -- No world, contact buffer or forward simulation while dragging the aim.
-local function overlaps(it, x, y, z, ax, ay, az)
+local function overlaps(it, x, y, z, qw, qx, qy, qz)
+	if body.tune.rounded > 0 then
+		-- Use the real rim as well as the shaft. This runs only for an own
+		-- piece within arm's reach, outside the simulation. Keep the active
+		-- prefix of the shared scratch buffer intact.
+		local a, b = body.new("baton"), body.new("kubb")
+		body.setPose(a,x,y,z,qw,qx,qy,qz)
+		body.setPose(b,it.x,it.y,it.z,it.qw,it.qx,it.qy,it.qz)
+		local C = tw.collide.C
+		local n = C.n
+		tw.collide.capsuleBox(a,b,0)
+		local hit = C.n > n
+		C.n = n
+		return hit
+	end
+	local ax, ay, az = quat.rotate(qw,qx,qy,qz,0,0,1)
 	local w, i, j, k = it.qw, -it.qx, -it.qy, -it.qz
 	x, y, z = quat.rotate(w, i, j, k, x - it.x, y - it.y, z - it.z)
 	ax, ay, az = quat.rotate(w, i, j, k, ax, ay, az)
@@ -522,7 +538,7 @@ local function obstructed(s, x, y, tx, ty)
 			and abs(it.x - x) < reach and abs(it.y - y) < reach then
 			local h, fwd, _, _, tip = flight.handAt(d, s.law)
 			local px, py, pz, w, i, j, k = phys.batonLaunchState(x, y, math.atan(dx, dy), 0, 0, 0, 0, h, fwd, tip)
-			if overlaps(it, px, py, pz, quat.rotate(w, i, j, k, 0, 0, 1)) then return true end
+			if overlaps(it, px, py, pz, w, i, j, k) then return true end
 		end
 	end
 	return false
@@ -818,6 +834,7 @@ function throw.laneBlocker(s)
 	local box, baton = body.kinds.kubb, body.kinds.baton
 	local function extent(nx, ny, nz)
 		local a, b, c = quat.rotate(p.qw, -p.qx, -p.qy, -p.qz, nx, ny, nz)
+		if body.tune.rounded > 0 then return tw.piece.extent(box, a,b,c) end
 		return abs(a) * box.hx + abs(b) * box.hy + abs(c) * box.hz
 	end
 	if abs(u * dy - v * dx) > extent(dy, -dx, 0) + baton.r then return end

@@ -156,7 +156,7 @@ world.tune = {
 	                       -- opts.ground; else the surface's default pitch, seed 0). In place of the
 	                       -- texture's hashed cells, its bump tilt and the seat's hashed lean
 	                       -- (docs/notes/physics.md "The pitch"). 0: the plane with the texture, as before
-	stakeHeight = 0.15,    -- m above the ground (6 inches, Jamie 2026-11-14); stakes are fixed posts of radius pitch.stakeRadius
+	stakeHeight = body.kinds.stake.length,    -- m above the ground (6 inches, Jamie 2026-11-14); stakes are fixed posts of radius pitch.stakeRadius
 	-- the air's drag on a thrown piece per kind (world.airDrag) is
 	-- tw.flight.tune.dragK, the figure the aim solves with
 	aeroK = 0.00022,       -- the air's turn on a drilled kubb in flight (world.aeroTurn): rho (k2 - k1)
@@ -1430,7 +1430,8 @@ local function flatOn(b, tol, a1, a2, a3)
 	if a1 < 0 then a1 = -a1 end
 	if a2 < 0 then a2 = -a2 end
 	if a3 < 0 then a3 = -a3 end
-	local hx2, hy2, hz2 = 2 * b.hx, 2 * b.hy, 2 * b.hz
+	local r, e = b.sideRadius or 0, b.endRadius or 0
+	local hx2, hy2, hz2 = 2 * (b.hx-r), 2 * (b.hy-r), 2 * (b.hz-e)
 	if a3 >= a1 and a3 >= a2 then return hx2 * a1 <= tol and hy2 * a2 <= tol end
 	if a1 >= a2 then return hy2 * a2 <= tol and hz2 * a3 <= tol end
 	return hx2 * a1 <= tol and hz2 * a3 <= tol

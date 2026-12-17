@@ -1,6 +1,6 @@
 -- The faithful pieces (built switched off; on for the web and the iPhone in 1.7.0;
--- docs/notes/physics.md "The real pieces"): the physics switches that make the pieces as a
--- weighed tournament set has them, and the turf's hold on a raised kubb's base, at the cost
+-- docs/notes/physics.md "The real pieces"): the physics switches that define the historical
+-- session profile, and the turf's hold on a raised kubb's base, at the cost
 -- the web and the iPhone can carry (the islands' substeps follow the island's speed,
 -- islandSub; the clients compute a throw in sliced calls, docs/SESSION.md "Sliced throws").
 -- Pure Lua. Not a host's tune of its own: tune/pointer.lua's apply runs
@@ -22,7 +22,7 @@ local body, world, collide = tw.body, tw.world, tw.collide
 local tune = {}
 
 tune.body = {
-	realWeights = 1,   -- kubb 460 g, baton 320 g, the king at the kubb's density (weighed)
+	realWeights = 1,   -- kubb 460 g, baton 320 g, the king at the kubb's density (estimates)
 	batonEnd = 1,      -- the baton's flat end with a rounded rim (batonRim, 7 mm)
 	rimPoints = 8,     -- eight points round each rim (4: up to 4.3 mm of an edge unseen; 8: 1.8)
 	rimExact = 1,      -- the rim's deepest point found against a box (0.04 mm)
