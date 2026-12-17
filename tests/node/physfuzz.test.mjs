@@ -26,18 +26,20 @@ test('fuzz replay commands and case provenance carry the active pieces', () => {
 
 test('rounded ground contacts dissipate energy and settle', () => {
   // Keep the original single-step regressions and exercise the development
-  // ground substeps. The last three cases cover step expansion after a
-  // landing and a rocking King needlessly waking a settled baton.
-  for (const [surface, id, substeps = 0] of [
+  // ground substeps. The final case guards a baton resting almost
+  // parallel to a rounded face. Losing one support woke it repeatedly.
+  for (const [surface, id, substeps = 0, patch = 0] of [
     ['grass', '1:297'], ['grass', '1:126'], ['sand', '1:157'],
     ['snow', '1:9'], ['sand', '9237:39'],
     ['sand', '1:17', 1], ['sand', '9237:335', 1], ['snow', '1:48', 1],
+    ['grass', '9237:61', 1, 1],
   ]) {
     const out = fuzz('--repro', id, '--surface', surface,
       '--only', 'energy,penetration,rest,finite',
       '--set', 'body.rounded=1', '--set', 'world.contactOnPressure=1',
       '--set', 'world.groundDisk=1', '--set', 'world.warmClosing=1', '--set', 'world.releaseDig=1',
-      '--set', 'world.groundSub=' + substeps);
+      '--set', 'world.groundSub=' + substeps,
+      '--set', 'world.contactFrame=' + patch, '--set', 'world.supportPatch=' + patch);
     assert.match(out, /checks: all pass/, surface + ' ' + id + '\n' + out);
   }
 });

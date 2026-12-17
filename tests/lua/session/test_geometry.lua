@@ -288,3 +288,18 @@ profile("a nearly parallel baton spans a rounded face", function()
 		end
 	end
 end)
+
+profile("a shaft just outside the inset box keeps both rounded supports",function()
+	local k,rod=upright("kubb",0,0,0),body.new("baton")
+	for _,x in ipairs{-1e-6,1e-6} do
+		for _,y in ipairs{-0.001,0.001} do
+			body.setPose(rod,k.hx-k.sideRadius+0.0001,k.hy+rod.r-0.0001,0,
+				1+sqrt(1-x*x-y*y),-y,x,0)
+			collide.reset()
+			collide.capsuleBox(rod,k,0.002)
+			expect.eq(C.n,2)
+			expect.truthy(C.pz[1]*C.pz[2]<0)
+			expect.truthy(C.sep[1]<0 and C.sep[2]<0)
+		end
+	end
+end)

@@ -1191,6 +1191,13 @@ local function keepDeeper(mid)
 	C.n = j - 1
 end
 
+-- On a rounded lip the shaft may run almost parallel to a face but
+-- stay outside its inset box for the entire length. An intersection
+-- with that slab beyond the end of the shaft cannot clip the span.
+local function crossesSlab(p, u, half)
+	return (p <= half or p+u <= half) and (p >= -half or p+u >= -half)
+end
+
 -- Capsule A against box B: the closest points of the segment and the box,
 -- then the stretch of the segment that lies along the same feature of the
 -- box (its face or edge) is clipped to that feature's extent, and each end
@@ -1287,7 +1294,7 @@ function collide.capsuleBox(A, B, margin)
 	-- The endpoint still has to pass sphereBox with the original margin.
 	local span = B.sideRadius and hitMid and (margin - cSep[mid])
 	local lo, hi = 0, 1
-	if SNX == 0 or (span and 2 * hx * abs(SNX) <= span) then
+	if SNX == 0 or (span and 2 * hx * abs(SNX) <= span and crossesSlab(p1x,ux,hx)) then
 		local e = hx
 		if ux > 1e-12 or ux < -1e-12 then
 			local ta, tb = (-e - p1x) / ux, (e - p1x) / ux
@@ -1296,7 +1303,7 @@ function collide.capsuleBox(A, B, margin)
 			if tb < hi then hi = tb end
 		end
 	end
-	if SNY == 0 or (span and 2 * hy * abs(SNY) <= span) then
+	if SNY == 0 or (span and 2 * hy * abs(SNY) <= span and crossesSlab(p1y,uy,hy)) then
 		local e = hy
 		if uy > 1e-12 or uy < -1e-12 then
 			local ta, tb = (-e - p1y) / uy, (e - p1y) / uy
@@ -1305,7 +1312,7 @@ function collide.capsuleBox(A, B, margin)
 			if tb < hi then hi = tb end
 		end
 	end
-	if SNZ == 0 or (span and 2 * hz * abs(SNZ) <= span) then
+	if SNZ == 0 or (span and 2 * hz * abs(SNZ) <= span and crossesSlab(p1z,uz,hz)) then
 		local e = hz
 		if uz > 1e-12 or uz < -1e-12 then
 			local ta, tb = (-e - p1z) / uz, (e - p1z) / uz
