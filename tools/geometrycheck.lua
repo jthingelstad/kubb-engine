@@ -25,9 +25,9 @@ if mode == "terrain" then
     return
 end
 local T,W,body,M,A = tw.web.throw,tw.world,tw.body,tw.match,tw.autothrow
-local function prepare(side, mm, layout, dx, dy, arc, snap)
+local function prepare(side, mm, layout, dx, dy, arc, snap, ground)
     local line = 4.15 - mm / 1000
-    local s = T.new {surface="grass"}
+    local s = T.new {surface="grass",ground=ground}
     local ids, pieces = {}, {}
     local other = side=="A" and "B" or "A"
     for i, pair in ipairs(layout) do
@@ -63,9 +63,17 @@ local layouts = {
     {"stagger",{{0,0},{17,97},{-13,196},{10,295},{-11,394},{4,493}}},
     {"pairs",{{-40,0},{40,0},{-40,92},{40,92},{-40,184},{40,184}}}
 }
-local function measure(side,mm,layout,dx,arc)
-    local s,ids=prepare(side,mm,layout[2],dx,0,arc,false)
-    local L,how=launch(s,s.sol.back,0)
+local function measure(side,mm,layout,dx,arc,ground,tick)
+    local s,ids=prepare(side,mm,layout[2],dx,0,arc,false,ground)
+    -- Keep the exact analytic power as a control. A touch throw can
+    -- only send a whole tick. Isolate power from pitch and release.
+    local back=s.sol.back
+    if tick then
+        local units=tw.tune.touch.precision
+        back=(math.floor(back*units+0.5)+tick)/units
+    end
+    local L,how=launch(s,back,0)
+    local blast=mode=="player" or ((mode=="sweep" or mode=="ticks") and mm==1000)
     if mode == "flat" then
         assert(L.tumble==0 and not L.tip and s.sol.handTip==math.pi/2)
     end
@@ -74,6 +82,7 @@ local function measure(side,mm,layout,dx,arc)
     end
     local step,peaks=W.step,{}
     local seen
+    local rise=0
     local function sample(w)
         for i,id in ipairs(ids) do
             local energy=body.kinetic(w.byId[id])
@@ -95,34 +104,43 @@ local function measure(side,mm,layout,dx,arc)
         end
         -- onContact observes the body after the solver. A collision can
         -- already have turned the baton. Check every incoming pose instead.
-        if (mode=="player" or (mode=="sweep" and mm==1000)) and not w.firstContact then
+        if blast and not w.firstContact then
             local b=w.projectile
             assert(math.abs(b.r33)<1e-9,"baton turned before contact")
             assert(math.abs(b.r13*math.sin(L.swivel)+b.r23*math.cos(L.swivel)-1)<1e-9,
                 "baton left the line before contact")
         end
+        local before=W.energy(w)
         local done=step(w)
+        if w.firstContact then rise=math.max(rise,W.energy(w)-before) end
         sample(w)
         return done
     end
     local ok,rec,res=pcall(T.fire,s,L,how)
     W.step=step
     assert(ok,rec)
-    if mode=="player" or (mode=="sweep" and mm==1000) then
+    if blast then
         assert(res.firstContact.with:match("^k%d+$"),"expected field wood first")
     end
     assert(L.legal and res.completion=="rest" and not res.kingToppled)
-    local bits,contacts={},{}
-    for i,id in ipairs(ids) do bits[i]=res.bodies[id].toppled and "1" or "0" end
+    local bits,contacts,lean={},{},{}
+    for i,id in ipairs(ids) do
+        local b=res.bodies[id]
+        bits[i]=b.toppled and "1" or "0"
+        local up=math.abs(1-2*(b.qx*b.qx+b.qy*b.qy))
+        lean[i]=string.format("%.2f",math.deg(math.acos(math.min(1,up))))
+    end
     for _,hit in ipairs(rec.timeline.contacts) do
         contacts[#contacts+1]=string.format("%s>%s@%.1f",hit.idA,hit.idB,hit.t*1000)
     end
     print(table.concat({side,mm,layout[1],dx,arc,res.firstContact.with,
         res.firstHit and res.firstHit.with or "-",table.concat(bits),
         table.concat(peaks,"/"),table.concat(contacts,"/"),
-        res.firstHit and string.format("%.2f",1000*res.firstHit.z) or "-"},","))
+        res.firstHit and string.format("%.2f",1000*res.firstHit.z) or "-",
+        ground and ground.seed or 0,tick or "exact",string.format("%.8f",back),
+        table.concat(lean,"/"),string.format("%.3f",rise*1000)},","))
 end
-if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
+if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" or mode=="ticks" then
     -- Change just the release orientation. Keep height, reach, loft and pace.
     -- Restrict this counterfactual to the one-metre default throws.
     local ds,arcs={1000,1500,1750,1800,1850,1999,2001},{0,45}
@@ -138,7 +156,25 @@ if mode=="flat" or mode=="groups" or mode=="player" or mode=="sweep" then
             return h,f,flat,n,math.pi/2
         end
     end
-    print("side,mm,layout,dx,arc,first,wood,down,peak_mJ,contacts_ms,first_wood_z_mm")
+    print("side,mm,layout,dx,arc,first,wood,down,peak_mJ,contacts_ms,first_wood_z_mm,ground_seed,power_tick,back_deg,lean_deg,max_rise_mJ")
+    if mode=="ticks" then
+        assert(model=="development","ticks compares the development power and practice pitch")
+        local practice=assert(tw.web.session.groundFor(0,nil,"grass"))
+        for _,layout in ipairs(layouts) do
+            if layout[1]=="packed" or layout[1]=="touch" then
+                for _,mm in ipairs(ds) do
+                    for _,side in ipairs{"A","B"} do
+                        for _,ground in ipairs{false,practice} do
+                            for _,tick in ipairs{false,-1,0,1} do
+                                measure(side,mm,layout,0,0,ground or nil,tick)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return
+    end
     for _,layout in ipairs(layouts) do
         for _,mm in ipairs(ds) do
             for _,arc in ipairs(arcs) do
