@@ -38,6 +38,17 @@ function piece.extent(b, x, y, z)
 		+ (r - e) * sqrt(x*x + y*y) + e * sqrt(x*x + y*y + z*z)
 end
 
+-- Support point of a rounded block along a unit direction. On a tie the
+-- support is an edge or a face. Its boundary is handled by the rim.
+function piece.corner(b,x,y,z)
+	if abs(x)<1e-12 or abs(y)<1e-12 or abs(z)<1e-12 then return nil end
+	local r,e = b.sideRadius,b.endRadius
+	local d = e + (r-e)/sqrt(x*x+y*y)
+	return (x<0 and r-b.hx or b.hx-r) + x*d,
+		(y<0 and r-b.hy or b.hy-r) + y*d,
+		(z<0 and e-b.hz or b.hz-e) + z*e
+end
+
 -- Signed gap to the surface and its outward unit normal. On the medial
 -- axis choose x, then y, then z. The nearest point is p - gap * normal.
 function piece.distance(b, x, y, z)

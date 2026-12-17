@@ -142,6 +142,49 @@ profile("a rim can reach a corner the capsule alone would miss",function()
 	end
 end)
 
+-- Place a support of each solid on the same normal, separated by a
+-- prescribed gap. Neither the rim samples nor the inner capsule will
+-- detect every contact in the flat disk or in the last 15 mm of shaft.
+profile("baton faces and the full shaft meet a rounded corner without holes", function()
+	local rod=body.new("baton")
+	for _,kind in ipairs{"kubb","king"} do
+		local k=upright(kind,0,0,0)
+		for _,sign in ipairs{-1,1} do
+			for _,gap in ipairs{-0.0001,0.0001} do
+				local function check(nx,ny,nz,ax,ay,az,x,y,z)
+					-- Rotate local z to the baton axis, then check the gap
+					-- and normal before testing actual overlap.
+					body.setPose(rod,x,y,z,1+az,-ay,ax,0)
+					collide.reset()
+					collide.capsuleBox(rod,k,0.002)
+					expect.truthy(C.n>0)
+					local j=1
+					for i=2,C.n do if C.sep[i]<C.sep[j] then j=i end end
+					expect.near(C.sep[j],gap,1e-7)
+					expect.near(nx*C.nx[j]+ny*C.ny[j]+nz*C.nz[j],1,1e-6)
+					collide.reset()
+					collide.capsuleBox(rod,k,0)
+					expect.eq(C.n>0,gap<0)
+				end
+				local r,e=k.sideRadius,k.endRadius
+				local x=k.hx-r+(r-e)/sqrt(2)+e*2/3
+				local y=k.hy-r+(r-e)/sqrt(2)+e*2/3
+				local z=k.hz-e+e/3
+				local l=rod.ec+rod.rim+gap
+				for _,offset in ipairs{0,0.004,0.009,0.014,rod.rc} do
+					check(2/3,2/3,1/3,sign*2/3,sign*2/3,sign/3,
+						x+2*l/3+offset/sqrt(2),y+2*l/3-offset/sqrt(2),z+l/3)
+				end
+				local d=r+rod.r+gap
+				for _,s in ipairs{rod.hl,0.130,0.133,0.135,0.137,0.140,0.142,rod.ec} do
+					check(0.6,0.8,0,-0.8*sign,0.6*sign,0,
+						k.hx-r+0.6*d+0.8*s,k.hy-r+0.8*d-0.6*s,0)
+				end
+			end
+		end
+	end
+end)
+
 profile("the stake and the visible meshes agree with the exported profile", function()
 	local w = world.new{surface="grass"}
 	local profiles = tw.wood.geometry()
