@@ -166,11 +166,11 @@ ARC 45 is a slider setting. The actual launch angle varies with distance.
 | m | Control | Development | Control ARC 45 | Development ARC 45 |
 |---:|---:|---:|---:|---:|
 | 1 | 106 | 152 | 16 | 52 |
-| 1.5 | 130 | 154 | 58 | 44 |
+| 1.5 | 130 | 156 | 58 | 44 |
 | 1.75 | 123 | 144 | 66 | 41 |
-| 1.8 | 128 | 140 | 78 | 44 |
+| 1.8 | 128 | 141 | 78 | 44 |
 | 1.85 | 124 | 146 | 84 | 44 |
-| 1.999 | 120 | 148 | 23 | 44 |
+| 1.999 | 120 | 145 | 23 | 44 |
 | 2.001 | 100 | 139 | 32 | 47 |
 
 All 294 default group throws hit wood first and knocked at least one down.
@@ -192,6 +192,23 @@ the first Kubb at 228.1 ms and the last at 249.5 ms in the raw sweep.
 The same layout at ARC 45 sees the first impact at 407.3 ms. The first
 piece peaks at 931 mJ against 2,941 mJ on default. None fall at ARC 45.
 These throws reach the wood and transfer energy down the entire row.
+In the centered practice row, the second Kubb reverses the first one's
+rotation on contact at both distances. At 1.8 m the baton then reaches
+grass about 32 ms after the first hit, compared with 55 ms at 1 m.
+Later it pushes below the first Kubb's center and helps it stand back up.
+On a phone-sized web pitch, moving the aim 15 mm off center took three
+or four on the default throws at 1.5, 1.8 and 2 m. No automatic aim offset
+is applied. These results describe one layout.
+
+The circular end used to pick contact points from the baton's own
+orientation within five degrees of a square hit. Rolling the wood around
+its long axis could even make a 0.05 mm ground overlap disappear.
+The rounded profile takes the support toward the other surface, with a
+fixed transverse direction for a perfectly square hit. The launch uses
+one coordinate frame for a level baton without turn. TILT still records
+the selected plane. At −20°, 0° and +20° the same one-meter timed input
+used to take three, five and two. Now its entire timeline is identical
+at all three settings, including the contacts after impact.
 
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted

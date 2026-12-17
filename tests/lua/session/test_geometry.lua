@@ -203,6 +203,24 @@ profile("baton, aiming probe and neighbouring Kubb agree on diagonal contact", f
 	end
 end)
 
+profile("rolling a circular rim about its axis cannot lift it off the ground", function()
+	local q = tw.quat
+	local b = body.new("baton")
+	for _, angle in ipairs { 0, 0.1, 4.9, 5.1, 175.1, 179.9 } do
+		local w,x,y,z = q.fromAxisAngle(0,1,0,math.rad(angle))
+		for _, roll in ipairs { 0, math.pi/b.rimN, 1.3 } do
+			body.setPose(b,0,0,0,q.mul(w,x,y,z,q.fromAxisAngle(0,0,1,roll)))
+			b.z = -body.lowestZ(b) - 0.00005
+			collide.reset()
+			collide.groundCapsule(b,0)
+			expect.truthy(C.n > 0, "missed contact at "..angle.." degrees")
+			local gap = C.sep[1]
+			for i=2,C.n do gap = math.min(gap,C.sep[i]) end
+			expect.near(gap,body.lowestZ(b),1e-10)
+		end
+	end
+end)
+
 profile("a rim can reach a corner the capsule alone would miss",function()
 	local a = upright("kubb",0,0,0.075)
 	local rod = body.new("baton")

@@ -1463,15 +1463,26 @@ for k = 0, 7 do
 end
 collide.RIM_SLOT1, collide.RIM_SLOT2 = RIM_SLOT1, RIM_SLOT2
 
--- The rim's four directions across the end: d, turned most against the unit vector
--- (nx, ny, nz) (the other piece's normal, pointing at the end), and e = u x d. Within
--- ACROSS of face on, d is the baton's own local x axis (r11, r21, r31) taken across u,
--- so the four points turn with the baton instead of with the normal's last few bits.
+-- Sample the rim from d, most opposed to the contact normal, and e = u x d.
+-- The circular end has no preferred roll. Even at a shallow angle, its
+-- support toward the other surface must be among the points tested.
 local function rimDirs(b, ux, uy, uz, nx, ny, nz)
 	local k = nx * ux + ny * uy + nz * uz
 	local dx, dy, dz = k * ux - nx, k * uy - ny, k * uz - nz
 	local l2 = dx * dx + dy * dy + dz * dz
-	if l2 < ACROSS * ACROSS then
+	if tw.body.tune.rounded > 0 then
+		-- Exactly end on, the projection has no direction. Take the
+		-- horizontal tangent, or project pitch X for a vertical baton.
+		if l2 < 1e-18 then
+			if abs(uz) < 0.9 then
+				dx, dy, dz = uy, -ux, 0
+			else
+				dx, dy, dz = 1 - ux * ux, -ux * uy, -ux * uz
+			end
+			l2 = dx * dx + dy * dy + dz * dz
+		end
+	elseif l2 < ACROSS * ACROSS then
+		-- Original profile uses the baton's own X within five degrees.
 		local fx, fy, fz = b.r11, b.r21, b.r31
 		k = fx * ux + fy * uy + fz * uz
 		dx, dy, dz = fx - k * ux, fy - k * uy, fz - k * uz
