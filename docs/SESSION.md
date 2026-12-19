@@ -3,7 +3,7 @@
 `session/` is the engine's platform-neutral session: a practice pitch or a match behind
 a few coarse calls, every argument and result JSON text. A client draws, listens and
 talks to the network; every rule, plan, swing, flight, ruling and camera is Lua. It is
-the web game's `lua/web/` (kubb.thingelstad.xyz), moved here at the commit in
+the web game's `lua/web/` (throwingwood-web), moved here at the commit in
 `engine.json` (`sessionFrom`) with its behaviour kept, and this file is that
 repository's `docs/ENGINE.md` for the parts that are now the engine's, still in the
 web's words: where it says a browser, read any client, and its examples use the web's
@@ -17,7 +17,7 @@ sheets. Documents still have their own tighter checks. A decode failure during r
 leaves the current session and any active job intact.
 
 The Playdate's `source/scenes/match.lua`, `throw.lua` and `settle.lua` (in
-`playdate-kubb`) are what `session/session.lua` and `session/throw.lua` follow, line for
+`throwingwood-playdate`) are what `session/session.lua` and `session/throw.lua` follow, line for
 line where they can; "Differences from the Playdate" says where they differ.
 
 Everything returned is in **the thrower's view frame** (`core/frame`): the thrower

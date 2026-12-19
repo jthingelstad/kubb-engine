@@ -57,7 +57,7 @@ Found while the clients moved to 1.0.0 (2026-11-22), none fixed in it. Each need
   it measured 34 ms at 1.5 m and 77 ms at 3 m (max 88), about 850 to 1100 times desktop
   where the rest of a plan runs at 280 to 430: what is left is carry steps. The Playdate
   keeps its guard (no such solve while the circle or the stance moves). A cheaper carry,
-  or a floor found without one, would let it go (playdate-kubb docs/notes/performance.md
+  or a floor found without one, would let it go (throwingwood-playdate docs/notes/performance.md
   "Engine 1.0").
 - **A glance at a top corner** depends on where the step falls ("A glance at a top corner"
   below; the fix is the unmerged branch `at-touch`. It no longer waits on a filmed count:
@@ -282,7 +282,7 @@ DESIGN.md section 5. Pure Lua in `core/`: `quat`, `body`, `collide`, `world`,
 - Tests: `tests/lua/test_quat.lua`, `tests/lua/test_physics.lua` (rest and sleep, energy,
   tipping thresholds against the analytic values, dominoes, baton hits and misses,
   surfaces, stakes, determinism, playback). Outcomes are tested with tolerances.
-- Benchmark (in playdate-kubb; this repo has no `make bench`): `make bench` on the desktop; on the device the System Menu "Pitch" item, set to
+- Benchmark (in throwingwood-playdate; this repo has no `make bench`): `make bench` on the desktop; on the device the System Menu "Pitch" item, set to
   "bench" (shown only with the `debug` flag file, below), runs the identical `core/bench` scenario a chunk of steps per frame, then times
   30 draws of the throw scene, shows ms per step, steps per 20 ms frame (overall and in
   the collision phase), total time and draw ms per frame, and appends one line to
@@ -1826,7 +1826,7 @@ switch off (1.5.0 as shipped); "before" is the set as #75 built it (no sweep, no
   plan as main had it before the aim's work (#77); with tune/faithfulplan.lua's values the
   8 m figures are its to re-measure.
 - **The cost**: `tools/impactbench.lua --reps 4 --jitter 16`, ms a step over the throw on the
-  desktop (the throws playdate-kubb's performance check times), for information: the web
+  desktop (the throws throwingwood-playdate's performance check times), for information: the web
   and the iPhone have no step budget the set comes near, and the Playdate keeps it off.
 
   | throw | off | weights | flat end, 4 points | flat end, 8 points, exact | bevel | seat | the set | device off | device, the set (est.) |

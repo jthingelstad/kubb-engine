@@ -1,8 +1,8 @@
 # Taking an engine release
 
 What a client engineer does to move a client to a release of the engine. Four clients run
-it: the web game (`kubb.thingelstad.xyz`, at play.throwingwood.com), the iPhone app
-(`throwingwood-ios`, whose Apple TV and Vision Pro apps share its vendored engine), the Playdate game (`playdate-kubb`) and Kubb: Pitchside
+it: the web game (`throwingwood-web`, at play.throwingwood.com), the iPhone app
+(`throwingwood-apple`, whose Apple TV and Vision Pro apps share its vendored engine), the Playdate game (`throwingwood-playdate`) and Kubb: Pitchside
 (`pitchside`, record mode only). File names below are the client's own.
 
 Start with "Taking the newest release". A client more than one release behind reads every
@@ -689,7 +689,7 @@ The previous instructions for taking 1.5.0 from 1.4 follow.
 with 1.4. Its pitch calls let a client stop trusting the other members of a pitch
 ([docs/SECURITY.md](SECURITY.md)). The detail of each step is in "1.5.0" below.
 
-**Web** (`kubb.thingelstad.xyz`)
+**Web** (`throwingwood-web`)
 
 1. Read docs/ENGINES.md: 1.5 replaces 1.4 as the newest, and 1.4 is kept while an iPhone
    build row names it (as 1.0 is kept while the App Store row does).
@@ -705,7 +705,7 @@ with 1.4. Its pitch calls let a client stop trusting the other members of a pitc
 6. Restore a kept match on the engine its save names.
 7. Optional: show the computer's `reasons()`.
 
-**iPhone** (`throwingwood-ios`)
+**iPhone** (`throwingwood-apple`)
 
 1. In `scripts/vendor-engine.sh` set `TAG=v1.5.0` and name the kept older minors in
    `OLDER` (`v1.4.2` while builds on 1.4 are out, beside any older one docs/ENGINES.md
@@ -716,7 +716,7 @@ with 1.4. Its pitch calls let a client stop trusting the other members of a pitc
 3. Steps 4 to 7 of the web, in the app's match loop and lobby (`PitchController`): the
    salt from `SecRandomCopyBytes`, the reveal kept with the saved match state.
 
-**Playdate** (`playdate-kubb`)
+**Playdate** (`throwingwood-playdate`)
 
 It shares no match, so it takes 1.5's core when its own work is scheduled.
 
@@ -846,7 +846,7 @@ and the computer's hand retuned on them (tune/faithfulplan.lua; docs/notes/compu
   and the computer's release, `applyFrom`, `rebuild`, `replayFinish`, `cpuPlay`.
 - **The neighbours' pitches** (`neighbours.*`) run in the same tune and already advance by
   budget; nothing to change.
-- **Playdate** (`playdate-kubb`): unchanged, and kept so. It vendors `core/` and
+- **Playdate** (`throwingwood-playdate`): unchanged, and kept so. It vendors `core/` and
   `version.lua` only, applies no tune, and so keeps the core's defaults: the 1.4 pieces, the
   core's drag and the core's hand, which its step budget can carry. The core's defaults did
   not move in 1.7.0 for this part (no file under `core/` changed; `tests/lua/test_coredefaults.lua`
@@ -864,7 +864,7 @@ pieces (tune/faithful.lua, up to about a second for a struck pile in a phone's b
 computed whole) run without the page or the app stopping at the release. Feature-detect it
 by `slices` in `engineVersion().features`.
 
-**Web** (`kubb.thingelstad.xyz`)
+**Web** (`throwingwood-web`)
 
 1. Give the session's Lua state the host's clock: `__kubbClock = () => performance.now()`
    as a global, before the first call (src/engine/index.js; the neighbours' worker has its
@@ -895,7 +895,7 @@ by `slices` in `engineVersion().features`.
    launch and planned landing, replaced by the finished throw's when it is complete; under
    Reduce Motion keep the first frame's camera for the whole throw, as now.
 
-**iPhone** (`throwingwood-ios`)
+**iPhone** (`throwingwood-apple`)
 
 1. Set `__kubbClock` on the session's Lua state too (Engine.swift sets `hostClock` only for
    the neighbours' role).
@@ -912,7 +912,7 @@ by `slices` in `engineVersion().features`.
 6. The scene going to the background (`scenePhase` leaving `.active`) or the match closing:
    `finish` first, then save as now.
 
-**Playdate** (`playdate-kubb`): unaffected. It runs the core with its own loop and already
+**Playdate** (`throwingwood-playdate`): unaffected. It runs the core with its own loop and already
 steps the world a frame at a time (scenes/throw.lua, `playback.advance` on the device's
 clock); nothing in `core/` changed for this.
 
@@ -1687,7 +1687,7 @@ own then). Nothing here applies to a client on 0.13.0 or later.
   update (`engineFor`'s `missing`). A player whose client has no supported engine is told to
   update; ship both clients close together so that is brief.
 
-### Web (`kubb.thingelstad.xyz`)
+### Web (`throwingwood-web`)
 
 Must:
 
@@ -1733,7 +1733,7 @@ Worth showing:
   the roll is now real and aimed for: the marker is where a clean throw rests. A spin
   control can say so.
 
-### iPhone (`throwingwood-ios`)
+### iPhone (`throwingwood-apple`)
 
 Must:
 
@@ -1759,7 +1759,7 @@ Worth showing:
   The computer's level stays.
 - **The spin control (0.11):** as for the web.
 
-### Playdate (`playdate-kubb`)
+### Playdate (`throwingwood-playdate`)
 
 The Playdate vendors `core/` and drives `core/match` directly, so the session's changes
 reach it only where it makes them itself.

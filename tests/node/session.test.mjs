@@ -305,7 +305,7 @@ test("two browsers play a whole match in step; a third joins mid-match", async (
   const actor = await Engine.create();
   const watcher = await Engine.create();
   actor.newMatch({
-    seed: 5, // 42 ended on turn 3 once drills ran on (playdate-kubb #121)
+    seed: 5, // 42 ended on turn 3 once drills ran on (throwingwood-playdate #121)
     cpu: "B",
     start: START,
     wind: "light",

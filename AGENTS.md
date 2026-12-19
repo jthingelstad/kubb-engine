@@ -1,9 +1,9 @@
 # The Kubb Engine
 
 The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Four
-clients vendor it byte for byte at a tagged release: the Playdate game (`playdate-kubb`,
+clients vendor it byte for byte at a tagged release: the Playdate game (`throwingwood-playdate`,
 `core/` only), and with the whole engine (core, pitch, session and tune) the web game
-(`kubb.thingelstad.xyz`, at play.throwingwood.com), the iPhone app (`throwingwood-ios`, with
+(`throwingwood-web`, at play.throwingwood.com), the iPhone app (`throwingwood-apple`, with
 its Apple TV and Vision Pro apps) and
 Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
@@ -118,7 +118,7 @@ and [the 3.2 model](docs/PIECES.md) before using earlier experiments as guidance
 
 - Clients copy a tagged release byte for byte and never edit the copy. A fix belongs
   here, then each client moves to the new tag.
-- `engine.json` holds the name, version, the playdate-kubb commit the core was extracted
+- `engine.json` holds the name, version, the throwingwood-playdate commit the core was extracted
   from, the web commits the session and the pitch came from, a sha256 per engine Lua
   file (by path) and the bundle's sha256. After an intended change run `make manifest` and commit the
   result; `make test` fails while they disagree.
@@ -222,5 +222,5 @@ platform, `CHANGELOG.md` the release notes, `docs/CLIENTS.md` what each client (
 iPhone, Playdate, Pitchside) does to take the newest release and each release before it,
 and `docs/SECURITY.md` the trust model (who the engine believes in a shared match, what it
 checks, what is the pitch server's job). Code comments also
-cite `docs/DESIGN.md` and `docs/PLAYERS.md`, which are in `playdate-kubb`, and the
-session's cite `docs/CLIENT.md`, which is in `kubb.thingelstad.xyz`.
+cite `docs/DESIGN.md` and `docs/PLAYERS.md`, which are in `throwingwood-playdate`, and the
+session's cite `docs/CLIENT.md`, which is in `throwingwood-web`.

@@ -1941,7 +1941,7 @@ For clients (the rename), at the same sync as the rest of 0.13:
   `tools/vendor.mjs`. The newest engine's bundle modules are `pitch/lobby`,
   `pitch/seats`, `pitch/sync`, `pitch/js`, `pitch/engines` and `pitch/api`; its bundle
   sha256 is engine.json's only when the module names are these.
-- **iPhone** (`throwingwood-ios`): add `pitch` to `engine_paths` in
+- **iPhone** (`throwingwood-apple`): add `pitch` to `engine_paths` in
   `scripts/vendor-engine.sh` and keep `room` (it copies what the tag has, so one list
   serves every tag). The loader reads paths from `engine.json`'s `files` and needs no
   change.
@@ -2598,7 +2598,7 @@ unchanged.
 
 - **Throws**: the first golden corpus (12 matches).
 - **Shares a match with**: None: the engine had no room yet (0.3.0).
-- **For clients**: The first release: the engine extracted from playdate-kubb and the
+- **For clients**: The first release: the engine extracted from throwingwood-playdate and the
   web's session.
 
-**0.2.0**: the engine extracted from playdate-kubb and the web's session.
+**0.2.0**: the engine extracted from throwingwood-playdate and the web's session.
