@@ -340,7 +340,7 @@ Every number that is a guess lives in one table per module, with a comment:
   pass thresholds (crank at the bottom, tries, how far the circle and the walk must move)
   and its panel ("HOW TO THROW"). `tw.render.howtoplay.tune`: HOW TO PLAY's card layout
   (title, rule, the words' column and bottom, the little pitch).
-- `tw.drill.tune` (`core/drill.lua`): every drilling mapping (playdate-kubb's docs/notes/drills.md
+- `tw.drill.tune` (`core/drill.lua`): every drilling mapping (throwingwood-playdate's docs/notes/drills.md
   "Drilling").
 - `tw.outcome.tune` (`core/outcome.lua`): when a body counts as standing, moved or
   turned, and how high a tossed kubb must rest to be on another.
@@ -1925,7 +1925,7 @@ appear on the other side's reply, after the opening side fells a base kubb.
 The iPhone helper now aims its non-king batons at the far corner to keep these
 tests playing. The override lives in the test target. The shipping iPhone
 renderer displays the engine's aim and passes the player's selected ground
-coordinates to `setTarget`. [iPhone pitch session, 127a2e9](https://github.com/jthingelstad/throwingwood-ios/blob/127a2e9/ThrowingWoodKit/Sources/KubbRenderer/PitchSession.swift#L781-L786) · [iPhone test helper and stroke, 53cb524](https://github.com/jthingelstad/throwingwood-ios/blob/53cb524/ThrowingWoodKit/Tests/KubbPitchTests/Honest.swift#L35-L77)
+coordinates to `setTarget`. [iPhone pitch session, 127a2e9](https://github.com/jthingelstad/throwingwood-apple/blob/127a2e9/ThrowingWoodKit/Sources/KubbRenderer/PitchSession.swift#L781-L786) · [iPhone test helper and stroke, 53cb524](https://github.com/jthingelstad/throwingwood-apple/blob/53cb524/ThrowingWoodKit/Tests/KubbPitchTests/Honest.swift#L35-L77)
 
 `tools/openingking.mjs` reproduced the human helper through the public session on
 Wasmoon. On Park grass with wind off, A starts a standard 2-4-6 match. Raising

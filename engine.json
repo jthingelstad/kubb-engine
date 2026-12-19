@@ -2,18 +2,18 @@
   "name": "kubb-engine",
   "version": "3.2.0",
   "extractedFrom": {
-    "repository": "jthingelstad/playdate-kubb",
+    "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",
     "commit": "d32e1e00ec4b59dfb1471caefc88559003959224"
   },
   "sessionFrom": {
-    "repository": "jthingelstad/kubb.thingelstad.xyz",
+    "repository": "jthingelstad/throwingwood-web",
     "path": "lua/web",
     "commit": "ff76a61ecd3ac84b0b03683d589f4e944ee37b33",
     "note": "session/ is lua/web's session, throw, replay, json, api and wide; tune/pointer.lua is lua/web/tune.lua"
   },
   "pitchFrom": {
-    "repository": "jthingelstad/kubb.thingelstad.xyz",
+    "repository": "jthingelstad/throwingwood-web",
     "path": "src/net",
     "commit": "36f27e623b80b545d7d90bd3604de4423e9e70a7",
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"

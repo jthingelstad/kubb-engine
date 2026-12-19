@@ -22,8 +22,8 @@ A 3.2 client plays and replays 3.2 matches only.
 - [Determinism](docs/DETERMINISM.md) explains how to check a release against
   recorded matches on the reference platform.
 
-The core was extracted from the Playdate game (`playdate-kubb`, `source/core/`) and the
-session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
+The core was extracted from the Playdate game (`throwingwood-playdate`, `source/core/`) and the
+session and the pitch from the web game (`throwingwood-web`, `lua/web/` and
 `src/net/`), at the commits recorded in `engine.json`.
 
 ## Layout
@@ -40,9 +40,9 @@ session and the pitch from the web game (`kubb.thingelstad.xyz`, `lua/web/` and
 
 Four clients run this engine unchanged:
 
-- the Playdate game (`playdate-kubb`),
-- the browser version at play.throwingwood.com (`kubb.thingelstad.xyz`),
-- the iPhone and iPad app (`throwingwood-ios`), with its Apple TV and Vision Pro apps,
+- the Playdate game (`throwingwood-playdate`),
+- the browser version at play.throwingwood.com (`throwingwood-web`),
+- the iPhone and iPad app (`throwingwood-apple`), with its Apple TV and Vision Pro apps,
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
 Each vendors a tagged release (`vX.Y.Z`) byte for byte and never edits its copy: the
