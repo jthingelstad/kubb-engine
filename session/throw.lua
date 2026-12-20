@@ -135,7 +135,7 @@ local function newItem(p, surface, pitch)
 		qw, qx, qy, qz = math.cos(yaw), 0, 0, math.sin(yaw)
 	end
 	local seated = false
-	if surface then
+	if surface and not p.stacked then
 		qw, qx, qy, qz, seated = phys.seat(surface, p.kind, p.x or 0, p.y or 0, qw, qx, qy, qz, pitch, p.seatAnchor)
 	end
 	local z
@@ -148,7 +148,7 @@ local function newItem(p, surface, pitch)
 		id = p.id, kind = p.kind, x = p.x, y = p.y, z = z,
 		qw = qw, qx = qx, qy = qy, qz = qz,
 		toppled = p.toppled or false, base = p.base, role = p.role, half = p.half,
-		debris = p.debris, exact = p.z ~= nil, seatAnchor = p.seatAnchor,
+		debris = p.debris, exact = p.z ~= nil, seatAnchor = p.seatAnchor, stacked = p.stacked,
 	}
 end
 
@@ -1613,7 +1613,8 @@ function throw.fire(s, L, how, info)
 	local pieces = {}
 	for i, it in ipairs(s.items) do
 		pieces[i] = { id = it.id, kind = it.kind, x = it.x, y = it.y, z = it.z,
-			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled, seatAnchor = it.seatAnchor }
+			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled, seatAnchor = it.seatAnchor,
+			stacked = it.stacked }
 	end
 	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY,
 		ground = s.ground, scene = s.scene, side = s.side }

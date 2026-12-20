@@ -78,6 +78,6 @@ test("constants name the pitch's fields and the game's options", function()
 	for _, f in ipairs(c.PITCH_FIELDS) do at[f.key] = f.at end
 	expect.eq(at.scene, "settings.scene"); expect.eq(at.open, "open"); expect.eq(at.name, "pitchName")
 	expect.eq(at.pin, NULL, "the PIN is not in the document")
-	expect.eq(json.encode(c.GAME_OPTIONS), '["opening","raising","togo","computer","wind","surface","set"]')
+	expect.eq(json.encode(c.GAME_OPTIONS), '["opening","raising","togo","stacking","computer","wind","surface","set"]')
 	expect.eq(pitch("features", {}).pitchFixed, true)
 end)

@@ -216,11 +216,11 @@ test("pitch.optionRows: the card a scene leaves; the Scene row first, no Kubbs r
 	end
 	local park = pitch("optionRows", { scene = "day" })
 	expect.eq(park.scene, "day")
-	expect.eq(keys(park), "scene,opening,raising,wind,togo,computer", "Throw to go (1.4.0) before Computer")
+	expect.eq(keys(park), "scene,opening,raising,wind,togo,stacking,computer", "Throw to go (1.4.0) and Kubb Stacking (3.3.0) before Computer")
 	expect.eq(#park.rows[1][3], #scenes.list, "every scene on the Scene row")
 	expect.eq(park.rows[1][3][1][2], "Park")
 	for _, id in ipairs { "bw", "beach", "night", "neon", "snow", "tournament" } do
-		expect.eq(keys(pitch("optionRows", { scene = id })), "scene,opening,raising,wind,togo,computer", id)
+		expect.eq(keys(pitch("optionRows", { scene = id })), "scene,opening,raising,wind,togo,stacking,computer", id)
 	end
 	local t = pitch("optionRows", { scene = "tournament" })
 	expect.eq(t.defaults.set, "usa"); expect.eq(t.defaults.surface, "grass")
