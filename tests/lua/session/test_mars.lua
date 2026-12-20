@@ -40,7 +40,8 @@ test("human, computer and opening throws solve for the same Mars, across restore
 			local h = tw.flight.tune.handHeight - tw.drill.tune.landZ
 			local time = (v * math.sin(e) + math.sqrt((v * math.sin(e)) ^ 2 + 2 * 3.71 * h)) / 3.71
 			expect.near(v * math.cos(e) * time, p.land, 1e-8)
-			expect.truthy(math.abs(p.land - p.dist) > 0.10)
+			-- 3.3.0: a person's drill target is where the kubb lands, so it lands on it
+			expect.near(p.land, p.dist, 1e-9)
 		end
 		expect.near(last[3], drill and tw.drill.tune.landZ or p.aimZ, 1e-5)
 	end

@@ -1059,6 +1059,13 @@ function Session:aimView()
 		arc = {}
 		for i, p in ipairs(pts) do arc[i] = { x = p[1], y = p[2], z = p[3] } end
 	end
+	-- (3.3.0) a drill's circle is where the kubb first touches the ground: a person's
+	-- target, and for a watched computer the landing short of the rest it aims at
+	local mx, my = ts.markerX, ts.markerY
+	if ts.drill then
+		local lx, ly = throw.landingOf(ts)
+		if lx then mx, my = lx, ly end
+	end
 	local rail = { name = ts.railName }
 	if self.kind == "practice" then
 		if ts.drill then
@@ -1081,7 +1088,7 @@ function Session:aimView()
 		end
 	end
 	return {
-		marker = { x = ts.markerX, y = ts.markerY, r = throw.tune.markerRadius, on = ts.markerOnId,
+		marker = { x = mx, y = my, r = throw.tune.markerRadius, on = ts.markerOnId,
 			blocker = throw.laneBlocker(ts),
 			set = ts.markerSet, kind = ts.markerKind, shown = not (ts.watching and not ts.cpuTarget) },
 		thrower = { x = ts.playerX, y = ts.playerY, swivel = ts.swivel, set = ts.stanceSet },
