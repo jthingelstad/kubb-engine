@@ -18,7 +18,8 @@ the tagged commit's.
 
 ## 3.3.0 (2026-12-20)
 
-- **Throws** unchanged for every match without Kubb Stacking: every golden hash holds. Two
+- **Throws** as 3.2 for every match without Kubb Stacking: each plays the same throws and
+  result, and its hashes move only because a match's start names its major.minor. Two
   reference matches with Kubb Stacking on are added (34 matches).
 - **Shares a match with** 3.3.x. A pitch with a player who carries only 3.2 plays 3.2
   (`pitch.engineFor`), and that game plays without Kubb Stacking.
