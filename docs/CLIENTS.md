@@ -50,8 +50,8 @@ API changes.
 
 ## 3.3.0
 
-Kubb Stacking (Jamie, 2026-12-20), a match option, off by default. With it off every
-match plays as on 3.2 (its hashes move only with the major.minor in its start). A new
+Kubb Stacking (Jamie, 2026-12-20), a match option, off by default, and a drill's circle
+as where the kubb lands (Jamie, 2026-12-20). Batons play as on 3.2; drills change. A new
 minor: a 3.3 match is played only by clients carrying 3.3, and a pitch with a player who
 carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
 
@@ -79,6 +79,14 @@ carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
   and only the host writes a game option (`gameChanged`).
 - **Playdate:** the core's `matchopts` has a STACKING row (OFF, ON) and `apply` sets
   `opts.stacking`. Taking it is the Playdate's call; a Playdate plays no shared match.
+- **Must, drawing a drill's aim (web, Apple, Kotlin):** with `aim.landing` true the marker is
+  where the kubb first touches the ground. Draw it as a landing spot, not a target: the web's
+  `drawLanding` (a warm yellow disc, `#ffc93c`, with a centre dot and no cross), and the
+  throw's path as round dots that stop at its rim. Without `aim.landing` (a 3.2 match, a 3.2
+  replay) the drill marker is still the rest it aims at: keep the target ring there. Show
+  nothing of where the kubb will rest.
+- **Should, the drill's circle:** a client that clamps the circle itself (the Playdate) takes
+  `drill.clampMarker(x, y, kubb)`, which lets a drill's circle come to 1.0 m (`drill.nearFor`).
 ## 3.2.1
 
 - **Web, Apple and Android: the bots emote** (docs/SESSION.md "Banter"). After each

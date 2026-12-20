@@ -1102,6 +1102,9 @@ function Session:aimView()
 		arc = arc,
 		controls = throw.controls(ts),
 		projectile = ts.projectile, drill = ts.drill,
+		-- (3.3.0) the marker is where the kubb first touches the ground: draw it as a landing
+		-- spot. Absent from a 3.2 engine, whose drill marker is the rest it aims at.
+		landing = ts.drill and true or nil,
 		lineY = ts.lineY, forwardY = ts.forwardY, advY = ts.advY, advText = ts.advText,
 		halfWidth = throw.tune.halfWidth, backMax = throw.tune.backMax,
 		rail = rail,
