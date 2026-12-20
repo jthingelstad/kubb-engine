@@ -247,8 +247,8 @@ test("autothrow.choose throws the decision and leaves the reason on cpu.last onl
 	local a = autothrow.choose(s, autothrow.rng(1), 0, "club")
 	local d = cpu.last
 	expect.eq(d.why.play, "inkast.roll")
-	expect.near(a.plan.tx, d.intent.tx, 0)
-	expect.near(a.plan.ty, d.intent.ty, 0)
+	expect.near(a.drill.markerX, d.intent.tx, 0)
+	expect.near(a.drill.markerY, d.intent.ty, 0)
 	expect.near(a.drill.markerX, d.intent.tx, 0)
 	expect.eq(a.why, nil)
 	expect.eq(a.decision, nil)

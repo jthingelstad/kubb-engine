@@ -31,9 +31,10 @@ test("tosses go to the basket with more field kubbs near it, drilled from behind
 	}
 	expect.eq(autothrow.basket(s, autothrow.rng(1)), 1)
 	local a = autothrow.choose(s, autothrow.rng(1), 0)
-	expect.near(a.plan.tx, t.basketX, 1e-9)
+	-- (3.3.0) the plan aims where the kubb lands, short of the basket by the run on
+	expect.near(a.plan.land, a.plan.dist, 1e-9)
 	-- (1.2.0) the level's basket, nearer the centre line at club and pro
-	expect.near(a.plan.ty, (t.inkast[t.level] or {}).basketY or t.basketY, 1e-9)
+	expect.truthy(a.plan.ty < ((t.inkast[t.level] or {}).basketY or t.basketY), "landed short: " .. a.plan.ty)
 	-- straight behind it on the baseline, at the drill arc
 	expect.near(a.x, t.basketX, 1e-9)
 	expect.near(a.y, 0, 1e-9)
@@ -58,7 +59,7 @@ test("a clean drill (scale 0) is the plan's solve; it rests in the basket", func
 	local r = autothrow.rng(3)
 	for i = 1, 20 do
 		local a = autothrow.choose(toss(), r, 0)
-		expect.near(math.abs(a.plan.tx), t.basketX, 1e-9)
+		expect.near(math.abs(a.drill.markerX), t.basketX, 1e-9)
 		expect.near(a.speed, a.plan.speed, 1e-9)
 		expect.near(a.loftDeg, a.plan.loft, 1e-9)
 		expect.near(a.swivel, a.plan.swivel, 1e-12)
@@ -80,7 +81,7 @@ test("a clean drill (scale 0) is the plan's solve; it rests in the basket", func
 				local w = world.new { surface = "grass", pieces = {}, groundSeed = 7919 * g }
 				local b = autothrow.launch(w, toss(), a)
 				world.run(w)
-				local d = math.sqrt((b.x - a.plan.tx) ^ 2 + (b.y - a.plan.ty) ^ 2)
+				local d = math.sqrt((b.x - a.drill.markerX) ^ 2 + (b.y - a.drill.markerY) ^ 2)
 				sum = sum + d
 				if d < 0.4 then inside = inside + 1 end
 			end
@@ -216,16 +217,16 @@ test("a toss goes beside a kubb lying at the basket, never onto it or over it", 
 	tw.cpu.tune.depth.on = 0
 	for _, level in ipairs { "club", "pro" } do
 		local a = autothrow.choose(s, autothrow.rng(1), 0, level)
-		expect.near(a.plan.tx, lying.x - t.rowStep, 1e-9)
+		expect.near(a.drill.markerX, lying.x - t.rowStep, 1e-9)
 		-- (1.3.0) no deeper than rowPast past the level's basket (inkast rowCap)
 		local ik = t.inkast[level]
-		expect.near(a.plan.ty, math.min(lying.y, ik.basketY + ik.rowPast), 1e-9)
+		expect.near(a.drill.markerY, math.min(lying.y, ik.basketY + ik.rowPast), 1e-9)
 		expect.near(a.drill.markerX, lying.x - t.rowStep, 1e-9)
 	end
 	tw.cpu.tune.depth.on = depthOn
 	local b = autothrow.choose(s, autothrow.rng(1), 0, "beginner")
-	expect.near(b.plan.tx, t.basketX, 1e-9)
-	expect.near(b.plan.ty, t.basketY, 1e-9)
+	expect.near(b.drill.markerX, t.basketX, 1e-9)
+	expect.near(b.drill.markerY, t.basketY, 1e-9)
 	-- an empty far half: the basket itself
 	local bx, by = autothrow.spot(toss(), -1)
 	expect.near(bx, -t.basketX, 1e-9)
@@ -330,7 +331,7 @@ test("computer spins a drill by its level's inkast and uses its thrower level fo
 		-- (0.11: a beginner tosses with no spin; club and pro spin one tap toward the
 		-- sideline of the basket's side, and the hand's steadiness is the level's)
 		local ik = autothrow.tune.inkast[level]
-		local side = a.plan.tx < 0 and -1 or 1
+		local side = a.drill.markerX < 0 and -1 or 1
 		local taps = ik.spin * side
 		expect.near(a.drill.spin, taps * plan.tune.spinPerStep + (taps < 0 and -1 or 1) * tw.drill.tune.spiral, 1e-9)
 		expect.eq(a.drill.scatter, plan.levels[level].drillScatter)

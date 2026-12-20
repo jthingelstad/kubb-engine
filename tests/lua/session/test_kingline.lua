@@ -144,7 +144,8 @@ test("a person's kubbs thrown in start to one side, and stay there for the turn"
 	local a = s:aimView()
 	expect.near(math.abs(a.marker.x), off, 1e-9, "to one side")
 	expect.near(a.marker.x, off, 1e-9, "the right, with nothing to group with")
-	expect.near(a.marker.y, 5.5, 1e-9, "as far out as before")
+	-- (3.3.0) the circle offered is the landing that rests at home (5.5 m, markerHome)
+	expect.truthy(a.marker.y > 3 and a.marker.y < 5.5, "the landing short of home: " .. a.marker.y)
 	-- the second kubb starts from the circle the first was thrown at
 	s:setTarget(0.8, 5.8, false)
 	throwIt(s, {}, { 0.8, 5.8 })
