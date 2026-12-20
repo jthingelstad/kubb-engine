@@ -1,9 +1,11 @@
 # Taking an engine release
 
-What a client engineer does to move a client to a release of the engine. Four clients run
+What a client engineer does to move a client to a release of the engine. Five clients run
 it: the web game (`throwingwood-web`, at play.throwingwood.com), the iPhone app
-(`throwingwood-apple`, whose Apple TV and Vision Pro apps share its vendored engine), the Playdate game (`throwingwood-playdate`) and Kubb: Pitchside
-(`pitchside`, record mode only). File names below are the client's own.
+(`throwingwood-apple`, whose Apple TV and Vision Pro apps share its vendored engine), the
+Android app (`throwingwood-kotlin`, whose desktop build for Steam shares its vendored
+engine), the Playdate game (`throwingwood-playdate`) and Kubb: Pitchside (`pitchside`,
+record mode only). File names below are the client's own.
 
 Start with "Taking the newest release". A client more than one release behind reads every
 release section between its tag and the newest: they are newest first, and each says only
@@ -23,6 +25,9 @@ is new and optional.
     a patch. Check the full list with `npm run vendor:check`.
   - **Apple** sets `TAG=vX.Y.Z` and the supported older tags in `OLDER` in
     `scripts/vendor-engine.sh`. Run it with `sync` and then `check`.
+  - **Android** sets `TAG` in `scripts/vendor.py` and runs it with `sync`, then
+    `check` (the lock, `scripts/vendor.json`, records the tag and every file's hash). Its engine tests compare the
+    golden matches on both native build types (docs/PORTING.md there).
   - **Playdate** takes the core and `version.lua` with `make vendor-sync TAG=vX.Y.Z`.
     Run `make test` for the vendor check.
   - **Pitchside** stays on its own record-mode tag. When updating it separately,
@@ -30,7 +35,7 @@ is new and optional.
 - **Keep each match on its own minor.** Follow the
   [overlap rules](VERSIONING.md#carrying-several-engines). A client that no longer
   carries a required engine tells the player the game was made on an older version.
-- **Web and iPhone share a match only on the same major.minor.** A pitch whose players
+- **Web, the Apple apps and Android share a match only on the same major.minor.** A pitch whose players
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
@@ -1682,7 +1687,7 @@ own then). Nothing here applies to a client on 0.13.0 or later.
   another; the client says it was made on an older version of the game. (Since 2026-11-22
   the web also carries the engines of the current App Store and TestFlight builds of the
   iPhone app, so a later move reads the web's docs/ENGINES.md before it drops one.)
-- **Web and iPhone share a match only on the same major.minor.** Both must be on 0.13
+- **Web, the Apple apps and Android share a match only on the same major.minor.** Both must be on 0.13
   to play each other; a pitch whose players carry no common engine says who must
   update (`engineFor`'s `missing`). A player whose client has no supported engine is told to
   update; ship both clients close together so that is brief.

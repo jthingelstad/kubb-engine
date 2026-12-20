@@ -1,11 +1,11 @@
 # The Kubb Engine
 
-The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Four
+The rules, physics, notation and session of Kubb: Throwing Wood, in pure Lua 5.4. Five
 clients vendor it byte for byte at a tagged release: the Playdate game (`throwingwood-playdate`,
 `core/` only), and with the whole engine (core, pitch, session and tune) the web game
 (`throwingwood-web`, at play.throwingwood.com), the iPhone app (`throwingwood-apple`, with
-its Apple TV and Vision Pro apps) and
-Kubb: Pitchside (`pitchside`, record mode).
+its Apple TV and Vision Pro apps), the Android app (`throwingwood-kotlin`, with its desktop
+build for Steam) and Kubb: Pitchside (`pitchside`, record mode).
 `CLAUDE.md` is a symlink to this file. `README.md` says what is here.
 Where everything stands (releases, the queue, what waits on Jamie) is `STATE.md` in the
 private `throwingwood` repo. The web is the reference client: a protocol, api or wording
@@ -219,7 +219,7 @@ the part it covers. `docs/SESSION.md` is the session's API, `docs/PITCH.md` the 
 record mode's,
 `docs/VERSIONING.md` and `docs/DETERMINISM.md` the version rules and the reference
 platform, `CHANGELOG.md` the release notes, `docs/CLIENTS.md` what each client (web,
-iPhone, Playdate, Pitchside) does to take the newest release and each release before it,
+iPhone, Android, Playdate, Pitchside) does to take the newest release and each release before it,
 and `docs/SECURITY.md` the trust model (who the engine believes in a shared match, what it
 checks, what is the pitch server's job). Code comments also
 cite `docs/DESIGN.md` and `docs/PLAYERS.md`, which are in `throwingwood-playdate`, and the
