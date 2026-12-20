@@ -49,6 +49,7 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
 | `session/badges.lua`  | `tw.web.badges`: badges, the first-Monday season rule, counting and the king's adornment, `kubbCall("badges.<name>")` (below, "Badges"; docs/BADGES.md; since 2.1.0). |
 | `session/badgefacts.lua` | `tw.web.badgefacts`: a finished match's facts for badges, each seat's, from its log played again (`badges.facts`; since 2.1.0). |
+| `session/banter.lua` | `tw.web.banter`: the bots' emotes, what a computer player sends when it plays a person, `banter` and `banterIds` (below, "Banter"; since 3.2.1). |
 | `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
 | `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` before 0.13): a shared pitch's document, who acts (docs/PITCH.md). |
@@ -2164,6 +2165,57 @@ does not refuse them. Nothing a match reads changes: no hash moves.
   starts on the first Monday of its month.
 - `kubbCall("badges.adornment", { levels })` -> `{ step }`: 0 to 3, at 10, 30 and 60 levels.
 - `kubbCall("badges.list")` -> every badge's id, family, name, words and level counts.
+
+## Banter (3.2.1)
+
+The bots' emotes: when a computer player plays a match with a person in it, it reacts to
+the moments that mean something with an emote from the catalog (session/banter.lua). One
+decision for every client, so a bot behaves alike on the web, the Apple apps and Android.
+Nothing a match reads changes: no hash moves, and the draws are a hash of the match seed
+and where the match stands, never a throw's stream, so every client of a shared pitch
+draws the same for the same actions.
+
+- `banter {}` -> `{ emote = { side, player, name, level, id, delay, moment, withPerson } }` or `{}`:
+  call it after each action has been applied (after a run of the computer's throws is
+  fine: it reads every baton since its last call). `side` and `player` are the bot's,
+  `id` the emote, `delay` the milliseconds to wait after the throw has settled before
+  showing it, `moment` what it reacts to, `withPerson` whether the bot's side has a person
+  on it (a device playing that side shows it at the near place, else the far). The first
+  call of a fresh match may greet.
+- `banter { emote = "<id>", side?, now }` -> the same, an answer to the person's emote
+  `id`, sent from `side` (default: a side with a person) at `now` (milliseconds, the
+  client's clock).
+- `banterIds {}` -> `{ ids }`: every emote a bot may send (a client checks them against its
+  catalog and drops one it does not know).
+- Nothing in a replay, in practice, or in a match of bots alone. Its memory (the caps, how
+  far a side fell behind) is kept beside the session, never in its snapshot or hash, and
+  starts again with each new session or restore.
+
+What a bot says (banter.MOMENTS, banter.ANSWERS; each a chance and a short list a level):
+
+| Moment | When |
+| --- | --- |
+| hello | The match's first call, before anything is thrown: the bot across from a person greets. |
+| king | The king toppled to win: the winner's bot celebrates, the loser's tips its crown. |
+| early | The king toppled early (the thrower loses). |
+| kingMiss | A king shot that missed. |
+| triple, double | Three or more, or two, field kubbs with one baton. |
+| base | A base kubb, when two or fewer are left in that half (the king is coming into reach). |
+| miss | The turn's last baton missed with field kubbs still standing (the other side gets the line). A person well behind (two base kubbs or more) is never teased: beginner and club encourage, pro says nothing. |
+| penalty | A penalty kubb in an inkast. |
+| comeback | A side that trailed by three base kubbs is level or ahead. |
+| answer | The person sent an emote: a greeting back for a greeting, a grin for a tease, comfort for a sorrow. |
+
+- **Who**: the bot that threw reacts to its own throw; to a person's throw the bot across
+  the pitch reacts, and a bot teammate cheers when no bot is across.
+- **By level**: beginner is friendly and chatty, club sporty with some cheek, pro cool and
+  sparing (lower chances, drier emotes). A king is answered nine times in ten or more.
+- **Caps**: one small reaction a side a turn, two actions apart; the big moments (hello,
+  king, early, triple, comeback) may break them. An answer at most every 6 seconds a bot,
+  never to the same emote twice running.
+- **Clients**: play it at the bot's place with the bot's name, as an emote from that seat,
+  after `delay`; drop it if a person's throw has started by then. Bots own no chips and earn
+  nothing: nothing is counted, tallied or sent to a pitch server.
 
 ## The pitch (1.8.0; flat since 1.11.0)
 

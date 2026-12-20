@@ -39,12 +39,26 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.2.0)
+## Taking the newest release (v3.2.1)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.0)
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.1)
 for source and golden fixtures. The adoption decision below supersedes the
 overlap instructions in the tagged guide and older release sections.
-Clients coming from before 3.1.1 should also read the intervening API changes.
+Clients coming from before 3.1.1 should also read the intervening API changes. A client on
+3.2.0 takes 3.2.1 as a patch (sync without `--keep`); see 3.2.1 below.
+
+## 3.2.1
+
+- **Web, Apple and Android: the bots emote** (docs/SESSION.md "Banter"). After each
+  applied action in a match against bots call `banter {}`; when the person sends an emote
+  call `banter { emote, side, now }`. Play a returned `emote.id` at the bot's place
+  (`emote.side`; the far bubble for the side across from the person) with `emote.name`,
+  after `emote.delay` ms, through the same places and sounds as a person's emote. Drop it
+  when a person's throw is in flight by then, when a card covers the pitch, or when the id
+  is not in the catalog. Show it whenever emotes are on, signed in or not (a guest sees
+  emotes). Count nothing and send nothing anywhere: a bot owns no chips and earns nothing.
+  On a shared pitch every client may call it for the pitch's bots: the draws agree.
+- **Playdate** shows no emotes: nothing to do.
 
 ## 3.2.0
 

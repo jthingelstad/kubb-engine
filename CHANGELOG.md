@@ -16,6 +16,22 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.2.1 (2026-12-20)
+
+- **Throws** as 3.2.0: no golden hash moved.
+- **Shares a match with** 3.2.x.
+- **For clients** optional: [show the bots' emotes](docs/CLIENTS.md#321).
+
+The bots emote (Jamie, 2026-12-20: "Bots at all levels should use emotes when they are
+playing against a person. It needs to be smart though!"). `banter` reads the match after
+each action and returns the emote a computer player sends, if any: at a king, a king
+toppled early, a missed king shot, two or three kubbs with one baton, a base kubb near the
+king, a miss that hands over the line, a penalty kubb, a comeback and the opening, and in
+answer to a person's emote. Each level has its own manner (beginner friendly, club sporty,
+pro sparing), with caps so it never chatters, and draws from the match seed only, so no
+hash moves and every client agrees (docs/SESSION.md "Banter"). The engine advertises
+`banter` in `features`.
+
 ## 3.2.0 (2026-12-17)
 
 - **Throws** change for ARC, automatic stance, close drives, inkasts and contact. The match
