@@ -13,10 +13,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * *"
 
 # A new push to a PR supersedes its running check; main's runs finish.
 concurrency:
-  group: validate-${{ github.ref }}
+  group: validate-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No default token permissions; each job asks for its own. Actions are pinned
@@ -24,7 +27,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Whether the heavy jobs run: always on main; on a pull request unless every file it
+  # Run on main unless the PR already passed at this base and tree; on a pull request unless every file it
   # changes is Markdown outside docs/reference (refcheck reads it) and outside the code,
   # test, tool and workflow folders. Anything else, and anything it cannot tell, runs all.
   changes:
@@ -33,30 +36,48 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
     outputs:
       heavy: ${{ steps.diff.outputs.heavy }}
+      gym: ${{ steps.diff.outputs.gym }}
     steps:
       # on a pull request HEAD is GitHub's merge commit and HEAD^1 the base branch's tip
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
+      - id: reuse
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "skip=$(python3 .github/verified.py validate.yml)" >> "$GITHUB_OUTPUT"
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
+          VERIFIED: ${{ steps.reuse.outputs.skip }}
         run: |
           heavy=true
+          gym=true
+          if [ "$VERIFIED" = true ]; then heavy=false; fi
           if [ "$EVENT" = pull_request ] && files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
             echo "$files"
             heavy=false
+            gym=false
             while IFS= read -r f; do
               case "$f" in
                 core/*|session/*|pitch/*|tune/*|tests/*|tools/*|.github/*|docs/reference/*) heavy=true ;;
                 *.md|*.MD) ;;
                 *) heavy=true ;;
               esac
+              case "$f" in
+                docs/*|tests/lua/*|tests/node/*|tests/pitch/*|*.md|*.MD) ;;
+                *) gym=true ;;
+              esac
             done <<< "$files"
           fi
+          if [ "$heavy" = false ]; then gym=false; fi
+          echo "gym=$gym" >> "$GITHUB_OUTPUT"
           echo "heavy=$heavy" | tee -a "$GITHUB_OUTPUT"
 
   # Small checks, side by side on the runner's cores (make -j; none shares an output).
@@ -76,7 +97,7 @@ jobs:
       - run: make -j"$(nproc)" --output-sync=target test-lua test-pitch test-node manifest-check refcheck names-check LUA=lua5.4 NODE=node
 
   # The session's Lua tests (make test-session), each file a process of its own, the
-  # runner's cores at a time; files dealt round robin into the shards (tests/ci/shard.mjs),
+  # runner's cores at a time; files balanced by measured seconds into the shards (tests/ci/shard.mjs),
   # which first proves each file is in exactly one shard of this matrix.
   session:
     name: session ${{ matrix.shard }}
@@ -113,7 +134,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,7 +204,7 @@ jobs:
       - run: make -j"$(nproc)" --output-sync=target fuzz-check games LUA=lua5.4 NODE=node
 
   # The required check. It runs whatever happened above, and passes only when every job
-  # passed, or, for a prose-only pull request, when `changes` passed and the rest were
+  # passed, or, for prose or a verified revision, when `changes` passed and the rest were
   # skipped for that reason. A failed, cancelled or otherwise skipped job fails it.
   validate:
     name: validate
@@ -212,7 +233,7 @@ jobs:
   gym-level:
     name: gym ${{ matrix.level }}
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.heavy == 'true'
+    if: needs.changes.outputs.gym == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -238,7 +259,7 @@ jobs:
   gym:
     name: gym
     needs: [changes, gym-level]
-    if: always() && github.event_name == 'pull_request'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -249,5 +270,5 @@ jobs:
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$NEEDS" | jq -e '
             (.changes.result == "success") and
-            (if .changes.outputs.heavy == "false" then .["gym-level"].result == "skipped"
+            (if .changes.outputs.gym == "false" then .["gym-level"].result == "skipped"
               else .["gym-level"].result == "success" end)' > /dev/null

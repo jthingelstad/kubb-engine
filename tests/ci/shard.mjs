@@ -1,5 +1,4 @@
-// CI's shards (.github/workflows/validate.yml): a suite's test files, sorted, dealt round
-// robin into N shards, so a new file is picked up by itself and lands in exactly one.
+// CI's shards (.github/workflows/validate.yml): a suite's test files, balanced across N shards, so a new file is picked up by itself and lands in exactly one.
 // Locally `make test-session` and `make test-wasm` run the same files in one go.
 //   node tests/ci/shard.mjs files  <suite> <i>/<n>          the files of shard i (1-based)
 //   node tests/ci/shard.mjs run    <suite> <i>/<n> [--jobs J]  run them, J at a time
@@ -31,9 +30,28 @@ export function suiteFiles(suite) {
 }
 
 export function shardFiles(suite, i, n, files = suiteFiles(suite)) {
+  if (suite === 'session') {
+    // Measured on Actions. A stale estimate changes order only, never membership.
+    const seconds = JSON.parse(fs.readFileSync(path.join(root, 'tests/ci/session-seconds.json')));
+    const weight = f => seconds[f] || 3;
+    const groups = Array.from({length: n}, () => ({load: 0, files: []}));
+    for (const f of [...files].sort((a,b) => weight(b) - weight(a))) {
+      const g = groups.reduce((a,b) => a.load <= b.load ? a : b);
+      g.files.push(f);
+      g.load += weight(f);
+    }
+    return groups[i - 1].files;
+  }
   // The strength gate launches a full pool of native game workers. Give it a
   // runner of its own so it does not compete with the Wasmoon tests for cores.
   if (suite === 'node' && n > 1) {
+    const pro = 'tests/node/strength-pro.test.mjs';
+    if (n >= 4) {
+      if (!files.includes(pro)) throw new Error('pro strength gate missing from the Node suite');
+      if (i === n) return [pro];
+      files = files.filter(f => f !== pro);
+      n -= 1;
+    }
     const strength = 'tests/node/strength.test.mjs';
     if (!files.includes(strength)) throw new Error('strength gate missing from the Node suite');
     if (i === n) return [strength];

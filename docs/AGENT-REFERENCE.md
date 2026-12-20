@@ -8,8 +8,8 @@ before working in the part it covers.
 
 CI (`.github/workflows/validate.yml`)
 runs `make test`, the terrain rest fixtures and `make games` as parallel jobs: the session's
-and the Node tests in shards. The strength gate has its own runner for its native
-worker pool. Other files are dealt from the sorted file list (`tests/ci/shard.mjs`, which
+and the Node tests in shards. The strength gate has a runner per level pair. Session files use measured
+times and other Node files round robin (`tests/ci/shard.mjs`, which
 also proves each file is in exactly one shard), the fuzz runs and the games folders under
 `make -j`. The required check is the last job, `validate`, which passes only when every
 job did. A pull request that changes only Markdown outside `docs/reference/` and the code
