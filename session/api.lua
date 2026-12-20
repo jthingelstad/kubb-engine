@@ -27,6 +27,7 @@ import "session/neighbours"
 import "session/record"
 import "session/badges"
 import "session/badgefacts"
+import "session/banter"
 import "session/trust"
 import "session/slice"
 import "core/wood"
@@ -196,7 +197,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts", "banter" }
 function M.engineVersion()
 	local features = { table.unpack(M.FEATURES) }
 	if tw.body.tune.rounded > 0 then features[#features+1] = "pieceGeometry" end
@@ -453,6 +454,28 @@ function M.cpuPlay(a)
 	if a.slice ~= nil then return startJob("cpuPlay", function() return s:cpuPlay(a) end, a.slice) end
 	return s:cpuPlay(a)
 end
+-- ---------- the bots' emotes (session/banter.lua, 3.2.1; docs/SESSION.md "Banter") ----------
+-- banter {} after an action has been applied (any time: nothing new, nothing back), or
+-- banter { emote = "<id>", side?, now = <ms> } when the person sends one: { emote = {
+-- side, player, name, level, id, delay, moment } } when a bot reacts, else {}. Nothing in
+-- a replay or outside a match. Its memory (the caps, the comeback) lives beside the
+-- session, never in its snapshot, and starts again with each new session.
+-- banterIds {}: { ids } every emote a bot may send.
+local B = nil
+function M.banter(a)
+	a = a or {}
+	if R or not S or S.kind ~= "match" or not S.m then return json.object() end
+	if not B or B.s ~= S then B = { s = S, mem = tw.web.banter.new() } end
+	local r
+	if type(a.emote) == "string" then
+		r = tw.web.banter.answer(B.mem, S.m, S.seed, a.emote, a.now, a.side)
+	else
+		r = tw.web.banter.after(B.mem, S.m, S.seed)
+	end
+	if not r then return json.object() end
+	return { emote = r }
+end
+function M.banterIds() return { ids = tw.web.banter.ids() } end
 function M.checkStart(a)
 	local ok, why = session.startCheck(a and a.start)
 	return { ok = ok, why = why }
