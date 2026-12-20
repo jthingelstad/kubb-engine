@@ -51,8 +51,9 @@ API changes.
 ## 3.3.0
 
 Kubb Stacking (Jamie, 2026-12-20), a match option, off by default. With it off every
-match plays as on 3.2 (its hashes move only with the major.minor in its start). A new minor: a 3.3 match is played only by clients carrying 3.3, and a pitch with
-a player who carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
+match plays as on 3.2 (its hashes move only with the major.minor in its start). A new
+minor: a 3.3 match is played only by clients carrying 3.3, and a pitch with a player who
+carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
 
 - **Must, carry 3.3 beside 3.2** (web `--keep`, Apple `OLDER=(v3.2.0)`, Kotlin
   `OLDER = ["v3.2.0"]`): the store builds in players' hands carry 3.2 alone.
