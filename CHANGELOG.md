@@ -16,6 +16,26 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.3.0 (2026-12-20)
+
+- **Throws** unchanged for every match without Kubb Stacking: every golden hash holds. Two
+  reference matches with Kubb Stacking on are added (34 matches).
+- **Shares a match with** 3.3.x. A pitch with a player who carries only 3.2 plays 3.2
+  (`pitch.engineFor`), and that game plays without Kubb Stacking.
+- **For clients** carry 3.3 beside 3.2 and add the Kubb Stacking setting; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#330).
+
+**Kubb Stacking**, a match option, off by default (Jamie, 2026-12-20: "When thrown kubbs
+touch in the opposing half, stand them together as a stack where they landed, making them
+easier to knock down."). After the inkast is judged, the field kubbs lying in the target
+half that touch, through any chain of touches, are one group. A group touching a field kubb
+left standing there goes on top of that kubb's stack as the raising begins. Any other group
+stands on the first of its kubbs the defender raises: that one is raised as ever and the rest
+stand on it, end to end, in id order. The physics decides the rest: a stacked kubb is a body
+at its height on the one below, and whether a baton or a thrown kubb takes one kubb or the
+whole stack is the world's. `newMatch { stacking: true }`, the pitch document's top-level
+`stacking: "on"`, the Playdate's STACKING row. The score sheet notes `N kubbs stacked` and
+the game file's header `[Engine:stacking "on"]`. With the option off nothing changes.
 ## 3.2.1 (2026-12-20)
 
 - **Throws** as 3.2.0: no golden hash moved.

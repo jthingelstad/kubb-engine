@@ -193,6 +193,41 @@ Hard). Over 300 batons: the person toppled 1%, 1% and 0%, the computer 1%, 1% an
 toppled it 40 to 100% of the time even for a steady swing inside both bars, since a
 baton's lob runs on after it lands. A person may still put the circle there.
 
+### Kubb Stacking (3.3.0)
+
+A match option, off unless named (`rules.new { stacking = true }`, the session's
+`stacking`; Jamie, 2026-12-20: "When thrown kubbs touch in the opposing half, stand them
+together as a stack where they landed, making them easier to knock down"). Real kubb has
+house rules like it; ours:
+
+- **Touching.** Once the inkast is judged (II.D.6 lowering first), two field kubbs of the
+  target half touch when their ground footprints (`raising.kubbRect`) come within
+  `raising.tune.stackTouch` (1 cm) of each other. Touches chain: a group is every lying kubb
+  reached through touches.
+- **Onto a kubb already standing.** As the raising begins (`Game:_stackStanding`), a group
+  that touches a field kubb standing in that half (left from an earlier turn, or a stack)
+  goes onto the top of that kubb's stack, in id order; none of it is raised on its own. When
+  it touches several stacks, the one whose bottom kubb has the lowest id.
+- **Otherwise on the first raised.** The defender raises one kubb of the group as ever (any
+  end, by hand or the side's policy); the rest of the group stand on it, end to end, in id
+  order (`Game:raise`, the choice's `stacked` ids).
+- **The pose.** A stacked kubb stands at the spot of the kubb under it, square to it, with
+  `pose.stack` naming it (not `onTop`, which is II.D.6's kubb lying on another). A stack
+  has no height limit in the rules.
+- **The physics decides.** `outcome.pieces` gives a stacked kubb its height (each kubb
+  below adds a standing kubb's height) and `stacked: true`, which core/world takes as a
+  body at that z, never seated in the turf. A baton or a thrown kubb moves it as any body.
+  After a baton or a kubb thrown in, a stacked kubb keeps `stack` while it and the kubb
+  under it stand and it is still over it (within half a kubb's side, `Game:_keepStacks`);
+  else it is a kubb where it came to rest. A kubb thrown in that leaves a stack standing
+  leaves it a stack, not a kubb resting on another (`outcome.toss`).
+  Debris keeps the exact pose between throws as for any standing piece.
+- **The record.** Each stack made notes `N kubbs stacked` (N: the stack's height) on the
+  turn; the game file's header has `[Engine:stacking "on"]`. Replays and checks make the
+  match again from its options, so the stacks come back from the actions.
+- **The computer** reads a stack as kubbs in one lane (`field.roles` counts them), so it
+  prefers a lane with a stack, and aims at the kubb on the ground at the usual aim height.
+
 ### The Kid rules (0.15.0)
 
 > **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").

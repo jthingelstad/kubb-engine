@@ -351,6 +351,9 @@ local function matchOptions(o)
 	out.surface = surfaceKey(o.surface)
 	out.opening = (o.opening == "six") and "six" or "2-4-6"
 	out.raising = (o.raising == "auto") and "auto" or "hand"
+	-- (3.3.0) Kubb Stacking (core/rules "Kubb Stacking"): kept only when on, so a match
+	-- without it has the snapshot and the hashes a match always had
+	if o.stacking == true or o.stacking == "on" then out.stacking = true end
 	local w = o.wind or "off"
 	if not wind.levels[w] then w = "off" end
 	out.wind = scenes.get(o.scene).still and "off" or w
@@ -605,7 +608,8 @@ function session.new(o)
 		teams[side] = { name = t.name, players = ps }
 	end
 	s.m = cmatch.new { scene = s.opts.scene, start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
-		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules }
+		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules,
+		stacking = s.opts.stacking }
 	s.m.ground = s.ground
 	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
@@ -845,7 +849,7 @@ local function plainSettled(st)
 			list[i] = { kind = "raise", id = e.id, side = e.side, which = e.which,
 				lying = viewPose(e.side, e.lying), standing = viewPose(e.side, e.standing),
 				displaced = e.displaced, crowded = e.crowded, others = others, king = viewPose(e.side, e.king),
-				seat = viewSeat(e.side, e.seat) }
+				seat = viewSeat(e.side, e.seat), stacked = e.stacked }
 		else
 			list[i] = { kind = "punish", id = e.id, side = e.side, pose = viewPose(e.side, e.pose),
 				others = others, king = viewPose(e.side, e.king), seat = viewSeat(e.side, e.seat) }

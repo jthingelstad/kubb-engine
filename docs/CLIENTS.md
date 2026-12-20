@@ -39,14 +39,45 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.2.1)
+## Taking the newest release (v3.3.0)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.1)
-for source and golden fixtures. The adoption decision below supersedes the
-overlap instructions in the tagged guide and older release sections.
-Clients coming from before 3.1.1 should also read the intervening API changes. A client on
-3.2.0 takes 3.2.1 as a patch (sync without `--keep`); see 3.2.1 below.
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.0)
+for source and golden fixtures. From 3.2.0, read [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
+3.2 (the web's docs/ENGINES.md "Engines 3.2 and 3.3 together"). From earlier, the
+3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
+older release sections. Clients coming from before 3.1.1 should also read the intervening
+API changes.
 
+## 3.3.0
+
+Kubb Stacking (Jamie, 2026-12-20), a match option, off by default. Every hash holds with
+it off. A new minor: a 3.3 match is played only by clients carrying 3.3, and a pitch with
+a player who carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
+
+- **Must, carry 3.3 beside 3.2** (web `--keep`, Apple `OLDER=(v3.2.0)`, Kotlin
+  `OLDER = ["v3.2.0"]`): the store builds in players' hands carry 3.2 alone.
+- **Must, every client that offers the match options (web, Apple, Kotlin):** a Kubb
+  Stacking switch, Off by default, with Jamie's words as its description: "When thrown
+  kubbs touch in the opposing half, stand them together as a stack where they landed,
+  making them easier to knock down." Solo: pass `stacking: true` to `newMatch` when on
+  (absent or false: off; the snapshot keeps it only when on). A pitch: the host's
+  `setOptions { stacking: "on" | "off" }` writes the document's top-level `stacking`
+  (`"on"`, or the key left out), not `settings`: a 3.2 engine writes `settings` back with
+  only the keys it knows and keeps every top-level key it does not know, so the host's
+  choice survives a 3.2 game. `optionsOf` reads it (`"off"` when absent); `matchOptions`
+  passes it to the match. The options card (`optionRows`, `MATCH_OPTIONS`, `GAME_OPTIONS`)
+  has the row `stacking`, "Kubb Stacking", after Throw to go.
+- **Must, a pitch that plays 3.2:** the 3.2 card has no Kubb Stacking row. Show it as not on
+  this pitch, and while the document holds it on say the game plays without it (the web's
+  `newerRows`, `contract/words.json` `lobby.newerValue`, `newerNote`, `newerOff`).
+- **Should, drawing:** a stacked kubb is in the pieces (`items`, `pitchItems`) at its
+  height, `z` above the one under it, with `stacked: true`; draw the z given. A raise entry
+  in `settled.list` (and a raise by hand's result) carries `stacked: [ids]`, the kubbs that
+  stood on it; a client that animates raises may drop them onto it.
+- **Pitch server:** nothing to change or deploy. The document's keys travel as they are,
+  and only the host writes a game option (`gameChanged`).
+- **Playdate:** the core's `matchopts` has a STACKING row (OFF, ON) and `apply` sets
+  `opts.stacking`. Taking it is the Playdate's call; a Playdate plays no shared match.
 ## 3.2.1
 
 - **Web, Apple and Android: the bots emote** (docs/SESSION.md "Banter"). After each
