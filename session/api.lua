@@ -462,10 +462,18 @@ end
 -- session, never in its snapshot, and starts again with each new session.
 -- banterIds {}: { ids } every emote a bot may send.
 local B = nil
+-- A new session (new, restore, rebuild, a match installed): banter's baseline is where it
+-- stands now, before any action, so the first `banter` after an action still sees it.
+-- Run after every call (cheap unless the session changed); nothing in a replay.
+local function banterSeed()
+	if R or not S or S.kind ~= "match" or not S.m or (B and B.s == S) then return end
+	B = { s = S, mem = tw.web.banter.new() }
+	tw.web.banter.seed(B.mem, S.m)
+end
 function M.banter(a)
 	a = a or {}
 	if R or not S or S.kind ~= "match" or not S.m then return json.object() end
-	if not B or B.s ~= S then B = { s = S, mem = tw.web.banter.new() } end
+	banterSeed()
 	local r
 	if type(a.emote) == "string" then
 		r = tw.web.banter.answer(B.mem, S.m, S.seed, a.emote, a.now, a.side)
@@ -578,9 +586,14 @@ local function call(method, arg)
 	local f = M[method]
 	if not f then error("unknown call " .. tostring(method), 0) end
 	local a = nil
-	if method == "restore" then return json.encode(wideOut(method, f(nil, arg))) end
+	if method == "restore" then
+		local out = json.encode(wideOut(method, f(nil, arg)))
+		banterSeed()
+		return out
+	end
 	if arg and arg ~= "" then a = json.decode(arg) end
 	local r = wideOut(method, f(a))
+	banterSeed()
 	if r == nil then r = json.object() end
 	return json.encode(r)
 end

@@ -124,6 +124,48 @@ test("a king is almost always answered, a match's end is never silent twice", fu
 	expect.eq(out[#out].moment, "king")
 end)
 
+test("seeded at the session's start, the first call after actions still sees them", function()
+	local s = session.new { mode = "match", seed = 4, start = START, cpu = "B", first = "B", computer = "beginner" }
+	local mem = banter.new()
+	banter.seed(mem, s.m)
+	local base = banter.state(s.m.game)
+	s:cpuPlay()   -- the computer's whole opening turn, no call between
+	expect.truthy(#s.m.game.sheet.turns[1].batons > 0)
+	local list = banter.moments(s.m.game, base, banter.state(s.m.game), banter.new())
+	local thrown = 0
+	for _, b in ipairs(s.m.game.sheet.turns[1].batons) do if b.player then thrown = thrown + 1 end end
+	-- every baton of the turn was read (each moment names a thrower of side B)
+	for _, mo in ipairs(list) do expect.eq(mo.side, "B") end
+	banter.after(mem, s.m, s.seed)
+	expect.eq(mem.said, true)
+	expect.eq(mem.actions, 1)
+	expect.truthy(thrown > 0)
+end)
+
+test("a king toppled by an inkast is an early king, the tosser's", function()
+	local s = session.new { mode = "match", seed = 3, start = START, cpu = "B", computer = "club" }
+	local r = autothrow.rng(303)
+	for _ = 1, 200 do
+		if s.m.game.phase == "toss" and s.m.game.attacker == "A" then break end
+		local n = s:need()
+		if n.kind == "throw" then
+			if n.cpu then s:applyThrow(s:cpuAction()) else s:apply(scriptedAction(s, r, 1)) end
+		elseif n.kind == "raise" then s:apply { type = "raise", choice = n.default }
+		elseif n.kind == "punish" then s:apply { type = "punish", x = n.cursor.x, y = n.cursor.y }
+		else break end
+	end
+	local g = s.m.game
+	expect.eq(g.phase, "toss")
+	local was = banter.state(g)
+	g:toss { rest = { x = 0, y = 4.1, standing = false, angle = 0 }, moved = {}, kingToppled = true }
+	expect.eq(g.phase, "over")
+	local list = banter.moments(g, was, banter.state(g), banter.new())
+	local early
+	for _, mo in ipairs(list) do if mo.kind == "early" then early = mo end end
+	expect.truthy(early)
+	expect.eq(early.side, "A")
+end)
+
 test("the api: banter outside a match and in a replay says nothing", function()
 	import "session/api"
 	local call = tw.web.api.call

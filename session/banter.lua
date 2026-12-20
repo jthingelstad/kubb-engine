@@ -212,6 +212,20 @@ function banter.new()
 	return { last = nil, behind = { A = 0, B = 0 }, small = {}, answered = {}, said = false, actions = 0 }
 end
 
+-- Where the match stands as its session is made (new, restore, rebuild): the baseline the
+-- first `after` compares with, so an action applied before any call (a run of the
+-- computer's throws, the first throw) still counts. A match not yet begun may greet.
+function banter.seed(mem, m)
+	if not (m and m.game) then return end
+	local now = state(m.game)
+	mem.last = now
+	mem.fresh = now.turn == 1 and now.tosses == 0 and now.batons == 0 and now.phase ~= "over"
+	for _, side in ipairs { "A", "B" } do
+		local behind = now.base[other(side)] - now.base[side]
+		if behind > mem.behind[side] then mem.behind[side] = behind end
+	end
+end
+
 -- Which side a player id is on.
 local function sideOf(g, pid)
 	for _, side in ipairs { "A", "B" } do
@@ -223,12 +237,6 @@ end
 -- The moments between two states: a list of { kind, side (the actor's), player }.
 local function moments(g, was, now, mem)
 	local out = {}
-	if not was then
-		if now.turn == 1 and now.tosses == 0 and now.batons == 0 and now.phase ~= "over" then
-			out[#out + 1] = { kind = "hello" }
-		end
-		return out
-	end
 	if was.key == now.key and was.phase == now.phase then return out end
 	-- every baton thrown since, in order (several when a client asks after a run of the
 	-- computer's throws); "X", "G" and "W" are batons nobody threw (left at the end, a
@@ -265,6 +273,10 @@ local function moments(g, was, now, mem)
 			kind = "miss"
 		end
 		if kind then out[#out + 1] = { kind = kind, side = side, player = b.player } end
+	end
+	-- the king toppled by a thrown kubb (the inkast's E): the tosser's side loses
+	if now.phase == "over" and was.phase ~= "over" and g.how == "king toppled by a thrown kubb" and g.lastTosser then
+		out[#out + 1] = { kind = "early", side = sideOf(g, g.lastTosser) or was.attacker, player = g.lastTosser }
 	end
 	-- a penalty kubb in the inkast
 	if now.turn == was.turn then
@@ -353,9 +365,11 @@ function banter.after(mem, m, seed)
 	local g = m.game
 	local now = state(g)
 	local was = mem.last
-	if was and was.key == now.key and was.phase == now.phase then return nil end
+	local greet = (was == nil and now.turn == 1 and now.tosses == 0 and now.batons == 0 and now.phase ~= "over")
+		or (mem.fresh and not mem.said)
+	if not greet and was and was.key == now.key and was.phase == now.phase then return nil end
 	mem.last = now
-	if was then mem.actions = mem.actions + 1 end
+	if was and was.key ~= now.key then mem.actions = mem.actions + 1 end
 	-- how far behind each side has fallen (for a comeback): a side is behind by the base
 	-- kubbs it has lost more than the other
 	for _, side in ipairs { "A", "B" } do
@@ -363,10 +377,10 @@ function banter.after(mem, m, seed)
 		if behind > mem.behind[side] then mem.behind[side] = behind end
 	end
 	if not hasPerson(m) then return nil end
-	if not was and (now.turn ~= 1 or now.tosses > 0 or now.batons > 0) then return nil end
-	if not was and mem.said then return nil end
-	local list = moments(g, was, now, mem)
-	if not was then mem.said = true end
+	local list = {}
+	if was then list = moments(g, was, now, mem) end
+	if greet and not mem.said then list[#list + 1] = { kind = "hello" } end
+	mem.said = true
 	-- the big moments first, then the order they came in
 	table.sort(list, function(a, b)
 		local ab, bb = banter.MOMENTS[a.kind].big and 1 or 0, banter.MOMENTS[b.kind].big and 1 or 0
@@ -413,6 +427,8 @@ function banter.answer(mem, m, seed, id, nowMs, side)
 		withPerson = cmatch.hasPerson(m, sideOfBot),
 		delay = tn.answerMin + math.floor(draw(seed, key, "delay") * (tn.answerMax - tn.answerMin)) }
 end
+
+banter.moments, banter.state = moments, state   -- (for the tests)
 
 tw.web = tw.web or {}
 tw.web.banter = banter

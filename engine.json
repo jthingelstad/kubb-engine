@@ -82,10 +82,10 @@
     "pitch/lobby.lua": "f53ffc41ff05f77b8ec0b19656eef4acb6b52034ad245dadb144569881e0c3d6",
     "pitch/seats.lua": "dd3629e79b005681fe73ee2924b29f0599c7787aee77caf699a952199ea0af37",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
-    "session/api.lua": "089f0a59741bb7b48b9dc92d3569c1f193087f2a1b6fa7d1ad25aa27f575e581",
+    "session/api.lua": "02dc885129ae698b6b44a8aa77d708e99ee4a45c5af959914d4297ea4e28c832",
     "session/badgefacts.lua": "05399eeafb1a15d070c6294c696c56422ca98835210845f6e1c98717c4d24f70",
     "session/badges.lua": "9957c1fadabf84eaad3db56ac9aecdb8d31817d740cdb411a1741d03e1e34181",
-    "session/banter.lua": "f150c6d0c4b275f076dd20f219eecc42a44732d6c5b9f0d9d81e5872b1449523",
+    "session/banter.lua": "e85a2cee6b9647d6728122717af90db7331370dfdad9d92363218a0f200a1ac1",
     "session/check.lua": "b301c2e3f1c8343fa3b5ee4d41ebb7cf0e158018d83523a11575caedcafdc03a",
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
     "session/json.lua": "8ffc45f74e880e9b5f0e963b773104985c62f22b0841bba105f41c0b44bd7904",
@@ -117,6 +117,6 @@
     "version.lua": "f51f2d7d6ee6cdb402d4a190a62f63882c91291664e540b63cf77e45348a9312"
   },
   "bundle": {
-    "sha256": "a17017901460fc2b80a843b110b01f5842ac7525717435bfe7f46b6eea43bed8"
+    "sha256": "337623cb67c04b154ad8a5c232ad55765c9349d032326d1370c4aa2f9ab85d96"
   }
 }

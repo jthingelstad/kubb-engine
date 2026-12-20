@@ -2189,7 +2189,10 @@ draws the same for the same actions.
   catalog and drops one it does not know).
 - Nothing in a replay, in practice, or in a match of bots alone. Its memory (the caps, how
   far a side fell behind) is kept beside the session, never in its snapshot or hash, and
-  starts again with each new session or restore.
+  starts again with each new session or restore: the call that makes the session records
+  where the match stands, so the first `banter` after an action (or a `cpuPlay`) still
+  reads it. A session made before anything was thrown may greet on its first call; one
+  restored part way through says nothing about what came before.
 
 What a bot says (banter.MOMENTS, banter.ANSWERS; each a chance and a short list a level):
 
@@ -2197,7 +2200,7 @@ What a bot says (banter.MOMENTS, banter.ANSWERS; each a chance and a short list 
 | --- | --- |
 | hello | The match's first call, before anything is thrown: the bot across from a person greets. |
 | king | The king toppled to win: the winner's bot celebrates, the loser's tips its crown. |
-| early | The king toppled early (the thrower loses). |
+| early | The king toppled early (the thrower loses), by a baton or by a thrown kubb in the inkast. |
 | kingMiss | A king shot that missed. |
 | triple, double | Three or more, or two, field kubbs with one baton. |
 | base | A base kubb, when two or fewer are left in that half (the king is coming into reach). |
