@@ -26,8 +26,9 @@ part it covers.
   and pull requests.
 - Changes reach `main` only through a pull request. Merges are rebase merges; branches
   are deleted on merge.
-- Before opening a pull request run `npm ci` once, then `make test` (and `make games` for
-  a change to the rules, notation or physics). The required check is `validate` (jobs and
+- Run `npm ci` once, then focused checks during development. CI runs the complete suite
+  for code changes. Before release run `make test` and `make games`. A merge reuses a green PR
+  only at the same base and tree. Scheduled runs cover new main revisions once. The required check is `validate` (jobs and
   shards: docs/AGENT-REFERENCE.md "CI"). Session test files must run on
   their own (each is a process in CI): shared helpers go in `tests/lua/session/helpers.lua`.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
