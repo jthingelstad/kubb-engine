@@ -232,9 +232,11 @@ point looked at, focal length `f` with principal point `cx cy` for the Playdate'
 240 screen (scale `f` by the canvas width over 400). **aim** is `{ marker { x, y, r, on,
 set, kind, shown, blocker? }, thrower { x, y, swivel, set }, plan { release, arcSet, tilt, spin,
 flatBaton?, level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo, releaseHi }, arc
-[{x, y, z}]?, controls, projectile, drill, lineY, forwardY, advY, advText, halfWidth, backMax,
+[{x, y, z}]?, controls, projectile, drill, landing?, lineY, forwardY, advY, advText, halfWidth, backMax,
 rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching, kingInLine? }`
-(`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
+(`landing`, 3.3.0: true on a drill, whose `marker` is where the kubb first touches the
+ground, drawn as a landing spot; absent from a 3.2 engine, whose drill marker is the rest it
+aims at.) (`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
 way to a field kubb, a person's baton in a match; absent otherwise; "The king out of the line").
 For a baton, `aim.plan.flatBaton` describes the planned grip at nominal
 speed. When true, the baton stays horizontal without turning and TILT has
@@ -477,7 +479,11 @@ the signed launch rate in rad/s. Positive spin is clockwise from behind.
 mark. Interpolate continuously from zero through ±25, ±47 and ±69. For
 example, +0.5 gives +12.5 rad/s and −1.5 gives −36 rad/s. Zero adds no
 spiral. Contact can start a piece turning after release. The
-[drill marker](PIECES.md#measuring-the-drill-marker) estimates rest for a
+drill marker is where the kubb first touches the ground (3.3.0; Jamie, 2026-12-20: "The
+user should only know where the Kubb is going to impact the ground"): a person's drill is
+aimed straight at it, and where it runs on and rolls after is the throw's to show. A drill's
+circle may be as near as `drill.tune.landNear` (1.0 m) and is offered where a clean drill
+rests at home. Until 3.3 it [estimated rest](PIECES.md#measuring-the-drill-marker) for a
 clean throw. Spin, the landing and contact with other pieces affect the result.
 Replay uses the recorded launch numbers directly.
 

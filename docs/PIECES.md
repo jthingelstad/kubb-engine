@@ -872,6 +872,9 @@ with `node tools/geometrycheck.mjs development terrain`.
 
 ## Measuring the drill marker
 
+Since 3.3.0 a person's drill marker is the landing and needs no table; the table still
+turns the computer's chosen rest into the landing it aims (`autothrow.solve`).
+
 The field build has an independent landing table. Rebuild from the
 engine root with Wasmoon or run the same Lua workers in a field bundle
 with the native reference math host. Each worker writes only completed

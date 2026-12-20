@@ -18,12 +18,14 @@ the tagged commit's.
 
 ## 3.3.0 (2026-12-20)
 
-- **Throws** as 3.2 for every match without Kubb Stacking: each plays the same throws and
-  result, and its hashes move only because a match's start names its major.minor. Two
-  reference matches with Kubb Stacking on are added (34 matches).
+- **Throws** change for drills: a drill's circle is where the kubb lands (below), so a
+  person's and the computer's drilled kubbs fly differently and the golden hashes move.
+  Batons throw as on 3.2. Two reference matches with Kubb Stacking on are added (34
+  matches).
 - **Shares a match with** 3.3.x. A pitch with a player who carries only 3.2 plays 3.2
   (`pitch.engineFor`), and that game plays without Kubb Stacking.
-- **For clients** carry 3.3 beside 3.2 and add the Kubb Stacking setting; see
+- **For clients** carry 3.3 beside 3.2, add the Kubb Stacking setting and draw a drill's
+  circle as its landing spot; see
   [docs/CLIENTS.md](docs/CLIENTS.md#330).
 
 **Kubb Stacking**, a match option, off by default (Jamie, 2026-12-20: "When thrown kubbs
@@ -37,6 +39,23 @@ at its height on the one below, and whether a baton or a thrown kubb takes one k
 whole stack is the world's. `newMatch { stacking: true }`, the pitch document's top-level
 `stacking: "on"`, the Playdate's STACKING row. The score sheet notes `N kubbs stacked` and
 the game file's header `[Engine:stacking "on"]`. With the option off nothing changes.
+
+**A drill's circle is where the kubb lands** (Jamie, 2026-12-20: "The user should only know
+where the Kubb is going to impact the ground. Where the spin eventually puts it should not
+be shown to the user."). Until 3.3 the circle was where a clean drill should come to rest:
+the throw was aimed short of it by the run on (1.3 to 1.8 m on grass) and aside by the
+spin's roll, and its arc ended well short of the circle.
+- A person's drill is aimed straight at the circle (`q.landing`: `drill.solveAt` takes
+  no run on or roll off), and the live check agrees. Where it runs on and rolls after is
+  the throw's to show.
+- The computer still chooses where its kubb rests, then aims the landing that brings it
+  there as a person would (`autothrow.tune.aimLanding`): its plan's `tx`, `ty` are the
+  landing and `a.drill.markerX`, `markerY` the rest it chose, so the same circle, stance,
+  arc and spin throw the same throw for either (the shared hand).
+- The circle offered is the landing that brings a clean drill to rest at home (about
+  3.65 m out on grass, 5.25 m on sand, 4.75 m on snow), and a drill's circle may be as
+  near as 1.0 m (`drill.tune.landNear`, `drill.nearFor`; a baton's stays 3.5 m).
+- `aim.landing` is true on a drill: draw its marker as a landing spot.
 ## 3.2.1 (2026-12-20)
 
 - **Throws** as 3.2.0: no golden hash moved.
