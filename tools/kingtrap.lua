@@ -1,12 +1,12 @@
 -- The scripted new player (2026-12-02; the iPhone QA's "king too early" on a first match's
 -- second baton). A measuring tool: nothing in the engine changes.
 --
---   lua5.4 tools/kingtrap.lua [--seeds 20] [--turns 3] [--scenes day,beach,...] [--computer club] [--off]
+--   lua5.4 tools/kingtrap.lua [--seeds 20] [--first 1] [--turns 3] [--scenes day,beach,...] [--computer club] [--off]
 --
 -- A person against the computer who never moves the circle or the stance: every throw is a
 -- swing on the dial at the middle of the plan's power band and at its release (as the golden
 -- driver's person swings), with whatever aim the session offers. Every scene, `--seeds`
--- seeds (the first team alternating), until the person's side has played `--turns` turns or
+-- seeds from `--first` (the first team alternating), until the person's side has played `--turns` turns or
 -- the match is over. Prints, by scene: the person's batons at field kubbs, how many of those
 -- the offered aim lined up through the king (the line from the stance to the circle within
 -- the king's reach, throw.kingReach), the early kings the person's throws caused, and the
@@ -14,8 +14,8 @@
 -- less rethrown and punished). --off measures the aim offered before 2026-12-02
 -- (throw.tune.kingAware false: the circle on the middle, the stance straight behind it).
 --
--- As a module (tests/lua/session/test_kingtrap.lua): local kt = dofile("tools/kingtrap.lua"),
--- then kt.run { seeds, turns, scenes, computer } returns the totals and per scene rows.
+-- As a module (tests/lua/session/kingtrap.lua): local kt = dofile("tools/kingtrap.lua"),
+-- then kt.run { seeds, first, turns, scenes, computer } returns the totals and per scene rows.
 local asTool = arg and arg[0] and arg[0]:match("kingtrap%.lua$") ~= nil
 if asTool then
 	local root = (arg[0]:match("^(.*)/[^/]*$") or ".") .. "/.."
@@ -182,7 +182,8 @@ function kt.run(o)
 	local total, rows = blank(), {}
 	for _, id in ipairs(ids) do
 		local r = blank()
-		for seed = 1, o.seeds or 20 do add(r, kt.match(id, seed, o)) end
+		local first = o.first or 1
+		for seed = first, first + (o.seeds or 20) - 1 do add(r, kt.match(id, seed, o)) end
 		rows[#rows + 1] = { scene = id, row = r }
 		add(total, r)
 	end
@@ -195,6 +196,7 @@ if asTool then
 	while i <= #arg do
 		local k = arg[i]
 		if k == "--seeds" then o.seeds = tonumber(arg[i + 1]); i = i + 1
+		elseif k == "--first" then o.first = tonumber(arg[i + 1]); i = i + 1
 		elseif k == "--turns" then o.turns = tonumber(arg[i + 1]); i = i + 1
 		elseif k == "--computer" then o.computer = arg[i + 1]; i = i + 1
 		elseif k == "--off" then throw.tune.kingAware = false
@@ -212,8 +214,8 @@ if asTool then
 			name, r.matches, r.batons, r.field, r.lined, r.early, r.kingHit, r.tossed - r.out, r.tossed,
 			r.tossed > 0 and 100 * (r.tossed - r.out) / r.tossed or 0))
 	end
-	print(string.format("engine %s, %d seeds, %d turns a side, %s", tw.engine and tw.engine.version or "?",
-		o.seeds, o.turns, o.computer or "club"))
+	print(string.format("engine %s, %d seeds from %d, %d turns a side, %s", tw.engine and tw.engine.version or "?",
+		o.seeds, o.first or 1, o.turns, o.computer or "club"))
 	for _, x in ipairs(rows) do line(x.scene, x.row) end
 	line("all", total)
 	local l = {}
