@@ -15,8 +15,11 @@ between releases can ship as patches.
 A client's label shows only the app's version when the engine has the same number
 ("2.1.0"), and both when they differ ("2.1.1 (2.1.0)", "2.0.0 (1.13.10)").
 
-For 3.2, web and Apple carry only 3.2. See the
-[adoption steps](CLIENTS.md#320) and [compatibility rules](#carrying-several-engines).
+Since 3.3 the full clients (the web, the Apple apps, Android and its desktop build) carry 3.3
+and 3.2 side by side, and a match runs on the engine it was made with (Jamie, 2026-12-20:
+"bundle the 3.2 engine as well as the 3.3 engine in all these releases"). Dropping an engine
+is Jamie's call. See the [adoption steps](CLIENTS.md#330) and
+[compatibility rules](#carrying-several-engines).
 
 ## What each part means
 
@@ -89,10 +92,11 @@ engine tag, `mayPlay` and `engineFor` guard that boundary.
 ## Carrying several engines
 
 Each release specifies which minors clients carry. Earlier releases used
-overlap so players could share a pitch during an update. **The 3.2 release
-ends support for all earlier minors on web and Apple**, including replay-only
-support. The tag itself changes no installed app or service. Playdate takes
-one core at a time. Pitchside uses its own record-mode tag.
+overlap so players could share a pitch during an update. The 3.2 release ended
+support for all earlier minors on the web, Apple and Android, including replay-only
+support; since 3.3 those clients carry 3.3 beside 3.2 (above). The tag itself changes
+no installed app or service. Playdate takes one core at a time. Pitchside uses its own
+record-mode tag.
 
 - Play, check and replay a match only with its recorded minor. Preserve the
   result when that minor is unavailable. Explain why the game cannot be
@@ -126,13 +130,49 @@ Show the app version alone when it equals the engine version. Otherwise show bot
 
 - A release is a tag `vX.Y.Z` on `main`, made after the pull request that sets
   `version.lua` and `engine.json` to `X.Y.Z` has merged. Tags are never moved.
-- Clients (the Playdate game, the web game, the iPhone app and Kubb: Pitchside) vendor a
-  tagged release byte for byte and never edit their copy: the Playdate takes `core/`; the
-  web, the iPhone and Pitchside take the bundle (`make bundle`: one JSON module map of
-  every engine Lua file and its sha256) or the files themselves.
+- Clients (the Playdate game, the web game, the Apple apps, Android with its desktop build,
+  and Kubb: Pitchside) vendor a tagged release byte for byte and never edit their copy: the
+  Playdate takes `core/`; the web, the Apple apps, Android and Pitchside take the bundle
+  (`make bundle`: one JSON module map of every engine Lua file and its sha256) or the files
+  themselves.
+- The manifest check (`make manifest-check`) holds the notes: when `version.lua` is above the
+  newest release the base contains, `CHANGELOG.md` needs a `## X.Y.Z (date)` section and
+  docs/CLIENTS.md a `## X.Y.Z` section (what a client does, or that it does nothing).
 - Each client checks its copy against that tag's `engine.json`: a sha256 per file
   (keyed by path, `core/world.lua`) and the bundle's. A fix belongs here, then each
   client moves to the new tag.
+
+## A patch to an older minor
+
+`main` carries the newest minor, so a hash-neutral fix for an older one that clients still
+carry (a 3.2.x while `main` is on 3.3) ships from a release branch, not from `main`. None
+exists until one is needed. The steps:
+
+1. Branch `release/3.2` from the newest tag of that minor: `git switch -c release/3.2 v3.2.1`
+   (the branch is long-lived; later 3.2 patches go on it too), and push it.
+2. Make the fix in a pull request into `release/3.2`, with `version.lua` and `engine.json` at
+   3.2.2, `make manifest`, a `## 3.2.2 (date)` section in `CHANGELOG.md` and a `## 3.2.2`
+   section in docs/CLIENTS.md. The fix must be hash-neutral: `make golden-check` against 3.2's
+   corpus, which the branch carries.
+3. CI runs on the pull request as on any (the workflow's `pull_request` trigger has no branch
+   filter, and pushes to `release/**` are checked too). The golden rule reads its base from
+   `GOLDEN_BASE`, which CI sets to `HEAD^1`, the `release/3.2` tip; the newest `v*` tag that
+   contains is v3.2.1, so a moved hash is refused, as it must be for a patch. Locally set
+   `GOLDEN_BASE=origin/release/3.2` (`readBase` otherwise falls back to the merge-base with
+   `origin/main`, which is v3.2.1's commit while the branch has no release of its own). The
+   manifest check reads the same base for the calls and the release notes.
+4. Tag `v3.2.2` on `release/3.2` after the pull request merges, and push the tag. The tag is
+   not on `main`; nothing in the rule needs it there (`newestRelease` reads only tags reachable
+   from a base, and `tests/node/golden-rule.test.mjs` walks the tags in version order, v3.2.1,
+   v3.2.2, v3.3.0).
+5. Bring the fix forward: the same change in a pull request into `main` if the newer minor
+   needs it, and the `3.2.2` sections into `main`'s `CHANGELOG.md` and docs/CLIENTS.md, in
+   version order, so `main` keeps the whole history.
+6. Clients take `v3.2.2` in place of v3.2.1 beside 3.3 (the web's `vendor:sync -- --tag`
+   for its older engine, Apple's `OLDER`, Android's lock): docs/CLIENTS.md's section says how.
+
+Branch protection for `release/*` (requiring `validate`) is a repository setting, Jamie's to
+make when the branch is first pushed.
 
 ## Release notes
 

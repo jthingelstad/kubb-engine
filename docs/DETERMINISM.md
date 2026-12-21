@@ -51,8 +51,9 @@ and wasm, and never regenerate the corpus anywhere but under wasmoon (`make gold
 
 `make golden-check` (in `make test` and CI) runs `tests/golden/drive.lua`
 through `kubbCall` under wasmoon. It compares the hash after each action
-with the corpus and checks winners and turn counts. The v3.2.0 corpus
-has **32 matches and 1,150 actions**. Match numbers are stable. Matches
+with the corpus and checks winners and turn counts. It prints how many matches and actions
+the corpus holds (`golden: N matches, M actions, every hash and result as recorded`): read
+the count there, not here, so this page never falls behind. Match numbers are stable. Matches
 18 and 19 retired with Kid mode in 2.1.1 (see `tests/golden/rule.mjs`).
 
 - 1–12 cover computer opponents on grass, sand and snow with both starting
@@ -64,6 +65,8 @@ has **32 matches and 1,150 actions**. Match numbers are stable. Matches
 - 20–29 cover teams, the throw to go, resignations, the King in the field,
   record mode, match checks and rebuilding.
 - 30–34 cover Court, Mars, Camping and two Beach matches.
+- 35–36 cover Kubb Stacking (3.3.0): the computer on both sides, and a person raising by hand
+  against it, whose raise stands the kubbs touching it on top.
 
 The core's corpus (since 3.3.1), `tests/golden/core-hashes.json`, holds the other path: the
 core's defaults with no tune applied, what the Playdate plays (it vendors `core/` alone), which

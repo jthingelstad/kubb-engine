@@ -45,6 +45,12 @@ writes the list from the engine (`tw.web.api.calls`), keeping each call's `since
 release it contains is gone, or its `since` changed, within a major. `wood.<name>` dispatches
 from a table now, with the same results and errors.
 
+**Release gates and docs.** The manifest check requires a `## X.Y.Z` section in
+`CHANGELOG.md` and in docs/CLIENTS.md when `version.lua` is above the newest release the base
+contains. docs/VERSIONING.md says which engines the clients carry (3.3 beside 3.2, Android
+among them) and how a hash-neutral patch to an older minor ships from a `release/<minor>`
+branch; docs/DETERMINISM.md points at the count the golden check prints instead of copying it.
+
 ## 3.3.0 (2026-12-20)
 
 - **Throws** change for drills: a drill's circle is where the kubb lands (below), so a
