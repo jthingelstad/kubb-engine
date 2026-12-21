@@ -291,10 +291,19 @@ RULES[".opts.cpu[]"] = side
 RULES[".opts.first"] = side
 RULES[".opts.opening"] = enum(OPENINGS, "not an opening")
 RULES[".opts.raising"] = enum(set { "auto", "hand" }, "not a raising")
-RULES[".opts.scene"] = function(v) return tw.scenes.known(v), "not a scene the engine lists" end
-RULES[".opts.set"] = enum(SETS, "not a kubb set the engine lists")
+RULES[".opts.scene"] = function(v, ctx) return tw.scenes.known(v, ctx.def and ctx.def.id), "not a scene the engine lists" end
+RULES[".opts.set"] = function(v, ctx)
+	-- (4.0.0) a game mode's scenes may bring a set of their own
+	for _, e in ipairs(ctx.def and ctx.def.scenes or {}) do
+		for _, x in ipairs(e.sets) do if x == v then return true end end
+	end
+	return SETS[v] == true, "not a kubb set the engine lists"
+end
 RULES[".opts.surface"] = enum(SURFACE_KEYS, "not a surface")
 RULES[".opts.wind"] = function(v) return wind.levels[v] ~= nil, "not a wind" end
+-- (4.0.0) a game mode this engine has; the texts in its own state and options are its
+-- definition's `words` (modeText)
+RULES[".opts.variant"] = function(v) return tw.modes.get(v) ~= nil, "not a mode the engine has" end
 RULES[".opts.mode"] = { line = "mode" }
 RULES[".save.debris.kind"] = enum(set { "baton", "toss" }, "not a throw kind")
 RULES[".save.debris.list[].id"] = piece
@@ -388,7 +397,25 @@ function nc.isTogoText(v)
 	return a ~= nil and togoPart(a, "A") and togoPart(b, "B")
 end
 
+-- (4.0.0) A text a game mode writes: in its state and its own options, one of its `words`, its
+-- id, a side or a piece; as a ruling or a `how`, its words (a ruling's parts apart).
+local function modeText(def, norm, v)
+	if norm:find("^%.save%.game%.variant[%.%[]") or norm:find("^%.opts%.variantOptions[%.%[]") then
+		return true, def.words[v] == true or v == def.id or SIDE[v] == true or isPiece(v)
+	end
+	return false
+end
+local function modeRuling(def, v, teams)
+	for part in (v .. "; "):gmatch("(.-); ") do
+		if not (def.words[part] or part == "king down" or isRuling(part, teams)) then return false end
+	end
+	return true
+end
+
 local function lineOk(kind, v, ctx)
+	local def = ctx.def
+	if def and kind == "how" and def.words[v] then return true end
+	if def and kind == "ruling" then return modeRuling(def, v, ctx.teams) end
 	if kind == "mode" then return MODES[v] == true end
 	if kind == "how" then return HOWS[v] == true end
 	if kind == "note" then return isNote(v) end
@@ -412,6 +439,13 @@ local function walk(rep, v, from, norm, ctx, depth)
 		-- would be written into the sheet as it is)
 		refuse(rep, from, v, "text", "not a text where the engine writes one")
 		return
+	end
+	if t == "string" and ctx.def then
+		local mine, ok = modeText(ctx.def, norm, v)
+		if mine then
+			if not ok then refuse(rep, from, v, "text", "a text the mode never writes") end
+			return
+		end
 	end
 	if t == "string" then
 		local rule = RULES[norm]
@@ -545,6 +579,7 @@ local function checkSnapshot(rep, d, from)
 		solo = { opts = sideCounts(opts.teams), save = sideCounts(gteams) },
 		teams = {},
 		computers = computersOf(opts),
+		def = type(opts.variant) == "string" and tw.modes.get(opts.variant) or nil,
 	}
 	for _, s in ipairs { "A", "B" } do
 		local n = list(gteams[s]).name
@@ -610,7 +645,8 @@ local function checkReplay(rep, r, from)
 		else
 			local _, ps = derive(o.teams)
 			pids = ps
-			local ctx = { pids = ps, solo = { opts = sideCounts(o.teams) }, teams = {}, computers = computersOf(o) }
+			local ctx = { pids = ps, solo = { opts = sideCounts(o.teams) }, teams = {}, computers = computersOf(o),
+				def = o.variant and tw.modes.get(o.variant) or nil }
 			walk(rep, o, prefix .. "setup", ".opts", ctx, 0)
 		end
 	end

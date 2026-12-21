@@ -159,8 +159,10 @@ function Replay:checkAction(a, at)
 		end
 		return
 	end
-	if a.type ~= "throw" or s.kind ~= "match" or s.phase ~= "throw" or not s.setup then return end
-	if session.cpuThrow(s, s.setup) then
+	-- (4.0.0) a game mode's own action: the computer's is held as its throw is
+	local own = a.type == "variant" and s.kind == "match" and session.cpuNext(s)
+	if not own and (a.type ~= "throw" or s.kind ~= "match" or s.phase ~= "throw" or not s.setup) then return end
+	if own or session.cpuThrow(s, s.setup) then
 		if not self.checkCpu then return end
 		self.cpuChecked = self.cpuChecked + 1
 		local ok, want = pcall(check.cpuAction, s, self.forwardOnly and self.canonical or nil)

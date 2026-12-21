@@ -1,0 +1,50 @@
+# Game modes
+
+A game mode is another game played with the same pitch, throw and physics: its own rules,
+scenes, computer and ending. Kubb is the absence of a mode, and nothing about Kubb changes
+when a mode is added: no snapshot, hash, document or record of it names one.
+
+Since 4.0.0. The registry and the full list of hooks with their arguments is the header of
+[core/modes.lua](../core/modes.lua); `tests/lua/session/testmode.lua` is a small mode that uses
+every hook, and `test_modes.lua` beside it plays it through the session, a replay and a rebuild.
+
+## The rules
+
+- A mode is one folder, `modes/<id>/`, one line in `modes/list.lua` and its own tests
+  (`tests/lua/session/test_mode_<id>_*.lua`). Removing it is deleting those.
+- Nothing outside its folder asks which mode is playing. Shared code asks the definition for
+  a hook (`tw.modes.hook(g, name)`); a place that needs to differ gets a hook, not a branch.
+- `modes/` is outside `core/`, so the Playdate never carries it. Physics a mode needs goes in
+  `core/` as a general feature that is off unless asked for.
+- The key is `variant` in code, on the wire and in storage (`mode` already means other
+  things). Players see the word "mode" and the definition's `name`.
+
+## State
+
+`g.variant = { id, rev, ... }` on the rules' game is the mode's whole state. It is in the
+snapshot and so in the hash: numbers, texts, booleans, lists without holes and tables with
+text keys. Every fixed text in it, in a `how` and in an `m.text` is listed in the definition's
+`words`, so the name check can hold a snapshot from someone else. It never holds a player's name.
+
+`g.variant.wait = "A"` or `"B"` says that side owes an action of the mode before anything is
+thrown: `need()` is then `{ kind = "variant", side, cpu, local, variant }`.
+
+## What a client does
+
+- `modes` lists what the engine carries: `{ id, name, rev, preview, seats, scenes }`.
+- `new { mode = "match", variant = "<id>", variantOptions?, scene?, ... }` starts one. Kubb's
+  stacking and wind are dropped, and a scene of another mode, or of Kubb, is refused.
+- `need().variant` is the mode's view, with `id`, `rev` and `name`, on every need of the match.
+- `apply { type = "variant", act = "...", ... }` is a logged action like a throw, taken by the
+  side whose throw or choice it is. Refused, `ok` is false with `why` and nothing changed.
+- `frame` and `cpuPlay` may answer the computer's own action (`action.type` is `"variant"`), with
+  no recording. Send and log it as any other.
+- `need()` at the end has `winner` and `how`, `title` and `lines`, and no `file`: Planet Kubb
+  Notation is Kubb's, so `sheet` is empty too.
+
+## Preview revisions
+
+A mode under `preview` changes often. Its definition has a whole number `rev`; a rule or number
+change raises it, not the engine's minor. A match is pinned to its `rev` (`opts.variantRev`,
+`g.variant.rev`), and a saved or shared game of another is refused in words a player can read,
+never migrated.

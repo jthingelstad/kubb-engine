@@ -13,6 +13,7 @@
 --   the computer's throw   mix(seed, 1, throws)
 --   the wind of a turn     mix(seed, 2, turn)
 --   the gust of a throw    mix(seed, 3, throws)
+--   a mode's computer      mix(seed, 6, throws)  (4.0.0, Session:variantAction)
 --   the computer's baton to go  mix(seed, 5, 2 * round + (side B: 1, A: 0))  (1.4.0)
 -- so a session restored from a snapshot draws exactly what the original
 -- would have. (The Playdate keeps one rng per purpose running instead; the
@@ -44,6 +45,7 @@ import "session/throw"
 import "pitch/lobby"
 import "session/namecheck"
 import "session/snapshottransfer"
+import "modes/list"
 import "session/togo"
 import "session/shape"
 
@@ -322,8 +324,9 @@ end
 
 -- The Minnesota scene was retired in 1.8. Its set still exists. A saved match
 -- must either run on its recorded engine or report that its scene is unavailable.
-local function checkScene(id)
-	local why = scenes.unavailable(id)
+-- (4.0.0) A scene belongs to one game mode, or to Kubb (variant nil).
+local function checkScene(id, variant)
+	local why = scenes.unavailable(id) or scenes.refusal(id, variant)
 	if why then error(why, 0) end
 end
 
@@ -334,20 +337,61 @@ end
 -- scene) is made exactly as it always was. Applied where a client starts a match or
 -- practice (kubbCall "new"), never to a match already started: restore, replay,
 -- checkStart and renameStart make the match from its options as they were recorded.
+local function surfaceOf(v) return type(v) == "string" and string.lower(v) or nil end
+
 function session.sceneOptions(o)
-	if type(o) ~= "table" or o.scene == nil then return o end
+	-- a game mode's scene is resolved with the mode (modeOptions)
+	if type(o) ~= "table" or o.scene == nil or o.variant ~= nil then return o end
 	checkScene(o.scene)
 	local c = {}
 	for k, v in pairs(o) do c[k] = v end
-	local surface = type(o.surface) == "string" and string.lower(o.surface) or nil
+	local surface = surfaceOf(o.surface)
 	c.scene, c.surface, c.set = scenes.resolve(o.scene, surface, o.set)
 	c.sceneRule = true
 	return c
 end
 
+local function copyTable(v)
+	if type(v) ~= "table" then return v end
+	local out = {}
+	for k, x in pairs(v) do out[k] = copyTable(x) end
+	return out
+end
+
 -- The match options, checked and filled in (a plain table: it goes into the snapshot).
+-- (4.0.0) A game mode (core/modes): `variant` its id, `variantRev` the revision of its rules
+-- the match is pinned to, `variantOptions` its own options. All three are absent for Kubb.
+-- Scenes, wind and stacking are Kubb's: a mode brings its own place.
+local function modeOptions(o)
+	local why = tw.modes.refusal(o.variant, o.variantRev)
+	if why then error("newMatch: " .. why, 0) end
+	local def = tw.modes.get(o.variant)
+	local c = {}
+	for k, v in pairs(o) do c[k] = v end
+	c.stacking, c.wind = nil, nil
+	local first = def.scenes[1]
+	if first then checkScene(o.scene, def.id) end
+	c.scene, c.surface, c.set = scenes.resolve(first and (o.scene or first.id) or scenes.DEFAULT, surfaceOf(o.surface), o.set)
+	if def.togo then c.togo = true else c.togo, c.togoBlind = nil, nil end
+	for _, side in ipairs { "A", "B" } do
+		if #(((o.teams or {})[side] or {}).players or {}) > def.seats then
+			error("newMatch: " .. def.name .. " is played with " .. def.seats .. " a side", 0)
+		end
+	end
+	return c, def
+end
+
 local function matchOptions(o)
 	local out = {}
+	if o.variant ~= nil then
+		local def
+		o, def = modeOptions(o)
+		out.variant, out.variantRev = def.id, def.rev
+		if def.options then
+			local vo = def.options(copyTable(o.variantOptions or {}))
+			if type(vo) == "table" and next(vo) ~= nil then out.variantOptions = vo end
+		end
+	end
 	out.surface = surfaceKey(o.surface)
 	out.opening = (o.opening == "six") and "six" or "2-4-6"
 	out.raising = (o.raising == "auto") and "auto" or "hand"
@@ -572,7 +616,7 @@ function session.new(o)
 	needTune()
 	o = o or {}
 	if o.mode == "kid" then error("new: Kid mode was removed in 2.1.1", 0) end
-	checkScene(o.scene)
+	if o.variant == nil or o.mode ~= "match" then checkScene(o.scene) end
 	local s = setmetatable({}, Session)
 	s.kind = (o.mode == "match") and "match" or "practice"
 	s.control = { A = true, B = true, cpu = true }
@@ -609,7 +653,7 @@ function session.new(o)
 	end
 	s.m = cmatch.new { scene = s.opts.scene, start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
 		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules,
-		stacking = s.opts.stacking }
+		stacking = s.opts.stacking, variant = s.opts.variant, variantOptions = copyTable(s.opts.variantOptions) }
 	s.m.ground = s.ground
 	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
@@ -618,6 +662,7 @@ function session.new(o)
 		s.togo = { round = 1, acts = {} }
 		s:togoBegin()
 	else
+		s:firstDecided(s.opts.first)
 		s:advance()
 	end
 	return s
@@ -652,6 +697,82 @@ function setMem(ts, m)
 	if ts.keptSpin == 0 then ts.keptSpin = nil end
 	ts.stanceSet, ts.markerSet, ts.drill = ts.stanceSet and true or false, ts.markerSet and true or false,
 		ts.drill and true or false
+end
+
+-- ---------- a game mode (4.0.0; core/modes, docs/MODES.md) ----------
+-- Shared code asks the match's definition for a hook and never which mode it is.
+
+local function modeHook(s, name) return s.m and tw.modes.hook(s.m.game, name) or nil end
+local function modeWait(s)
+	local v = s.m and s.m.game.variant
+	return v and v.wait or nil
+end
+
+function Session:firstDecided(side)
+	local hook = modeHook(self, "firstDecided")
+	if hook then hook(self, side) end
+end
+
+-- What need().variant shows, or nil for Kubb.
+function Session:variantView()
+	local def = self.m and tw.modes.of(self.m.game)
+	if not def then return nil end
+	local v = def.view and def.view(self) or {}
+	v.id, v.rev, v.name = def.id, def.rev, def.name
+	return v
+end
+
+-- Does the computer act next: its throw, or a choice of the mode's that it owes?
+local function cpuNext(s)
+	if s.kind ~= "match" then return false end
+	if s.phase == "throw" then return cpuThrow(s, s.setup) end
+	return s.phase == "variant" and not cmatch.hasPerson(s.m, modeWait(s))
+end
+session.cpuNext = cpuNext
+
+-- The mode's action the computer takes now, before its throw or for a choice it owes, or
+-- nil. Made from what a snapshot holds and the match's seed, so every client makes it.
+function Session:variantAction()
+	local hook = modeHook(self, "cpu")
+	local a = hook and hook(self, rngFor(self, 6, self.throws)) or nil
+	if a then a.type = "variant" end
+	assert(a or self.phase ~= "variant", "the mode's computer owes an action")
+	return a
+end
+
+-- { type = "variant", act, ... , at? }: the mode's own action, before a throw or while one
+-- is owed (g.variant.wait). Refused, the match is as it was. The throw is then set up
+-- again from the aim every client holds (self.pre), and this client's aim laid back on it.
+function Session:applyVariant(a)
+	local function no(why) return { ok = false, why = why, need = self:need() } end
+	local hook = modeHook(self, "act")
+	if not hook then return no("no such action") end
+	if self.phase ~= "throw" and self.phase ~= "variant" then return no("not now") end
+	local ok, why = hook(self, a)
+	if not ok then return no(why or "refused") end
+	local stamp = stampOf(a.at)
+	if stamp then self.finish = stamp end
+	local was, card = self.setup, self.card
+	local ts, pre = self.ts, self.pre
+	local aim = was and not ts.watching and ts.mode == "aim" and self:aimState() or nil
+	if pre then
+		setMem(ts, pre.mem)
+		self.side, self.lastThrower = pre.side, pre.lastThrower
+	end
+	ts.mode = "aim"
+	self:advance()
+	local now = self.setup
+	if was and now and now.side == was.side and now.kind == was.kind then
+		self.card = card
+		if aim then
+			ts.playerX, ts.playerY, ts.stanceSet = aim.x, aim.y, aim.stanceSet
+			ts.markerX, ts.markerY, ts.markerSet, ts.markerOnId = aim.tx, aim.ty, aim.markerSet, aim.on
+			ts.release, ts.arcSet, ts.tilt, ts.spin = aim.release, aim.arcSet, aim.tilt, aim.spin
+			throw.replan(ts)
+			throw.aimCamera(ts)
+		end
+	end
+	return { ok = true, need = self:need() }
 end
 
 -- scenes/settle.lua begin: the next raise or punishment kubb (or done).
@@ -714,6 +835,13 @@ function Session:advance()
 		end
 	end
 	self.settle = nil
+	if modeWait(self) and not cmatch.over(m) then
+		-- (4.0.0) a side owes an action of the mode's before anything is thrown
+		self.phase = "variant"
+		self.pitchFromMatch = true
+		self.frameSide = self.frameSide or self.side or "A"
+		return
+	end
 	local setup = (not cmatch.over(m)) and cmatch.setup(m) or nil
 	if not setup then return self:over() end
 	self.setup = setup
@@ -796,6 +924,14 @@ function Session:over()
 		winner = cards.winner(self.m, finish),
 		how = cmatch.howText(self.m),
 	}
+	-- (4.0.0) a game mode has no game file: Planet Kubb Notation is Kubb's
+	if self.m.game.variant then
+		local hook = modeHook(self, "over")
+		local o = hook and hook(self) or {}
+		self.overInfo.how = o.how or self.overInfo.how
+		self.overInfo.title, self.overInfo.lines = o.title, o.lines
+		return
+	end
 	local text, name = cmatch.file(self.m, finish, session.client, session.location)
 	self.overInfo.file = { text = text, name = name }
 end
@@ -807,7 +943,7 @@ end
 -- the position lines under the turns (core/gamefile.isPosition), so one entry for each
 -- header, the blank line and each turn line; `text` keeps them.
 function Session:sheet()
-	if self.kind ~= "match" then return nil end
+	if self.kind ~= "match" or self.m.game.variant then return nil end
 	local text, name
 	if self.phase == "over" and self.overInfo and self.overInfo.file then
 		text, name = self.overInfo.file.text, self.overInfo.file.name
@@ -1010,9 +1146,13 @@ function Session:need()
 	if self.phase == "over" then
 		local o = self.overInfo
 		out = { kind = "over", winner = o.winner, how = o.how, file = o.file, text = self.m.text,
-			short = session.short(self.m.text) }
+			short = session.short(self.m.text), title = o.title, lines = o.lines }
 	elseif self.phase == "togo" then
 		out = self:togoNeed()
+	elseif self.phase == "variant" then
+		local side, cpu = modeWait(self), cpuNext(self)
+		out = { kind = "variant", side = side, cpu = cpu,
+			["local"] = (cpu and self.control.cpu or (not cpu and self.control[side])) and true or false }
 	elseif self.phase == "settle" then
 		out = (self.settle.mode == "raise") and self:raiseInfo() or self:punishInfo()
 		out.cpu = false
@@ -1040,6 +1180,7 @@ function Session:need()
 	out.standing = { A = cmatch.standing(self.m, "A"), B = cmatch.standing(self.m, "B") }
 	out.last = self.m.text and { text = self.m.text, short = session.short(self.m.text) } or nil
 	out.resignPending = self.resignPending
+	out.variant = self:variantView()
 	return out
 end
 
@@ -1160,13 +1301,6 @@ function Session:pitchItems()
 		end
 	end
 	return throw.itemsOf(pieces, debris.pieces(m.debris, side), cmatch.surfaceName(m.game), self:groundOf(), side)
-end
-
-local function copyTable(v)
-	if type(v) ~= "table" then return v end
-	local out = {}
-	for k, x in pairs(v) do out[k] = copyTable(x) end
-	return out
 end
 
 -- Everything the screen needs when nothing is playing back.
@@ -1507,6 +1641,22 @@ function Session:frame(inp)
 	local ts = self.ts
 	local out = {}
 	local togoPhase = self.phase == "togo"
+	-- (4.0.0) a mode's computer acts before its throw, or takes the choice it owes: one
+	-- action a frame, as `action` with the need after it and no recording
+	if self.kind == "match" and self.m.game.variant and self.control.cpu and cpuNext(self)
+		and (self.phase == "variant" or ts.mode == "aim") then
+		local va = self:variantAction()
+		if va then
+			va.at = stampOf(inp.at)
+			va = json.decode(json.encode(va))
+			local r = self:apply(va)
+			assert(r.ok, "frame: the mode refused its own computer: " .. tostring(r.why))
+			out.action, out.need = va, r.need
+			out.dial = throw.dial(ts, true)
+			out.camera, out.aim = ts.aimCam, self:aimView()
+			return out
+		end
+	end
 	if self.phase ~= "throw" and not (togoPhase and self.togoAt) then
 		out.dial = throw.dial(ts, true)
 		return out
@@ -1692,6 +1842,7 @@ function Session:applyOther(a, t)
 	if t == "togoCommit" then return self:applyTogoCommit(a) end
 	if t == "togoReveal" then return self:applyTogoReveal(a) end
 	assert(self.kind == "match", "only a match takes " .. tostring(t))
+	if t == "variant" then return self:applyVariant(a) end
 	local g = self.m.game
 	-- a raise or a punishment kubb placed by hand carries the host's stamp as a throw does
 	-- (0.18.0), so a match that ends on the next throw's resignation still has a finish.
@@ -1754,7 +1905,7 @@ function Session:applyOther(a, t)
 		local side = a.side or g.attacker
 		local stamp = stampOf(a.at)
 		if stamp then self.finish = stamp end
-		if g.attacker == side and self.phase == "throw" then
+		if g.attacker == side and (self.phase == "throw" or self.phase == "variant") then
 			cmatch.resign(self.m)
 			self:over()
 		else
@@ -1788,8 +1939,13 @@ end
 -- seeded by the match seed and the throws so far (mix(seed, 1, throws)) and read from the
 -- set-up, so the snapshot before the throw is all it needs.
 function Session:cpuAction(at)
-	assert(self.kind == "match" and self.phase == "throw" and cpuThrow(self, self.setup),
-		"cpuAction: not the computer's throw")
+	assert(cpuNext(self), "cpuAction: not the computer's throw")
+	-- (4.0.0) a mode's computer may act before it throws
+	local va = self:variantAction()
+	if va then
+		va.at = stampOf(at)
+		return json.decode(json.encode(va))
+	end
 	local ts = self.ts
 	local a = autothrow.choose(self.setup, rngFor(self, 1, self.throws), tw.web.tune.throw.cpuScatter)
 	throw.cpuBegin(ts, a)
@@ -1814,15 +1970,26 @@ end
 function Session:cpuPlay(o)
 	o = o or {}
 	local steps = {}
-	while self.kind == "match" and self.phase == "throw" and cpuThrow(self, self.setup) and self.control.cpu do
+	local acts = 0 -- a mode's actions since the last throw
+	while self.control.cpu and cpuNext(self) do
 		tw.web.slice.point() -- (1.7.0) a sliced cpuPlay may stop between throws
-		local side = self.setup.side
+		local side = self.setup and self.setup.side or modeWait(self)
 		local a = self:cpuAction(o.at)
+		if a.type == "variant" then
+			local r = self:apply(a)
+			assert(r.ok, "cpuPlay: the mode refused its own computer: " .. tostring(r.why))
+			acts = acts + 1
+			assert(acts <= 50, "cpuPlay: the mode's computer never throws")
+			steps[#steps + 1] = { a = a, h = self:hash(), side = side }
+			goto continue
+		end
+		acts = 0
 		local rec = self:applyThrow(a)
 		local st = { a = a, h = self:hash(), seq = a.seq, side = side, text = self.m.text,
 			short = self.m.text and session.short(self.m.text) or nil, ruling = rec.result.ruling }
 		if o.recordings then st.recording = rec end
 		steps[#steps + 1] = st
+		::continue::
 	end
 	return { steps = steps, need = self:need(), view = self:view() }
 end
@@ -2006,7 +2173,7 @@ function session.restore(text, control, opts)
 	local d = tw.web.snapshotTransfer.read(text)
 	local bad = tw.web.shape.snapshot(d, opts and opts.strict == true)
 	if bad then error("restore: " .. bad, 0) end
-	checkScene(d.opts.scene)
+	checkScene(d.opts.scene, d.opts.variant)
 	if opts and opts.names ~= nil then
 		tw.web.namecheck.strict(opts.names, "restore", function() return tw.web.namecheck.snapshot(d) end)
 	end
@@ -2024,6 +2191,7 @@ function session.restore(text, control, opts)
 	assert(m, why)
 	-- the sides the computer plays (match.raisePolicy): not in the save, so from the options
 	m.cpu = s.opts.cpu
+	m.variantOptions = copyTable(s.opts.variantOptions)
 	s.m = m
 	s.m.scene = s.opts.scene
 	s.m.ground = s.ground

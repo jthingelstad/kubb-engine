@@ -47,7 +47,7 @@ function git(args) {
 export function sourcesAt(ref) {
   const out = {};
   const files = (git(['ls-tree', '-r', '--name-only', ref]) || '').split('\n')
-    .filter((f) => f.endsWith('.lua') && (TOP.includes(f) || [...DIRS, 'room'].includes(f.split('/')[0]) && f.split('/').length === 2));
+    .filter((f) => f.endsWith('.lua') && (TOP.includes(f) || [...DIRS, 'room'].includes(f.split('/')[0]) && (f.split('/').length === 2 || f.startsWith('modes/'))));
   for (const f of files) out[f.slice(0, -4)] = git(['show', `${ref}:${f}`]);
   return out;
 }

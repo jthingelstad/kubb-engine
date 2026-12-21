@@ -25,6 +25,9 @@
 --                      known kind, half, place and pose, a base kubb in its own half (on
 --                      the pitch, or in hand once knocked down: never out); the queues
 --                      naming kubbs; a winner exactly when it is over
+-- A game mode's match (4.0.0; core/modes) has opts.variant and save.game.variant, one mode at
+-- the revision this engine plays, or neither. Its batons are 0 to the definition's `batons`,
+-- a base kubb may stand where the mode put it, and the definition's `shape` holds the rest.
 -- strict also refuses a top-level field the engine never writes (a client restoring a match
 -- that came from outside passes it; a field a newer engine adds goes with its own version).
 -- It cannot know that the match was played: only a rebuild from the log can
@@ -32,6 +35,7 @@
 import "core/tw"
 import "core/save"
 import "core/rules"
+import "core/modes"
 
 local shape = {}
 
@@ -99,7 +103,7 @@ local function kubbList(list, kubbs, what)
 	return nil
 end
 
-local function game(g)
+local function game(g, def)
 	if not tbl(g) then return "no game" end
 	if not PHASES[g.phase] then return "the game's phase is not one the rules know" end
 	if not (SIDE[g.attacker] and SIDE[g.defender]) or g.attacker == g.defender then
@@ -107,7 +111,8 @@ local function game(g)
 	end
 	if not SIDE[g.first] then return "the first side is not A or B" end
 	if not int(g.turn, 1, shape.MAX_TURNS) then return "the turn is out of range" end
-	if not (int(g.batonsTotal, 0, 6) and int(g.batonsLeft, 0, 6) and intOr(g.batonIndex, 0, 6))
+	local most = def and def.batons or 6
+	if not (int(g.batonsTotal, 0, most) and int(g.batonsLeft, 0, most) and intOr(g.batonIndex, 0, most))
 		or g.batonsLeft > g.batonsTotal then
 		return "the batons are out of range"
 	end
@@ -142,7 +147,7 @@ local function game(g)
 		if not intOr(k.thrown, 0, 1000) then return "kubb " .. id .. "'s throws are out of range" end
 		-- a base kubb is on the pitch in its own half, or (knocked down this turn) in hand
 		-- until the next turn makes it a field kubb; never out or a punishment kubb
-		if k.kind == "base" and ((k.where ~= "pitch" and k.where ~= "hand") or k.half ~= ids[id]) then
+		if not def and k.kind == "base" and ((k.where ~= "pitch" and k.where ~= "hand") or k.half ~= ids[id]) then
 			return "base kubb " .. id .. " is neither on its own half nor in hand"
 		end
 	end
@@ -169,6 +174,15 @@ local function game(g)
 		end
 	end
 	if g.sheet ~= nil and (not tbl(g.sheet) or not tbl(g.sheet.turns)) then return "the score sheet has no turns" end
+	if def then
+		local v = g.variant
+		if v.wait ~= nil and not SIDE[v.wait] then return "the mode waits for no side" end
+		if def.shape then
+			local ok, why = pcall(def.shape, g)
+			if not ok then return "not a game of this mode" end
+			return why
+		end
+	end
 	return nil
 end
 
@@ -311,7 +325,19 @@ function shape.snapshot(d, strict)
 	if why then return why end
 	local sv = d.save
 	if not tbl(sv) or sv.v ~= tw.save.version then return "no saved match of this version" end
-	why = game(sv.game)
+	local vid, gv = d.opts.variant, tbl(sv.game) and sv.game.variant or nil
+	local def = nil
+	if vid ~= nil or gv ~= nil then
+		if not tbl(gv) or gv.id ~= vid or gv.rev ~= d.opts.variantRev or gv.rev == nil then
+			return "the options and the game are not of one mode"
+		end
+		why = tw.modes.refusal(vid, gv.rev)
+		if why then return why end
+		def = tw.modes.get(vid)
+	elseif d.opts.variantRev ~= nil or d.opts.variantOptions ~= nil then
+		return "a mode's options with no mode"
+	end
+	why = game(sv.game, def)
 	if why then return why end
 	if tbl(sv.debris) and sv.debris.exact ~= nil and not shape.validSeats(sv.debris.exact, sv.game.kubbs) then
 		return "invalid seat anchor in the saved pitch"

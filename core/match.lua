@@ -36,6 +36,7 @@ import "core/order"
 import "core/world"
 import "core/ground"
 import "core/body"
+import "core/modes"
 import "core/cpu"      -- the computer's raising by level (match.raisePolicy)
 
 local rules, notation, frame, outcome, debris = tw.rules, tw.notation, tw.frame, tw.outcome, tw.debris
@@ -83,8 +84,15 @@ function match.member(m, side, id)
 	return nil
 end
 
+-- opts.variant (4.0.0): a game mode's id (core/modes), absent for Kubb; opts.variantOptions
+-- its own options as its `options` hook normalized them.
 function match.new(opts)
 	opts = opts or {}
+	local def = nil
+	if opts.variant ~= nil then
+		def = tw.modes.get(opts.variant)
+		if not def then error("match: no such mode (" .. tostring(opts.variant) .. ")", 0) end
+	end
 	local g = rules.new {
 		teams = opts.teams or {
 			A = { name = "Team A", players = { { name = "Player A", id = "a" } } },
@@ -93,6 +101,7 @@ function match.new(opts)
 		surface = opts.surface or "Grass", opening = opts.opening or "2-4-6", first = opts.first or "A",
 		rules = opts.rules,   -- nil: the standard rules, the only ones (Kid's went in 2.1.1)
 		stacking = opts.stacking,   -- (3.3.0) Kubb Stacking: true, else off
+		def = def, variantOptions = opts.variantOptions,
 	}
 	local m = {
 		game = g, scene = opts.scene,
@@ -108,6 +117,7 @@ function match.new(opts)
 		lineup = match.lineupOf(g, opts.teams),   -- each player's roster key and level
 		cpu = opts.cpu,           -- the sides the computer plays (match.raisePolicy), or nil
 		raising = opts.raising,   -- a policy by side (match.raisePolicy), or nil
+		variantOptions = def and opts.variantOptions or nil,   -- (4.0.0) the mode's own; not saved, as cpu
 	}
 	-- (0.17.0) a team with a computer player has its kubbs thrown by each player in turn
 	-- (core/order rotateInk), so a computer partner takes its share of the inkasts
@@ -505,6 +515,8 @@ function match.setup(m)
 	-- what the engine raised and placed before this throw (match.settle; 0.16.0)
 	s.settled = m.settled
 	m.setup = s
+	local hook = tw.modes.hook(g, "setup")
+	if hook then hook(m, s) end
 	return s
 end
 
@@ -634,6 +646,8 @@ end
 -- so a reader need not parse the English. The words are what they always were.
 local function batonText(g, token, notes, from)
 	local parts, codes = {}, {}
+	-- (4.0.0) a game mode may play on after the king falls: then nobody has won
+	if (token == "K" or token:sub(-1) == "E") and not g.winner then return "king down", { { code = "king" } } end
 	if token == "K" then return "king down: " .. wins(g), { { code = "kingWin" } } end
 	if token:sub(-1) == "E" then return "king down early: " .. wins(g), { { code = "kingEarly" } } end
 	if token == "G" then return "resigned: " .. wins(g), { { code = "resigned" } } end
@@ -730,6 +744,8 @@ function match.resolve(m, res, illegal)
 	match.carryDebris(m, s, res, turn, sheetTurn.batons[nb + 1])
 	countTurn(m)
 	m.setup = nil
+	local hook = tw.modes.hook(g, "resolved")
+	if hook then hook(m, res, o, s) end
 	return o
 end
 
@@ -1031,7 +1047,8 @@ function match.setFirst(m, side, how)
 		teams[sd] = { name = g.teams[sd].name, players = ps }
 	end
 	local ng = rules.new { teams = teams, surface = g.surface, opening = g.opening, first = side, rules = g.rules,
-		raisePolicy = g.raisePolicy, stacking = g.stacking }
+		raisePolicy = g.raisePolicy, stacking = g.stacking,
+		def = tw.modes.of(g), variantOptions = m.variantOptions }
 	for _, sd in ipairs { "A", "B" } do
 		for i, p in ipairs(g.teams[sd].players) do ng.teams[sd].players[i].id = p.id end
 	end

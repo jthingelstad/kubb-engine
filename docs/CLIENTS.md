@@ -50,6 +50,17 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.0
+
+For a client that offers game modes; every other client stays on 3.x
+([VERSIONING.md](VERSIONING.md#two-lines)).
+
+- **Beside 3.x, never instead of it.** Make Kubb matches on the newest 3.x and announce no 4.0
+  for a Kubb pitch, so games with every other client go on working.
+- **The loader.** Module names in the bundle may now have three parts (`modes/<id>/<file>`).
+- **The calls** are in [MODES.md](MODES.md#what-a-client-does). Feature-detect with `modes` in
+  `engineVersion`'s `features`.
+
 ## 3.3.2
 
 A patch: no golden hash moved, so 3.3.2 plays every match as 3.3.1 does.

@@ -79,6 +79,16 @@ function seats.actorsFor(need, ctx)
 		end
 		return out
 	end
+	if same(kind, "variant") then
+		-- (4.0.0) a game mode's choice: a connected member of the side that owes it, else the
+		-- host; the computer's is the host's
+		if not truthy(get(need, "cpu")) then
+			for _, id in ipairs(seats.teamIds(ctx, side)) do
+				if isConnected(ctx, id) then return { id } end
+			end
+		end
+		return hostOnly(ctx)
+	end
 	if same(kind, "raise") or same(kind, "punish") then
 		local mates = {}
 		for _, id in ipairs(seats.teamIds(ctx, side)) do

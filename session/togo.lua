@@ -215,6 +215,7 @@ local function install(session, Session, shared)
 			self.togo, self.togoAt = nil, nil
 			self.ts = throw.new { scene = self.opts.scene, surface = self.opts.surface, ground = self:groundOf(), set = self.opts.set }
 			self.side, self.lastThrower = nil, nil
+			self:firstDecided(v.first)
 			self:advance()
 		end
 		rec.seq = nil

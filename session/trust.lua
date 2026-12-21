@@ -104,6 +104,16 @@ function trust.sender(s, a, from, ctx)
 		if mine[need.side] or hosts[from] then return nil end
 		return "a throw for the other side"
 	end
+	if t == "variant" then
+		-- (4.0.0) a game mode's own action: the side whose throw or choice it is
+		if need.kind ~= "throw" and need.kind ~= "variant" then return "no action of the mode's now" end
+		if need.cpu then
+			if hosts[from] then return nil end
+			return "the computer's action is the host's", "cpu"
+		end
+		if mine[need.side] or hosts[from] then return nil end
+		return "an action for the other side"
+	end
 	if t == "raise" or t == "punish" then
 		if need.kind ~= t then return "no " .. (t == "raise" and "raise" or "punishment kubb") .. " now" end
 		if mine[need.side] or hosts[from] then return nil end
@@ -148,7 +158,7 @@ function trust.apply(s, a, o)
 		-- the computer's throw from a member who is not the host (the host changed while
 		-- it was on its way): taken when it is exactly the engine's own, which anyone may
 		-- relay
-		local r = check.throw(s, a)
+		local r = a.type == "variant" and check.variant(s, a) or check.throw(s, a)
 		if r.ok then why, checked = nil, true end
 	end
 	if why then return refuse(s, "sender", why) end
@@ -157,6 +167,8 @@ function trust.apply(s, a, o)
 		local r
 		if t == "throw" then
 			r = check.throw(s, a)
+		elseif t == "variant" then
+			r = check.variant(s, a)
 		elseif t == "togo" and s.phase == "togo" then
 			r = check.togo(s, a)
 		elseif t == "togoReveal" and s.phase == "togo" then
