@@ -20,7 +20,16 @@ the tagged commit's.
 
 - **Throws** as 3.3.1: no golden hash moved.
 - **Shares a match with** 3.3.x.
-- **For clients** nothing to change; see [docs/CLIENTS.md](docs/CLIENTS.md#332).
+- **For clients** nothing to change; the Playdate may name the `handheld` profile instead of
+  setting the engine's fields itself; see [docs/CLIENTS.md](docs/CLIENTS.md#332).
+
+**Tune profiles** (`core/profile`). A client names a profile once at setup,
+`tw.profile.use("handheld")`, instead of writing into the engine's tables. `handheld` holds
+the Playdate's settings as data: `cpu.raising.pro` `apart`, `cpu.tune.king.step` 0.3,
+`names.max` at namegen's 16, and two caches in front of `flight.speedForCarry` and raising's
+`options` and `obstruction`, `core/carrycache` and `core/raisecache`. The caches moved here from
+the Playdate game with their tests, which check that they give the engine's own answers.
+No profile is the default, so nothing the goldens play changes.
 
 Maintenance, no change to play. The physics step's `run` (`core/world.lua`, about 1,540
 lines) is now a short driver over named stages, `DRAG.stageForces` through
