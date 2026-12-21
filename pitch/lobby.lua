@@ -192,6 +192,14 @@ local function teamMax(doc)
 	return def and def.seats or lobby.TEAM_MAX
 end
 
+-- The scene the pitch plays, by id: a mode's first unless its document names one of its own;
+-- for Kubb as `scene` says, nil when none is named.
+local function sceneOf(doc, scene)
+	local def = modeOf(doc)
+	if not def or scenes.known(scene, def.id) then return scene end
+	return def.scenes[1] and def.scenes[1].id or nil
+end
+
 -- What a member announces to say it plays mode `def` at the revision this engine does
 -- (lobby.announces): two clients of one engine minor may hold different revisions of a
 -- mode under preview.
@@ -710,10 +718,11 @@ function lobby.optionsOf(doc)
 		if st[k] ~= nil then out[k] = st[k] else out[k] = lobby.OPTION_DEFAULTS[k] end
 	end
 	-- a scene named decides (an id this engine does not list is Park's); none, as written
-	if st.scene ~= nil and not scenes.unavailable(st.scene) then
-		out.scene, out.surface, out.set = scenes.resolve(st.scene, out.surface, out.set)
+	local scene = sceneOf(l, st.scene)
+	if scene ~= nil and not scenes.unavailable(scene) then
+		out.scene, out.surface, out.set = scenes.resolve(scene, out.surface, out.set)
 	end
-	if scenes.get(st.scene).still then out.wind = "off" end
+	if scenes.get(scene).still then out.wind = "off" end
 	if l.variant then out.variant, out.variantOptions, out.wind = l.variant, l.variantOptions, "off" end
 	out.stacking = l.stacking or "off"
 	-- (1.13.1) the series' length, as the Games row says it: "1", "3", "5" or "7"
@@ -827,7 +836,7 @@ function lobby.pitchOf(doc)
 	local level = get(l.house, "level")
 	return object {
 		variant = l.variant,
-		scene = scene ~= nil and scene or (modeOf(l) and modeOf(l).scenes[1] or scenes.byId.day).id,
+		scene = sceneOf(l, scene) or "day",
 		open = l.open,
 		name = pitchName(name) and name or NULL,
 		tag = tw.tags.check(l[lobby.PITCH_TAG_KEY]) or NULL,
@@ -1196,8 +1205,7 @@ function lobby.matchOptions(doc, lu, seed, start)
 		o.variant, o.variantRev, o.variantOptions = l.variant, tw.modes.get(l.variant).rev, l.variantOptions
 		o.stacking, o.togo, o.computer, o.wind = nil, nil, nil, "off"
 		o.opening, o.raising = l.options.opening, l.options.raising
-		local first = tw.modes.get(l.variant).scenes[1]
-		if first and not scenes.known(o.scene, l.variant) then o.scene = first.id elseif not first then o.scene = nil end
+		o.scene = sceneOf(l, o.scene)
 	end
 	-- a scene named decides (0.14): the match starts on the scene's surface and set
 	if o.scene ~= nil then o.scene, o.surface, o.set = scenes.resolve(o.scene, o.surface, o.set) end
