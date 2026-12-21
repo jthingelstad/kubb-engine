@@ -108,6 +108,8 @@ function badgefacts.of(d, verify)
 		players = verify and d.players or nil, snap = verify and d.snap or nil }, true)
 	if not ok then return { ok = false, why = tostring(r) } end
 	if r.s.kind ~= "match" then return { ok = false, why = "badges.facts: not a match" } end
+	-- (4.0.0) a game mode's match counts for no badge and never enters Kubb's numbers
+	if r.s.opts.variant then return { ok = false, why = "badges.facts: a game mode's match" } end
 
 	-- played again, watching what only the pieces say: how far behind each side fell on
 	-- the baseline, and each inkast's kubbs as its batons begin

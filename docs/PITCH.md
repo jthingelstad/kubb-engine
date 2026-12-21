@@ -82,6 +82,9 @@ or junk as a fresh lobby.
                                                 since 3.0 scene is the pitch's (setPitch)
   stacking?: "on",            since 3.3.0, Kubb Stacking (lobby.STACKING): top level, so a 3.2
                                                 engine's write keeps it; absent: off
+  variant?: "...",            since 4.0.0, a game mode's pitch: the mode's id, written once
+                                                (setPitch); absent: Kubb ("A game mode's pitch")
+  variantOptions?: { ... },   since 4.0.0, the mode's own options (setOptions)
   series?:  { of, games: [{ n, win }] },   since 1.13.1, only for best of 3, 5 or 7
   again?:   true,             since 1.13.1, between matches: PLAY AGAIN, the host starts
   open:     false | true,     true lists the pitch under Open games; since 3.0 the pitch's
@@ -257,7 +260,9 @@ replay. The web's highlight reels check a share this way (its `backend/reels/che
   players (`doc.match.players`, computer players marked `cpu: true`) and the side the
   computer plays whole, the pitch's host now, and the ids connected now.
 - **need** what the engine's session says it needs (`view.need`): `{ kind: "throw" |
-"raise" | "punish" | "over", side, cpu, practice, setup: { thrower: { key } } }`.
+"raise" | "punish" | "variant" | "over", side, cpu, practice, setup: { thrower: { key } } }`.
+  `variant` (since 4.0.0) is a side's own action in a game mode: that side's members act, as
+  for a throw.
 
 ## The calls
 
@@ -296,6 +301,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `engineFor`    | `doc, members, host, me, carries`                              | The engine the next match runs on (below): `{ engine, missing: [ids], unknown: [ids] }`, `engine` null when none is carried by all. `me` (a member id) and `carries` (what `me` carries) are optional.            |
 | `carried`      | `me`                                                           | The major.minors a member's presence (`me`) says it carries, newest first.                                                                                                                                         |
 | `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...], features: [...] }`. `features` (`["botNames"]` since 3.0.3), what this engine takes beyond its engines, and on this engine's own major.minor `engine` names its whole version (`"3.0.3+engines"`), so a stale `features` left by an older client's rejoin is not believed (`features` counts only while `engine` names 3.0.3 or later).                                                               |
+| `memberFeatures` |                                                              | Since 4.0.0: what this engine's client announces in `me.features`: `"botNames"` and `"variant:<id>:<rev>"` for each game mode it carries. `announce` sends the same list.                                          |
 | `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`.                                                                                     |
 | `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version.                                                                                                       |
 | `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `tag` at `pitchTag` (since 3.0.2), `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, stacking, computer, wind, surface, set`; `stacking` since 3.3.0).                       |
@@ -428,6 +434,27 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
   (`addComputer` and the rest). Surface, set and wind follow the scene (difference 10).
 - **The cards.** `optionRows(scene, pitch)` serves both: its Scene row is the solo card's
   picker and the pitch lobby's read-only plate.
+
+### A game mode's pitch
+
+Since 4.0.0 (docs/MODES.md). A pitch is one mode's for life: the top-level `variant`, written
+once by `setPitch { variant }` before anything is played there, and only for a mode this
+engine carries. An engine that does not know the key keeps it, as any top-level key.
+
+- **What it holds.** The mode's own number of players a side (`seats`), its own scenes
+  (`setPitch` takes no other, and a pitch that names none plays the mode's first), and no
+  series, stacking, wind, throw to go option or bots' `computer` option. It is always invite
+  only: `open` reads false, and `setAccess` and `openListing` give nothing.
+- **Options.** `setOptions { variantOptions }` takes the mode's own, whole, checked by the
+  mode. Every other option there is ignored. `optionRows(scene)` for a mode's scene has only
+  the rows with a choice in them.
+- **Who may start.** Every player must announce `variant:<id>:<rev>` at the revision the
+  host's engine plays, besides its major.minor. `startCheck` refuses with `why: "variant"`, a
+  `text` to show and the players in `differ`; so does `mayPlay`, for a match whose setup
+  names a mode or revision this engine does not have.
+- **The match.** `matchOptions` names `variant`, `variantRev` and `variantOptions`.
+  `startMatch` gives nothing when the setup's mode is not the pitch's. `badges.facts` refuses
+  a mode's match, so none counts toward Kubb's badges or records.
 
 ### Calls live play no longer makes
 

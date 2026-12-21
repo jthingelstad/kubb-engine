@@ -60,6 +60,9 @@ For a client that offers game modes; every other client stays on 3.x
 - **The loader.** Module names in the bundle may now have three parts (`modes/<id>/<file>`).
 - **The calls** are in [MODES.md](MODES.md#what-a-client-does). Feature-detect with `modes` in
   `engineVersion`'s `features`.
+- **A shared pitch.** Announce `pitch.memberFeatures` in `me.features` (`pitch.announce` does it
+  for a client of several engines); without it START is refused on a mode's pitch
+  ([PITCH.md](PITCH.md#a-game-modes-pitch)).
 
 ## 3.3.2
 
