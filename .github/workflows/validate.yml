@@ -185,6 +185,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: node tools/terrainrest.mjs --fixtures
+      - run: node tools/terrainrest.mjs 1038 A beach
       - run: make slices NODE=node
 
   # The fuzz gate's six runs and the headless games' six folders, side by side.

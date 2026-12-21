@@ -34,7 +34,11 @@ level grass control (patch seed 7) places the same kubb either side of
 38.6 degrees reached the broad face in 1.21 s in both versions. At 38.8
 degrees 1.8 slept at 39.31 degrees in 0.25 s. The new solver reached 44.78
 degrees on the chamfer in 0.825 s. Full-match cap checks use
-`node tools/terrainrest.mjs 1038 A beach` and `1038 B beach`.
+`node tools/terrainrest.mjs 1038 A beach` and `1038 B beach`. Repeat on Mars. Append
+`--json` after the scene for the completion reason, steps, simulated seconds, frames
+and peak contacts and awake bodies for each throw. Compare identical seeds and
+first sides. Simulated seconds measure the flight and settling, independent of
+device speed. A deadline exits with a failure even if bodies later change state.
 
 ## Open after 1.0.0
 

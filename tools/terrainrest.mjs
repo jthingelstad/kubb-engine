@@ -1,5 +1,6 @@
 // node tools/terrainrest.mjs [match seed (1038)] [first side (A)] [scene (beach)]
-// Count completed throw recordings which reach the time cap with an awake body.
+// Use --json after the scene for per-throw diagnostics. The completion reason
+// is captured before the session can move or put back any pieces.
 import fs from 'node:fs';
 import { createEngine } from '../tests/node/wasm.mjs';
 
@@ -35,13 +36,18 @@ try {
     assert(tw.scenes.known(__scene), "unknown scene")
     local venue = tw.scenes.get(__scene)
     spec.opts.scene, spec.opts.surface, spec.opts.set = __scene, venue.surface, venue.set
-    local count, caps = 0, {}
+    local count, caps, samples = 0, {}, {}
     local advance = tw.playback.advance
     tw.playback.advance = function(pb, ...)
       local was = pb.done
       local steps = advance(pb, ...)
       if pb.done and not was then
         count = count + 1
+        local why = assert(pb.completion, "missing completion reason")
+        assert(why == "rest" or why == "deadline", "unknown completion reason")
+        samples[count] = { reason = why, kind = pb.w.projectile.kind,
+          steps = pb.steps, seconds = pb.w.time, frames = pb.frames,
+          contacts = pb.contactsMax, awake = pb.awakeMax }
         for _, b in ipairs(pb.w.bodies) do
           if b.awake then
             caps[#caps + 1] = { throw = count, id = b.id, time = pb.w.time,
@@ -55,15 +61,27 @@ try {
     local throws = 0
     for _, a in ipairs(result.actions) do if a.type == "throw" then throws = throws + 1 end end
     assert(throws == count, "recordings and accepted throws disagree")
-    return tw.web.json.encode { throws = throws, stillAwake = caps, hash = result.actions[#result.actions].hash }
+    return tw.web.json.encode { throws = throws, samples = samples, stillAwake = caps, hash = result.actions[#result.actions].hash }
   `);
   const result = JSON.parse(json);
-  const capped = new Set(result.stillAwake.map(body => body.throw)).size;
-  console.log(`${scene} seed ${seed}, first ${first}: ${capped}/${result.throws} capped throws, final ${result.hash}`);
-  if (capped) {
-    console.log(JSON.stringify(result.stillAwake));
-    process.exitCode = 1;
+  const byKind = {};
+  let capped = 0;
+  for (const sample of result.samples) {
+    const group = byKind[sample.kind] ??= { rest: 0, deadline: 0, steps: 0, seconds: 0, maxSteps: 0 };
+    group[sample.reason]++;
+    if (sample.reason === 'deadline') capped++;
+    group.steps += sample.steps;
+    group.seconds += sample.seconds;
+    group.maxSteps = Math.max(group.maxSteps, sample.steps);
   }
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ scene, seed, first, capped, byKind, ...result }));
+  } else {
+    console.log(`${scene} seed ${seed}, first ${first}: ${capped}/${result.throws} capped throws, final ${result.hash}`);
+    console.table(byKind);
+    if (capped) console.log(JSON.stringify(result.stillAwake));
+  }
+  if (capped) process.exitCode = 1;
 } finally {
   engine.lua.global.close();
 }
