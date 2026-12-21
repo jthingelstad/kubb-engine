@@ -93,10 +93,19 @@ async function main() {
   if (base.error) { console.error(base.error); process.exit(1); }
   if (mode === '--write') {
     if (base.missing) console.log(`golden core: notice: ${base.missing}`);
+    // against the file it rewrites (as golden.mjs does): a corpus left from an experiment, or
+    // none at all, is rewritten whatever the base holds; the base only sets the version rule
     const prior = want ?? { version: corpus.version, tune: 'core', matches: [] };
-    const against = base.corpus ? base : null;
-    const d = writeDecision({ engine: corpus.version, corpusVersion: prior.version, base: against,
-      diff: diffCorpus(base.corpus ?? prior, corpus), file: FILE });
+    const d = writeDecision({ engine: corpus.version, corpusVersion: prior.version, base: base.version ? base : null,
+      diff: diffCorpus(prior, corpus), file: FILE });
+    // what the engine plays is the base's own corpus again (an experiment reverted): restore it
+    const fromBase = base.corpus ? diffCorpus(base.corpus, corpus) : null;
+    if (d.refused && fromBase && !fromBase.moved && !fromBase.removed.length) {
+      corpus.version = base.corpus.version;
+      fs.writeFileSync(corpusPath, format(corpus));
+      console.log(`golden core: ${FILE} differed from what the engine plays, which is ${base.label}'s corpus: restored it (${total} throws)`);
+      return;
+    }
     if (!d.write) {
       if (d.refused) { console.error(d.message.replace('`make golden`', '`make golden-core`')); process.exit(1); }
       console.log(d.message);
