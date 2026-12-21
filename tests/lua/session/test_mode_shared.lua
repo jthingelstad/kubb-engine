@@ -41,6 +41,23 @@ local function dial(s, short)
 	error("no release")
 end
 
+-- The side a snapshot says the match waits on, as a service without the engine reads it
+-- (docs/MODES.md "Whose turn it is, from a snapshot"). Both sides here are people.
+local function waitsOn(text)
+	local d = json.decode(text)
+	local g = d.save.game
+	if g.phase == "over" then return nil end
+	if d.togo then
+		local owe = {}
+		for _, side in ipairs { "A", "B" } do
+			if not d.togo[side] and not (d.togo.commits or {})[side] then owe[#owe + 1] = side end
+		end
+		return #owe == 1 and owe[1] or nil
+	end
+	if g.phase == "raise" or g.phase == "punish" then return g.defender end
+	return g.variant.wait or g.attacker
+end
+
 local list = {}
 for _, id in ipairs(tw.modes.ids()) do
 	for _, e in ipairs(tw.modes.get(id).games or { {} }) do list[#list + 1] = { id, e.id } end
@@ -64,7 +81,7 @@ for _, x in ipairs(list) do
 			setup = setup, members = MEMBERS })
 		expect.eq(d.match.setup.variantRev, def.rev)
 		local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
-		local n, log, acts = 0, {}, 0
+		local n, log, acts, kinds = 0, {}, 0, {}
 		-- `act` from `side`'s client: applied there already when `thrown`, then by the other's
 		local function send(side, act, thrown)
 			act = json.decode(json.encode(act))
@@ -83,6 +100,10 @@ for _, x in ipairs(list) do
 		end
 		while a.phase ~= "over" do
 			local need = a:need()
+			local waits = waitsOn(a:snapshot())
+			if need.kind == "togo" then expect.eq(waits, #need.owe == 1 and need.owe[1] or nil)
+			else expect.eq(waits, need.side, need.kind) end
+			kinds[need.kind] = true
 			local s = need.side == "B" and b or a
 			if need.kind == "togo" then
 				send(need.side, dial(s), true)
@@ -101,6 +122,10 @@ for _, x in ipairs(list) do
 					send(need.side, dial(s, n % 5 > 2), true)
 				end
 			end
+		end
+		expect.eq(waitsOn(a:snapshot()), nil)
+		if variant == "tally" then
+			for _, k in ipairs { "togo", "variant", "raise", "throw" } do expect.truthy(kinds[k], "a " .. k) end
 		end
 		local over = a:need()
 		expect.eq(over.variant.name, def.name)
