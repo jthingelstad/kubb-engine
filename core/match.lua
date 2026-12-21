@@ -84,13 +84,14 @@ function match.member(m, side, id)
 	return nil
 end
 
--- opts.variant (4.0.0): a game mode's id (core/modes), absent for Kubb; opts.variantOptions
+-- opts.variant (4.0.0): a game mode's id (core/modes), absent for Kubb; opts.game which of its
+-- games, for a mode of several; opts.variantOptions
 -- its own options as its `options` hook normalized them.
 function match.new(opts)
 	opts = opts or {}
 	local def = nil
 	if opts.variant ~= nil then
-		def = tw.modes.get(opts.variant)
+		def = tw.modes.get(opts.variant, opts.game)
 		if not def then error("match: no such mode (" .. tostring(opts.variant) .. ")", 0) end
 	end
 	local g = rules.new {

@@ -6,12 +6,13 @@
 -- which mode is playing: it asks the definition for a hook (docs/MODES.md).
 --
 --   tw.modes.define(def)    registers a definition; returns it
---   tw.modes.get(id)        the definition, or nil
---   tw.modes.of(g)          the definition of game g's mode (g.variant.id), or nil for Kubb
+--   tw.modes.get(id, game)  the definition, or nil; of a mode with several games, `game`'s (nil:
+--                           its first), which is the mode's with that game's own over it
+--   tw.modes.of(g)          the definition g plays (g.variant's id and game), or nil for Kubb
 --   tw.modes.hook(g, name)  the definition's hook `name` for game g, or nil (Kubb: nil)
 --   tw.modes.ids()          every registered id, sorted
---   tw.modes.offered()      { { id, name, rev, preview, seats, scenes } } sorted by id: what a
---                           client may ask to play (the API's `modes`)
+--   tw.modes.offered()      { { id, name, rev, preview, play, seats, scenes, games? } } sorted by
+--                           id: what a client may ask to play (the API's `modes`)
 --
 -- A definition (every hook optional; MODES.md "Definition"):
 --   id        a short lower-case word, the `variant` value on the wire and in storage
@@ -21,6 +22,10 @@
 --   scenes    the mode's own scenes, the first the default: entries of core/scenes's shape
 --             (`surface` and `set` default to the first of each). A scene belongs to one
 --             mode: no other mode, and not Kubb, plays in it. None: Kubb's default ground
+--   play      "turns" (the default) or "race": everyone at once
+--   games     a mode of several games: a list, the first the default, each { id, name } and any
+--             of the fields and hooks below, used in place of the mode's. A match names one in
+--             the option `game`, kept in the snapshot and in g.variant.game
 --   togo      true: the match opens with the throw to go
 --   seats     players a side (1)
 --   batons    the most batons a turn may hold (6), for the snapshot's shape
@@ -62,10 +67,29 @@ import "core/scenes"
 
 local modes = {}
 local byId, ids = {}, {}
+local games = {}   -- [mode id] = { [game id] = the definition that game plays by }
 
 local function fail(msg) error("modes: " .. msg, 3) end
 
 local HOOKS = { "options", "begin", "shape", "firstDecided", "setup", "resolved", "act", "cpu", "view", "over", "facts" }
+
+-- A definition's defaults, and its Game, which inherits `over`: a method it does not override
+-- is that one's (a game's: its mode's; a mode's: Kubb's).
+local function fill(def, what, over)
+	def.seats = def.seats or 1
+	def.batons = def.batons or 6
+	def.words = def.words or {}
+	def.togo = def.togo == true
+	def.play = def.play or "turns"
+	if def.play ~= "turns" and def.play ~= "race" then fail(what .. "'s play is turns or race") end
+	for _, h in ipairs(HOOKS) do
+		if def[h] ~= nil and type(def[h]) ~= "function" then fail(what .. "'s " .. h .. " is not a function") end
+	end
+	local G = rawget(def, "Game") or {}
+	G.__index = G
+	setmetatable(G, { __index = over })
+	def.Game = G
+end
 
 function modes.define(def)
 	if type(def) ~= "table" then fail("a definition is a table") end
@@ -79,20 +103,33 @@ function modes.define(def)
 		fail("mode " .. id .. "'s rev is a whole number from 1")
 	end
 	def.preview = def.preview == true
-	def.seats = def.seats or 1
-	def.batons = def.batons or 6
-	def.words = def.words or {}
 	def.scenes = def.scenes or {}
 	for _, e in ipairs(def.scenes) do tw.scenes.define(e, id) end
-	def.togo = def.togo == true
-	for _, h in ipairs(HOOKS) do
-		if def[h] ~= nil and type(def[h]) ~= "function" then fail("mode " .. id .. "'s " .. h .. " is not a function") end
+	fill(def, "mode " .. id, tw.rules.Game)
+	games[id] = nil
+	if def.games then
+		if #def.games == 0 then fail("mode " .. id .. " lists no games") end
+		games[id] = {}
+		for _, e in ipairs(def.games) do
+			if type(e.id) ~= "string" or not e.id:match("^[a-z][a-z0-9]*$") or #e.id > 24 or games[id][e.id] then
+				fail("mode " .. id .. ": a game's id is a short lower-case word of its own")
+			end
+			if type(e.name) ~= "string" or e.name == "" then fail("game " .. e.id .. " has no name") end
+			-- what the game says of itself, over the mode's; the id, name, rev and scenes stay the mode's
+			local d = {}
+			for k, v in pairs(e) do d[k] = v end
+			d.id, d.name, d.rev, d.scenes, d.preview = nil, nil, nil, nil, nil
+			d.game, d.gameName = e.id, e.name
+			if e.words then
+				d.words = {}
+				for w, v in pairs(def.words) do d.words[w] = v end
+				for w, v in pairs(e.words) do d.words[w] = v end
+			end
+			setmetatable(d, { __index = def })
+			fill(d, "game " .. e.id, def.Game)
+			games[id][e.id] = d
+		end
 	end
-	-- the mode's Game inherits rules.Game: a method it does not override is Kubb's
-	local G = def.Game or {}
-	G.__index = G
-	setmetatable(G, { __index = tw.rules.Game })
-	def.Game = G
 	if not byId[id] then
 		ids[#ids + 1] = id
 		table.sort(ids)
@@ -101,31 +138,34 @@ function modes.define(def)
 	return def
 end
 
-function modes.get(id)
-	return byId[id]
+function modes.get(id, game)
+	local def = byId[id]
+	if not def then return nil end
+	if def.games then return games[id][game == nil and def.games[1].id or game] end
+	if game ~= nil then return nil end
+	return def
 end
 
--- Why a game of mode `id` at revision `rev` cannot be played here, or nil when it can. The
--- words are for a player.
-function modes.refusal(id, rev)
+-- Why a game of mode `id` at revision `rev` (and its game `game`) cannot be played here, or
+-- nil when it can. The words are for a player.
+function modes.refusal(id, rev, game)
 	local def = type(id) == "string" and byId[id] or nil
 	if not def then return "this game is a mode this version does not have" end
 	if rev ~= nil and rev ~= def.rev then
 		return "this game was started on another version of " .. def.name
 			.. ", which is still changing: start a new one"
 	end
+	if not modes.get(id, game) then return "this is a game of " .. def.name .. " this version does not have" end
 	return nil
 end
 
 function modes.of(g)
 	local v = g and g.variant
-	return v and byId[v.id] or nil
+	return v and modes.get(v.id, v.game) or nil
 end
 
 function modes.hook(g, name)
-	local v = g and g.variant
-	if not v then return nil end
-	local def = byId[v.id]
+	local def = modes.of(g)
 	return def and def[name] or nil
 end
 
@@ -144,7 +184,16 @@ function modes.offered()
 			list[j] = { id = e.id, name = e.name, surfaces = e.surfaces, surface = e.surface, sets = e.sets, set = e.set,
 				dark = e.dark, ring = e.ring, mono = e.mono }
 		end
-		out[i] = { id = id, name = d.name, rev = d.rev, preview = d.preview, seats = d.seats, scenes = list }
+		local own = nil
+		if d.games then
+			own = {}
+			for j, e in ipairs(d.games) do
+				local x = games[id][e.id]
+				own[j] = { id = e.id, name = e.name, play = x.play, seats = x.seats }
+			end
+		end
+		out[i] = { id = id, name = d.name, rev = d.rev, preview = d.preview, play = modes.get(id).play,
+			seats = modes.get(id).seats, scenes = list, games = own }
 	end
 	return out
 end
@@ -153,7 +202,7 @@ end
 function modes._forget(id)
 	if not byId[id] then return end
 	for _, e in ipairs(byId[id].scenes) do tw.scenes.byId[e.id] = nil end
-	byId[id] = nil
+	byId[id], games[id] = nil, nil
 	for i, x in ipairs(ids) do if x == id then table.remove(ids, i) break end end
 end
 

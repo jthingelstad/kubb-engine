@@ -360,12 +360,13 @@ end
 
 -- The match options, checked and filled in (a plain table: it goes into the snapshot).
 -- (4.0.0) A game mode (core/modes): `variant` its id, `variantRev` the revision of its rules
--- the match is pinned to, `variantOptions` its own options. All three are absent for Kubb.
+-- the match is pinned to, `game` which of its games (a mode of several; named or its first),
+-- `variantOptions` its own options. All are absent for Kubb.
 -- Scenes, wind and stacking are Kubb's: a mode brings its own place.
 local function modeOptions(o)
-	local why = tw.modes.refusal(o.variant, o.variantRev)
+	local why = tw.modes.refusal(o.variant, o.variantRev, o.game)
 	if why then error("newMatch: " .. why, 0) end
-	local def = tw.modes.get(o.variant)
+	local def = tw.modes.get(o.variant, o.game)
 	local c = {}
 	for k, v in pairs(o) do c[k] = v end
 	c.stacking, c.wind = nil, nil
@@ -386,7 +387,7 @@ local function matchOptions(o)
 	if o.variant ~= nil then
 		local def
 		o, def = modeOptions(o)
-		out.variant, out.variantRev = def.id, def.rev
+		out.variant, out.variantRev, out.game = def.id, def.rev, def.game
 		if def.options then
 			local vo = def.options(copyTable(o.variantOptions or {}))
 			if type(vo) == "table" and next(vo) ~= nil then out.variantOptions = vo end
@@ -653,7 +654,7 @@ function session.new(o)
 	end
 	s.m = cmatch.new { scene = s.opts.scene, start = s.opts.start, surface = SURFACES[s.opts.surface], opening = s.opts.opening,
 		teams = teams, first = s.opts.first, mode = mode, cpu = s.opts.cpu, rules = s.opts.rules,
-		stacking = s.opts.stacking, variant = s.opts.variant, variantOptions = copyTable(s.opts.variantOptions) }
+		stacking = s.opts.stacking, variant = s.opts.variant, game = s.opts.game, variantOptions = copyTable(s.opts.variantOptions) }
 	s.m.ground = s.ground
 	s.m.game:setObstacles(s.m.ground and s.m.ground.obstacles)
 	s.byHand = s.opts.raising == "hand"
@@ -718,7 +719,7 @@ function Session:variantView()
 	local def = self.m and tw.modes.of(self.m.game)
 	if not def then return nil end
 	local v = def.view and def.view(self) or {}
-	v.id, v.rev, v.name = def.id, def.rev, def.name
+	v.id, v.rev, v.name, v.game, v.gameName = def.id, def.rev, def.name, def.game, def.gameName
 	return v
 end
 

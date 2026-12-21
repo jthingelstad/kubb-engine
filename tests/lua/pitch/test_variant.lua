@@ -4,6 +4,7 @@
 import "session/api"
 import "pitch/api"
 import "tests/lua/session/testmode"
+import "tests/lua/session/testgames"
 tw.web.session.useTune("pointer")
 local json, lobby = tw.web.json, tw.shared.lobby
 local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
@@ -79,4 +80,20 @@ test("a client without the mode, or with another revision, stops START with word
 	expect.eq(lobby.mayPlay(tw.engine.version, match).why, "variant")
 	match.setup.variantRev = 3
 	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true)
+end)
+
+test("a pitch of a mode with several games: the host picks which", function()
+	local d = lobby.joinTeam(lobby.setPitch(nil, { variant = "duo" }), "m1", "A")
+	expect.eq(d.game, nil)
+	expect.eq(lobby.optionsOf(d).game, "first")
+	expect.eq(lobby.optionRows("bench").rows[1][1], "game")
+	expect.eq(lobby.setOptions(d, { game = "first" }), nil)
+	expect.eq(lobby.setOptions(d, { game = "other" }), nil)
+	local e = lobby.setOptions(d, { game = "few", variantOptions = { goal = 5 } })
+	expect.eq(e.game, "few")
+	expect.eq(e.variantOptions.goal, 5)
+	expect.eq(lobby.setOptions(e, { game = "first" }).variantOptions, nil, "another game's options do not carry over")
+	local setup = lobby.matchOptions(e, lobby.lineup(e, MEMBERS), 1, START)
+	expect.eq(setup.game, "few")
+	expect.eq(lobby.lobbyOf({ game = "few" }).game, nil, "Kubb has no games")
 end)

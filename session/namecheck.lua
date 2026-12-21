@@ -304,6 +304,7 @@ RULES[".opts.wind"] = function(v) return wind.levels[v] ~= nil, "not a wind" end
 -- (4.0.0) a game mode this engine has; the texts in its own state and options are its
 -- definition's `words` (modeText)
 RULES[".opts.variant"] = function(v) return tw.modes.get(v) ~= nil, "not a mode the engine has" end
+RULES[".opts.game"] = function(v, ctx) return ctx.def ~= nil and ctx.def.game == v, "not a game of the mode" end
 RULES[".opts.mode"] = { line = "mode" }
 RULES[".save.debris.kind"] = enum(set { "baton", "toss" }, "not a throw kind")
 RULES[".save.debris.list[].id"] = piece
@@ -401,7 +402,7 @@ end
 -- id, a side or a piece; as a ruling or a `how`, its words (a ruling's parts apart).
 local function modeText(def, norm, v)
 	if norm:find("^%.save%.game%.variant[%.%[]") or norm:find("^%.opts%.variantOptions[%.%[]") then
-		return true, def.words[v] == true or v == def.id or SIDE[v] == true or isPiece(v)
+		return true, def.words[v] == true or v == def.id or v == def.game or SIDE[v] == true or isPiece(v)
 	end
 	return false
 end
@@ -579,7 +580,7 @@ local function checkSnapshot(rep, d, from)
 		solo = { opts = sideCounts(opts.teams), save = sideCounts(gteams) },
 		teams = {},
 		computers = computersOf(opts),
-		def = type(opts.variant) == "string" and tw.modes.get(opts.variant) or nil,
+		def = type(opts.variant) == "string" and tw.modes.get(opts.variant, opts.game) or nil,
 	}
 	for _, s in ipairs { "A", "B" } do
 		local n = list(gteams[s]).name
@@ -646,7 +647,7 @@ local function checkReplay(rep, r, from)
 			local _, ps = derive(o.teams)
 			pids = ps
 			local ctx = { pids = ps, solo = { opts = sideCounts(o.teams) }, teams = {}, computers = computersOf(o),
-				def = o.variant and tw.modes.get(o.variant) or nil }
+				def = o.variant and tw.modes.get(o.variant, o.game) or nil }
 			walk(rep, o, prefix .. "setup", ".opts", ctx, 0)
 		end
 	end

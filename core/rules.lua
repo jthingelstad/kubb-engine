@@ -90,7 +90,7 @@ function rules.new(opts)
 	g.turn = 0
 	g.winner, g.how = nil, nil
 	if def then
-		g.variant = { id = def.id, rev = def.rev }
+		g.variant = { id = def.id, rev = def.rev, game = def.game }
 		if def.begin then def.begin(g, opts.variantOptions or {}) end
 	end
 	g:_startTurn()

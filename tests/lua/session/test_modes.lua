@@ -4,6 +4,7 @@
 import "session/api"
 import "tests/lua/session/helpers"
 import "tests/lua/session/testmode"
+import "tests/lua/session/testgames"
 tw.web.session.useTune("pointer")
 local session, json, trust = tw.web.session, tw.web.json, tw.web.trust
 local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
@@ -229,4 +230,37 @@ test("modeFacts plays a finished game again and gives each seat's facts", functi
 	expect.eq(facts({ start = start, log = log }).why, "the match is not over")
 	local k = session.new { mode = "match", cpu = "both", seed = 5, maxTurns = 1 }
 	expect.eq(facts({ start = k:snapshot(), log = {} }).why, "modeFacts: not a game mode's match")
+end)
+
+test("a mode of several games plays the one named, or its first", function()
+	local function new(o)
+		return session.new(opts { variant = "duo", game = o.game, variantOptions = o.variantOptions })
+	end
+	local a, b = new {}, new { game = "few", variantOptions = { goal = 4 } }
+	expect.eq(a.opts.game, "first")
+	expect.eq(a.opts.variantOptions, nil)
+	expect.eq(a:need().variant.goal, 1)
+	expect.eq(b:need().variant.goal, 4)
+	expect.eq(b:need().variant.gameName, "First few")
+	refused(function() new { game = "other" } end, "a game of Duo this version does not have")
+	refused(function() session.new(opts { game = "first" }) end, "does not have")
+	refused(function() new { game = "few", variantOptions = { goal = 1 } } end, "2 to 9")
+	b:cpuPlay()
+	expect.eq(b.phase, "over")
+	expect.eq(b.m.game.how, "enough")
+	expect.eq(session.restore(b:snapshot(), nil, { strict = true, names = "check" }):hash(), b:hash())
+	local function with(fn, words)
+		local d = json.decode(b:snapshot())
+		fn(d)
+		refused(function() session.restore(d, nil, { strict = true, names = "check" }) end, words)
+	end
+	with(function(d) d.opts.game = "first" end, "not of one mode")
+	with(function(d) d.opts.game, d.save.game.variant.game = nil, nil end, "which of the mode's")
+	with(function(d) d.opts.game, d.save.game.variant.game = "other", "other" end, "does not have")
+	for _, m in ipairs(tw.modes.offered()) do
+		if m.id == "duo" then
+			expect.eq(m.games[2].id, "few")
+			expect.eq(m.games[2].play, "turns")
+		else expect.eq(m.games, nil) end
+	end
 end)
