@@ -42,10 +42,13 @@ const jobs = Math.max(2, Math.min(8, (os.availableParallelism?.() || os.cpus().l
 // set, tools/pieces.lua); the Playdate's levels are the core's, so each pair is gated on both.
 // Measured on the faithful pieces (300 seeds): club v beginner 100.0%, pro v club 99.3% (98.7 to
 // 100.0), the child v the Kid computer 88.3% (85.7 to 91.0); the core's are 1.7.0's above.
-export function checkStrength(pair) {
+// One entry point per pair on the faithful pieces (strength.test.mjs, strength-pro.test.mjs,
+// each a CI runner of its own: tests/ci/shard.mjs) and one for both pairs on the core's
+// (strength-core.test.mjs, shorter, sharded with the rest).
+export function checkStrength(pair, cores = [false]) {
   assert.equal(PAIRS.length, 2, 'add one strength test entry point per pair');
   const p = PAIRS[pair];
-  for (const core of [false, true]) {
+  for (const core of cores) {
     test(`${p.a} beats ${p.b}${core ? ', the core\'s pieces' : ''}: at least ${(p.floor * 100).toFixed(0)}%`, async () => {
       const o = {
         ...GATE, jobs, probe: 0, sets: [], core,

@@ -126,7 +126,8 @@ folders skips the jobs and `validate` passes at once.
   `GEMINI_API_KEY` in the environment and never prints or stores it; on Otto run it as
   `node --env-file=.env tools/watch.mjs ...`, where `.env` (ignored) is rendered from
   `.env.tpl` out of 1Password (docs/reference/README.md, "A video").
-- The strength gate (`tests/node/strength.test.mjs`, in `make test`): fixed Gym versus
+- The strength gate (`tests/node/strength.mjs`, run by `strength.test.mjs`, `strength-pro.test.mjs`
+  and `strength-core.test.mjs`, in `make test`): fixed Gym versus
   seeds that fail if club stops beating beginner, or pro stops beating club
   (docs/notes/gym.md "The strength gate"). A change that trips it is re-measured, not
   loosened to pass.
