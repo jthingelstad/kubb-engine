@@ -49,6 +49,14 @@ From 3.2.0, read [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 b
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 3.3.2
+
+Not yet tagged. A patch: no golden hash moved, so 3.3.2 plays every match as 3.3.1 does.
+`core/world.lua` is reorganised into named stages with the same results; there is no change
+to any call, field or file list.
+
+- **Every client, the Playdate among them:** nothing to do beyond the sync.
+
 ## 3.3.1
 
 A patch: no golden hash moved, so 3.3.1 plays every match as 3.3.0 does and a client carries

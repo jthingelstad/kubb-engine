@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "3.3.1",
+  "version": "3.3.2",
   "extractedFrom": {
     "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",
@@ -75,7 +75,7 @@
     "core/watch.lua": "ef3cae3946fbc5dab11e57d68242e0554d0ef4364902fd7862dc71586ad6f5a1",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
     "core/wood.lua": "e374a509ac553568a41f6396f6b19d3efc6d2c77ce9963a16fd7ecb15abef701",
-    "core/world.lua": "a46e70e44b599ae6d88a3abc8ef46387d68936a21c9860a14d43bdda072b2832",
+    "core/world.lua": "e24c5d34feb61c632ab84131d26ed28caf86d8eeddf4388509f1313ba3b4c1ba",
     "pitch/api.lua": "f30c7ffbf442fe95ac77881a4ba428d9edfa25a106453ee7ba6d52f6fc20d9e7",
     "pitch/engines.lua": "30e22fb7c58511a58db32fa455422a35ad3438513a2cc8e06204e34ae61da5e3",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -113,10 +113,10 @@
     "tune/fieldaim.lua": "54c6279454367bc1971eb8f59579bdedbaf4c7c0d6e32d2a99002e14336679ba",
     "tune/pointer.lua": "d67f0524eb31724dc650bfd054df100b065f34e27a5a597162835dfd0abec59f",
     "tune/touch.lua": "b65afc3990efae9bfec373f572bd7b3c843bce394ab7905c8d49e66f964dc3ed",
-    "version.lua": "bd69269d3dc94d426e208a21f7685da35524f849b76aadbe230d1ceab0d89abd"
+    "version.lua": "d9855b389efcf77ce6eeebfa5c198ee1ea269b891d3870b5a861bece54f85ddb"
   },
   "bundle": {
-    "sha256": "6756b7a38bf21dc819332ca165d6194594b913c9e1dbad75a872fd4b84da66cd"
+    "sha256": "f45a7ea753fbd454ea2502963709430972f8dd30c46c27bc8cbc999cf1525b74"
   },
   "calls": [
     {
