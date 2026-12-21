@@ -9,6 +9,10 @@
 //                                                   each in a fresh Lua state; no version rule
 //   node tests/golden/golden.mjs --rule             the version rule alone, played nothing (CI
 //                                                   runs it once beside the shards)
+//   node tests/golden/golden.mjs --as v3.3.2        does Kubb play as that release did? A snapshot
+//                                                   names its engine's major.minor, so a new minor
+//                                                   moves every hash; this plays under the release's
+//                                                   own name and compares with its corpus
 // --check alone plays every match in one state, in order, as the corpus was written; the
 // shards play each match in a state of its own, so together they show that no match's hashes
 // depend on the matches before it (tests/node/golden-order.test.mjs plays some out of order).
@@ -17,7 +21,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { createEngine } from '../node/wasm.mjs';
+import { bundleLua } from '../../tools/bundle.mjs';
 import { readBase, diffCorpus, resultDifference, writeDecision, baseError, corpusVersionError, generatedTables, staleTables } from './rule.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -26,8 +32,8 @@ const repo = path.resolve(here, '..', '..');
 
 const driver = () => ({ 'tests/golden/drive': fs.readFileSync(path.join(here, 'drive.lua'), 'utf8') });
 
-export async function playAll() {
-  const e = await createEngine({ extra: driver() });
+export async function playAll({ sources } = {}) {
+  const e = await createEngine({ sources, extra: driver() });
   const version = e.call('engineVersion').version;
   const json = await e.lua.doString(`
     local out = {}
@@ -192,6 +198,19 @@ async function main() {
     console.log(`  ${mine.join(' ')}`);
     return;
   }
+  if (mode === '--as') {
+    const ref = process.argv[3];
+    const show = (file) => execFileSync('git', ['show', `${ref}:${file}`], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const want = JSON.parse(show('tests/golden/hashes.json'));
+    const have = await playAll({ sources: { ...bundleLua(), version: show('version.lua') } });
+    const r = compare(want, have);
+    if (r.first || r.actions !== r.agree || r.result) {
+      console.error(`golden: not as ${ref}: ${r.agree} of ${r.actions} actions agree; first difference: ${r.first || r.result}`);
+      process.exit(1);
+    }
+    console.log(`golden: Kubb plays as ${ref}: ${have.matches.length} matches, ${r.actions} actions, every hash and result`);
+    return;
+  }
   const t0 = performance.now();
   const corpus = await playAll();
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
@@ -231,7 +250,7 @@ async function main() {
     console.log(`golden: ${corpus.matches.length} matches, ${total} actions, every hash and result as recorded (${secs} s)`);
     checkRule(want, corpus.version);
   } else {
-    console.error('usage: node tests/golden/golden.mjs --check [--shard i/n] | --rule | --write | --compare <file>');
+    console.error('usage: node tests/golden/golden.mjs --check [--shard i/n] | --rule | --write | --compare <file> | --as <tag>');
     process.exit(2);
   }
 }
