@@ -197,7 +197,7 @@ end
 
 -- The members as a host that runs START on `engine` passes them to that engine's
 -- startMatch: each member that carries `engine` (E.carried) with its `me.engine` set to
--- it, the rest as they were. A member whose new announcement has not reached the pitch
+-- it (or to its whole version, when that is what it announced), the rest as they were. A member whose new announcement has not reached the pitch
 -- yet is then not refused for it. Nothing else changes; the list keeps its order.
 function E.speakAs(members, engine)
 	local mm = lobby.majorMinor(engine)
@@ -214,7 +214,11 @@ function E.speakAs(members, engine)
 			for k, v in pairs(m) do m2[k] = v end
 			local me2 = object {}
 			for k, v in pairs(me) do me2[k] = v end
-			me2.engine = mm
+			-- a whole version announced for this engine stays (4.0.0): it is what makes the
+			-- member's `features` believed (lobby.announces), so a mode's START can read them
+			local own = marked(me2.engine) and lobby.majorMinor(me2.engine) == mm
+				and me2.engine:match("^%d+%.%d+%.%d+") or nil
+			me2.engine = own or mm
 			m2.me = me2
 			out[i] = m2
 		else

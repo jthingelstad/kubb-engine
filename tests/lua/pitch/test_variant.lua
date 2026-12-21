@@ -30,6 +30,10 @@ test("the mode is written once, and holds the pitch to itself", function()
 	expect.eq(lobby.setPitch(d, { scene = "ledger" }).settings.scene, "ledger")
 	expect.eq(lobby.pitchOf(d).scene, "abacus")
 	expect.eq(lobby.pitchOf(d).variant, "tally")
+	local o = lobby.optionsOf(d) -- none named: the scene the match will play
+	local mo = lobby.matchOptions(d, lobby.lineup(d, MEMBERS), 1, START)
+	expect.eq(o.scene, "abacus")
+	expect.eq(o.scene .. o.surface .. o.set, mo.scene .. mo.surface .. mo.set)
 	expect.eq(lobby.joinTeam(d, "m3", "A"), nil, "one a side")
 	expect.eq(lobby.addComputer(d, "B", "club"), nil)
 	expect.eq(lobby.setOptions(d, { stacking = "on", wind = "strong" }), nil)
@@ -60,6 +64,15 @@ test("a client without the mode, or with another revision, stops START with word
 		expect.eq(r.why, "variant")
 		expect.eq(r.differ[1], "m2")
 	end
+	-- a host of several engines passes its members through speakAs first
+	local E = tw.shared.engines
+	local function through(engine)
+		local a = E.announce({ "3.3.2", tw.engine.version }, engine)
+		a.name = "Sam"
+		return lobby.startCheck(lu.players, E.speakAs({ MEMBERS[1], { id = "m2", me = a } }, lobby.ENGINE), "m1", false, d)
+	end
+	expect.eq(through(tw.engine.version).ok, true)
+	expect.eq(through("3.3").why, "variant", "not announced for this engine yet")
 	d.variant = "nosuch"
 	expect.eq(lobby.startCheck(lu.players, MEMBERS, "m1", false, d).why, "variant")
 	local match = { engine = lobby.ENGINE, setup = { variant = "tally", variantRev = 2 } }
