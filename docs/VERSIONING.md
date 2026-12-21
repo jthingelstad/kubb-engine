@@ -33,8 +33,9 @@ For 3.2, web and Apple carry only 3.2. See the
   that alters what a seeded match does: a constant, an order of operations, a rounding,
   a new random draw. If it is not proven hash-neutral, it is a minor change.
 - **Patch**: proven hash-neutral. `make golden-check` (part of `make test` and CI)
-  replays the golden corpus, `tests/golden/hashes.json`, under wasmoon and every hash
-  matches: comments, docs, tools, tests, refactors that give the same numbers.
+  replays the golden corpus, `tests/golden/hashes.json`, and the core's,
+  `tests/golden/core-hashes.json` (the core's defaults, what the Playdate plays), under
+  wasmoon and every hash matches: comments, docs, tools, tests, refactors that give the same numbers.
 
 A served look (docs/SESSION.md "Look", since 1.13.12) is no part of the version: it is data
 a host lays over the engine's paint, it moves no hash, and recolouring a scene or a set from

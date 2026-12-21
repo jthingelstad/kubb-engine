@@ -152,7 +152,7 @@ jobs:
   # shards also show that no match depends on the ones before it (tests/node/golden-order.test.mjs
   # plays some out of order in one state; `make golden-check` locally plays them all in one
   # state, in order). Every shard checks the driver's match list against the corpus. The
-  # version rule runs once, in shard 1. Full history and tags: on a pull request HEAD^1 is
+  # version rule runs once, in shard 1; the core's corpus in the last. Full history and tags: on a pull request HEAD^1 is
   # the base branch's tip, the base the rule is held against, and the rule needs the newest
   # v* tag that base contains (tests/golden/rule.mjs). A shallow checkout reaches no tag and
   # the check falls back to the stricter rule.
@@ -180,6 +180,12 @@ jobs:
         env:
           GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - run: node tests/golden/golden.mjs --check --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+      # the core's corpus (tests/golden/core.mjs: the core's defaults, what the Playdate plays),
+      # about 10 s, beside the last shard, under the same version rule
+      - if: matrix.shard == strategy.job-total
+        run: node tests/golden/core.mjs --check
+        env:
+          GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
   slices-rest:
     name: sliced playback and natural rest

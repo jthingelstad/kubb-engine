@@ -99,10 +99,10 @@ export function diffCorpus(want, have) {
 }
 
 // (b) A corpus may not claim an engine newer than the one checking it.
-export function corpusVersionError(corpusVersion, engineVersion) {
+export function corpusVersionError(corpusVersion, engineVersion, file = 'hashes.json') {
   if (cmpVersion(corpusVersion, engineVersion) > 0) {
-    return `golden: hashes.json says it was written at ${corpusVersion}, newer than this engine (${engineVersion}). ` +
-      'The corpus belongs to a later engine: bring version.lua up to it, or restore hashes.json from the base.';
+    return `golden: ${file} says it was written at ${corpusVersion}, newer than this engine (${engineVersion}). ` +
+      `The corpus belongs to a later engine: bring version.lua up to it, or restore ${file} from the base.`;
   }
   return null;
 }
@@ -124,11 +124,11 @@ function belowBase(engine, base) {
 // `corpusVersion` the version hashes.json says now. Returns { write, keepVersion, message }: write false with a
 // message is a refusal (exit 1); keepVersion true when no hash moved, so the corpus keeps the
 // version that last moved one.
-export function writeDecision({ engine, corpusVersion, base, diff }) {
+export function writeDecision({ engine, corpusVersion, base, diff, file = 'hashes.json' }) {
   if (!diff.moved) {
     if (diff.result) return { write: true, keepVersion: true, message: `golden: no hash moved; updating the recorded results (first: ${diff.result})` };
     if (diff.retired?.length && !diff.added.length) return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.retired.length} retired match(es) dropped (${diff.retired.join(', ')})` };
-    if (!diff.added.length) return { write: false, refused: false, message: 'golden: no hash moved and no match added; hashes.json left as it is' };
+    if (!diff.added.length) return { write: false, refused: false, message: `golden: no hash moved and no match added; ${file} left as it is` };
     return { write: true, keepVersion: true, message: `golden: no hash moved; ${diff.added.length} match(es) added (${diff.added.join(', ')})` };
   }
   const rel = base ? releaseOf(base) : null;
@@ -137,7 +137,7 @@ export function writeDecision({ engine, corpusVersion, base, diff }) {
   const below = base && belowBase(engine, base);
   if (below) {
     return { write: false, refused: true,
-      message: `golden: refused: this change moves a golden hash (first: ${diff.moved}), and ${below}. hashes.json is unchanged.` };
+      message: `golden: refused: this change moves a golden hash (first: ${diff.moved}), and ${below}. ${file} is unchanged.` };
   }
   if (cmpVersion(engine, against, 2) > 0) return { write: true, keepVersion: false, message: null };
   return {
@@ -145,20 +145,20 @@ export function writeDecision({ engine, corpusVersion, base, diff }) {
     message: `golden: refused: this change moves a golden hash (first: ${diff.moved}), and moving one needs a higher ` +
       `major.minor than the newest released engine it is made from. The engine is ${engine}; ${from}. ` +
       `Bump version.lua and engine.json to ${bumpMinor(against)} (a minor; docs/VERSIONING.md), then run \`make golden\` again. ` +
-      'hashes.json is unchanged.',
+      `${file} is unchanged.`,
   };
 }
 
 // (c) The corpus against the base's: a hash that moved needs a higher major.minor than the
 // newest release reachable from the base (the base's own version when none is), and no lower
 // one than the base's.
-export function baseError({ engine, base, diff }) {
+export function baseError({ engine, base, diff, file = 'tests/golden/hashes.json' }) {
   if (!diff.moved) return null;
   const below = belowBase(engine, base);
-  if (below) return `golden: tests/golden/hashes.json moves a hash against ${base.label} (first: ${diff.moved}), but ${below}.`;
+  if (below) return `golden: ${file} moves a hash against ${base.label} (first: ${diff.moved}), but ${below}.`;
   const rel = releaseOf(base);
   if (cmpVersion(engine, rel.version, 2) > 0) return null;
-  return `golden: tests/golden/hashes.json moves a hash against ${base.label} (first: ${diff.moved}), but the engine's ` +
+  return `golden: ${file} moves a hash against ${base.label} (first: ${diff.moved}), but the engine's ` +
     `major.minor (${engine}) is not higher than the release's: ${rel.name}. A change that moves a golden hash needs a ` +
     `minor bump over the newest release (docs/VERSIONING.md): set version.lua and engine.json to ${bumpMinor(rel.version)}.`;
 }
@@ -214,9 +214,9 @@ export function newestRelease(ref, cwd) {
 
 // The base this change is made from, read from git at `cwd` (the repository root):
 // { ref, label, version, released, corpus } (released: newestRelease of the base, or null;
-// corpus null when the base has no hashes.json), or { missing: why } when there is none.
-// `env` is process.env or a stand-in.
-export function readBase(cwd, env = process.env) {
+// corpus null when the base has no corpus at `file`, tests/golden/hashes.json unless another
+// is named), or { missing: why } when there is none. `env` is process.env or a stand-in.
+export function readBase(cwd, env = process.env, file = 'tests/golden/hashes.json') {
   let ref = null, label = null;
   const given = (env.GOLDEN_BASE || '').trim();
   if (given) {
@@ -234,6 +234,6 @@ export function readBase(cwd, env = process.env) {
   if (!ref) return { missing: 'no GOLDEN_BASE, no origin/main and no v* tag in this checkout' };
   const lua = git(['show', `${ref}:version.lua`], cwd);
   if (lua === null) return { missing: `${label} has no version.lua` };
-  const text = git(['show', `${ref}:tests/golden/hashes.json`], cwd);
+  const text = git(['show', `${ref}:${file}`], cwd);
   return { ref, label, version: versionOfLua(lua), released: newestRelease(ref, cwd), corpus: text ? JSON.parse(text) : null };
 }
