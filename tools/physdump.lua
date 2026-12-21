@@ -4,7 +4,12 @@
 -- before and after a change and diff the two outputs: they must be identical,
 -- or the change must say why not.
 --
---   lua5.4 tools/physdump.lua [--every 20] [--games 2] > before.txt
+--   lua5.4 tools/physdump.lua [--every 20] [--games 2] [--web] > before.txt
+--
+-- The core's defaults (what the Playdate plays) unless --web, which applies the web's and the
+-- iPhone's pieces first (tools/pieces.lua: tune/faithful.lua and tune/faithfulplan.lua), so
+-- the switches only that set turns on (the islands and their substeps among them) run too.
+-- A change to core/world or core/collide is checked both ways.
 --
 -- Scenarios: core/bench's throw (with and without its debris), the match
 -- case's throws (core/bench.matchThrows), and the throws of --games headless
@@ -14,6 +19,13 @@ local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local sourceDir = here .. "/.."
 import = dofile(here .. "/import.lua")(sourceDir)
 
+local web = false
+for k = #arg, 1, -1 do
+	if arg[k] == "--web" then web = true; table.remove(arg, k) end
+end
+if web then
+	assert(dofile(here .. "/pieces.lua")({}, sourceDir) == "web", "physdump --web: this engine's pointer tune applies no faithful set")
+end
 import "core/bench"
 import "core/drill"
 import "core/match"

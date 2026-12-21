@@ -1434,7 +1434,7 @@ below).
 | `collide.tune.prismSweep` | 0 | 1 | two prisms apart now met on the axis that parts them at the step's end |
 | `world.tune.islands` | 0 | 8 | pieces in reach of another stepped in up to 8 substeps, pair contacts warm started |
 | `world.tune.islandSub` | 0 | 0.5 | the island's substeps follow its fastest piece: its speed over 0.5 m/s, rounded up, at most `islands` |
-| `world.tune.islandSpeed` | 0 | 0 | an island slower than this stepped once (measured, not in the set: `islandSub` does it and more) |
+| `world.tune.islandSpeed` | (removed in 3.3.1) | | an island slower than this stepped once (measured, not in the set: `islandSub` does it and more; at 0, as every tune had it, it never acted, so removing it moved nothing) |
 | `world.tune.atTouch` | 0 | 0 | the moment of touch: left out (the islands deliver what it was for) |
 
 ### What is built

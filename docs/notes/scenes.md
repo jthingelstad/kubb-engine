@@ -283,7 +283,8 @@ A crowded group, course wind or a different release can change where the kubb
 ends up.
 
 `lua5.4 tools/courtaim.lua grass` produces the two `grass` entries in
-`tune/drillaim.lua`. Its 16,128 releases (4,032 before 1.12.0) use the ordinary kubb and 48
+`tools/drillaim.lua` (`tune/drillaim.lua` before 3.3.1; since 3.2 the plan reads
+`tune/fieldaim.lua`, tools/calibrate-drills.lua). Its 16,128 releases (4,032 before 1.12.0) use the ordinary kubb and 48
 pitch seeds (1000–1047; 12 before). At every combination of spin, loft and carry, a third of
 the trials use each scene. Each sign of a spin is its own row (1.12.0). Each release runs to
 sleep. At each interior carry the table averages the measured centroid and the linear

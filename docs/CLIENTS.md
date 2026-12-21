@@ -39,14 +39,27 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.3.0)
+## Taking the newest release (v3.3.1)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.0)
-for source and golden fixtures. From 3.2.0, read [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.1)
+for source and golden fixtures. From 3.3.0, read [3.3.1](#331): a patch, nothing to change.
+From 3.2.0, read [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
 3.2 (the web's docs/ENGINES.md "Engines 3.2 and 3.3 together"). From earlier, the
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 3.3.1
+
+A patch: no golden hash moved, so 3.3.1 plays every match as 3.3.0 does and a client carries
+it where it carried 3.3.0, beside 3.2 (patch versions may differ in one match;
+docs/VERSIONING.md "Playing together").
+
+- **Every full client: `tune/drillaim.lua` is gone from the bundle** (now
+  `tools/drillaim.lua`, a tool's table). No engine module loaded it, so nothing calls for it;
+  the sync removes the file and the check reads the new manifest. A client that lists the
+  engine's files by hand drops it.
+- **Playdate:** the core's comments only; nothing to do.
 
 ## 3.3.0
 

@@ -1,7 +1,11 @@
 -- Rest beyond and to the right of an inkast's unadjusted landing, metres.
 -- The axes are the planned spin (rad/s, signed: + clockwise from behind), launch loft
 -- (degrees) and carry (m). The tables were measured with 48 launches a cell (1.12.0).
--- Regenerate each surface with tools/courtaim.lua and its scene id.
+-- Generated at engine 1.12 (2026-12-02) by `lua5.4 tools/courtaim.lua <scene>` a surface
+-- (grass, court, mars, beach, snow, neon), 48 launches a cell, pitch seeds 1000 to 1047.
+-- Out of the engine's bundle since 3.3.1 (it was tune/drillaim.lua): no engine module reads it
+-- since 3.2, whose plan reads tune/fieldaim.lua; tools/courtaim.lua and
+-- tools/check-drill-aim.lua do.
 import "core/tw"
 
 tw.tune = tw.tune or {}

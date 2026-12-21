@@ -23,6 +23,8 @@
 // corpus passes on: a minor may add without moving a hash (1.4.0 left the 1.3.0 corpus as it
 // was), and a patch never moves one. So a corpus older than the engine is normal.
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 export function parseVersion(v) {
@@ -159,6 +161,31 @@ export function baseError({ engine, base, diff }) {
   return `golden: tests/golden/hashes.json moves a hash against ${base.label} (first: ${diff.moved}), but the engine's ` +
     `major.minor (${engine}) is not higher than the release's: ${rel.name}. A change that moves a golden hash needs a ` +
     `minor bump over the newest release (docs/VERSIONING.md): set version.lua and engine.json to ${bumpMinor(rel.version)}.`;
+}
+
+// The engine's generated tables (tune/*.lua whose header says `-- Generated at engine X.Y`,
+// tune/fieldaim.lua): [{ file, minor }], sorted by file.
+export function generatedTables(root) {
+  const out = [];
+  const dir = path.join(root, 'tune');
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.lua')).sort()) {
+    const m = /^-- Generated at engine (\d+\.\d+)\b/m.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    if (m) out.push({ file: `tune/${f}`, minor: m[1] });
+  }
+  return out;
+}
+
+// A warning, or null: hashes moved (`moved`, diffCorpus's) at an engine whose major.minor is
+// newer than a generated table's. The table measured the engine it was generated at; a change
+// that moves hashes may change what it measured, so say so and name the tables. Not a failure:
+// regenerating is itself a hash question for the person making the change.
+export function staleTables({ engine, moved, tables }) {
+  if (!moved) return null;
+  const old = tables.filter((t) => cmpVersion(`${t.minor}.0`, `${minorOf(engine)}.0`, 2) < 0);
+  if (!old.length) return null;
+  return `golden: warning: hashes moved (first: ${moved}) at engine ${engine}, and ` +
+    old.map((t) => `${t.file} was generated at engine ${t.minor}`).join(', ') +
+    '. Check whether the change alters what it measured (its header says how it was made); regenerating it is a hash change of its own.';
 }
 
 export function bumpMinor(v) {

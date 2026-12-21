@@ -1,7 +1,7 @@
 -- Inkast aim on each measured surface. Measure the simulated rest, in the
 -- frame of the launch, with the same pieces and air as the pointer session.
 -- Pass --hz=480 to repeat at a finer outer step.
--- Run twice: `lua5.4 tools/courtaim.lua` prints the data for tune/drillaim;
+-- Run twice: `lua5.4 tools/courtaim.lua` prints the data for tools/drillaim.lua;
 -- `lua5.4 tools/courtaim.lua check` checks markers between the table nodes.
 -- Append a scene id (court, mars, beach, snow or neon) to either command.
 -- "grass" measures one shared table on Park, Camping and Tournament. Verify
@@ -24,6 +24,7 @@ function import(name)
 end
 import "core/world"
 dofile(here .. "/pieces.lua")({})
+import "tools/drillaim"
 local drill, world, flight = tw.drill, tw.world, tw.flight
 local t, axes = drill.tune, tw.tune.drillaim
 local check, scene, per, deadlineOk = false, "court", 48, false

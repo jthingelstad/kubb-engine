@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { compare } from '../golden/golden.mjs';
 import {
   cmpVersion, minorOf, bumpMinor, versionOfLua, diffCorpus, corpusVersionError, writeDecision, baseError, readBase,
-  newestRelease, releaseOf,
+  newestRelease, releaseOf, generatedTables, staleTables,
 } from '../golden/rule.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -276,4 +276,22 @@ test('the release: the newest v* tag reachable from the base, through two pull r
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a hash moved at a minor newer than a generated table warns, naming the table', () => {
+  const tables = [{ file: 'tune/fieldaim.lua', minor: '3.2' }, { file: 'tune/newer.lua', minor: '3.4' }];
+  assert.equal(staleTables({ engine: '3.4.0', moved: null, tables }), null, 'no hash moved: no warning');
+  assert.equal(staleTables({ engine: '3.2.5', moved: 'm01: action 1', tables }), null, 'the same minor');
+  const w = staleTables({ engine: '3.4.0', moved: 'm01: action 1', tables });
+  assert.match(w, /^golden: warning: hashes moved \(first: m01: action 1\) at engine 3\.4\.0/);
+  assert.match(w, /tune\/fieldaim\.lua was generated at engine 3\.2/);
+  assert.doesNotMatch(w, /newer\.lua/);
+  assert.match(staleTables({ engine: '10.0.0', moved: 'x', tables: [{ file: 't', minor: '9.12' }] }), /engine 9\.12/);
+});
+
+test("the engine's generated tables declare the minor they were generated at", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const tables = generatedTables(root);
+  assert.ok(tables.some((t) => t.file === 'tune/fieldaim.lua'), JSON.stringify(tables));
+  for (const t of tables) assert.match(t.minor, /^\d+\.\d+$/, t.file);
 });
