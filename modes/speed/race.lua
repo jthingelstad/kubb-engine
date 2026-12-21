@@ -166,18 +166,33 @@ end
 
 -- ---------- control and the clock ----------
 
--- c = { lanes = { "A" }, sides = { "A" }, cpu }: the lanes this client throws in (a 1v1's
--- sides are its lanes) and whether it throws for the computer (the host).
+-- c = { lanes = { "A" }, sides = { "A" }, cpu, me, lane }: the lanes this client may act
+-- in (a 1v1's sides are its lanes), whether it throws for the computer (the host), and
+-- which lane is its own: `lane`, else the lane whose seat key is `me` (the member id; a
+-- host's control from pitch/seats lists every side, so pass `me` with it), else the first
+-- person's lane in the list.
 function Race:setControl(c)
 	c = c or {}
 	local list = c.lanes or c.sides or self.race.lanes
 	self.controlList = list
 	self.control = { cpu = c.cpu ~= false, lanes = {} }
 	self.mine = nil
+	local own = c.lane
+	if not own and c.me ~= nil then
+		for i, L in ipairs(self.race.lanes) do
+			local p = self.seats[i]
+			if p and p.key ~= nil and p.key == c.me then own = L end
+		end
+	end
 	for _, L in ipairs(list) do
 		if self.lanes[L] then
 			self.control.lanes[L] = true
-			if not self.mine and not self:laneCpu(L) then self.mine = L end
+			if L == own and not self:laneCpu(L) then self.mine = L end
+		end
+	end
+	if not self.mine then
+		for _, L in ipairs(list) do
+			if self.lanes[L] and not self:laneCpu(L) then self.mine = L; break end
 		end
 	end
 	for _, L in ipairs(self.race.lanes) do
@@ -245,13 +260,14 @@ local function done(rec) return rec.finish ~= nil or rec.out ~= nil end
 -- records alone (and a close), so it commutes.
 function Race:_decide()
 	local rs = self.race
-	local T, Tf, racing, lastOut = rs.limit, nil, 0, nil
+	local T, Tf, racing, lastOut, outs = rs.limit, nil, 0, nil, 0
 	for _, L in ipairs(rs.lanes) do
 		local rec = rs.rec[L]
 		if rec.finish then
 			local ms = floor(rec.finish / 1000)
 			if not Tf or ms < Tf then Tf = ms end
 		elseif rec.out then
+			outs = outs + 1
 			if not lastOut or rec.outAt > lastOut then lastOut = rec.outAt end
 		else
 			racing = racing + 1
@@ -259,8 +275,9 @@ function Race:_decide()
 	end
 	local decided = Tf ~= nil
 	if Tf then T = min(T, Tf) end
-	if racing <= 1 and lastOut then
-		-- every lane but one is out (or all are): decided when the last went out
+	if lastOut and outs >= #rs.lanes - 1 then
+		-- every lane but one is out (or all are): decided when the last went out. A lane
+		-- that finished is not out: with one racing beside it, its finish decides.
 		decided = true
 		T = min(T, lastOut)
 	end
@@ -542,7 +559,8 @@ function Race:cpuNext(L)
 	return a and copy(a)
 end
 
-function Race:_cpuNext(L)
+-- free: the seeded throw alone, whatever the other lanes have decided (for checking).
+function Race:_cpuNext(L, free)
 	local rs, rec, s = self.race, self.race.rec[L], self.lanes[L]
 	if done(rec) or s.phase ~= "throw" then return nil end
 	local idx = 0
@@ -551,14 +569,14 @@ function Race:_cpuNext(L)
 	local p = self.game.pace(s.opts.teams.A.players[1].level)
 	local u = (rng.next() + rng.next()) / 2
 	local t = rec.known + floor(p.think[1] + (p.think[2] - p.think[1]) * u + p.swing * (0.9 + 0.2 * rng.next()))
-	if rs.decided and t > rs.decided and rec.clock < rs.decided then
+	if not free and rs.decided and t > rs.decided and rec.clock < rs.decided then
 		return { type = "variant", act = "mark", lane = L, t = rs.decided }
 	end
 	if t > rs.limit then
-		if rec.clock >= rs.limit then return nil end
+		if free or rec.clock >= rs.limit then return nil end
 		return { type = "variant", act = "mark", lane = L, t = rs.limit }
 	end
-	if rs.phase == "over" then return nil end
+	if not free and rs.phase == "over" then return nil end
 	local a = s:cpuAction()
 	a.lane, a.t = L, t
 	return json.decode(json.encode(a))
@@ -647,7 +665,7 @@ function Race:frame(inp)
 	end
 	if L and now and now >= 0 and now <= self.race.limit then
 		local rec = self.race.rec[L]
-		if not done(rec) and now >= rec.known and self.lanes[L].phase == "throw" then
+		if not self.slicing and not done(rec) and now >= rec.known and self.lanes[L].phase == "throw" then
 			local before = self:_beforeThrow(L)
 			local fi = copy(inp)
 			fi.now = nil
@@ -660,10 +678,28 @@ function Race:frame(inp)
 					-- a cross game: the throw goes through apply so its events are delivered first
 					error("frame: a game with cross events throws through apply")
 				end
-				local ev = self:_record(L, a.t, before)
-				if self.race.hist then local h = self.race.hist[L].acts; h[#h + 1] = { a = copy(a) } end
-				if self:_decide() then ev[#ev + 1] = { kind = "final", winner = self.race.winner } end
-				self.events = ev
+				local function finish()
+					local ev = self:_record(L, a.t, before)
+					if self.race.hist then local h = self.race.hist[L].acts; h[#h + 1] = { a = copy(a) } end
+					if self:_decide() then ev[#ev + 1] = { kind = "final", winner = self.race.winner } end
+					self.events = ev
+				end
+				if o.later then
+					-- a sliced throw: the lane runs it in `later`, and the race records it then
+					local later = o.later
+					self.slicing = true
+					out.later = function()
+						local r = later()
+						self.slicing = nil
+						finish()
+						r.need = self:need()
+						r.over = self.race.phase == "over"
+						r.events = self.events
+						return r
+					end
+				else
+					finish()
+				end
 				out.actions[#out.actions + 1] = a
 			end
 		end
@@ -794,8 +830,17 @@ function Race:raceCheck(a)
 	if type(a) ~= "table" then return { ok = false, why = "not an action" } end
 	local L = a.lane
 	if L and self.lanes[L] and self:laneCpu(L) and (a.type == "throw" or a.act == "mark") then
-		local mine = self:cpuNext(L)
-		if not mine or json.encode(mine) ~= json.encode(a) then
+		-- held to its own lane alone, so another lane's news never makes a sent computer
+		-- action wrong: a throw is the seeded one, a mark comes before the seeded throw
+		local mine = self:_cpuNext(L, true)
+		local ok
+		if a.type == "throw" then
+			ok = mine ~= nil and json.encode(mine) == json.encode(a)
+		else
+			local t = int(a.t)
+			ok = t ~= nil and (mine == nil or t < mine.t)
+		end
+		if not ok then
 			return { ok = false, computer = true, why = "not the computer's own action" }
 		end
 	elseif L and self.lanes[L] and a.type == "throw" and not self:laneCpu(L) and tw.web.check then
