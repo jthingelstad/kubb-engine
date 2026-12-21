@@ -2,11 +2,11 @@
 
 Jamie (2026-11-21): the Tournament scene is "a kubb tournament", "a grid of pitches that
 are all live", the only scene with the USA kubb set's colouring, and no championship's
-name or logo anywhere. 0.14 shipped the scene itself (core/scenes `tournament`: grass, the
-`usa` set) with the player's own pitch only. 0.15.1 builds the pitches around it:
-`session/neighbours.lua`, behind `kubbCall("neighbours.<name>")`. The calls and their
-shapes are docs/SESSION.md "Neighbours"; what each client does is docs/CLIENTS.md
-"0.15.1". This note is why it is built the way it is, and what it costs.
+name or logo anywhere. The scene is core/scenes `tournament` (grass, the `usa` set);
+`session/neighbours.lua`, behind `kubbCall("neighbours.<name>")`, builds the pitches
+around the player's own. The calls and their shapes are docs/SESSION.md "Neighbours";
+what each client does is docs/CLIENTS.md "0.15.1". This note is why it is built the way
+it is, and what it costs.
 
 ## What the player sees
 
@@ -35,12 +35,12 @@ same neighbours on two phones (though it can: open them with the match's seed).
   record, rule, schedule. It checks the budget before every unit of work (each physics
   step, the set-up, each raise decision, the choice, each recorded body, the encoding,
   the ruling) and yields when the unit would not fit. Two places inside the core would
-  otherwise run long without a checkpoint, so the core gained two hooks, nil by default
+  otherwise run long without a checkpoint, so the core has two hooks, nil by default
   and changing nothing when nil: `m.run` (core/match runs the world that settles standing
   pieces with it; the neighbours step it one checkpoint at a time, the same steps in the
   same order) and `raising.probe` (called before each spot core/raising's crowded-corner
-  search tries; set only while a pitch's coroutine runs). Before the probe, that search
-  was one unit of 10 ms in desktop Lua and 13 ms under wasmoon, once in about 2000 throws.
+  search tries; set only while a pitch's coroutine runs). Without the probe that search
+  is one unit of 10 ms in desktop Lua and 13 ms under wasmoon, once in about 2000 throws.
 - **The budget.** `advance { now, budgetMs }` measures by the host's clock: a global
   `__kubbClock()` the host defines in the state, in milliseconds, as it defines
   `__kubbSource` (no `os.*`). Each kind of unit keeps its recent worst cost (a physics
@@ -90,37 +90,36 @@ same neighbours on two phones (though it can: open them with the match's seed).
   changed.
 - **Names and levels.** Each match draws two team names from `core/namegen` (the engine's
   content policy) and each team's level from the mix, by default beginner 3, club 5, pro
-  2 (an open tournament: most club players, some newcomers, a few strong teams); Kid is
-  refused. Team sizes are 3 to 6.
-- **Any scene.** `open` takes the scene, surface and set as `new` does since 0.14, the
+  2 (an open tournament: most club players, some newcomers, a few strong teams); no other
+  level is taken. Team sizes are 3 to 6.
+- **Any scene.** `open` takes the scene, surface and set as `new` does, the
   scene deciding (default Tournament: grass, `usa`).
 
 ## Departures from the design
 
-The design (this note before 0.15.1) is built as drawn, with these changes:
+Choices that shape the interface:
 
-- **The neighbours play on the plane (1.8.0).** Where the ground is on (the web and the
+- **The neighbours play on the plane.** Where the ground is on (the web and the
   iPhone; docs/notes/physics.md "The pitch") the match a person plays has a pitch of its own;
   the neighbouring pitches are scenery a client draws flat, so their worlds are built with
   `ground = false` and their pieces stand at z = 0.
 
 - **Events, not a list of pitches.** `advance` returns `events`, each a beat on one pitch
-  with its time (`throw`, `aim`, `walk`, `raise`, `over`, `setup`), rather than
-  `{ pitches = [{ id, recording?, items?, phase }] }`. A pitch can have two things due in
+  with its time (`throw`, `aim`, `walk`, `raise`, `over`, `setup`), not a list of pitches
+  with their recordings. A pitch can have two things due in
   one call (a throw and the walk after it, or many after a pause), and the beats between
   throws are what lets a client draw the walk and the raise at the right moment.
 - **The pitch frame.** Everything is in the neighbour's own pitch frame (Team A's), not a
   thrower's view frame, so a client never turns a pitch from throw to throw; it turns the
   whole field only when the player's own view is Team B's.
-- **The host's clock for the budget.** The design said the world steps "until the clock
-  passes" the budget; with no `os.*` that clock is the host's `__kubbClock`.
-- **A recording without items.** The design kept the session's format, thinned. The items
-  (1.3 KB) are left out: the client holds them from the last beat, and a recording of a
-  baton is 1.7 KB instead of 3 KB.
-- **No cheaper choices.** The design allowed the computer cheaper choices if its
-  planning could not be sliced; measured, no single unit of it is over about 1 ms under
-  wasmoon once the crowded-corner search yields, so the neighbours play exactly as the
-  computer does.
+- **The host's clock for the budget.** The world steps until the clock passes the
+  budget; with no `os.*` that clock is the host's `__kubbClock`.
+- **A recording without items.** The recording is the session's format, thinned, with
+  the items (1.3 KB) left out: the client holds them from the last beat, and a recording
+  of a baton is 1.7 KB instead of 3 KB.
+- **No cheaper choices.** Measured, no single unit of the computer's planning is over
+  about 1 ms under wasmoon once the crowded-corner search yields, so the neighbours play
+  exactly as the computer does.
 
 ## What it costs
 

@@ -1,6 +1,6 @@
 # Scenes
 
-Since 0.14 a scene is one of the engine's own objects (`core/scenes`), and it decides
+A scene is one of the engine's own objects (`core/scenes`), and it decides
 which surfaces and kubb sets a match may have. This note keeps the owner's decisions, the
 design and how it met the code. The session's API is in docs/SESSION.md ("Scenes",
 "Ground impacts"), the pitch's in docs/PITCH.md (difference 10, `optionRows`), the grid's
@@ -30,8 +30,6 @@ kubb is played).
   intentionally flat and electronic, maybe even magnetic." And: "when something hits the
   floor it should give a visual ring on impact."
 - **Minnesota**: "so there is a place for Snow".
-- All of them in the first App Store release, so engine 0.14.0, the clients next. Kid
-  mode is not part of this.
 
 ## The catalogue
 
@@ -50,8 +48,8 @@ kubb is played).
 The catalogue returns these in display order. Each entry carries its row in `group`: `everyday`, `demanding` or `unreal`.
 
 A scene, its surface and its set are a single unit (Jamie, 2026-12-01). Every scene allows
-one surface and one set, Black & White included: it plays grass alone, on Park's pitch
-(until 1.10.0 it also allowed sand and snow). The catalogue is still built for more (`surfaces`
+one surface and one set, Black & White included: it plays grass alone, on Park's pitch.
+The catalogue is built for more (`surfaces`
 and `sets` are lists, `choices` names a key when a scene allows two), but no scene leaves a
 choice today. `sweden`
 and `wisconsin` are in no scene and stay valid in anything kept. The flags are what a
@@ -62,14 +60,11 @@ impacts; only Techno's ring was asked for.
 ## Beach
 
 Loose sand, the same everywhere (Jamie, 2026-12-01: "Beach is just loose sand consistent
-everywhere. The water should be ignored."). The pitch is flat (1.11.0; until then a seeded
-1.5% fall and 15 mm of relief); the sand has no patches of packed and
+everywhere. The water should be ignored."). The pitch is flat; the sand has no patches of packed and
 loose ground (`patch = 0`, and the sand surface's `field` variations are zero), so every point
-has the same friction, bounce, dig and drag. Nothing marks it during a match: 1.8.0's seeded
-trail of footprints and 1.9.0's craters and rims are gone (1.10.0). The wind on Beach is the
-match's wind option from any direction, as in every other scene; 1.9.0's onshore bearing is
-gone. (1.8.0 to 1.10.0 searched the whole face of the wood for support over the relief; on
-the flat sand that is gone with the relief: docs/notes/physics.md "The pitch".)
+has the same friction, bounce, dig and drag. Nothing marks it during a match: no
+footprints, craters or rims. The wind on Beach is the match's wind option from any
+direction, as in every other scene.
 
 `lua5.4 tools/courtaim.lua check beach` checks 160 held-out inkast markers per aim on pitch
 seeds 1100–1119 (results under "Aiming on Beach, Snow and Techno").
@@ -77,19 +72,19 @@ seeds 1100–1119 (results under "Aiming on Beach, Snow and Techno").
 ## Court
 
 The indoor court is a level hard floor covered by a 25 mm (1 inch) closed-cell EVA foam mat,
-the same everywhere, including the painted lines (1.10.0; Jamie, 2026-12-01: "court is
+the same everywhere, including the painted lines (Jamie, 2026-12-01: "court is
 impossible to play as is with a hard, smooth surface. Let's modify that pitch to assume a 1"
 foam pad is on the floor. If someone made an indoor Kubb pitch that is what they would do to
 protect the pieces and the floor."). The surface is `foam`, shown as Foam. It is flat (no
-fall, no relief, no patches) and it keeps no mark: any give is elastic. Until 1.10.0 the floor
-was bare silica-textured acrylic (`acrylic`, gone with no alias).
+fall, no relief, no patches) and it keeps no mark: any give is elastic. The bare
+silica-textured acrylic floor the mat replaced (`acrylic`) is gone, with no alias.
 
 The mat is the soft, low-rebound kind someone lays to protect wood and floor (a landing or
 tumbling mat, or soft interlocking EVA floor tiles), not a firm, springy one. It goes through
 mechanisms the engine already has, with no rule of its own: the Mars regolith's layer
 (`dustWork` in core/world: a landing first spends a fixed energy per kilogram in the top
 layer, and the floor returns a share of what is left), the baton's rolling lever (`roll`),
-and the same lever for a box (`boxRoll`, new and read only by this surface: a box's edge sunk
+and the same lever for a box (`boxRoll`, read only by this surface: a box's edge sunk
 into the mat resists its tumbling as a baton's round side does).
 
 - **The mat's compression (a published figure).** Zotefoams' Evazote EV30 (30 kg/m³
@@ -159,25 +154,21 @@ The plan intersects this curve with the marker's range and turns the launch by i
 predicted sideways travel. The physics that follows the release is independent of the
 table. A collision with a board, pin or another piece can change the rest.
 
-`lua5.4 tools/courtaim.lua court` generates both tables from 16,128 fixed launches (4,032 before 1.12.0) on an
+`lua5.4 tools/courtaim.lua court` generates both tables from 16,128 fixed launches on an
 empty court; all slept before the 12 s limit. `lua5.4 tools/courtaim.lua check court` aims
 at 160 other markers, between the table nodes, with the same clean hand. There is no
 random seed in either measurement. On desktop Lua the measured aim on the soft mat finishes a
 median 0.40 m from the marker (90th percentile 0.88 m, mean error down the pitch −0.03 m); the
-grass allowance on the same mat gives 0.47 m, 1.05 m and +0.23 m. (On the firm foam the
-measured aim gave 0.64 m, 1.28 m and +0.03 m.) On the acrylic (1.9.1) the
-acrylic table gave 0.75 m, 1.58 m and +0.04 m, and the grass allowance 1.18 m, 2.30 m and
-+0.68 m. The table estimates a mean rebound across contact attitudes; individual runs can
+grass allowance on the same mat gives 0.47 m, 1.05 m and +0.23 m. The table estimates a mean rebound across contact attitudes; individual runs can
 finish far from it.
 
 ### Aiming on Beach, Snow and Techno
 
 The pointer and touch plans also use measured rest curves for sand, snow and grid.
 Regenerate one with `lua5.4 tools/courtaim.lua beach`, replacing `beach` with
-`snow` or `neon` for the other scenes. Each fit uses 16,128 fixed launches (4,032 before
-1.12.0).
-Beach and Snow use twelve pitch seeds (1000–1011; since 1.11.0 they choose Snow's patches
-only, every pitch being flat). Techno has a uniform floor.
+`snow` or `neon` for the other scenes. Each fit uses 16,128 fixed launches.
+Beach and Snow use twelve pitch seeds (1000–1011; they choose Snow's patches only, every
+pitch being flat). Techno has a uniform floor.
 
 `lua5.4 tools/courtaim.lua check beach` (likewise for `snow` and `neon`) compares
 the previous plan with the measured plan on the same 160 held-out markers.
@@ -189,15 +180,10 @@ Beach and Snow use pitch seeds 1100–1119. Errors are in metres from the marker
 | Snow | 0.29 → 0.26 | 0.67 → 0.61 | +0.12 → 0.00 |
 | Techno | 0.41 → 0.27 | 0.81 → 0.80 | +0.17 → −0.02 |
 
-1.10.0 measured the sand table again (`lua5.4 tools/courtaim.lua beach`, every launch
-asleep before the limit) on the uniform sand with no trail and no craters. With the
-re-measured table the held-out Beach check gives a 0.21 m median, 0.51 m 90th percentile
-and −0.02 m mean forward error; 1.9.1's own check gave 0.19 m, 0.46 m and −0.04 m. Snow and
-Techno do not change in 1.10.0 and keep their tables. See the [pitch contact model](physics.md#the-pitch-180-built-switched-off-on-for-the-web-and-the-iphone)
+See the [pitch contact model](physics.md#the-pitch)
 for the pitch.
 
-1.11.0 makes every pitch flat and measured the sand, snow, grass and regolith tables again
-(`lua5.4 tools/courtaim.lua beach`, `snow`, `grass` and `mars`; every launch asleep before
+On the flat pitch the sand, snow, grass and regolith tables were measured again (`lua5.4 tools/courtaim.lua beach`, `snow`, `grass` and `mars`; every launch asleep before
 the limit). Court and Techno were flat already and keep their tables. The held-out checks,
 the measured aim on 1.10.0 → the 1.10.0 table on 1.11.0's flat pitch → 1.11.0's re-measured
 table (median miss, 90th percentile, mean forward error; metres):
@@ -214,12 +200,12 @@ table (median miss, 90th percentile, mean forward error; metres):
 | Techno | 0.27, 0.80, −0.02 | (its table) | 0.29, 0.80, −0.02 |
 
 Every difference is within a few centimetres, the size of the sampling between one table and
-the next; a table describes the physics it was measured on, so 1.11.0 ships the re-measured
-ones.
+the next; a table describes the physics it was measured on, so the re-measured ones
+replace them.
 
-1.12.0 measures every table again, each spin both ways round and four times the launches a
-cell (`tools/courtaim.lua`: 48 launches a cell, 16,128 a surface; 12 a cell, 4,032 a surface
-before). Two things the old tables could not hold:
+Every table measures each spin both ways round, with 48 launches a cell
+(`tools/courtaim.lua`: 16,128 a surface; the tables before 1.12.0 had 12 a cell, 4,032 a
+surface). Two things the old tables could not hold:
 
 - **The solver is not exactly mirror-symmetric.** The same drill and its mirror image (x,
   swivel and spin negated) on a flat floor rest on average 3 to 8 cm to the left of mirrored
@@ -228,7 +214,7 @@ before). Two things the old tables could not hold:
   spin's sign, which cancels that difference by construction, so every spun inkast kept it:
   a clean right-spun drill at the default arc rested a mean 6 to 12 cm left of its mark on
   grass, 8 to 15 cm on the Court and 3 to 10 cm on Techno (87 distances from 3.7 to 8 m, three
-  marks each). The table is now `signed`: its spins run from -66 to 66 rad/s, each row
+  marks each). The table is `signed`: its spins run from -66 to 66 rad/s, each row
   measured that way round (`drill.slideFor`'s `spinKey`).
 - **Twelve launches a cell is too few where the rest scatters most.** A clean drill's rest
   scatters 20 cm (Beach) to 1 m (Mars) about its mean. Mars's old roll rows were mostly that
@@ -283,10 +269,10 @@ A crowded group, course wind or a different release can change where the kubb
 ends up.
 
 `lua5.4 tools/courtaim.lua grass` produces the two `grass` entries in
-`tools/drillaim.lua` (`tune/drillaim.lua` before 3.3.1; since 3.2 the plan reads
-`tune/fieldaim.lua`, tools/calibrate-drills.lua). Its 16,128 releases (4,032 before 1.12.0) use the ordinary kubb and 48
-pitch seeds (1000–1047; 12 before). At every combination of spin, loft and carry, a third of
-the trials use each scene. Each sign of a spin is its own row (1.12.0). Each release runs to
+`tools/drillaim.lua` (the plan reads `tune/fieldaim.lua`, tools/calibrate-drills.lua).
+Its 16,128 releases use the ordinary kubb and 48 pitch seeds (1000–1047). At every
+combination of spin, loft and carry, a third of the trials use each scene. Each sign of a
+spin is its own row. Each release runs to
 sleep. At each interior carry the table averages the measured centroid and the linear
 prediction from its neighbouring carries, a single smoothing pass that keeps the range
 trend while reducing sensitivity to the few contact attitudes sampled per pitch.
@@ -309,11 +295,11 @@ pitch flat ("Aiming on Beach, Snow and Techno" has its checks).
 
 ## Tournament
 
-A manicured tournament field, exactly flat (1.10.0; the owner, 2026-12-01: "tournament is
-the one that should be flat because it is a tournament field that is manicured"), as every
-pitch is since 1.11.0. Its turf keeps its thicker and thinner patches (share 0.5 at a 2 m
+A manicured tournament field, exactly flat (the owner, 2026-12-01: "tournament is the one
+that should be flat because it is a tournament field that is manicured"), as every pitch
+is. Its turf keeps its thicker and thinner patches (share 0.5 at a 2 m
 scale, half the Park's), so the grass's friction, bounce, yield and drag still vary across
-it. Until 1.10.0 it had a 1-in-200 fall and 5 mm of relief.
+it.
 
 ## How the rule is applied
 
@@ -338,7 +324,7 @@ A scene decides where a client sets options, and nowhere else:
   `matchOptions` and `startMatch`; the golden corpus plays sand and snow matches that name
   no scene through `new`. Reading no scene as Park would turn every one of them to grass
   and move their hashes and outputs. So a scene decides only when one is named: options
-  with no scene stand as given, as before 0.14. An id that is named but not listed is
+  with no scene stand as given. An id that is named but not listed is
   Park, as asked. A 0.14 client always sends a scene, so on its own screens the rule
   holds everywhere; the gap is only a document or match from before.
 - **The rule applies to options being set, not to every place a match is made.** Restore,
@@ -349,19 +335,16 @@ A scene decides where a client sets options, and nowhere else:
   wisconsin set checks, restores and replays hash for hash).
 - **`MATCH_OPTIONS` keeps every value.** It is also the pitch's list of values
   `cleanOptions` accepts and `optionLabel` names (both in the vectors), so it cannot drop
-  sweden and wisconsin or lose its set row. It gains the Scene row (first) and `grid`, and
-  the card a client shows comes from the new `optionRows(scene)`, with no Kubbs row while
+  sweden and wisconsin or lose its set row. It has the Scene row (first) and `grid`, and
+  the card a client shows comes from `optionRows(scene)`, with no Kubbs row while
   no scene allows two sets.
-- **`setOptions` now refuses a scene id the engine does not list** (0.9 to 0.13 took any
-  well formed id). The document still keeps a well formed id another engine wrote, read as
+- **`setOptions` refuses a scene id the engine does not list.** The document still keeps a well formed id another engine wrote, read as
   Park, so a newer engine's scene survives this one's writes.
 
 ## Camping
 
-A campsite clearing on grass, flat since 1.11.0, whose turf's patches vary the most of the
-grass scenes (share 1.3 at a 1.2 m scale). From 1.8.0 to 1.10.0 one or two buried roots lifted
-a 10 to 18 mm ridge inward from a wooded sideline, on a 1-in-50 fall with 25 mm of relief; the
-1.11.0 measurement of the shape (docs/notes/physics.md "The pitch") retired them with it.
+A campsite clearing on grass, flat, whose turf's patches vary the most of the grass scenes
+(share 1.3 at a 1.2 m scale).
 
 ## Mars
 
@@ -381,15 +364,13 @@ loft and spin. The arc shows the flight to contact. Individual rests vary with
 the contact pose and material under the piece. A rock or another piece can
 intercept the throw.
 
-`lua5.4 tools/courtaim.lua mars` measures 4,032 clean, fixed launches without
-fixtures on the faithful set, over regolith pitch seeds 1000–1011 (16,128 over 1000–1047 since
-1.12.0, with `--deadline-ok`). All reached
-rest within the 12 s limit. `lua5.4 tools/courtaim.lua check mars` checks 160
-other markers on pitch seeds 1100–1119. On desktop Lua, aiming first contact
-at the marker finished a median 2.13 m away, with a mean overshoot of 2.10 m.
-The measured aim finished a median 0.75 m away (90th percentile 1.49 m), with a
-mean forward error within 1 cm of zero. On 1.11.0's flat pitch, re-measured: 2.02 m
-and +2.05 m at first contact, the measured aim 0.78 m (1.41 m) and +0.01 m. The uncalibrated core retains the
+`lua5.4 tools/courtaim.lua mars --deadline-ok` measures 16,128 clean, fixed launches
+without fixtures on the faithful set, over regolith pitch seeds 1000–1047.
+`lua5.4 tools/courtaim.lua check mars` checks 160 other markers on pitch seeds
+1100–1119. On desktop Lua on the flat pitch, aiming first contact at the marker finished
+a median 2.02 m away, with a mean overshoot of 2.05 m; the measured aim finished a median
+0.78 m away (90th percentile 1.41 m), with a mean forward error of +0.01 m (the 1.12.0
+tables' check is under "Aiming on Beach, Snow and Techno"). The uncalibrated core retains the
 first-contact marker. Neither aim changes the physics after release.
 
 InSight found 1–2 cm of loose sand and dust over duricrust at its landing site.
@@ -400,7 +381,7 @@ wood–crust restitution, friction of 0.6 and rolling resistance lever of 6 mm a
 design estimates. There are no measurements of a wooden kubb striking this soil.
 The model uses one contact surface and a loss of energy through the top layer.
 It has no penetration geometry, displaced dust or lasting tracks. The pitch is a
-flat cleared patch chosen for play (1.11.0; a 0.8% fall and 14 mm of relief before), with
+flat cleared patch chosen for play, with
 patches of the regolith's friction and bounce.
 [DLR's InSight soil cross-section](https://www.dlr.de/en/latest/news/2024/explanation-found-for-encrusting-of-the-martian-soil/structure-of-the-martian-soil-directly-below-the-insight-landing-site)
 

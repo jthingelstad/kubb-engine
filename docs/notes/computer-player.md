@@ -4,16 +4,15 @@
 > For 3.2 web and Apple sessions see [the release model](../PIECES.md#release-320-december-17)
 > and [the control values](../SESSION.md#the-controls).
 
-> The Kid computer this note measures in places went with Kid mode in 2.1.1 (Jamie,
-> 2026-12-09; docs/notes/kid-mode.md "Removed (2.1.1)"). The engine's levels are Beginner,
-> Club and Pro.
+> The engine's levels are Beginner, Club and Pro. The Kid columns in some tables below
+> measure the Kid computer, which went with Kid mode in 2.1.1 (Jamie, 2026-12-09;
+> docs/notes/kid-mode.md "Removed (2.1.1)").
 
 How the engine decides what to do with a kubb or a baton, at each level, and what it asks
-of a game surface. A design, written 2026-11-21 for engine 0.11.0; the sections say which
-parts exist. Since 0.11.1 three of the four parts do (Read, Choose, Throw, with the plays
-table); Value does not yet. Since 0.12.0 Choose also raises, by level, and carries out
-two attacking plays, `field.line` and `inkast.depth`. Read `docs/reference/README.md` first: the plays this design
-carries out live there, each with the players who said it.
+of a game surface. The design has four parts; three exist (Read, Choose, Throw, with the
+plays table) and Value does not yet. Choose also raises, by level, and carries out the
+attacking plays in the plays table. Read `docs/reference/README.md` first: the plays this
+design carries out live there, each with the players who said it.
 
 ## The aim
 
@@ -24,79 +23,55 @@ iPhone) is the experience: it shows the pitch, takes a person's inputs and hands
 over. So the engine says what inputs it needs, and a surface works out how to collect
 them.
 
-## Where 0.11.0 stands
-
-`core/autothrow.lua` made four choices, the same at every level (since 0.11.1
-`core/cpu.lua` makes them, unchanged):
-
-1. which corner to inkast to: the one with more field kubbs near it;
-2. where each kubb should rest: at the basket (beginner) or in a row beside the last
-   (club and pro);
-3. which field kubb to throw at: the one with the most kubbs straight behind it;
-4. where to stand: straight behind the target, as far forward as allowed.
-
-The levels differ in the hand, not the head: how steady the swing is and how far a
-release scatters. It never throws deep, never aims at a line for the rethrow, never moves
-along the throwing line to line two kubbs up, never chooses how a baton should meet a
-kubb, and never weighs one choice against another. Raising takes the end farthest from
-the nearest kubb; a punishment kubb goes deep and away from the others.
-
-Against real play (Gym, 300 matches a level, 2026-11-21) the pro computer is short where
-groups are taken: 4.9% of its field batons take three or more against 12 to 18% for the
-top third of tournament teams, it clears 77% of its fields against 87 to 94%, and its
-games run 12 turns against 6 to 10. The inkast is not the main gap. The baton at a group
-is.
-
 ## Four parts
 
 The computer player is four parts, each a module in `core/`, pure Lua like the rest.
 
 | Part | Module | Answers | Exists |
 | --- | --- | --- | --- |
-| Read | `core/read.lua` | What is the situation? | 0.11.1, what 0.11.0 read |
+| Read | `core/read.lua` | What is the situation? | yes |
 | Value | `core/value.lua` | What is a position worth, in batons? | not yet |
-| Choose | `core/cpu.lua` | Which play, and why? | 0.11.1, the choices 0.11.0 made; raising by level, 0.12.0 |
+| Choose | `core/cpu.lua` | Which play, and why? | yes, with raising by level |
 | Throw | `core/autothrow.lua` | What does the hand do with that intent? | yes |
 
-0.11.1 cut them out of `autothrow.choose` with no change in play: `test_cpu_regression`
-holds `autothrow.choose` to 0.11.0's results over 480 setups, field for field, and the
-golden hashes held. What exists of each:
+They were cut out of `autothrow.choose` with no change in play: `test_cpu_regression`
+holds `autothrow.choose` to 0.11.0's results over 480 setups, field for field, with the
+plays added since switched off. What exists of each:
 
 - **Read** has what `autothrow` worked out about the pitch: the field kubbs near each
   basket (`read.basketCounts`), the lying kubbs near one and their middle
   (`read.lyingNear`), the innermost of them (`read.innermostLying`), the clear spot test
-  (`read.spotClear`) and a front kubb's lane (`read.lane`); since 0.12.0 also the lane
-  along the true line from any stance (`read.lineLane`, for `field.line`: the kubbs in
-  it, the same lane weighed as `raise.par` weighs a pair, and whether the king, a kubb in
-  front or a kubb of the thrower's own half rules the stance out). Its tune numbers stay
-  in `autothrow.tune`, where the Gym and the session's tune files set them.
+  (`read.spotClear`), a front kubb's lane (`read.lane`) and the lane along the true line
+  from any stance (`read.lineLane`, for `field.line`: the kubbs in it, the same lane
+  weighed as `raise.par` weighs a pair, and whether the king, a kubb in front or a kubb of
+  the thrower's own half rules the stance out). Its tune numbers stay in
+  `autothrow.tune`, where the Gym and the session's tune files set them.
 - **Choose** is `cpu.decide(s, r, level)`: the basket (`cpu.basket`), the spot
   (`cpu.spot`), the spin, the field target by lane, the stance line and the arc, with
-  `why`. It draws from the throw's stream only for the basket's coin on a tie, as 0.11.0
-  did. 0.12.0 changes play, but neither of its plays draws (a level knows a play or does
-  not), so Choose still has no stream of its own: it comes with the first play a level
-  uses only some of the time, or a beginner's random raise. `cpu.last` holds the last
-  decision: the session exposing it to a client is a later step.
-- **Choose's plays** (0.12.0) sit in `cpu.tune`, each switched by level and off entirely
+  `why`. It draws from its own stream ("Choose's own stream", below) for the basket's
+  coin on a tie; `field.line` and `inkast.depth` do not draw (a level knows a play or
+  does not). `cpu.last`
+  holds the last decision: the session exposing it to a client is a later step.
+- **Choose's plays** sit in `cpu.tune`, each switched by level and off entirely
   (`on = 0`), with its numbers beside its switches, so the Gym reaches them
   (`--set cpu.tune.line.pro=0`). `field.line` (pro): for each standing field kubb, the
   stance straight behind it and, for each kubb beyond it, the point on the throwing line
   that puts the two one behind the other (and a step or two along the line when straight
   behind is no good); each scored by its lane times the chance of hitting the front kubb
   from there. `inkast.depth` (pro): the kubbs end to end in columns down the baton's path,
-  four to a column, held 4.35 m from the baseline. Club knows neither and, but for
-  `field.drive` (0.18.0), plays as in 0.11.2 (Jamie, 2026-11-21: it is to be retuned as a whole against its new target).
-- **Choose raises** (0.12.0): `cpu.raising` is the level table (pro `par`, club `apart`,
+  four to a column, held 4.35 m from the baseline. Club knows neither; it plays
+  `field.drive`, as pro does.
+- **Choose raises**: `cpu.raising` is the level table (pro `par`, club `apart`,
   beginner `first`) and `cpu.raise(dec, ctx, level)` the decision, kept in `cpu.last`
   with `kind = "raise"` and, at pro, `why.play = "raise.par"` (facts: the level, the
   policy, the ends, how much each leaves in line, whether it was a tie). `cpu.advice`
   (`par`) is a person's side. Which side is which is the match's:
   `match.raisePolicy(m, side)` (docs/notes/rules-engine.md). A beginner's `first` stands
-  in for a random end, which needs Choose's own stream.
-- **The plays table** (`core/plays.lua`) holds the three plays 0.11.0 carries out:
-  `inkast.corner`, `inkast.roll` and `field.roles`, and since 0.12.0 `raise.par`,
-  `field.line` and `inkast.depth`, and since 0.18.0 `field.drive`. A baton at a base kubb and the king
-  shot carry out no play in the reference, so their `why` has facts and no play.
+  in for a random end, which is still to come.
+- **The plays table** (`core/plays.lua`) holds the plays the engine carries out:
+  `inkast.corner`, `inkast.roll`, `inkast.depth`, `field.roles`, `field.line`,
+  `field.drive`, `field.king` and `raise.par`. A baton at a base kubb and the king shot
+  carry out no play in the reference, so their `why` has facts and no play.
 - **Throw** is `autothrow.choose`: Choose, then the stance, the solve, the swing and the
   launch.
 
@@ -118,7 +93,7 @@ intent and the reason.
 and make a swing with the level's mistakes in it. It stops deciding.
 
 `autothrow.choose(setup, rng, scale, level)` keeps its signature and its meaning, since
-the Playdate and the session call it: it is Choose then Throw (0.11.1). Its result does
+the Playdate and the session call it: it is Choose then Throw. Its result does
 not carry `why`: that table goes into the session's aim, its actions and its checks, so
 the reason is kept beside it, on `cpu.last`.
 
@@ -140,7 +115,7 @@ engine gave it; it never chooses a throw, because a throw has to be the same on 
 client and repeatable from a seed.
 
 `make refcheck` holds the two ends together: every play id in `core/plays.lua` is a play
-in `docs/reference/plays/` (0.11.1). The other end, that a play whose `Engine` line says
+in `docs/reference/plays/`. The other end, that a play whose `Engine` line says
 it is modelled is in `core/plays.lua`, is still to come: several plays are modelled in
 part by choices that have no entry of their own yet.
 
@@ -155,15 +130,6 @@ A level is three things.
   them unevenly. Pro knows them all.
 - **How well it judges:** the error in its reading of a position. A club player's count
   of the batons a group needs is rougher than a pro's.
-
-Kid is a fourth level, below beginner (0.15.0; Jamie, 2026-11-21: "kid level is for kids to
-have fun with kubb"). Choosing it makes a Kid match (docs/notes/kid-mode.md). The Kid
-computer has the hand (`plan.levels.kid`: `nervesDeg` 1.8, `swingScale.kid` 1.5,
-`drillScatter` 2.5), a beginner's inkast with no spin (`inkast.kid`) and a beginner's
-raising (`first`); it knows no play (`field.line`, `inkast.depth`, the row are pro's and
-club's), never raises `apart` or `par`, and places no punishment kubb (the Kid rules have
-none). Its tune is set in the Gym so a child (the human thrower on the Kid meter, hand x3)
-wins about 75 games in 100 (docs/notes/kid-mode.md "The Kid computer").
 
 A level's numbers are not chosen by feel. Each is set so the level's Gym scorecard sits
 in its range in `docs/reference/play-levels.json`, and so a level beats the one below it
@@ -228,84 +194,77 @@ is scheduled.
 
 ## The order of work
 
-First the split itself, with no change in play: Read, Choose and Throw cut out of
-`autothrow.choose`, `why` returned, every golden hash as recorded. Done in 0.11.1.
+The split came first, with no change in play: Read, Choose and Throw cut out of
+`autothrow.choose`, `why` returned, every golden hash as recorded.
 
-Then plays, by what `gym versus` shows matters most. Its first results (2026-11-21,
-0.11.0, docs/notes/gym.md "Versus") reordered this list:
+Then plays, by what `gym versus` shows matters most (its first results: 2026-11-21,
+0.11.0, docs/notes/gym.md "Versus"):
 
-1. **Raising by the attacker's batons** (`raise.par`, `raise.across`). The largest effect
-   measured so far: the engine's `apart` policy loses about three games in four to any
-   policy that keeps a row a row. It comes first because every inkast result depends on
-   it (Q6 and Q7 are one contest). Built switched off in 0.11.2
-   (`raising.policies.par`) and proven side against side: it beats `apart` 77 to 23
-   against the row and matches it against the line (docs/notes/gym.md, "Raising by the
-   attacker's batons"). Switched on by level in 0.12.0: pro `par`, club `apart`, beginner
-   `first`, a person's automatic raising and by-hand default `par`; `match.settle` raises
-   with the defender's policy (`match.raisePolicy`). Done; the scorecard is in
-   docs/notes/gym.md, "Raising by level". Played again against 0.12.0's attacker: `par`
-   and `apart` are now level at pro (the 77 to 23 was the old attacker's blind spot), and
-   `par` beats the same-end policies 55 to 57, so it stays. What it leaves: a beginner's
-   random end (Choose's own stream, which exists from 1.5.0).
-2. **The baton at a group** (`field.line`, Q14). The reason `apart` loses is a blind spot
-   in the attacker: the computer cannot take two kubbs standing flank to flank, and takes
-   a tight fence one baton a kubb. This is also where the pro computer is furthest from
-   real play. The Gym has ruled one idea out: hitting the top front corner with the baton
-   half turned (`field.corner`) takes fewer kubbs in this physics, not more. And it has
-   found three causes of the gap (Q16): the groups stand too loose once `apart` has
+1. **Raising by the attacker's batons** (`raise.par`, `raise.across`). It comes first
+   because every inkast result depends on it (Q6 and Q7 are one contest): against the
+   0.11 attacker the engine's `apart` policy lost about three games in four to any policy
+   that keeps a row a row, and `par` beat `apart` 77 to 23 against the row and matched it
+   against the line (docs/notes/gym.md, "Raising by the attacker's batons"). On by level:
+   pro `par`, club `apart`, beginner `first`, a person's automatic raising and by-hand
+   default `par`; `match.settle` raises with the defender's policy
+   (`match.raisePolicy`). The scorecard is in docs/notes/gym.md, "Raising by level".
+   Against 0.12.0's attacker `par` and `apart` are level at pro (the 77 to 23 was the old
+   attacker's blind spot), and `par` beats the same-end policies 55 to 57, so it stays.
+   Left: a beginner's random end.
+2. **The baton at a group** (`field.line`, Q14). The reason `apart` won so much was a
+   blind spot in the attacker: a computer without `field.line` cannot take two kubbs
+   standing flank to flank, and takes a tight fence one baton a kubb. The Gym has ruled
+   one idea out: hitting the top front corner with the baton half turned
+   (`field.corner`) takes fewer kubbs in this physics, not more. And it has found three
+   causes of the gap to real play (Q16): the groups stand too loose once `apart` has
    spread them; the computer throws softer and higher than the flattest throw a person
    can make, which wins about two games in three side against side; and a blow passes
-   from kubb to kubb less readily than in the reference engine. `field.line` is built and
-   on at pro in 0.12.0: it wins 54.8% and 56.9% alone and 59.5% and 61.4% on top of
-   `inkast.depth`; at club it adds nothing, and club knows neither play. Left: the flatter
-   throw by level, and the kubb-to-kubb transfer.
+   from kubb to kubb less readily than in the reference engine. `field.line` is on at
+   pro: it wins 54.8% and 56.9% alone and 59.5% and 61.4% on top of `inkast.depth`; at
+   club it adds nothing, and club knows neither play. Left: the flatter throw by level,
+   and the kubb-to-kubb transfer.
 3. **The inkast's shape, played again** against a defender who raises well: row, line and
    a wall in depth along the sideline. Against `par` the 0.10 line beat the row, about 55
    to 45; `inkast.depth`, columns down the baton's path landed with the row's dead landing
-   and roll, beats the row 74.5% at pro and 59 to 62% at club. It is on at pro only in
-   0.12.0: at club it moved the computer away from real play (longer games, more doubles)
-   and further from the owner's new target for club (a typical online player wins about
-   four in ten; owner-2026-11-21#s6), so club plays as in 0.11.2 until it is retuned as a
-   whole (Jamie, 2026-11-21). With both plays the pro computer is back where 0.11.2 had it
-   on took two, turns cleared and turns a game, and ahead on three or more (6.8% against
-   4.9%), still short of real play on cleared turns (78.5% against 87 to 94) and game
-   length (12.3 turns against 6 to 10); it beats 0.11.2's pro 79 and 81 games in 100
-   (docs/notes/gym.md, "The attacker's plays"). The wall right on the
+   and roll, beats the row 74.5% at pro and 59 to 62% at club. It is on at pro only: at
+   club it moved the computer away from real play (longer games, more doubles) and
+   further from the owner's target for club (a typical online player wins about four in
+   ten; owner-2026-11-21#s6) (Jamie, 2026-11-21). With both plays the pro computer is
+   where 0.11.2 had it on took two, turns cleared and turns a game, and ahead on three or
+   more (6.8% against 4.9%), still short of real play on cleared turns (78.5% against 87
+   to 94) and game length (12.3 turns against 6 to 10); it beats 0.11.2's pro 79 and 81
+   games in 100 (docs/notes/gym.md, "The attacker's plays"). The wall right on the
    sideline waits for a computer that aims at a line.
 4. **Club, retuned as a whole** against its target: a typical online player wins about
-   four games in ten against it (0.12.0: about 16 in 100). `inkast.deep` at club and
-   `inkast.chase` at pro.
+   four games in ten against it ("Club against a typical player", below). `inkast.deep`
+   at club and `inkast.chase` at pro.
 5. `inkast.first` and `inkast.steer`.
-   `field.drive`, built switched off in 0.16.0 and on at club and pro in 0.18.0: every
-   baton but the king shot on a person's default line; the king shot by level
-   (`autothrow.tune.kingScale`, into every level's king row). The Gym's person at club
-   wins 61.3% against the club computer (68.8% on 0.16.0, 48.5% on 0.15.1): open,
-   docs/notes/gym.md "Where 0.18.0 stands".
+   `field.drive`, on at club and pro: every baton but the king shot on a person's default
+   line; the king shot by level (`autothrow.tune.kingScale`, into every level's king
+   row). The Gym's person at club wins 61.3% against the club computer (68.8% on 0.16.0,
+   48.5% on 0.15.1): open, docs/notes/gym.md "Where 0.18.0 stands".
 6. The punishment plays, and `king.corner` as a Gym experiment.
 
-The levels are far apart: pro beats club 97 games in 100 and club beats beginner 94
-(0.12.0, seeds 1 and 2). The owner's targets (owner-2026-11-21#s6): a new player wins
-about two games in three against beginner, a typical online player about four in ten
-against club, and pro is left hard, with no extra level yet. In 0.12.0 the human thrower (the Gym's
-person, at the same level) wins about 98 in 100 against beginner, 16 against club and
-none against pro.
-Whether a level should beat the one below it that often is a product question (Q11 and
-the levels) and is not settled here.
+The owner's targets (owner-2026-11-21#s6): a new player wins about two games in three
+against beginner, a typical online player about four in ten against club, and pro is left
+hard, with no extra level yet. Whether a level should beat the one below it as often as
+it does (see "Club against a typical player" and "The hand on the real pieces") is a
+product question (Q11 and the levels) and is not settled here.
 
 ## The row's depth (1.3.0)
 
 From a played online game (the owner, 2026-11-26): the club computer's drilled kubbs
 rested 1.2 to 2.2 m past the centre line, where real players drill near it. In one turn
-the rests went 5.21, 5.43, 5.77 and 6.23 m from the baseline. The cause was the row
-(`cpu.spot`): the first kubb aims at the basket and runs on a little, and each later kubb
-was aimed beside the innermost kubb lying at that kubb's depth, so every overshoot added to
-the last. 1.2.0 moved only where the row starts.
+the rests went 5.21, 5.43, 5.77 and 6.23 m from the baseline. The cause is the row
+(`cpu.spot`) without a cap: the first kubb aims at the basket and runs on a little, and
+each later kubb is aimed beside the innermost kubb lying at that kubb's depth, so every
+overshoot adds to the last.
 
 The play is `inkast.first` with `inkast.roll`: the first kubb is the marker the rest are
 thrown off, and a later kubb lands just short of the group and rolls into it, so the kubb
 already down is the backstop, not a depth to copy. With
 `autothrow.tune.inkast.<level>.rowCap = 1` a later row kubb is aimed beside the innermost
-lying kubb as before, but no deeper than `rowPast` (0.15 m, about a kubb's width and a
+lying kubb, but no deeper than `rowPast` (0.15 m, about a kubb's width and a
 gap) past the level's basket (`core/cpu` rowDepth). A kubb lying short of that is still
 laid level with. A pro column is laid deep on purpose and grows forward toward the
 line, so the cap does not reach it; a beginner throws every kubb at the basket.
@@ -345,8 +304,8 @@ little touching, so 0.15 is the one switched on, at club (and pro, where only a 
 
 What it costs: the club computer is stronger, and its games against itself are longer
 (17.3 turns against 15.3; real club games 8 to 14). The owner's target has a typical
-online player winning about four in ten against club, so club's strength wants measuring
-against the Gym's person again with the rest of 1.3. It was: "Club against a typical player (1.3.0)" below.
+online player winning about four in ten against club, so club's strength is measured
+against the Gym's person in "Club against a typical player (1.3.0)" below.
 
 ## Club against a typical player (1.3.0)
 
@@ -438,11 +397,11 @@ the play reference and the Gym in their own pull request.
 ## The king in the line (field.king, built switched off in 1.4.3, on at every level in 1.5.0)
 
 In kubb, toppling the king before the field and base are cleared loses the game (I.D).
-Until now only pro's `field.line` read the king (`read.lineLane`, `lineKing` 0.2 m), and when
-straight behind its kubb was no good it tried two steps of 0.35 m either way, then fell
-back to `field.roles`, whose lane read has no king in it; club and beginner never read it.
-With a field kubb straight behind the king every level threw straight through it
-(docs/reference/plays/field.md `field.king` has the probe).
+Without `field.king` only pro's `field.line` reads the king (`read.lineLane`, `lineKing`
+0.2 m), and when straight behind its kubb is no good it tries two steps of 0.35 m either
+way, then falls back to `field.roles`, whose lane read has no king in it; club and
+beginner never read it. With a field kubb straight behind the king every level threw
+straight through it (docs/reference/plays/field.md `field.king` has the probe).
 
 `field.king` (`core/cpu` kingWide, `read.kingMargin`, `cpu.tune.king`) checks every baton
 at a field or base kubb, whatever play chose it: the line from the stance to the aim
@@ -452,9 +411,9 @@ it does not, the whole throwing line is tried (`step` 0.15 m, the stakes' width)
 `field.line` scores a stance; then the other targets of the same kind; then the line that
 passes widest, with `why.facts.kingSafe` false. Its facts: `kingClear` (the margin of the
 level's own line, at every level, switched on or not), `kingBy`, `kingMargin`, `retarget`
-and `wide`. The king shot is never weighed. Built with every level at 0 in 1.4.3, by "How a
-play gets in"; switched on at kid, beginner, club and pro in 1.5.0 (`cpu.tune.king`, its own
-pull request), on the table below and the probe in docs/reference/plays/field.md. Cost, ten field kubbs huddled behind the king (the worst case:
+and `wide`. The king shot is never weighed. It went in by "How a play gets in" and is on
+at every level (`cpu.tune.king`), on the table below and the probe in
+docs/reference/plays/field.md. Cost, ten field kubbs huddled behind the king (the worst case:
 every stance at every kubb tried), on a desktop: about 1 ms a decision against 0.01
 to 0.09 ms with it off; at ten kubbs whose line is clear it costs one margin read.
 
@@ -496,40 +455,37 @@ wins nor loses, as above.
 ## Choose's own stream (1.5.0)
 
 "Same seed, same game" (Rules this design keeps) says Choose draws from its own stream,
-never the throw's. Until 1.5.0 the inkast's coin (`cpu.basket`, a tie between the baskets)
-drew from the throw's: where the Gym and `tools/physmatch.lua` run one stream a match, a
-decision that changed (a coin drawn or not) moved every later swing. `cpu.decide` now forks
-a stream of its own from the throw's (`r.fork(cpu.tune.stream.purpose)`: `plan.rng` seeded
+never the throw's. Were the inkast's coin (`cpu.basket`, a tie between the baskets) drawn
+from the throw's, then where the Gym and `tools/physmatch.lua` run one stream a match, a
+decision that changed (a coin drawn or not) would move every later swing. `cpu.decide`
+forks a stream of its own from the throw's (`r.fork(cpu.tune.stream.purpose)`: `plan.rng` seeded
 from where the throw's stream stands mixed with Choose's purpose, drawing nothing from it),
 so the throw's draws are the same whatever Choose draws, and the coin is the same on every
 client. The session's per-throw stream (`rngFor(seed, 1, throws)`) gives Choose a stream per
 throw the same way. `cpu.tune.stream.on = 0` is 1.4's: the coin from the throw's stream (the
 0.11 fixture's engine). The raise does not take a stream yet; a beginner's random end can
-now use one.
+use one.
 
 ## Rare helicopters (the tilt apart, built switched off 2026-11-28, on in 1.7.0)
 
-**Where it stands (2026-11-28).** **Switched on at every level in 1.7.0**
-(`autothrow.tune.tiltApart = 1`, with the retuned hand in `tune.apart`, on the core's
-pieces): `make golden` and `tests/fixtures/cpu/choose.txt` rewritten on purpose. The switch
-stays (0 plays 1.5's hand exactly) so the Gym can still play one against the other; the
-numbers stay in `tune.apart`, not the level tables, so off is the hand before it. It was
-built switched off (below) and proven in the Gym; 1.7.0's own measurements, the two
-difficulty figures and every level's rows against play-levels.json, are in
-docs/notes/gym.md "Rare helicopters", "1.7.0: switched on": the recorded people win 41.1 in
-100 against club (38.3 to 43.9, 600 seeds), a newcomer 62.0 against beginner (58.4 to 65.6:
-an open product question, the alternative beginner and its cost are there), a child 86.0
-against the Kid computer (85.8 before). The number 1.6 is not used: the owner releases
-everything in progress together as 1.7.0. **The faithful pieces were not part of this
-switch-on**; they came later in 1.7.0, for the web and the iPhone, with the sliced throws, and
-with them club, beginner and pro take their own numbers on the real pieces ("The hand on the
-real pieces (1.7.0)" below; "With the faithful pieces" below is what was measured first).
+**Where it stands.** On at every level (`autothrow.tune.tiltApart = 1`, with the retuned
+hand in `tune.apart`, on the core's pieces). The switch stays (0 plays 1.5's hand exactly)
+so the Gym can still play one against the other; the numbers stay in `tune.apart`, not the
+level tables, so off is the hand before it. It was built switched off (below) and proven in
+the Gym; the switch-on's own measurements, the two difficulty figures and every level's rows
+against play-levels.json, are in docs/notes/gym.md "Rare helicopters", "1.7.0: switched on":
+the recorded people win 41.1 in 100 against club (38.3 to 43.9, 600 seeds), a newcomer 62.0
+against beginner (58.4 to 65.6: an open product question, the alternative beginner and its
+cost are there), a child 86.0 against the Kid computer (85.8 before). Those are on the
+core's pieces; on the faithful pieces (the web and the iPhone) club, beginner and pro take
+their own numbers ("The hand on the real pieces (1.7.0)" below; "With the faithful pieces"
+below is what was measured first).
 
-**The defect.** A level was made weaker by scaling its swing's mistakes (`swingScale`, and
-`kingScale` on the king shot), and the swing's shake both pulls the line and tilts the baton
-(`plan.launch`: `shakeTiltDeg` x the shake as it counts). So a weaker hand tilted more, and
-past `legalTiltDeg` (30 degrees) threw helicopters, an illegal throw (II.B.1): everything is
-put back and the baton is spent. Measured with `lua5.4 tools/heliprobe.lua --n 4000 --throws
+**The defect it fixes.** A level is made weaker by scaling its swing's mistakes
+(`swingScale`, and `kingScale` on the king shot), and the swing's shake both pulls the line
+and tilts the baton (`plan.launch`: `shakeTiltDeg` x the shake as it counts). With the tilt
+off a weaker hand tilts more, and past `legalTiltDeg` (30 degrees) throws helicopters, an
+illegal throw (II.B.1): everything is put back and the baton is spent. Measured with `lua5.4 tools/heliprobe.lua --n 4000 --throws
 400` (a lone target, `autothrow.choose` as a match calls it): beginner's king shots 53.5%
 helicopters, club's 40.1%, beginner's other batons 34.8%. In the Gym (300 matches a level)
 illegal throws were 34.2% of beginner's batons and 53.8% of its king shots, 40.2% of club's
@@ -558,9 +514,9 @@ meter are untouched: `plan.launch` takes `handTilt` only from `autothrow.choose`
 `tools/meterprobe.lua --parts perfect,honest,hand` (Standard and Kid meters) prints the same
 output to the digit with `--set autothrow.tune.tiltApart=1` as without.
 
-What the old tilt did besides helicopters: a legal baton tilted 0 to 30 degrees sweeps a
-wider strip across the line than one turning upright, so the shake's tilt was also hitting
-for the computer. With the tilt apart and nothing else changed, club's king shots fell 61
+What the shake's tilt does besides helicopters: a legal baton tilted 0 to 30 degrees sweeps a
+wider strip across the line than one turning upright, so with the switch off the shake's
+tilt also hits for the computer. With the tilt apart and nothing else changed, club's king shots fell 61
 -> 41% and beginner's 54 -> 35% (200 matches). So the retune lowers the king's pressure
 and raises the field's: the batons no longer thrown away become misses long, short and wide.
 
@@ -659,7 +615,7 @@ Kid want the same numbers on both. The strength pairs with both switched on: clu
 beginner 100.0%, pro over club 98.7% (97.4 to 100.0), the child over the Kid computer 89.0%
 (85.5 to 92.5): over the floors 90, 85 and 65.
 
-`tests/lua/test_helicopters.lua` pins the rates as the game throws (since 1.7.0 the default
+`tests/lua/test_helicopters.lua` pins the rates as the game throws (the default
 tune, no switch set; over seeds 1 to 2,000 kid 1.85%, beginner 1.50%, club 0.40%, pro 0.20%,
 the same at every target): each level's
 helicopters over seeds 1 to 2,000 at the king, a base kubb and field kubbs 2, 4 and 6 m out
@@ -671,7 +627,7 @@ play-levels.json show it on every scorecard.
 
 ## The hand on the real pieces (1.7.0)
 
-The web and the iPhone play the faithful pieces since 1.7.0 (docs/notes/physics.md "1.7.0:
+The web and the iPhone play the faithful pieces (docs/notes/physics.md "1.7.0:
 switched on"); the Playdate keeps the core's. The pieces fell more for the same hand (a
 heavier baton, the islands passing a blow down a group, the seated base), so on them a level
 the owner set lands elsewhere: with the core's numbers the recorded people won 50.5 in 100
@@ -690,7 +646,7 @@ only the pointer and touch tunes run); the core's `tune.apart` keeps the Playdat
 
 Measured (`gym versus`, grass, seed 1, 300 seeds both ways round, turn limit 40; the
 person's score paired by seed, 95%; desktop Lua 5.4, every Gym run on the faithful pieces,
-the default since 1.7.0):
+the default):
 
 | the person | against | core pieces (1.7.0 before this) | faithful, the core's hand | faithful, the hand above | the owner's figure |
 | --- | --- | --- | --- | --- | --- |
@@ -773,20 +729,20 @@ The grass pitch retains impressions and its inkast aim uses measured travel. On 
 | Newcomer, hand ×2 | Beginner at 2.45 | 300 | 329 / 221 / 50 | 59.0% (55.3–62.7) |
 | Newcomer, hand ×2 | Beginner at 2.55 | 300 | 379 / 163 / 58 | 68.0% (64.6–71.4) |
 
-Each seed was played twice, trading sides and the opening throw. A game at the 40-turn limit awards a half point. The interval uses the standard error over paired seeds. Comparing Beginner on those same seeds gives a +9.0-point change (95% +4.3 to +13.7). On a separate seed-3 group of 60 pairs, the newcomer scored 57.5% at 2.45 and 63.3% at 2.55 (paired difference +5.8 points, −5.4 to +17.1). Club's seed-1 score was 35.9% and seed-2 score was 36.5%. The combined interval overlaps its 37–43% target and the change in this release is confined to Beginner.
+Each seed was played twice, trading sides and the opening throw. A game at the 40-turn limit awards a half point. The interval uses the standard error over paired seeds. Comparing Beginner on those same seeds gives a +9.0-point change (95% +4.3 to +13.7). On a separate seed-3 group of 60 pairs, the newcomer scored 57.5% at 2.45 and 63.3% at 2.55 (paired difference +5.8 points, −5.4 to +17.1). Club's seed-1 score was 35.9% and seed-2 score was 36.5%. The combined interval overlaps its 37–43% target, and the 1.8.0 change is confined to Beginner.
 
 Reproduce with `node tools/gym.mjs versus --a 'level=club;thrower=human;hand=2;throw=standard' --b 'level=beginner' --surfaces Grass --n 300 --seed 1 --maxturns 40 --probe 0`. For the control, use `--b 'level=beginner;autothrow.tune.apart.swingScale.beginner=2.45'`. For Club, use hand 1 and `--b 'level=club'` with 300 pairs each at seeds 1 and 2.
 
 ## Computer players in teams (0.17.0)
 
-Since 0.17.0 the computer is a player, not only a side: a team may hold people and
+The computer is a player, not only a side: a team may hold people and
 computers together, each computer at its own level (docs/SESSION.md "Computer players").
-Nothing in Choose or the hand changed: autothrow.choose already threw at the thrower's
+Choose and the hand are the same as for a side: autothrow.choose throws at the thrower's
 level, and a computer player's throw is that, in the team's throwing order (core/order).
-What is new is who decides what the rules give the team: a team with a person on it by its
+What teams add is who decides what the rules give the team: a team with a person on it by its
 people, a team of computers at its strongest player's level (`match.strongestLevel`, then
 `cpu.raising` of that level). That is a choice of which level's existing play applies, not
-a new play, so it did not go through "How a play gets in". One change to the order: in a
+a new play, so it does not go through "How a play gets in". One difference in the order: in a
 team with a computer player the kubbs go round the team turn by turn (core/order
 `rotateInk`), because the deal opens every turn of six batons with the same player in a
 team of 1, 2, 3 or 6, and a computer cannot be handed the kubbs by the `thrower` action. The Gym plays such teams with
@@ -794,9 +750,7 @@ team of 1, 2, 3 or 6, and a computer cannot be handed the kubbs by the `thrower`
 
 ## Not decided here
 
-When each client takes a new tag. (The Kid level and mode were decided and built in 0.15.0:
-docs/notes/kid-mode.md.) Whether a surface uses a
-language model, and for what.
+When each client takes a new tag. Whether a surface uses a language model, and for what.
 
 ## Six or seven on grass (3.2)
 
@@ -808,7 +762,7 @@ first rest target is 20 cm inside the sideline and 12 cm beyond midfield.
 Use the closest raiseable lying kubb within 30 cm of that mark. Aim 7 cm
 inside it, bounded to 20–34 cm inside the sideline and 12–20 cm past
 midfield. For rethrows aim 55 cm in and 55 cm past midfield, regardless
-of the marker. Other group sizes retain the previous play, including
+of the marker. Other group sizes keep the usual play, including
 `inkast.depth`. The switch `autothrow.tune.inkast.pro.corner` is 1
 with the faithful tune and 0 in the core.
 

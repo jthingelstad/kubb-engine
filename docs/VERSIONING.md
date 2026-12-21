@@ -2,12 +2,12 @@
 
 The engine has one version, `major.minor.patch`, in `version.lua` (`tw.engine.version`,
 the API's `engineVersion` call) and in `engine.json`; `make test` fails when they differ.
-It names the whole engine: `core/`, `pitch/` (`room/` before 0.13), `session/`, `tune/` and `version.lua`.
+It names the whole engine: `core/`, `pitch/`, `session/`, `tune/` and `version.lua`.
 
-## Versions follow the release (from 2.0)
+## Versions follow the release
 
-The engine's major.minor follows the app release that introduces it. App 2.0
-shipped engine 1.13, so the first matching release was 2.1. A release takes
+The engine's major.minor follows the app release that introduces it, from app 2.1 on
+(app 2.0 carries engine 1.13). A release takes
 at most one new engine minor. Work that moves hashes collects on `main`
 under that unreleased minor until the release is tagged. Hash-neutral fixes
 between releases can ship as patches.
@@ -15,7 +15,7 @@ between releases can ship as patches.
 A client's label shows only the app's version when the engine has the same number
 ("2.1.0"), and both when they differ ("2.1.1 (2.1.0)", "2.0.0 (1.13.10)").
 
-Since 3.3 the full clients (the web, the Apple apps, Android and its desktop build) carry 3.3
+The full clients (the web, the Apple apps, Android and its desktop build) carry 3.3
 and 3.2 side by side, and a match runs on the engine it was made with (Jamie, 2026-12-20:
 "bundle the 3.2 engine as well as the 3.3 engine in all these releases"). Dropping an engine
 is Jamie's call. See the [adoption steps](CLIENTS.md#330) and
@@ -91,10 +91,8 @@ engine tag, `mayPlay` and `engineFor` guard that boundary.
 
 ## Carrying several engines
 
-Each release specifies which minors clients carry. Earlier releases used
-overlap so players could share a pitch during an update. The 3.2 release ended
-support for all earlier minors on the web, Apple and Android, including replay-only
-support; since 3.3 those clients carry 3.3 beside 3.2 (above). The tag itself changes
+Each release specifies which minors clients carry. The web, Apple and Android clients
+carry 3.3 beside 3.2 (above) and no earlier minor, not even to replay. The tag itself changes
 no installed app or service. Playdate takes one core at a time. Pitchside uses its own
 record-mode tag.
 

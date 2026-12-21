@@ -2,11 +2,10 @@
 
 `session/` is the engine's platform-neutral session: a practice pitch or a match behind
 a few coarse calls, every argument and result JSON text. A client draws, listens and
-talks to the network; every rule, plan, swing, flight, ruling and camera is Lua. It is
-the web game's `lua/web/` (throwingwood-web), moved here at the commit in
-`engine.json` (`sessionFrom`) with its behaviour kept, and this file is that
-repository's `docs/ENGINE.md` for the parts that are now the engine's, still in the
-web's words: where it says a browser, read any client, and its examples use the web's
+talks to the network; every rule, plan, swing, flight, ruling and camera is Lua. It comes from
+the web game's `lua/web/` (throwingwood-web) at the commit in `engine.json`
+(`sessionFrom`), and this file keeps the web's words: where it says a browser, read any
+client, and its examples use the web's
 `Engine` wrapper (`newMatch(opts)` is `kubbCall("new", { mode = "match", ... })`, and so
 on). Code comments that cite `docs/CLIENT.md` mean the web repository's.
 
@@ -38,21 +37,21 @@ frame is the throwing side's (the defending side's for raising and punishment).
 | `session/replay.lua`  | `tw.web.replay`: a finished match played again from its options and its log, read only.                            |
 | `session/check.lua`   | `tw.web.check`: a shared match's throws checked: the computer's made again, a person's held to the dial.           |
 | `session/wide.lua`    | `tw.web.wide`: the wide view, one camera for the whole pitch.                                                      |
-| `session/trust.lua`   | `tw.web.trust`: a shared match you do not have to trust: who may send an action, the checked apply, the rebuild from the log (since 1.5.0). |
-| `session/shape.lua`   | `tw.web.shape`: the shape a snapshot is held to before a restore uses it, and its engine (since 1.5.0). |
-| `session/sha256.lua`  | `tw.web.sha256`: SHA-256 in pure Lua, the blind throw to go's commitments (since 1.5.0). |
+| `session/trust.lua`   | `tw.web.trust`: a shared match you do not have to trust: who may send an action, the checked apply, the rebuild from the log. |
+| `session/shape.lua`   | `tw.web.shape`: the shape a snapshot is held to before a restore uses it, and its engine. |
+| `session/sha256.lua`  | `tw.web.sha256`: SHA-256 in pure Lua, the blind throw to go's commitments. |
 | `session/names.lua`   | `tw.web.names`: generated names, `kubbCall("names.<name>")` (below, "Names"; docs/NAMES.md).                       |
-| `session/namecheck.lua` | `tw.web.namecheck`: the names in a match from outside, `names.check` and the strict doors (below, "Names"; since 0.13.4). |
+| `session/namecheck.lua` | `tw.web.namecheck`: the names in a match from outside, `names.check` and the strict doors (below, "Names"). |
 | `session/touch.lua`   | `tw.web.touch`: a finger on the pendulum, projected onto the crank (below, "Touch pendulum").                      |
-| `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"; since 0.15.1). |
-| `session/look.lua`    | `tw.web.look`: how the game looks as a document a host serves, `kubbCall("look.<name>")` (below, "Look"; since 1.13.12). |
-| `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md; since 1.1.0). |
-| `session/badges.lua`  | `tw.web.badges`: badges, the first-Monday season rule, counting and the king's adornment, `kubbCall("badges.<name>")` (below, "Badges"; docs/BADGES.md; since 2.1.0). |
-| `session/badgefacts.lua` | `tw.web.badgefacts`: a finished match's facts for badges, each seat's, from its log played again (`badges.facts`; since 2.1.0). |
+| `session/neighbours.lua` | `tw.web.neighbours`: the Tournament's neighbouring pitches, `kubbCall("neighbours.<name>")` (below, "Neighbours"). |
+| `session/look.lua`    | `tw.web.look`: how the game looks as a document a host serves, `kubbCall("look.<name>")` (below, "Look"). |
+| `session/record.lua`  | `tw.web.record`: record mode, a real game scored throw by throw, `kubbCall("record.<name>")` (docs/RECORD.md). |
+| `session/badges.lua`  | `tw.web.badges`: badges, the first-Monday season rule, counting and the king's adornment, `kubbCall("badges.<name>")` (below, "Badges"; docs/BADGES.md). |
+| `session/badgefacts.lua` | `tw.web.badgefacts`: a finished match's facts for badges, each seat's, from its log played again (`badges.facts`). |
 | `session/banter.lua` | `tw.web.banter`: the bots' emotes, what a computer player sends when it plays a person, `banter` and `banterIds` (below, "Banter"; since 3.2.1). |
-| `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"; since 1.7.0). |
+| `session/slice.lua`   | `tw.web.slice`: long computations in budgeted slices, a job in a coroutine that yields between physics steps (below, "Sliced throws"). |
 | `session/json.lua`    | `tw.web.json`: deterministic JSON (sorted keys, shortest round-trip floats, integers kept apart from floats).      |
-| `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` before 0.13): a shared pitch's document, who acts (docs/PITCH.md). |
+| `pitch/`              | The pitch's calls, `kubbCall("pitch.<name>")` (`room.` is an old spelling of the same calls): a shared pitch's document, who acts (docs/PITCH.md). |
 | `tune/pointer.lua`    | `tw.tune.pointer`: a pointer's values for the core's tune tables, and the session's dial and throw tables.         |
 | `tune/touch.lua`      | `tw.tune.touch`: the pointer's tables, and the touch pendulum's projection constants.                              |
 | `version.lua`         | `tw.engine`: the engine's name and version (docs/VERSIONING.md).                                                   |
@@ -91,8 +90,8 @@ Each Lua state holds one session.
 Before the first `new` or `restore`, a host makes these calls:
 
 - `engineVersion()` returns `{ version }`: `version.lua`'s, to check against the
-  release the host vendored and to compare with a peer's (docs/VERSIONING.md). Since 1.5.0
-  also `{ name: "kubb-engine", match: "3.2", snapshotVersion: 1, features: [...] }`: the
+  release the host vendored and to compare with a peer's (docs/VERSIONING.md), with
+  `{ name: "kubb-engine", match: "3.2", snapshotVersion: 1, features: [...] }`: the
   major.minor its matches are pinned to (what a snapshot names), and what it offers a
   shared match (`"applyFrom"`, `"rebuild"`, `"togoBlind"`, `"reasons"`,
   `"snapshotEngine"`; "A shared match you do not have to trust", below). Feature-detect by
@@ -105,12 +104,12 @@ Before the first `new` or `restore`, a host makes these calls:
   file the session makes (`[Scored by "Throwing Wood <label>"]`), like `"web 0.4.2"`.
   1 to 40 letters, digits, spaces, dots, hyphens or pluses, no space at either end.
   Default `"kubb-engine <version>"`. It can be called again; a file takes the label set
-  when it is written. Since 0.7.2 it also takes `location`, the game file's
+  when it is written. It also takes `location`, the game file's
   `[Location "..."]` line (`"throwingwood.com"` for the web and the iPhone app, same
-  rules as the label: a domain name passes); absent, the line is `"Playdate"` as before.
+  rules as the label: a domain name passes); absent, the line is `"Playdate"`.
   Each call sets both, so a call without `location` puts `"Playdate"` back. It returns
-  `{ client, location }`, the label and the Location line every file will now carry
-  (since 0.7.4 `location` is `"Playdate"` when none was given; before, it was left out).
+  `{ client, location }`, the label and the Location line every file then carries
+  (`location` is `"Playdate"` when none was given).
   The location reaches every file the session writes: the live `sheet()`, the over
   need's `file`, and a replay's sheet and over file (each written with the location set
   at the time, on the host that writes it).
@@ -124,21 +123,21 @@ The golden hashes are recorded with `pointer`.
 ## The API
 
 Every method below is `kubbCall(name, JSON.stringify(args))` behind a wrapper. The whole list, with the release each arrived in, is `engine.json`'s `calls` (since 3.3.1; `node tools/calls.mjs list`; docs/VERSIONING.md). Results
-are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13) are in docs/PITCH.md, record mode's (`record.<name>`, since 1.1.0) in docs/RECORD.md. Angles are degrees unless named otherwise; times are seconds.
+are plain objects. The pitch's calls (`pitch.<name>`; `room.<name>`, the old spelling, reaches the same calls) are in docs/PITCH.md, record mode's (`record.<name>`) in docs/RECORD.md. Angles are degrees unless named otherwise; times are seconds.
 
 ### Sessions
 
 | Call                         | Returns           | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `newPractice(opts)`          | view              | `{ scene, surface: "grass" \| "sand" \| "snow" \| "grid", level, set, drill, throw }`. The practice pitch (scenes/drills.lua's free throw); `drill: true` throws kubbs at the circle. Since 0.14 a `scene` named decides the surface and the set as for a match (below), and `setSurface` then takes only a surface the scene allows.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo, stacking }`. `stacking: true` (or `"on"`, since 3.3.0): Kubb Stacking (docs/notes/rules-engine.md "Kubb Stacking"); kept in the start only when on. `togo: true` (since 1.4.0): the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` (since 1.5.0) makes it blind, commit then reveal ("The blind throw to go", below). `rules` (0.15 to 2.1.0, `"kid"`, the Kid rules) is refused since 2.1.1, when Kid mode left the engine ("Kid matches", below). `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); since 0.17 a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level, as before 0.17. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer` (since 0.9): the computer's level, `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; absent, unknown (`"kid"` since 2.1.1 among them) or `"club"` (the default) the option is not kept, so the start is the one a match always had, and the computer throws at club. A person's level is their entry's own. `scene` (since 0.9): the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **Since 0.14 a scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given, as before 0.14. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
-| `restore(snapshotText)`      | view              | A match from a snapshot. Since 0.13.4 also `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Since 1.5.0 every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
-| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. Since 1.5.0 it names its engine (`engine: { name, match }`, an added field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `newPractice(opts)`          | view              | `{ scene, surface: "grass" \| "sand" \| "snow" \| "grid", level, set, drill, throw }`. The practice pitch (scenes/drills.lua's free throw); `drill: true` throws kubbs at the circle. A `scene` named decides the surface and the set as for a match (below), and `setSurface` then takes only a surface the scene allows.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `newMatch(opts)`             | view              | `{ seed, teams, cpu, first, opening, raising, wind, surface, set, computer, rules, scene, start, maxTurns, modeName, togo, stacking }`. `stacking: true` (or `"on"`, since 3.3.0): Kubb Stacking (docs/notes/rules-engine.md "Kubb Stacking"); kept in the start only when on. `togo: true`: the throw to go decides who throws first ("The throw to go", below); with it, `togoBlind: true` makes it blind, commit then reveal ("The blind throw to go", below). `rules` is refused: the engine has no Kid mode ("Kid matches", below). `teams: { A: { name, players: [{ name, level, key }] }, B: ... }`, 1 to 6 players a side (strings work as names); a player may be a computer player, `{ cpu: true, level, name?, key? }` ("Computer players", below). `cpu`: `"A"`, `"B"`, `"both"` or a list: every player of that side is the computer, at the match's `computer` level. `first: "A" \| "B"`. `opening: "2-4-6" \| "six"`. `raising: "hand" \| "auto"`. `wind: "off"` or a core/wind level (`"light"`, `"strong"`, ...). `start: { year, month, day, hour, min }`: the match clock's start (the game file's date; pass the host's local time). `maxTurns`: the side to throw at that turn resigns (tests, quick games). `computer`: the computer's level, `"beginner"`, `"club"` or `"pro"`, given to every player on a computer side whose entry names no level of its own; absent, unknown (`"kid"` among them) or `"club"` (the default) the option is not kept, so the start is the same as without it, and the computer throws at club. A person's level is their entry's own. `scene`: the look to draw the pitch in, an id of lowercase letters, digits and hyphens, 1 to 24 characters (`pitch/lobby.isScene`); the engine keeps it in the start like `set` and never reads it otherwise. Absent, invalid or `"day"` (the default) it is not kept. The view's `scene` is the one to draw (`"day"` when none); a client draws a scene it does not know as `"day"`. Practice (`new` with `mode: "practice"`) takes `scene` too. **A scene decides** ("Scenes", below): with `scene` named, `new` takes the surface given only if the scene allows it (else the scene's default) and the set likewise, and an id the catalogue does not have is Park (`"day"`, not kept). With no `scene`, the options stand as given. Restore, replay, checkStart and renameStart make a match from its options as they were recorded, whatever its scene. |
+| `restore(snapshotText)`      | view              | A match from a snapshot. It also takes `{ snap, names: "check" }`, which refuses a snapshot whose names the engine does not allow ("Names", below). Every restore first holds the snapshot to its shape and engine, and `{ snap, strict: true }` also refuses a top-level field the engine never writes ("The snapshot names its engine", below). Restored while raising, placing a punishment kubb or after the end, the view shows the match's pitch as it stands (pieces and debris, a king that ended the match lying down) in the last throw's frame, as live, until the next throw is set up. The restored session acts for every side and the computer until `setControl` says otherwise.                                                                                                                                                                                                                                   |
+| `snapshot()`                 | text              | The whole match as JSON text. Opaque: store and send it as it is, byte for byte. Matches only. It names its engine (`engine: { name, match }`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hash()`                     | `{ hash, bytes }` | FNV-1a 32 of the snapshot text (8 hex digits) and its length. Equal hashes mean equal matches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `snapshotWithHash()` | `{ snap, hash, bytes }` | Since 3.0.4, feature `"snapshotWithHash"`. The exact canonical text and its hash and byte length in one call. |
-| `scenes()`                   | catalogue         | Since 0.14, no session needed: `{ default, scenes: [{ id, name, group, surfaces, surface, sets, set, dark, ring, mono, still?, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `setImpacts({ on })`         | `{ on }`          | Since 0.14: while on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `setControl({ sides, cpu, togo? })` | need       | Which sides this browser plays (`sides: ["A"]`, `[]` for a spectator) and whether it throws for the computer (`cpu`, default true). One browser on a pitch has `cpu: true`. `togo` (since 1.4.0): the sides whose baton to go this browser throws (a pitch's `controlFor` with a togo need); absent, every side in `sides`, A then B.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `snapshotWithHash()` | `{ snap, hash, bytes }` | Feature `"snapshotWithHash"`. The exact canonical text and its hash and byte length in one call. |
+| `scenes()`                   | catalogue         | No session needed: `{ default, scenes: [{ id, name, group, surfaces, surface, sets, set, dark, ring, mono, still?, choices }], surfaces: [{ id, name }], sets: [{ id, name }] }` ("Scenes", below).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `setImpacts({ on })`         | `{ on }`          | While on, each recording's timeline carries `impacts` ("Ground impacts", below). Belongs to the Lua state, like the wide view; off by default, and off nothing is gathered.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `setControl({ sides, cpu, togo? })` | need       | Which sides this browser plays (`sides: ["A"]`, `[]` for a spectator) and whether it throws for the computer (`cpu`, default true). One browser on a pitch has `cpu: true`. `togo`: the sides whose baton to go this browser throws (a pitch's `controlFor` with a togo need); absent, every side in `sides`, A then B.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Reading
 
@@ -156,16 +155,16 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 - `{ kind: "throw", side, setup, cpu, local, candidates?, wind, ... }`. `setup` is the
   throw (`kind`, `projectile` "baton" or "kubb", `n` of `of`, `label`, `kingShot`,
   `rethrow`, `lineY`, `forwardY`, `advY`, `targets`, `thrower { id, name, level, key, cpu?, throw? }`;
-  for a kubb, `n` of `of` is its place in its round (since 0.17.0): the kubbs thrown in
+  for a kubb, `n` of `of` is its place in its round: the kubbs thrown in
   first ("kubb 2 of 2"), or with `rethrow` true the kubbs rethrown ("rethrow 1 of 1": two
-  in and one out, the out one again; before, "kubb 3 of 3"); the label and the aim's
+  in and one out, the out one again); the label and the aim's
   `rail` (`n`, `of`, `rethrow`) say the same. A kubb out twice is not thrown a third time;
   `key` is the lineup's key for that player, on a shared pitch the pitch member it
   belongs to).
-  `setup.kingInLine` (1.13.0): true when the aim the engine offers a person's baton could
+  `setup.kingInLine`: true when the aim the engine offers a person's baton could
   not keep the king out of the line to a field kubb, absent otherwise ("The king out of the
   line", below).
-  `setup.settled` (0.16.0): what the engine raised and placed itself just before this
+  `setup.settled`: what the engine raised and placed itself just before this
   throw (the computer's raises, a match with Raising: Automatic, a punishment kubb it
   placed), on the first throw need after it and nil otherwise: `{ raised, punished, list
   }`, `list` in the order done, each `{ kind: "raise", id, side, which, lying, standing,
@@ -177,15 +176,15 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   each entry says `frame: "world"`. A session restored from a snapshot after the raise
   hands out none (the kubbs already stand raised in its items); nothing of it is in a
   snapshot, an action or a hash. A raise the engine makes is shown from `setup.settled`:
-  never compare pieces before and after, or convert frames. Since 1.0 each entry also has
+  never compare pieces before and after, or convert frames. Each entry also has
   `seat` `{ qw, qx, qy, qz }`, the orientation the kubb stands at in the next throw's world
   (its seat in the turf, up to 3 degrees off plumb; absent when it stands plumb, as on the
   grid), in the same frame as its poses: end a watched raise there and the kubb does not
-  step when the throw begins. On a seeded pitch, 1.8.1 supplies the actual
-  prepared piece's orientation, including a level one (plumb since 1.11.0), and an absolute centre
+  step when the throw begins. On a seeded pitch it supplies the actual
+  prepared piece's orientation, including a level one (plumb, as every pitch is flat), and an absolute centre
   height in metres, `restZ`. The same height applies from either end. Use it
   directly for the endpoint and for that piece in later raises' surroundings.
-  Since 0.17.0 each entry also
+  Each entry also
   carries its surroundings as they stood while it was done, what a raise or punishment
   kubb by hand is shown with: `others` `[{ id, pose }]` (every other piece on the pitch,
   as `raiseInfo`'s `others`; for a punishment kubb only those near its half, as
@@ -196,7 +195,7 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
   chosen end and surroundings still describe the original decision. So a client draws the engine's raise with the code and the picture
   it draws a raise by hand with, and the next thrower's `items` (in the other team's
   frame) are not needed for it.
-  `cpu`: the computer throws (a side the computer plays, or since 0.17 a computer player
+  `cpu`: the computer throws (a side the computer plays, or a computer player
   in a team; `thrower.cpu` is then true too, and `thrower.level` its level). `local`: this
   browser acts for it. `candidates`: the team's players when the team has more than one
   person (for the `thrower` action; a computer player is listed with `cpu: true`, `ok:
@@ -206,9 +205,9 @@ are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13)
 team, local }`: a kubb to raise by hand. `choices[i] = { which, pose, displaced,
 crowded }`; `ends[i] = { which, pose, inBounds, obstructedBy, ok, why }` (`why`: "THAT
   END IS OUT" or "THAT END IS BLOCKED"); `default` is the index the engine would pick for
-  this person: its best advice, `par` (since 0.12.0; it was `apart`), so a client offers it
+  this person: its best advice, `par`, so a client offers it
   first.
-- `{ kind: "togo", round, owe, side, setup, ... }` (since 1.4.0): a baton to go ("The
+- `{ kind: "togo", round, owe, side, setup, ... }`: a baton to go ("The
   throw to go", below).
 - `{ kind: "punish", side, kubb, cursor {x, y}, bounds {xMin, xMax, yMin, yMax}, keepOut
 [{ kind, id, x, y, r }], others, n, of, team, local }`: a punishment kubb to place.
@@ -216,14 +215,12 @@ crowded }`; `ends[i] = { which, pose, inBounds, obstructedBy, ok, why }` (`why`:
   `file` is the game file (match.file, `version` the client label, see "Starting").
   `short` is `text` as a few capital words (`session.short`): `"KING DOWN"`,
   `"KING TOO EARLY: GAME OVER"`, and `"RESIGNED"` for a resignation, whose `text`
-  begins with the team's name (`"Riverside resigned: Oak wins"`; before 0.7.4 its
-  `short` was the first 12 characters, `"RIVERSIDE RE"`). Words no rule knows are cut
+  begins with the team's name (`"Riverside resigned: Oak wins"`). Words no rule knows are cut
   at a word, never inside one. Output only: not in the snapshot or any hash.
 
 Every match need also carries `card` (informational: `{ kind: "settle" | "handoff" |
 "pass", ... }`, the Playdate's cards; nothing waits on them), `turn`, `throws`, `teams`,
-`standing`, `last { text, short }` (the last ruling) and `resignPending`. (From 0.15 to
-2.1.0 a Kid match's needs also carried `kid: true`; Kid mode left the engine in 2.1.1.)
+`standing`, `last { text, short }` (the last ruling) and `resignPending`.
 
 **items** are the pieces as the renderer draws them: `{ id, kind, team, x, y, z, qw, qx,
 qy, qz, toppled }`, kinds `kubb`, `king`, `baton`, `stake`. **camera** is core/camera's
@@ -236,7 +233,7 @@ flatBaton?, level, speed, loft, swivel, dist, back, powerLo, powerHi, releaseLo,
 rail { name, kind, n, of, r1, r2 }, flag, restText, verdicts?, wind?, mix, watching, kingInLine? }`
 (`landing`, 3.3.0: true on a drill, whose `marker` is where the kubb first touches the
 ground, drawn as a landing spot; absent from a 3.2 engine, whose drill marker is the rest it
-aims at.) (`kingInLine`, 1.13.0: true while the line as aimed now passes within the king's reach on its
+aims at.) (`kingInLine`: true while the line as aimed now passes within the king's reach on its
 way to a field kubb, a person's baton in a match; absent otherwise; "The king out of the line").
 For a baton, `aim.plan.flatBaton` describes the planned grip at nominal
 speed. When true, the baton stays horizontal without turning and TILT has
@@ -258,7 +255,7 @@ aim { x0, y0, x1, y1 }, advY, lineY, wind }`.
 top, right, bottom }` in frame px fits one fixed camera to it and returns `{ camera, kind,
 farPx }` (`kind` "side" or "end"; `farPx` the smallest base kubb's height in frame px).
 From then on every call's `camera` is that camera, and what a call gives in Team B's view
-frame (items, aim, minimap, a recording's bursts; since 0.7.2 also its `landing`,
+frame (items, aim, minimap, a recording's bursts; also its `landing`,
 `result.landX`/`landY` and `restX`/`restY`, and `timeline.firstContact` and `firstHit`)
 comes un-turned into the world frame, with `wide` set to the kind. `setWide(null)` turns it off. The setting outlasts `new` and
 `restore`.
@@ -342,9 +339,9 @@ All return `{ aim, camera }`, and do nothing unless this browser may aim now.
 | `setStance(x, y)`              | The thrower stands there (behind the line, inside the pitch). `setStance()` lets the stance follow the target again. |
 | `stepArc(step)`, `setArc(deg)` | The release angle (the plan's arc): a step of `arcStepDeg`, or any value, clamped (never rounded). |
 | `stepSide(step)`               | A step: a baton's tilt by `tiltStepDeg`, a kubb's spin by one tap.                                  |
-| `setTilt(deg)`, `setSpin(spin)` | Since 0.9: a baton's tilt (degrees) or a kubb's spin (taps, fractions too), any value, clamped to the range; each does nothing for the other projectile. |
+| `setTilt(deg)`, `setSpin(spin)` | A baton's tilt (degrees) or a kubb's spin (taps, fractions too), any value, clamped to the range; each does nothing for the other projectile. |
 | `freshPlan()`                  | Back to the plan's own release and arc.                                                                              |
-| `setLevel(level)`              | The thrower's level (practice: the default level). Kept and stored; from 0.13 it changes nothing in a person's throw (below). |
+| `setLevel(level)`              | The thrower's level (practice: the default level). Kept and stored; it changes nothing in a person's throw (below). |
 
 Practice also has `setDrill(on)`, `reset()` and `setSurface(name)`, which return a view.
 
@@ -354,14 +351,14 @@ decisions and execution errors. All three use the Standard meter. Legacy
 circle or stance moves, redraw the bars from `aim.plan.powerLo..powerHi`
 and `releaseLo..releaseHi`.
 
-**A person's throw level** (since 1.3.0; docs/notes/throw.md "The honest meter (1.3.0)").
+**A person's throw level** (docs/notes/throw.md "The honest meter (1.3.0)").
 A person's player entry in `newMatch`'s teams takes `throw`: `"easy"`, `"standard"` or
 `"hard"`, the meter that person throws on (`plan.meters`); absent is `"standard"`. The
-levels differ only in their bars and in how much an error inside a bar counts (since 3.1.1
-easy's meter is standard's, and a client swings Easy slower; hard's bars are narrower),
-never in randomness: since 1.3.0 a person's throw has no nerves, so
+levels differ only in their bars and in how much an error inside a bar counts (easy's
+meter is standard's, and a client swings Easy slower; hard's bars are narrower),
+never in randomness: a person's throw has no nerves, so
 the same swing gives the same throw. `"standard"` is not kept, so a match without the field
-(or with `"standard"`) has the start, snapshot and hashes it would have had; `"easy"` and
+(or with `"standard"`) has the same start, snapshot and hashes; `"easy"` and
 `"hard"` are kept on the entry in the start (`opts.teams.<side>.players[i].throw`) and in
 the match's lineup, so a restore and a replay throw on the same meter. Any other value is
 refused: `newMatch` fails with an error that says so. A computer entry carries none.
@@ -371,7 +368,7 @@ another level. `newPractice` takes `throw` too (an unknown value is standard) an
 checkpoint keeps it.
 On a shared pitch each member says their own level as `me.throw` (docs/PITCH.md).
 
-**Computer players** (0.17.0). Jamie (2026-11-22): "In online play we should be able to
+**Computer players.** Jamie (2026-11-22): "In online play we should be able to
 add computer players to the match, with a specified level. I may have three friends and we
 want to play a team of three computers (two at club and one at pro). Or we want to play 2
 v 2 where Tyler and I each have a pro computer partner." A team may hold people,
@@ -389,27 +386,26 @@ teams: {
 - **The entry.** `cpu: true` (exactly `true`) makes the player a computer. `level`:
   `"beginner"`, `"club"` or `"pro"`; absent, the match's `computer` level (club when
   none). `"kid"`, or any other value, is refused: `newMatch` fails with an error that says
-  so. (From 0.17 to 1.13, with the Kid computer chosen, a computer player made the match a
-  Kid match; Kid mode left the engine in 2.1.1.) `name`: a
-  generated name, a bot name ("Club Bot", since 3.0.3: the pitch's lineup names a seat so;
+  so. `name`: a
+  generated name, a bot name ("Club Bot": the pitch's lineup names a seat so;
   docs/NAMES.md section 15), or absent; an absent name is made by core/namegen from the
   match's seed and the seat (Team A's players 1 to 6, Team B's 7 to 12; `mix(seed, 4,
   seat)`), never one another player of the match has, so every client makes the same
   (kept so for the golden matches' hashes; a client names its computers instead). `key`: as for a
   person (on a pitch, the seat id). A team of one computer player and no team name is
   named for the player. Only computer entries carry `cpu`, so a match without one has the
-  start, snapshot and hashes it always had; the old `cpu` option is unchanged and means
-  what it meant.
+  same start, snapshot and hashes; the match's `cpu` option still makes every player of
+  a side the computer.
 - **Who throws.** The team's throwing order (core/order: blocks of batons dealt round the
   team, one inkaster a turn) decides every throw, so a computer partner takes its share of
   the batons. The kubbs: in a team with a computer player the inkaster goes round the team
   turn by turn (`rotateInk`), so the partner takes its share of them too. A team of people
-  keeps the turn's first baton thrower, as before; with one, two, three or six players and
+  keeps the turn's first baton thrower; with one, two, three or six players and
   six batons the deal opens every turn with the same player, who so throws every turn's
   kubbs, and a team of people can hand them on with the `thrower` action, which a
   computer cannot take. A person's throw waits for that person; a computer player's is
-  chosen by core/autothrow at that player's own level and run through `frame` as the
-  computer side's always was (`need.cpu`, its think and arm on the dial, the action from
+  chosen by core/autothrow at that player's own level and run through `frame` as a
+  computer side's is (`need.cpu`, its think and arm on the dial, the action from
   the client with `control.cpu`). `checkThrow`, a replay's `checkCpu` and `cpuAction`
   treat it as the computer's throw.
 - **What the rules give the team.** A team with a person on it decides by its people: it
@@ -428,7 +424,7 @@ teams: {
   `.level`, and `inkasterCpu`. The hand-off card shows whenever the team on turn has a
   person, whoever throws first; the pass card only before a person's throw.
 - **The game file.** `[Throw Levels]` names every computer player with its level, in team
-  order, Team A's first; people are not listed, except (since 1.3.0) a person on `easy` or
+  order, Team A's first; people are not listed, except a person on `easy` or
   `hard`, as `<id> easy`; `[Mode]` is `"Vs Computer"` when any
   computer plays, `"Computer vs Computer"` when both teams are computers only, `"Pass and
   Play"` otherwise.
@@ -439,17 +435,14 @@ teams: {
   false) and is given `cpu: true` by `setControl` releases on its next frame, the very
   throw the old host would have made.
 
-**Kid matches** (0.15.0 to 2.1.0; removed in 2.1.1, docs/notes/kid-mode.md). Jamie,
-2026-12-09: "remove kid mode from throwing wood entirely". Since 2.1.1 the engine has one
-set of rules: `new` with `mode: "kid"` and `newMatch` with `rules` are refused with an
+**Kid matches** (docs/notes/kid-mode.md). Jamie, 2026-12-09: "remove kid mode from
+throwing wood entirely". The engine has one set of rules: `new` with `mode: "kid"` and `newMatch` with `rules` are refused with an
 error that says Kid mode was removed; `computer: "kid"` is a level this engine does not
 know and throws at club, as any other unknown level (so a setup an older engine wrote
 plays); the needs carry no `kid`, the setup, aim and minimap no `kidY`; and a match a 2.1.0
 client kept as a Kid match (`opts.rules` or `save.game.rules` `"kid"`) is refused by
-`restore`, never played as another. Kid matches were never shared on 2.1 (a pitch never
-started one), so 2.1.0 and 2.1.1 still play every match they share alike. A pitch document
-an engine from 0.15 to 1.13 set to Kid still reads and starts as club (docs/PITCH.md
-"Differences", 13). The earlier 1.13 engine still had a Kid level.
+`restore`, never played as another. A pitch document an engine from 0.15 to 1.13 set to
+Kid still reads and starts as club (docs/PITCH.md "Differences", 13).
 
 #### The controls
 
@@ -483,8 +476,8 @@ drill marker is where the kubb first touches the ground (3.3.0; Jamie, 2026-12-2
 user should only know where the Kubb is going to impact the ground"): a person's drill is
 aimed straight at it, and where it runs on and rolls after is the throw's to show. A drill's
 circle may be as near as `drill.tune.landNear` (1.0 m) and is offered where a clean drill
-rests at home. Until 3.3 it [estimated rest](PIECES.md#measuring-the-drill-marker) for a
-clean throw. Spin, the landing and contact with other pieces affect the result.
+rests at home. A 3.2 engine's marker is the [estimated rest](PIECES.md#measuring-the-drill-marker)
+for a clean throw. Spin, the landing and contact with other pieces affect the result.
 Replay uses the recorded launch numbers directly.
 
 **Turn and throw settings** (Jamie, 2026-11-20). The arc and a baton's tilt are throw
@@ -497,14 +490,14 @@ when none), so every client and a restore start the next kubb from the same valu
 `aim.plan.spin` shows it. `freshPlan` puts this throw's spin back to none. In practice
 with KUBBS on the spin stays from throw to throw until `reset()` or `setDrill`.
 
-**The king out of the line** (1.13.0; the iPhone QA of 2026-12-02 found a first-time player
+**The king out of the line** (the iPhone QA of 2026-12-02 found a first-time player
 who only swung with the aim offered lose on the second baton of the match, "KING TOO EARLY":
 the kubb thrown in went onto the middle just behind the king and the next baton's target was
 that kubb, straight through the king). A baton thrown at a field kubb is never lined up
 through the king when another line exists, and kubbs are thrown in to one side of the king's
-line, as players do. Only the aim offered to a person in a match changes (the session's
-`ts.kingGuard`): the computer chooses its own aim as before, the throw to go aims at the king,
-practice is as before, and a circle or stance a person sets is never moved.
+line, as players do. Only the aim offered to a person in a match is guarded (the session's
+`ts.kingGuard`): the computer chooses its own aim, the throw to go aims at the king,
+practice is not guarded, and a circle or stance a person sets is never moved.
 
 - **The king's reach** (`throw.kingReach()`, 0.245 m): the king's half width (0.045), a
   baton's half length (0.15: a tilted or turning baton sweeps that far either side of its
@@ -512,16 +505,16 @@ practice is as before, and a circle or stance a person sets is never moved.
   stance to the circle passes nearer the king's centre than that, in plan view. Only a field
   kubb's line is held to it: a base kubb's high arc passes over the king.
 - **The kubbs thrown in.** A person's circle starts `kingReach + inkastSpread` (0.495 m) to
-  one side of the middle, `markerStartY` (5.5 m) out as before: a baton from straight behind
+  one side of the middle, `markerStartY` (5.5 m) out: a baton from straight behind
   a kubb resting there misses the king's reach even when the kubb rests `inkastSpread` (0.25
   m, the 90th percentile of how far across its circle a person's kubb comes to rest at the
   middle of the power band) across from the circle. The side: that of the field kubbs already
   standing in that half, so the group grows; else the side farther from the scene's obstacles
-  (Mars's rocks); else the right. The circle is kept for the side's kubbs of the turn, as
-  before, so they group.
+  (Mars's rocks); else the right. The circle is kept for the side's kubbs of the turn, so
+  they group.
 - **The baton's target.** A new throw's circle starts on the nearest target whose line can
   keep the king out of it: from the stance as walked when it is set, else from some spot on
-  the line. Only when no field kubb can is it the nearest, as before, and then
+  the line. Only when no field kubb can is it the nearest, and then
   `need.setup.kingInLine` is true.
 - **Fallen wood on a retry** (3.2.0). On the next human baton of the same
   turn, `aim.marker.blocker` may give `{ id, x, y, z }` in the current view.
@@ -532,8 +525,8 @@ practice is as before, and a circle or stance a person sets is never moved.
   conservative reminder. It cannot predict the player's swing or the next
   contact. It changes no action, stance, validator or score. Restoring a
   snapshot clears this transient cue. Replaying the action derives it anew.
-- **The stance not set** (`throw.autoStance`): straight behind the circle (`plan.stance`) as
-  before, unless that lines the king up with a field kubb the circle is on; then the nearest
+- **The stance not set** (`throw.autoStance`): straight behind the circle (`plan.stance`),
+  unless that lines the king up with a field kubb the circle is on; then the nearest
   spot along the line that keeps the king out of the line (scanned a centimetre at a time,
   toward the target's side of the king first). Since 3.2.0, on an advantage line
   short of midfield, check this spot for overlap of the ordinary untilted release
@@ -552,11 +545,11 @@ practice is as before, and a circle or stance a person sets is never moved.
 - **The warning.** `aim.kingInLine` is true while the line as aimed now meets the king on
   its way to a field kubb: after a stance walked or a circle moved onto such a line, or when
   no line could be offered clear of it. A client shows "the king is in the way" while it is
-  true. Absent otherwise, so a client that ignores it behaves as before.
+  true. Absent otherwise.
 
 `lua5.4 tools/kingtrap.lua [--seeds 20] [--off]` plays the scripted new player
 (docs/notes/throw.md "The king out of the line (1.13.0)"); `--off` (`throw.tune.kingAware`
-false) measures the aim offered before.
+false) measures the aim offered without the guard.
 
 ### The score sheet and replays
 
@@ -567,7 +560,7 @@ that start `@`, `~`, `^` or `*` and a half, `core/gamefile.isPosition`), in orde
 
 A finished match played again (`session/replay.lua`): `replayLoad({ setup, h0, log })`
 (`setup` the match's options, or `start` its first snapshot; `log` `[{ a, h }]`, each
-action and the hash after it; since 1.4.2 at most `replay.MAX_ACTIONS`, 10,000, the most
+action and the hash after it; at most `replay.MAX_ACTIONS`, 10,000, the most
 any host keeps, or it is refused before anything is set out, and a replay that reaches
 turn `replay.MAX_TURNS` + 1, 2,001, stops there as at its end, `differs` and `refusedAt`
 set) sets it out again; `replayStep()`, `replayBack()` (the start
@@ -576,10 +569,10 @@ carries `replay: { i, total, turn, thrown, throws, differs, done, over, refusedA
 While a replay is loaded every action from outside is refused; `new` or `restore` ends it.
 A replay that names the engine its match was played on (`engine`, the major.minor
 `pitch.replayOf` writes) is refused before anything is set out when that is not this
-engine's (since 1.12.0, as a snapshot of another engine's match is: docs/VERSIONING.md
-"Playing together"); one that names none is played as before.
+engine's (as a snapshot of another engine's match is: docs/VERSIONING.md
+"Playing together"); one that names none is played.
 
-Since 0.7.2:
+The replay also offers:
 
 - `replayStep()` also returns `standing: { before, after }`, the kubbs standing either
   side of the action: `{ king, A: { field, base }, B: { field, base } }` (`king` true
@@ -604,7 +597,7 @@ Since 0.7.2:
   (`"A1"`); `match.engine` is this engine's major.minor.
 - `checkThrow(action)` returns `{ ok, why, computer, levels, level, atLevel }`: could
   `action` be the next throw of the match as it stands now (`levels` the player levels
-  that fit it: from 0.13 a person's throw is on one meter, so one that fits lists every
+  that fit it: a person's throw is on one meter, so one that fits lists every
   level and `atLevel` is true).
 - `checkStart({ start })` returns `{ ok, why }`: is `start` a match's first snapshot,
   exactly what `newMatch` makes from the options inside it?
@@ -661,15 +654,13 @@ What it cannot prove:
   chose.
 - **A match against a person.** Neither side's throws can be made again.
 
-A drilled kubb's nose was a known gap in 0.9.0 (a drill released very early or at the
-sky end passed with its `noseDown` changed). From 0.10.0 the nose goes by the loft the
-kubb leaves at (`drill.noseFor`), which the check holds, so a forged nose is refused at
+A drilled kubb's nose goes by the loft the kubb leaves at (`drill.noseFor`), which the check holds, so a forged nose is refused at
 every release (`a drill released very early or at the sky end takes no forged noseDown`,
 `tests/lua/session/test_check.lua`).
 
 ### Names
 
-Generated player and team names (docs/NAMES.md), since 0.13.3:
+Generated player and team names (docs/NAMES.md):
 `kubbCall("names.<name>", argsJson)`, dispatched like `pitch.<name>`. Like the pitch's
 calls they need no `useTune`, `new` or match. Results are plain objects; an argument that
 is wrong (a kind that is not `"player"` or `"team"`, a shape the kind does not have, a
@@ -688,34 +679,32 @@ text; parts are for a picker.
 | `names.step`    | `{ kind, parts, slot, dir? }` | `{ text, parts, moved }`: the next word in `slot` (`dir` 1, the default, or -1) that makes a name with the other words, round the list: a picker's arrows, the crank. `moved` false, the parts as they came, when no other word fits. `parts` needs every word. |
 | `names.choices` | `{ kind, parts, slot }`      | `{ words }`: every word `slot` can take with the other words as they are, in `step`'s order: what a wheel or a list offers. The other slots need their words.                                                                                                  |
 | `names.make`    | `{ kind, parts }`            | `{ text, why }`: the text, or `text` null and `why`: `"word"` (missing, or not in its slot's list), `"long"`, `"never"` or `"repeat"` (a word that begins with the one before it).                                                                             |
-| `names.valid`   | `{ kind, text }`             | `{ ok, parts, default, bot }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. Since 3.0.3 `bot`: `text` is a bot name ("Club Bot", `names.botRules`), which a boundary takes only where the name belongs to a computer; `ok` stays false for it. |
+| `names.valid`   | `{ kind, text }`             | `{ ok, parts, default, bot }`: `ok` and `parts` when `text` is a generated name of `kind` (exact: one space, the words' capitals); `default` when it is one of the engine's own names for no name (`defaults` below). A boundary takes `ok` or `default`; a client asking whether its own kept name still stands reads `ok`. `bot`: `text` is a bot name ("Club Bot", `names.botRules`), which a boundary takes only where the name belongs to a computer; `ok` stays false for it. |
 | `names.words`   | `{}`                         | `{ version, rules, max, lists, shapes, never, defaults, hash }`: everything a check outside Lua needs to give `valid`'s answer (below).                                                                                                                       |
-| `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 160 KB for teams since 2.1.0): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
-| `names.extend`  | `{ words }`                  | `{ ok, why, served, version, hash, added }`: since 1.13.11 (feature `"servedNames"`). `words` is a newer release's `names.words`, its JSON text or the object, as the web serves it; checked strictly (below), then `valid`, `make` and `check` (and the strict `restore` and `replayLoad`) also take names made from its added words. Generation does not change. `ok` false and `why` when the words fail: nothing changes. `{ words: null }` or `{}` goes back to the bundled words. `version` and `hash` are of the words the checks now use, `served` whether they are a host's, `added` the counts `{ adjectives, woods, teams, never }`. |
+| `names.all`     | `{ kind }`                   | `{ names }`: every name of the kind, sorted (about 160 KB for teams): to measure the widest name in a client's own font, once or at build time.                                                                                                                |
+| `names.extend`  | `{ words }`                  | `{ ok, why, served, version, hash, added }`: feature `"servedNames"`. `words` is a newer release's `names.words`, its JSON text or the object, as the web serves it; checked strictly (below), then `valid`, `make` and `check` (and the strict `restore` and `replayLoad`) also take names made from its added words. Generation does not change. `ok` false and `why` when the words fail: nothing changes. `{ words: null }` or `{}` goes back to the bundled words. `version` and `hash` are of the words the checks now use, `served` whether they are a host's, `added` the counts `{ adjectives, woods, teams, never }`. |
+| `names.parts`   | `{ kind, text \| parts }`    | `{ text, parts, reels }`: feature `"nameReels"`. A name as the builder's reels: the shape's literal first (`"The"`, its `list` and `slot` null: it is not spun by itself), then a reel per slot, `{ word, list, slot, themes, classic }`: `themes` the ids of the themes the word is in, `classic` whether it is a classic word (below, "Themes"). All null when it is not a name. |
+| `names.spin`    | `{ kind, seed, parts?, lock?, theme?, surprise? }` | `{ text, parts, reels, spun }`: a turn of the reels, from the whole lists (classic and themed words), drawn from `seed` as `roll` is. `parts` is the name the reels show now: its shape is kept and each slot not in `lock` (0-based slots) gets another word where one fits. Spin all: `lock` empty. Spin one: lock the others. `theme`: a theme's id; the open slots draw that theme's words where it has one that fits. `surprise`: a whole new name of any shape, nothing held (also what no `parts` gives). `spun`: the slots whose word changed. A held word that is not a word of its list is drawn again. Every result passes `valid` and `max`. All null and `spun` empty when the held words leave no name. A theme the engine does not have, or a lock without `parts`, is an error. |
+| `names.themes`  | `{}`                         | `{ version, themes }`. `themes` is `[{ id, name, lists: { adjectives, woods, teams } }]`, in order, each list present (empty where the theme has none). |
+| `names.bot`     | `{ pitch, match, seat }`     | `{ name, parts, king }`: a house pitch's bot: a player name from the whole lists and a king, one of the nine scenes' ids, from the pitch's code (a string), the match's number (0 or more) and the seat (1 to 99, or its id `"cpu:n"`), with no seed, so every client and the replay agree. No two seats of a match share a name, no bot has the name of a bot in the match before or after, and a seat's king changes every match. |
+| `names.fallback` | `{ kind, text, scene? }`    | `{ text, changed, typed }`: the name in classic words alone: each themed word is put in place by a classic word of its list, the same on every client. For a pitch shared with an engine that has only the classic words (1.13.10, the App Store's 2.0) (docs/NAMES.md "Older clients"). `changed` false and the same text for a classic name; `text` null when `text` is not a name of `kind`. A typed player name (`names.typed`) gives a classic player name from the text's FNV-1a, and kind `pitch` gives a typed pitch name a made pitch name of `scene` (any scene's when none), a made or house pitch name as it is; `typed` true for those (docs/NAMES.md section 13). |
+| `names.typed`    | `{ kind, text }`            | `{ ok, text, why, generated }`. `kind` is `player` or `pitch`. `text` the clean form (white space made one space and trimmed, curly apostrophes and dashes plain; null when not UTF-8 text), `ok` and `why` (a code of `names.typedRules`' `why`, null when ok) its check, `generated` whether it is a name the engine makes of the kind. The shape alone: the api judges the words (docs/NAMES.md section 13). |
+| `names.typedRules` | `{}`                      | The rules `names.typed` holds a name to, as data, for a port outside Lua: `{ rules, kinds, min, max, maxDigits, letters, digits, punctuation, fold, botWords, staffWords, gameRuns, linkRuns, why, house, never, defaults }` (ranges as `[low, high]` code points, `fold` as `[from, to]`). |
+| `names.tag`      | `{ text }`                  | `{ ok, tag }`: a player's, pitch's or game's tag checked: "#" and 8 characters of `names.tagRules`' alphabet, given with or without the "#" and in any case; `tag` its one form ("#" and capitals), null when `text` is not a tag. The api makes tags and keeps them unique; the engine never makes one (docs/NAMES.md section 14). |
+| `names.tagRules` | `{}`                        | `{ prefix, alphabet, length }`: `"#"`, `"23456789ABCDEFGHJKMNPQRSTVWXYZ"` and 8, for a check or a maker outside Lua. |
+| `names.botName`  | `{ level, n? }`             | `{ name }`: feature `"botNames"`. A computer player's name: "Beginner Bot", "Club Bot" or "Pro Bot", and from the second of a level on a side numbered (`n` 2 to 6: "Club Bot 2"); `n` 1, the default, has no number. An error for another level or `n`. The pitch's `lineup` names its seats so itself; a client calls this for a computer it names (the solo card's side) (docs/NAMES.md section 15). |
+| `names.botRules` | `{}`                        | `{ word, levels: [{ level, word }], max, names }`: `"Bot"`, the three levels and their words, 6, and every bot name, for a check outside Lua (the pitch server's START check). |
 
-| `names.parts`   | `{ kind, text \| parts }`    | `{ text, parts, reels }`: since 2.1.0 (feature `"nameReels"`). A name as the builder's reels: the shape's literal first (`"The"`, its `list` and `slot` null: it is not spun by itself), then a reel per slot, `{ word, list, slot, themes, classic }`: `themes` the ids of the themes the word is in, `classic` whether it is a classic word (below, "Themes"). All null when it is not a name. |
-| `names.spin`    | `{ kind, seed, parts?, lock?, theme?, surprise? }` | `{ text, parts, reels, spun }`: since 2.1.0. A turn of the reels, from the whole lists (classic and themed words), drawn from `seed` as `roll` is. `parts` is the name the reels show now: its shape is kept and each slot not in `lock` (0-based slots) gets another word where one fits. Spin all: `lock` empty. Spin one: lock the others. `theme`: a theme's id; the open slots draw that theme's words where it has one that fits. `surprise`: a whole new name of any shape, nothing held (also what no `parts` gives). `spun`: the slots whose word changed. A held word that is not a word of its list is drawn again. Every result passes `valid` and `max`. All null and `spun` empty when the held words leave no name. A theme the engine does not have, or a lock without `parts`, is an error. |
-| `names.themes`  | `{}`                         | `{ version, themes }`: since 2.1.0. `themes` is `[{ id, name, lists: { adjectives, woods, teams } }]`, in order, each list present (empty where the theme has none). |
-| `names.bot`     | `{ pitch, match, seat }`     | `{ name, parts, king }`: since 2.1.0. A house pitch's bot: a player name from the whole lists and a king, one of the nine scenes' ids, from the pitch's code (a string), the match's number (0 or more) and the seat (1 to 99, or its id `"cpu:n"`), with no seed, so every client and the replay agree. No two seats of a match share a name, no bot has the name of a bot in the match before or after, and a seat's king changes every match. |
-| `names.fallback` | `{ kind, text, scene? }`    | `{ text, changed, typed }`: since 2.1.0. The name in classic words alone: each themed word is put in place by a classic word of its list, the same on every client. For a pitch shared with an engine that has only the classic words (1.13.10, the App Store's 2.0) (docs/NAMES.md "Older clients"). `changed` false and the same text for a classic name; `text` null when `text` is not a name of `kind`. Since 3.0.1: a typed player name (`names.typed`) gives a classic player name from the text's FNV-1a, and kind `pitch` gives a typed pitch name a made pitch name of `scene` (any scene's when none), a made or house pitch name as it is; `typed` true for those (docs/NAMES.md section 13). |
-| `names.typed`    | `{ kind, text }`            | `{ ok, text, why, generated }`: since 3.0.1. `kind` is `player` or `pitch`. `text` the clean form (white space made one space and trimmed, curly apostrophes and dashes plain; null when not UTF-8 text), `ok` and `why` (a code of `names.typedRules`' `why`, null when ok) its check, `generated` whether it is a name the engine makes of the kind. The shape alone: the api judges the words (docs/NAMES.md section 13). |
-| `names.typedRules` | `{}`                      | Since 3.0.1. The rules `names.typed` holds a name to, as data, for a port outside Lua: `{ rules, kinds, min, max, maxDigits, letters, digits, punctuation, fold, botWords, staffWords, gameRuns, linkRuns, why, house, never, defaults }` (ranges as `[low, high]` code points, `fold` as `[from, to]`). |
-| `names.tag`      | `{ text }`                  | `{ ok, tag }`: since 3.0.2. A player's, pitch's or game's tag checked: "#" and 8 characters of `names.tagRules`' alphabet, given with or without the "#" and in any case; `tag` its one form ("#" and capitals), null when `text` is not a tag. The api makes tags and keeps them unique; the engine never makes one (docs/NAMES.md section 14). |
-| `names.tagRules` | `{}`                        | Since 3.0.2. `{ prefix, alphabet, length }`: `"#"`, `"23456789ABCDEFGHJKMNPQRSTVWXYZ"` and 8, for a check or a maker outside Lua. |
-| `names.botName`  | `{ level, n? }`             | `{ name }`: since 3.0.3 (feature `"botNames"`). A computer player's name: "Beginner Bot", "Club Bot" or "Pro Bot", and from the second of a level on a side numbered (`n` 2 to 6: "Club Bot 2"); `n` 1, the default, has no number. An error for another level or `n`. The pitch's `lineup` names its seats so itself; a client calls this for a computer it names (the solo card's side) (docs/NAMES.md section 15). |
-| `names.botRules` | `{}`                        | Since 3.0.3. `{ word, levels: [{ level, word }], max, names }`: `"Bot"`, the three levels and their words, 6, and every bot name, for a check outside Lua (the pitch server's START check). |
-
-`names.step` and `names.choices` take `whole: true` (since 2.1.0) to step through and offer
-the themes' words too, after the classic words; without it they offer the classic words, as
-before. `names.roll` is unchanged: it draws the classic words alone, as every seeded name
-in a match does (a computer player's, the Tournament's neighbours'), so no golden hash moved.
+`names.step` and `names.choices` take `whole: true` to step through and offer the themes'
+words too, after the classic words; without it they offer the classic words. `names.roll`
+draws the classic words alone, as every seeded name in a match does (a computer player's,
+the Tournament's neighbours'), so the themes move no golden hash.
 
 `names.words`:
 
 - `lists`: `{ adjectives, woods, teams }`, each word once, letters only, capitalised: the
-  whole lists, classic and themed words (since 2.1.0; the themes themselves are
-  `names.themes`, so the served format did not change and 1.13.11's `names.extend` takes
-  2.1's words).
+  whole lists, classic and themed words (the themes themselves are `names.themes`, so
+  the served format stays the one `names.extend` takes).
 - `shapes`: `{ player: [...], team: [...] }`, each `{ id, prefix, slots }`: `prefix` a
   literal first word (`"The"`) or null, `slots` the list each slot draws from.
 - `max`: `{ player, team }`, the longest name in characters (16).
@@ -774,7 +763,7 @@ What a client does with them:
 - **Boundaries**: `names.valid` (or the JavaScript check from `names.words` where no Lua
   runs) for a single name that arrives from outside; `names.check` (below) for a whole
   match, replay or pitch document: docs/NAMES.md section 6.
-- **Words from the host** (since 1.13.11): at start, fetch the web's served words (the
+- **Words from the host**: at start, fetch the web's served words (the
   newest release's `names.words`) and pass them to `names.extend`, once per Lua state and
   again when they change; then a match from a client on a newer patch, with words this
   build lacks, passes the checks above. A fetch that fails, or words that fail, leave the
@@ -794,7 +783,7 @@ returns the bundled words.
 
 #### A match from outside: `names.check` and the strict doors
 
-Since 0.13.4. A snapshot holds each name twice (`opts.teams` and `save.game.teams`),
+A snapshot holds each name twice (`opts.teams` and `save.game.teams`),
 makes ids from them and writes them into rulings and the score sheet; `restore` builds
 the match from `save`. A client should not have to know which of those reach the screen,
 so it asks the engine:
@@ -848,8 +837,8 @@ places (`restore: names not allowed: save.game.teams.A.name, ...`) and never the
 - `restore` takes the snapshot text, as always, or `{ snap, names: "check" }`
   (`snap` the text or object; a snapshot has `v`, the wrapper does not). With
   `names: "check"` a snapshot `names.check` does not allow is refused; without it (the
-  text alone, or a wrapper with no `names`) it restores exactly as before. Lua:
-  `session.restore(text, control, { names = "check" })`. Since 0.13.4 a `restore` that
+  text alone, or a wrapper with no `names`) it restores without the names check. Lua:
+  `session.restore(text, control, { names = "check" })`. A `restore` that
   fails leaves the session and a loaded replay as they were.
 - `replayLoad({ ..., names: "check" })`: the same for a replay (its setup or start, and
   its `snap`, `players` and `log` when given). Lua: `replay.new { ..., names = "check" }`.
@@ -859,7 +848,7 @@ on every resync, a kept replay, a share's start) and the plain ones for the devi
 kept match, which may hold typed names from before generated names and is shown only to
 its owner. Neither changes a hash.
 
-Since 3.0.1 a player's name may be one a person typed (docs/NAMES.md section 13): a name in
+A player's name may be one a person typed (docs/NAMES.md section 13): a name in
 the shape `names.typed` allows passes wherever a player's name is checked, and the report
 marks it `"typed": true`. A team of several and a bot's seat stay generated. The example's
 `!` is a character no typed name holds.
@@ -886,7 +875,7 @@ restore {"snap": "<that snapshot>", "names": "check"}
 
 ### Neighbours
 
-Since 0.15.1: computer-against-computer matches on the pitches around the player's, as
+Computer-against-computer matches on the pitches around the player's, as
 live scenery for the Tournament scene (docs/notes/tournament.md),
 `kubbCall("neighbours.<name>", argsJson)`, dispatched like `names.<name>`. They need no
 `useTune`, `new` or match, and they never touch the session: run them in a Lua state of
@@ -927,13 +916,12 @@ centre (0, 4) does it for everything.
 - `count`: 1 to 24 pitches (default 8). `layout`: `"grid"` (default: the ring of 8 round
   the player's pitch in a 3 x 3 grid, then the ring of 16 in a 5 x 5; beside first, then
   ahead and behind, then the corners) or `"row"` (a row either side: -1, +1, -2, +2, ...
-  pitches across; not for the thrower's camera, which does not see it: docs/CLIENTS.md
-  "0.15.1"). `spacing`: `{ x, y }` between pitch
+  pitches across; not for the thrower's camera, which does not see it). `spacing`: `{ x, y }` between pitch
   origins, default `{ x: 8, y: 12 }` (5 m pitches 3 m apart; 8 m pitches 4 m apart);
   at least 5.5 and 8.5.
-- `scene`, `surface`, `set`: as for `new` since 0.14: the scene (default `"tournament"`)
+- `scene`, `surface`, `set`: as for `new`: the scene (default `"tournament"`)
   decides, holding the surface and the set to those it allows (Tournament: grass and
-  `usa`). Any scene works. A pitch's surface is the scene's, and so are its fixtures (since 1.13.4: the Court's boards stand on each neighbour, never an item); the set is for drawing only.
+  `usa`). Any scene works. A pitch's surface is the scene's, and so are its fixtures (the Court's boards stand on each neighbour, never an item); the set is for drawing only.
 - `level`: `"beginner"`, `"club"` or `"pro"` for every team; or `levels`: weights to draw
   each team's level from, default `{ beginner: 3, club: 5, pro: 2 }`. Kid is refused.
 - `thin`: 1, 2 or 3 (default 2): a recording's poses every `thin / 50` s (`frameDt`).
@@ -991,14 +979,14 @@ A neighbour's **recording** is the session's recording cut to what a far pitch n
   hits [{ t, id, strength }], landing { t, strength } }
 ```
 
-The sounds (0.16.0): `hits` is the first contact on each body something strikes (the
+The sounds: `hits` is the first contact on each body something strikes (the
 thrown piece or another moving piece; a stake too), in time order, `t` seconds from the
 release, `strength` 0 to 1 on the session's own contact scale (an impulse of 2 N s is 1),
 so a kubb struck and left standing knocks and a hard hit sounds harder than a graze;
 `landing` is the thrown piece's first touch of the ground. Either is left out when there
-is none. They are listeners on the same steps, so the throws are as before; the events'
-pinned hash in `tests/node/neighbours.test.mjs` moved because the recordings carry them
-(`bafb735b` to `f3f06bfd`). They add 58 bytes a throw on average (190 throws of seed 9,
+is none. They are listeners on the same steps, so they change no throw; the recordings
+carry them, so the events' pinned hash in `tests/node/neighbours.test.mjs` covers them.
+They add 58 bytes a throw on average (190 throws of seed 9,
 six pitches: 0.4 hits a throw, most throws being drills into open ground and batons that
 touch nothing).
 
@@ -1027,7 +1015,7 @@ a cheer on `over`, teams setting out on `setup`.
 | Call                | Returns                                                 |
 | ------------------- | ------------------------------------------------------- |
 | `apply(action)`     | `{ ok, recording?, need, why?, label? }`                |
-| `checkPunish(x, y, frame?)` | `{ ok, why, label }` without placing (`frame` since 1.4.0). |
+| `checkPunish(x, y, frame?)` | `{ ok, why, label }` without placing. |
 | `aimState()`        | This browser's aim, to send while aiming.               |
 | `showAim(state)`    | Someone else's aim shown here: `{ aim, camera, dial }`. |
 
@@ -1037,71 +1025,67 @@ The actions:
   what `frame` returned. `seq` is the number of throws before it; a throw out of step is
   an error, never applied. `target.on` is the id of the piece the circle is on, or null.
   For the computer's baton it is the piece `autothrow.choose` aimed at (`a.on`: the
-  front kubb of the lane it aims across), since 0.9; before, the circle moved to the
-  computer's aim and kept the label of the piece it was on before, so a turn's batons
-  could name a kubb they were not thrown at.
-  Since 0.9 a person's throw carries `plan`: `{ release, tilt }`
+  front kubb of the lane it aims across).
+  A person's throw carries `plan`: `{ release, tilt }`
   for a baton, `{ release, spin }` for a kubb, the plan as the thrower set it (degrees,
   degrees, taps). Every client applies `launch`, never `plan`; the kubb's `spin` is what
   the side's next kubb starts from (below), and `checkThrow` holds the throw to it. The
   computer's throws and older actions have none.
-  `launch.tip` (switched on in 1.5.0 for the club and pro computers and a person's Easy, Standard and Hard meters, off for beginner: `plan.squareFor`; docs/notes/throw.md "The square
+  `launch.tip` (on for the club and pro computers and a person's Easy, Standard and Hard meters, off for beginner: `plan.squareFor`; docs/notes/throw.md "The square
   arrival"): with the square arrival on, a baton's launch carries how far (radians) it
   leans forward from upright as the hand lets go, and every client launches it so; a
-  launch without it (a beginner computer's, and every 1.4 action)
-  leans as the short throw's hand does, as before. The engine sets it in the action it
+  launch without it (a beginner computer's)
+  leans as the short throw's hand does. The engine sets it in the action it
   makes; a client passes the action through unchanged. It is an added field: an engine
-  that does not know it would launch upright, so 1.5.0, which switches it on, moved the
-  golden hashes, and clients share a match only on the same major.minor.
-  `swing` is `{ back, stop, cant? }`: the backswing and the stop (degrees), and since 1.8.0 on
+  that does not know it would launch upright, and clients share a match only on the same
+  major.minor.
+  `swing` is `{ back, stop, cant? }`: the backswing and the stop (degrees), and on
   a person's touch throw with the arm's release `cant`, the swing plane's tilt the stroke
   measured at the release (degrees, + right; the baton's `launch.tilt` carries it beside the
   shake's). Every client applies `launch`, never `swing`; `checkThrow` holds the throw to it.
-- `{ type: "raise", kubb, which? }` (since 1.4.0): any kubb of `need.lying` on its end
+- `{ type: "raise", kubb, which? }`: any kubb of `need.lying` on its end
   ("Raising in any order", below).
-- `{ type: "togo", side, round, ... }` (since 1.4.0): a baton to go ("The throw to go").
+- `{ type: "togo", side, round, ... }`: a baton to go ("The throw to go").
 - `{ type: "togoCommit", side, round, commit }` and `{ type: "togoReveal", side, round,
-  salt, baton }` (since 1.5.0): the blind throw to go's commitment and reveal ("The blind
+  salt, baton }`: the blind throw to go's commitment and reveal ("The blind
   throw to go").
 - `{ type: "raise", choice }`: the index into `need.choices` (leave it out for
   `need.default`, the engine's advice). Raised automatically (the match option
   `raising: "auto"`), a person's kubbs go up by the same advice and the computer's by its
-  level (pro `par`, club `apart`, beginner `first`; since 0.12.0, when every side used
-  `apart`). The session tells the core which sides the computer plays from the match's
+  level (pro `par`, club `apart`, beginner `first`). The session tells the core which sides the computer plays from the match's
   `cpu` option; a client passes nothing new.
 - `{ type: "punish", x, y }`: the spot in the defender's view frame. Refused spots come
   back `{ ok: false, why, label }` (label e.g. "TOO NEAR THE KING") and change nothing.
 - `{ type: "resign", side, at? }`: waits for that side's own turn (the rules allow it
   only then), as on the Playdate. `side` is `"A"`, `"B"` or absent (the side throwing);
-  since 1.4.2 anything else is refused, `{ ok: false, why: "no such side" }`.
+  anything else is refused, `{ ok: false, why: "no such side" }`.
 - `{ type: "thrower", id }`: who throws next for the side to throw (`need.candidates`).
 
 `at` (optional) is the finish time stamp the game file uses: `{ year, month, day, hour,
 min }`, whole numbers, on the start's clock. The match's finish is the last stamp an
 applied action carried (a throw, a raise, a punishment kubb, a resignation); with none the
-finished file has no End or Duration line and the winner card no `minutes` (until 0.18.0
-the finish fell back to the start, so every match lasted 0 minutes).
+finished file has no End or Duration line and the winner card no `minutes`.
 
-Stamping (0.18.0). A person's and the computer's throw actions are made inside the engine,
+Stamping. A person's and the computer's throw actions are made inside the engine,
 so a host stamps them by passing `at` to the call that makes them: `frame({ ..., at })` puts
 it on the action that frame makes (and `Session:cpuAction(at)`, the check's own, likewise);
 a raise, punish or resign action is the client's, so it carries `at` itself. Every client
 applying the action takes the stamp from it, never from its own clock, so all of them
 write the same End and Duration, and a snapshot carries the finish. The clock is the
-start's: `opts.start` is the starting host's local wall time, and its `utcOffset` (0.18.0,
-optional: minutes east of UTC, whole, -900 to 900, the starting host's) says which clock
+start's: `opts.start` is the starting host's local wall time, and its `utcOffset` (optional:
+minutes east of UTC, whole, -900 to 900, the starting host's) says which clock
 that is. Any member stamps the time on that clock: its own UTC time plus the start's
 `utcOffset`. The field is kept on the start through the snapshot, a restore, a replay
 and a pitch's match header; given, it is in the snapshot, so a new match that gives it has
-other hashes than one that does not (an old match, and every golden match, gives none and
+other hashes than one that does not (a match without it, every golden match among them,
 keeps its hashes); a value that is not whole minutes in range is dropped. A stamp that is
 not five whole numbers is dropped, a stamp before the start is no finish (never negative
-minutes), and nothing is ever stamped for a host that passes none. Since 1.4.2 every
-action's stamp is held to that (a throw's and a resignation's were kept as they came, so a
-junk one could stop the match being finished), and each field must be one a clock shows:
+minutes), and nothing is ever stamped for a host that passes none. Every action's stamp is
+held to that, so a junk one cannot stop the match being finished, and each field must be
+one a clock shows:
 year 1 to 9999, month 1 to 12, day 1 to 31, hour 0 to 23, min 0 to 59.
 
-A throw's numbers (1.4.2). Before a throw or a baton to go changes anything, every launch,
+A throw's numbers. Before a throw or a baton to go changes anything, every launch,
 stance, target, swing and verdict number in it must be a finite number inside bounds far
 wider than any throw (launch and swing within 10,000, a stance or target within 1,000 m,
 a verdict within 1,000), and `target.on` a string when given. A throw outside them comes
@@ -1113,7 +1097,7 @@ the action, only the fields the engine reads and of the type it writes them (`in
 the match.
 `check.same` and `checkThrow` leave `at` aside.
 
-### The throw to go (1.4.0)
+### The throw to go
 
 Who throws first, thrown for before turn 1 (core/togo; docs/notes/rules-engine.md "The
 throw to go"). Each team throws one baton from the middle of its own baseline at the king.
@@ -1124,12 +1108,12 @@ both teams throw again (round 2, 3, ...). It is not a turn: no baton of the matc
 spent, nothing goes on the score sheet's turns, and turn 1 starts after it as always.
 
 - **Turning it on**: `newMatch({ ..., togo: true })` (or `"on"`). If it is absent or
-  false, the match starts as before and `first` decides. With it on, `first` is ignored.
+  false, `first` decides. With it on, `first` is ignored.
   It is never on in a match with no person in it (`cpu: "both"`), nor when neither team's first player is a person (the
   first player throws the baton to go, so there would be nobody to throw it). It is kept in the start, so a match that has it gets
   other hashes. A shared pitch carries it as the setting `togo: "on" | "off"`
   (docs/PITCH.md "The throw to go"). **The product default is on**, but the engine's
-  default is off, so every older match and golden hash stays as it was. A client that
+  default is off, so a match that does not name it, and every golden hash, stays the same. A client that
   wants it on by default passes `togo: true` on every `newMatch` it makes (for a pitch:
   `setOptions { togo: "on" }`), and offers the Throw to go row to turn it off.
 - **The need**:
@@ -1186,13 +1170,13 @@ spent, nothing goes on the score sheet's turns, and turn 1 starts after it as al
   match: `replay`, `checkThrow` (`type: "togo"`: the same meter and swing checks as a
   baton) and `checkStart` all handle them.
 - **The computer**: its baton goes to `togo.target(level)` on the level's swing, mistakes
-  and nerves (`togo.tune.short`: club 1.25 m short, beginner 1.8 since 1.12.0, pro 1.4). Seeded on seed
+  and nerves (`togo.tune.short`: club 1.25 m short, beginner 1.8, pro 1.4). Seeded on seed
   purpose 5. It is never more likely to knock the king over than a person of its
   standing (tests/lua/session/test_togo.lua).
 
-### Raising in any order (1.4.0)
+### Raising in any order
 
-The raise need (`raiseInfo`, above) now also carries:
+The raise need (`raiseInfo`, above) also carries:
 
 - `lying`: every field kubb of the half still lying, in id order (the first is `kubb`).
   Each entry is `{ id, pose, mode, choices, ends, default }`, as the top-level fields
@@ -1200,9 +1184,7 @@ The raise need (`raiseInfo`, above) now also carries:
 - `camera`: one camera for the whole raise (`camera.tune.raise`; kind `"raise"`), fitted to
   the `setView` box when there is one. It stands over the lying group from the raiser's
   side and keeps every lying kubb and its ends, with at least `half` m of ground round
-  them (1.4.1; in 1.4.0 it stood at the raiser's end and kept the whole near baseline and
-  the king, which made the kubbs a few points long on a phone). A client's own raise
-  camera can go.
+  them. A client needs no raise camera of its own.
 - `frame`: the raiser's side, the frame every pose is in.
 - `players`: the raising side's players as a `thrower` (`id, name, level, key, cpu?,
   throw?`).
@@ -1216,9 +1198,9 @@ default end. A raise naming a kubb that is not lying (a teammate raised it first
 end that cannot stand, comes back `{ ok: false, why, label }` with the match unchanged.
 `why` is one of `"not raising"`, `"not lying"`, `"no end"` or `"that end"`. On a pitch,
 any member of the defending team may raise any of the kubbs (docs/PITCH.md, `actorsFor`).
-`{ type: "raise", choice }` with no `kubb` works as before: the first kubb, by index.
+`{ type: "raise", choice }` with no `kubb` raises the first kubb, by index.
 
-### A view from one side (1.4.0)
+### A view from one side
 
 `setView({ side: "A" | "B", box?, watch? })` returns `{ side, box, watch? }`. `setView({})` turns it off
 and returns `{}`. It is modelled on the wide view and is view only: nothing in a snapshot,
@@ -1236,8 +1218,7 @@ While it is on:
   - Each output carries `view: side`, and each need `frame: side`.
 - When the other side throws, inkasts or raises, `camera` is a camera at the viewer's end
   (`camera.tune["end"]`, kind `"end"`): the eyes of a person standing just behind the
-  middle of the viewer's baseline (1.2 m back, 1.6 m up; 1.4.1, where 1.4.0 stood 3.2 m
-  back and 3 m up, or 2 m back and 5 m up on a tall box), turned toward the points it
+  middle of the viewer's baseline (1.2 m back, 1.6 m up), turned toward the points it
   keeps and fitted to `box` (frame px, default `camera.tune["end"].box`). The fit keeps
   in view:
   - for an aim: the king, the thrower and the circle
@@ -1249,7 +1230,7 @@ While it is on:
   runs from the viewer's own half to the far end. The viewer's own baseline is not kept
   (it is under the eyes), and a spot behind it (a baton gone past) is kept as one on it
   (`nearY`).
-- A recording of the other side's (1.4.1) is watched: `showAt` at t gives the camera
+- A recording of the other side's is watched: `showAt` at t gives the camera
   fitted to the whole throw turned part of the way toward the projectile
   (`camera.endFollow`: `follow`, eased in over `ease` s from the release), with the same
   eyes, lens and principal point. At t = 0 it is the fitted camera itself, so a client
@@ -1259,7 +1240,7 @@ While it is on:
   stays inside the box, the eyes are a person's on the baseline, the far end is above
   the near, and the projectile stays in the box while it is over the pitch. The side's
   own throws keep the thrower's camera.
-- With `watch` (1.13.2; `"tv"`, `"near"`, `"side"` or `"target"`, core/watch.lua since 1.13.3, which the Playdate carries too) a
+- With `watch` (`"tv"`, `"near"`, `"side"` or `"target"`; core/watch.lua, which the Playdate carries too) a
   recording of the other side's comes with a watch camera (kind `"watch"`, `shot` the angle
   shown) in place of the end camera, a function of the shown time: `near` stands 0.4 m
   behind the viewer's baseline and 0.9 m to the side away from the strike, 1.55 m up, a 40
@@ -1277,17 +1258,17 @@ While it is on:
   keep the end camera. Leave `watch` out under Reduce Motion.
 - A punishment kubb's need says `frame` (the viewer's) and `actionFrame` (the placing
   side's). Send `{ type: "punish", x, y, frame }` with x and y in `frame`, or leave out
-  `frame` and send them in the placing side's frame as before. `checkPunish(x, y, frame)`
+  `frame` and send them in the placing side's frame. `checkPunish(x, y, frame)`
   takes the same.
 - A raise action names a kubb and an end, not a place, so a raise needs no frame.
 
-### The computer's turn, fast (1.4.0)
+### The computer's turn, fast
 
 - **Watching it faster**: `frame({ dt, speed })`, where `speed` is 1, 2 or 4 (any number
   from 1 to 8 is taken). The computer's think and swing run that many times faster. Its
   throw is chosen before it is shown, so the speed never changes what it throws:
   x1, x2 and x4 give the same action in fewer frames. A person's frames ignore it. The
-  playback's own speed is `showAt`'s, as before.
+  playback's own speed is `showAt`'s.
 - **Skipping it**: `cpuPlay({ at?, recordings? })` returns `{ steps, need, view }`. It
   plays every computer throw (and the raises the engine makes between them) with no
   frames, until a person is needed or the match is over.
@@ -1298,23 +1279,23 @@ While it is on:
   - The actions are exactly the ones a watched turn makes. A watched turn and `cpuPlay`
     end on the same hash (tests/lua/session/test_cpuplay.lua).
   - Solo only: on a pitch, the computer's actions are made by the one member that throws
-    for it and are sent one by one, as now.
+    for it and are sent one by one.
   - `at` stamps every action it makes.
   - It does nothing while the throw to go is undecided: the computer's baton to go is
     made with the person's.
 
-## A shared match you do not have to trust (1.5.0)
+## A shared match you do not have to trust
 
-On a shared pitch every member applies every action (docs/PITCH.md). Until 1.5 the engine
-took any action from anyone, held no live throw to the dial, and a client that fell out of
-step took the head snapshot the last actor uploaded. A security review proved, each with a
-probe, that a player could throw the other team's baton at the king and win, resign for the
+On a shared pitch every member applies every action (docs/PITCH.md). `apply` alone takes
+any action from anyone and holds no live throw to the dial, and a client that falls out of
+step may take the head snapshot the last actor uploaded. A security review proved, each
+with a probe, that a player could then throw the other team's baton at the king and win, resign for the
 other team, throw anything inside crash bounds, make every computer throw as host, replace
 the whole match with a made-up finished one (a forged "Team A won" snapshot passed the
 strict name check and wrote a game file with `[Win "Team A"]`; an impossible board restored
-too), and see the other side's baton to go before choosing its own. 1.5.0 gives a client
-what it needs to refuse each of those. Every addition is additive: a client that does not
-call them plays exactly as before.
+too), and see the other side's baton to go before choosing its own. The calls below give a
+client what it needs to refuse each of those. They only add: a client that does not call
+them plays as `apply` alone allows.
 
 | Call | Returns |
 | --- | --- |
@@ -1408,7 +1389,7 @@ its commitment holds.
   The bounds are the largest the engine can give ("What a server can prove": "What it
   cannot prove").
 
-### Saving a match and checking its hash (3.0.4)
+### Saving a match and checking its hash
 
 When `engineVersion.features` includes `"snapshotWithHash"`, callers that need both
 values can capture them with one serialization. Save `snap` verbatim, including number
@@ -1420,7 +1401,7 @@ the paired call under wasmoon at 10 and 120 actions of the same seeded game. It
 alternates order, warms up for 20 pairs, checks every reply and reports median and
 95th percentile time for 120 pairs. Timing is informational.
 
-### Snapshot transfers (1.9.0)
+### Snapshot transfers
 
 The engine advertises `snapshotTransfer` in `engineVersion.features`. A live
 pitch client can call `snapshotTransfer { snap? }` for the head it is about to
@@ -1439,9 +1420,9 @@ text. Older engines continue to exchange their canonical snapshots.
 
 ### Rebuilding a match: `rebuild`
 
-A client that is out of step (a gap, a refused action, a hash that differs) used to take
-the head snapshot as it came. `rebuild` makes the match again instead, from its start and
-its log, under the same checks:
+A client that is out of step (a gap, a refused action, a hash that differs) does not take
+the head snapshot as it comes: `rebuild` makes the match again, from its start and its
+log, under the same checks:
 
 ```
 rebuild({
@@ -1490,7 +1471,7 @@ What a client does with it ("Out of step"):
    action), stops sending actions for it, and offers to leave or to start again. It never
    adopts the head.
 
-### The snapshot names its engine (1.5.0)
+### The snapshot names its engine
 
 The snapshot keeps version 1 (`session.snapshotVersion`, `engineVersion().snapshotVersion`):
 its format is the one every engine reads, with one added field, `engine: { name:
@@ -1504,15 +1485,14 @@ given to the engine's shape (`session/shape.lua`), before any of it is used or t
 tables are put back on it, and refuses with a `why`:
 
 - no `engine` (every snapshot from 0.1 to 1.4): `"a snapshot from engine 1.4 or older (it
-  names no engine); this engine is 1.5.0: restore it on the engine that made it"`. No
-  snapshot made by a 1.5 engine lacks it (1.5.0 was not released before this), so none is
-  lost; a version other than 1 is refused too;
+  names no engine); this engine is 1.5.0: restore it on the engine that made it"`; a
+  version other than 1 is refused too;
 - another engine's name; another major.minor: `"a snapshot of an engine 1.4 match; this
   engine (1.5.0) plays 1.5 matches: restore it on 1.4"`;
 - a number that is not finite, nesting past 24 or more than 200,000 values;
 - a phase the rules do not know; attacker and defender not one side each; a turn past
   2,000, batons past 6, throws past 10,000, settle counts past 10, a round past 1,000;
-- not exactly the kubbs a game has (five a side, `a1`.. and `b1`..; since 2.1.1 a game with `rules`, 2.1.0's Kid game, is refused),
+- not exactly the kubbs a game has (five a side, `a1`.. and `b1`..; a game with `rules`, 2.1.0's Kid game, is refused),
   a kubb of no known kind, half or place, a base kubb out of its own half or out of play (a
   base kubb is on the pitch, or in hand once knocked down); queues naming kubbs the game
   does not have, or one twice;
@@ -1526,10 +1506,10 @@ The shape check cannot know that the match was played: a well-formed "over, Team
 snapshot is well formed. Only a rebuild from the log can tell, which is why a client
 verifies a head it is offered instead of adopting it.
 
-### The blind throw to go (1.5.0)
+### The blind throw to go
 
-The throw to go is meant to be blind, but on a pitch the second thrower received the
-first baton's action before choosing its own. In a match started with `togo: true,
+The throw to go is meant to be blind, but on a pitch an open baton to go reaches the
+second thrower before it chooses its own. In a match started with `togo: true,
 togoBlind: true` it is thrown by commit and reveal:
 
 1. A person's release does not send the baton. `frame` returns `held: { side, round }`
@@ -1547,7 +1527,7 @@ togoBlind: true` it is thrown by commit and reveal:
    refused (`"waiting for the other side's commitment"`) until every person's side has
    committed, and (`"not the baton committed"`) unless it is exactly the baton and salt
    committed. Then the baton is taken as an open one is (its own refusals too), and the
-   computer's baton, if any, is made after the people's, as before.
+   computer's baton, if any, is made after the people's.
 
 The two actions:
 
@@ -1598,7 +1578,7 @@ side, seq }`. `play` is the play's id in core/plays (absent when no play covers 
 throw. `{}` after a person's action (a throw, a raise, a baton to go) and after a restore.
 It is read only, made again from the throw's set-up and seed when asked, so every client
 gives the same reasons whoever threw; never in the snapshot or hash. The raise's reasons
-(`cpu.raise`) are not given yet.
+(`cpu.raise`) are not given.
 
 ### What the engine cannot do
 
@@ -1613,7 +1593,7 @@ gives the same reasons whoever threw; never in the snapshot or hash. The raise's
 - **Know presence.** A host may stand in for either side; only the server knows whether
   that side's player was connected.
 
-## Sliced throws (1.7.0)
+## Sliced throws
 
 A throw is computed whole at the release: the world is run to rest in the call that makes
 or applies the throw, and so is every throw a checked `applyFrom`, `cpuPlay`, `rebuild`
@@ -1623,7 +1603,7 @@ where it runs"), three times that on a phone: the page or the app stops at the r
 A throw lasts seconds and is computed many times faster than real time, so a client can
 instead have it computed a few milliseconds a frame, ahead of the picture, and play the
 recording from the start while its tail is computed. Opt in per call; a call without
-`slice` is exactly as before.
+`slice` computes the throw whole.
 
 **What is guaranteed.** Slicing changes when the work is done, never what is computed.
 The job runs the very code the call runs, in the same order, in a coroutine
@@ -1643,8 +1623,8 @@ and every recording with the unsliced run, and that run with tests/golden/hashes
 
 | Call | Argument | Returns |
 | --- | --- | --- |
-| `frame` | `{ ..., slice }` | On the release: `{ event, action, dial, inFlight: true, flight }` at once (the action is the one to send); no `recording`, `need`, `camera` or `aim` yet. Without a release, as before. |
-| `apply` | `{ a: <action>, slice }` (the action itself, as before, is unsliced) | `{ inFlight, flight }`, or apply's answer when the first slice completed it |
+| `frame` | `{ ..., slice }` | On the release: `{ event, action, dial, inFlight: true, flight }` at once (the action is the one to send); no `recording`, `need`, `camera` or `aim` yet. Without a release, as without `slice`. |
+| `apply` | `{ a: <action>, slice }` (the action itself is unsliced) | `{ inFlight, flight }`, or apply's answer when the first slice completed it |
 | `applyFrom` | `{ a, from, ctx, check, slice }` | `{ inFlight, flight }`, or applyFrom's answer |
 | `cpuPlay` | `{ at?, recordings?, slice }` | `{ inFlight, flight }`, or cpuPlay's `{ steps, need, view }` |
 | `rebuild` | `{ ..., slice }` | `{ inFlight, flight }`, or rebuild's answer (with `use`, the rebuilt match becomes the session when it completes, not before) |
@@ -1684,12 +1664,12 @@ One job at a time per Lua state, bound to the session it runs on. Until it compl
 | `new`, `restore`, `restorePractice`, `replayLoad` | Taken: they replace the session, and the job goes with it (it is dropped, never completed). |
 
 A client that goes to the background or closes mid-throw calls `finish`: the throw
-completes synchronously, as it did at the release before. Where a host has no frames to
+completes synchronously, as an unsliced throw does at the release. Where a host has no frames to
 give (a hidden tab's timer, the computer's turn played unattended), call without `slice`.
 
 ### The cost (wasmoon 1.16.0 under Node, an Apple M4 Pro; `make slicebench`)
 
-`tools/slicebench.mjs` (the pointer tune, so since 1.7.0 the faithful set) steps each of
+`tools/slicebench.mjs` (the pointer tune, so the faithful set) steps each of
 tools/impactbench.lua's throws a slice a frame and plays the picture from the release at
 60 frames a second, slowed around the hit as the clients play it; and plays three computer
 matches through `kubbCall` sliced and unsliced. The phone is estimated by giving each slice
@@ -1767,7 +1747,7 @@ Other browsers see the same think and arm and then hold at the release until the
 arrives.
 
 Calls are cheap: `frame` is well under a millisecond; the release (the whole throw is
-simulated to rest) is a few milliseconds natively. Since 1.7.0 the release can instead
+simulated to rest) is a few milliseconds natively. The release can instead
 return at once and the throw be computed a few milliseconds a frame (`frame { slice }`,
 then `advance` each frame before `showAt`; "Sliced throws", above).
 
@@ -1834,7 +1814,7 @@ gives the same floats everywhere. What the session adds:
   `mix(seed, purpose, n) = ((seed * 0x9E3779B1) ~ (purpose * 0x85EBCA6B) ~ (n *
 0xC2B2AE35)) & 0x7fffffff`, fed to `core/autothrow.rng`. Purposes: 1 the computer's
   choice (n = throws so far), 2 the wind's turn (n = turn), 3 the gusts (n = throws); 21
-  the pitch (n = 0; 1.8.0, "The pitch").
+  the pitch (n = 0; "The pitch").
   The computer chooses with `autothrow.choose(setup, rng, cpuScatter)`, with no level,
   as the Playdate's match does.
 - **JSON is deterministic.** Sorted keys, integers as integers, floats as the shortest
@@ -1886,10 +1866,9 @@ What a throw did, for the renderer and for a replay:
 
 `result.flag` is the throw's words for a baton: `"HELICOPTER"` (an illegal baton by the
 standard rules), `"<n> DOWN"`, `"MISS"`; none for a kubb thrown in (its `restText` is its
-line). `down` is the pieces it toppled. (From 0.17.0 to 2.1.0 a Kid match's king knocked
-down early and stood back up was no kubb down; Kid mode left the engine in 2.1.1.)
+line). `down` is the pieces it toppled.
 
-`result.arrival` (1.8.0) is how a baton met the first piece it touched, read from the world as
+`result.arrival` is how a baton met the first piece it touched, read from the world as
 the contact was found (`throw.arrivalOf`): `att`, its attitude in its turning plane folded to a
 line, degrees to the hundredth (0 upright, 90 level and end on, under 90 not yet turned level,
 over 90 turned past it), and `turn`, a word for it: `"SQUARE"` within 20 degrees of level,
@@ -1899,7 +1878,7 @@ piece. It is the flight's, the same on every client, and in no action or hash of
 `bodies` holds every body that moved, from its first moving frame. `poses` is a flat
 array of integers, 7 a frame (`x y z qw qx qy qz` times `poseScale`, 1e5): pose j is
 frame `start + j`, at time `(start + j) * frameDt`. Before `start` a body is where
-`items` has it; after its last pose it stays there. From 1.8, each drawable
+`items` has it; after its last pose it stays there. Each drawable
 `showAt` frame includes `projectileIds`, identifying the thrown piece among the
 posed items, including during a sliced flight. A combined throw to go lists the
 participating batons in A then B order. Changing the view preserves these IDs. `showAt` does this interpolation and
@@ -1908,17 +1887,15 @@ playback speed curve: full speed until `from`, `rate` from `hit` to `full`, back
 speed by `to`. `bursts` are known in full at the release (see below), so `sure` is true
 and `takenBack` false on the web; the fields stay so the format matches render/burst.
 
-Since 0.7.2 a match's `ruling` carries codes beside its words, so a reader need not parse
+A match's `ruling` carries codes beside its words, so a reader need not parse
 the English: `parts` one `{ code, n? }` per part of the line, `code` and `n` the first
 part's, `winner` the side that won when the throw ended the match. A baton's codes:
 `miss`, `kingMiss`, `field` (n kubbs), `base` (n), `helicopter`, `ownHalf`, `baseEarly`,
 `pushedOut`, `kingWin`, `kingEarly`, `resigned`. A kubb's: `inForNow`, `outForNow`,
 `ownHalfOut`, then at the round's last kubb `in` (n thrown), `rethrow` (n), `punish`
-(n), `lowered`, `rescue` (n), `ownHalf`, or `kingKubb` (the king toppled). The words are
-as they were. (From 0.15.0 to 2.1.0 a Kid match added `kingUp`, `helicopterCounts` and
-`placed`; Kid mode left the engine in 2.1.1, and no ruling carries them.)
+(n), `lowered`, `rescue` (n), `ownHalf`, or `kingKubb` (the king toppled).
 
-Since 0.4.1, `timeline.contacts` lists wood-on-wood strikes in physics time
+`timeline.contacts` lists wood-on-wood strikes in physics time
 (seconds from release). Each `{t, a, b, idA, idB, strength}` gives both body
 kinds and IDs. Keep the first positive normal impulse per unordered pair per
 throw. Of its points in that same solver step use the largest peak impulse,
@@ -1932,7 +1909,7 @@ unchanged.
 
 ### Ground impacts
 
-Since 0.14 a scene may ring, puff or spray where something meets the ground (the Techno
+A scene may ring, puff or spray where something meets the ground (the Techno
 scene's catalogue entry has `ring: true`). `setImpacts({ on: true })` asks for it: from the
 next throw each recording's `timeline.impacts` lists, for the throw being shown, each time
 a piece met the ground hard enough to matter, in time order:
@@ -1974,7 +1951,7 @@ rings, the strongest (by `speed`) the baton's skip at 1.53 s.
 
 ## Scenes
 
-Since 0.14 the engine owns the scenes (core/scenes; Jamie, 2026-11-21: "a Scene should
+The engine owns the scenes (core/scenes; Jamie, 2026-11-21: "a Scene should
 have an allowed set of surfaces and pitch types"). `scenes()` returns the catalogue:
 
 | id | name | surfaces (default first) | sets | flags |
@@ -1993,9 +1970,8 @@ The three rows are identified by `group` (`everyday`, `demanding`, `unreal`) in
 display order. `still` is true for Court and Mars. Their games use no wind. The
 pitch descriptor includes board or rock geometry for renderers.
 
-`choices` is the option keys a scene leaves to the player (`[]` for every scene since
-1.10.0, when Black & White became grass alone: a scene, its surface and its set are one
-unit): show a Surface row (or a Kubbs row) only where it names one, or
+`choices` is the option keys a scene leaves to the player (`[]` for every scene: a
+scene, its surface and its set are one unit): show a Surface row (or a Kubbs row) only where it names one, or
 build the card from `pitch.optionRows` (docs/PITCH.md). `dark`: a night sky, draw light on
 dark. `ring`: a ground impact rings ("Ground impacts"). `mono`: black and white only (the
 Playdate's own look). `sweden` and `wisconsin` are in no scene; an older match or save
@@ -2007,7 +1983,7 @@ flat and electronic, the same throw doing the same thing every time, pieces glid
 farther than on grass and stopping dead when slow. A client needs nothing for it beyond
 drawing its scene; the game file's Surface line reads `Grid`.
 
-## Wood (1.13.5; the scenes' colours 1.13.7; the stake, the lines and the names 1.13.8)
+## Wood
 
 The pieces as 3D models (core/wood.lua; Jamie, 2026-12-04: "the models themselves should be
 in the engine"). No session is needed and a job in flight does not refuse them.
@@ -2021,7 +1997,7 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   The King also supplies `crownDepth`, `crownTip` and `crownGroove` in
   meters and a normalized `crownProfile`. See [piece checks](PIECES.md).
 - `kubbCall("wood.piece", { kind, set, look, team })` -> `{ kind, size, mesh, paint }`.
-  `kind` is `kubb`, `king`, `baton` or `stake` (since 1.13.8). `size` is the piece as the
+  `kind` is `kubb`, `king`, `baton` or `stake`. `size` is the piece as the
   engine plays it with the tune in force. The 3.2 pointer and touch tunes
   return `{ w, h, bevel, sideRadius, endRadius }` for a block, with `bevel = 0`.
   Batons and stakes return `{ length, r, rim }`. All lengths are in meters.
@@ -2049,13 +2025,13 @@ in the engine"). No session is needed and a job in flight does not refuse them.
 - `kubbCall("wood.sets")` -> `{ sets, order, names }`: each painted set's `bands` (`[from,
   to, rgb]`, of the height from the foot), `head`, and the `detail` and `emblem` a flat
   client draws; `order` every set id, classic (plain wood) first, and `names` each one's
-  name to show (since 1.13.8).
-- `kubbCall("wood.field", { advantageY })` -> core/field's `describe` (1.13.8): the
+  name to show.
+- `kubbCall("wood.field", { advantageY })` -> core/field's `describe`: the
   pitch's painted lines as `lines` (`[x0, y0, x1, y1]`, each along an axis, `lineWidth` m
   wide: the sidelines, the baselines, the centre line's dashes, then the advantage line's
-  when given; 2.1.0's `kidY` went with Kid mode in 2.1.1), the `stakes` (`{ x, y }`), and `halfWidth`, `length`,
+  when given), the `stakes` (`{ x, y }`), and `halfWidth`, `length`,
   `center`, `stakeRadius` and `stakeHeight`, in world metres (y from Team A's baseline).
-- `kubbCall("wood.palette", { scene })` -> `{ scene, palette }` (1.13.7, core/palette.lua):
+- `kubbCall("wood.palette", { scene })` -> `{ scene, palette }` (core/palette.lua):
   what the scene paints, the web's values. An id the catalogue does not have answers Park's
   (`scene` says which). With no scene, `{ scenes }`, every scene's. A palette is
   `{ ground, wood, stake, ink, kingMark }` (Black & White adds `batonShade`): `ground`'s
@@ -2066,10 +2042,10 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   a glowing piece). Every colour is an 0xrrggbb integer; a key ending in `Alpha` is that
   colour's opacity, present only where it is not opaque. The 3D pieces' own paint stays
   `wood.piece`'s.
-- Since 1.13.13 a palette also has the rest of what the web paints the scene with, at its
+- A palette also has the rest of what the web paints the scene with, at its
   values (src/render/palette.js and its scenes' modules, 2026-12-08), for a client that
   draws as much: `sky` (`top`, `low`, Camping's `mid`: the sky's gradient, where
-  `ground.sky` is what the ground fades to), `cone` (the Kid line's cones, unused since 2.1.1 and kept through 2.1.x so a served look agrees with 2.1.0: `cone`, `band`,
+  `ground.sky` is what the ground fades to), `cone` (the Kid line's cones, unused: the paint stays so a served look agrees with 2.1.0: `cone`, `band`,
   `ink`; Park, Beach, Snow, Tournament), Camping's `kingWood` (the king's glowing tones) and
   `baton` (a baton by moonlight), Techno's `team` (`A` and `B`: `lit`, `dim` while the
   piece lies, `deep`, `dimDeep`), `kingDim` and `baton` (`edge`, `body`, `core`), and
@@ -2082,10 +2058,10 @@ in the engine"). No session is needed and a job in flight does not refuse them.
   see-through pitch measured over its floor, Mars's kept 2.8 (`palette.LINE_KEPT`), Black &
   White not measured. The bundled palette keeps it (test_wood) and `look.apply` refuses a
   look that breaks it.
-- Under a served look (`look.apply`, "Look" below, since 1.13.12) `wood.palette`,
+- Under a served look (`look.apply`, "Look" below) `wood.palette`,
   `wood.sets` and `wood.piece` answer with its colours.
 
-## Look (1.13.12)
+## Look
 
 How the game looks, as one document a host serves (session/look.lua; Jamie, 2026-12-08:
 "judiciously move those static definition items into data that we serve"): the scenes'
@@ -2128,10 +2104,9 @@ What `look.apply` (and `look.make` for its part) takes, strictly:
 - only scene and set ids this engine has, and in each only the keys the bundled entry has;
   a part may leave any key out (the bundled value stays);
 - a colour an integer 0 to 0xffffff; a key ending in `Alpha`, and `reflect`, a number 0 to 1;
-- a list of colours (since 1.13.13, in a scene's `scenery`) whole: an array as long as the
+- a list of colours (in a scene's `scenery`) whole: an array as long as the
   bundled one, each a colour;
-- every field line still readable on the pitch under it (since 1.13.13,
-  `palette.linesRead`: 3:1, Mars's 2.8, a see-through pitch over its floor);
+- every field line still readable on the pitch under it (`palette.linesRead`: 3:1, Mars's 2.8, a see-through pitch over its floor);
 - what is not paint (`gridEvery`, the flags `noSpeck` and `mono`) only as the bundled look
   has it;
 - a set's `bands` a list of 1 to 8 `[from, to, rgb]` with 0 <= from < to <= 1, its
@@ -2149,7 +2124,7 @@ A new scene, set, key, detail or emblem is an engine release first; a served loo
 newer engine that has one is refused whole by an engine without it, which keeps its
 bundled look.
 
-## Badges (2.1.0)
+## Badges
 
 What a player earns across their matches, worked out the same way by the api and every
 client (session/badges.lua, session/badgefacts.lua; docs/BADGES.md has the badges, their
@@ -2164,7 +2139,7 @@ does not refuse them. Nothing a match reads changes: no hash moves.
   not rebuild on this engine or is not over at its end.
 - `kubbCall("badges.count", { matches, season? })` -> `{ badges = [ { id, family, count,
   level?, next? } ], levels, adornment }`: one player's badges from their records,
-  oldest first (Win streak reads the order; since 2.1.2).
+  oldest first (Win streak reads the order).
 - `kubbCall("badges.diff", { before, after })` -> `{ changes = [ { id, family, name, from?,
   to } ], adornment = { from, to } }`: the levels gained (never lost).
 - `kubbCall("badges.season", { date } | { season })` -> `{ ok, season, start, ends }`: a season
@@ -2226,13 +2201,13 @@ What a bot says (banter.MOMENTS, banter.ANSWERS; each a chance and a short list 
   after `delay`; drop it if a person's throw has started by then. Bots own no chips and earn
   nothing: nothing is counted, tallied or sent to a pitch server.
 
-## The pitch (1.8.0; flat since 1.11.0)
+## The pitch
 
 Under the pointer and touch tunes (the web and the iPhone; `world.tune.ground`, put in by
 tune/faithful.lua) a match is played on a pitch of its own: a place with a material and
-what stands on it (core/ground; docs/notes/physics.md "The pitch"). Since 1.11.0 every pitch
-is exactly flat, the plane z = 0. The core's defaults keep the plane with the surface's
-texture, so the Playdate plays as before.
+what stands on it (core/ground; docs/notes/physics.md "The pitch"). Every pitch is exactly
+flat, the plane z = 0. The core's defaults keep the plane with the surface's texture,
+which is what the Playdate plays on.
 
 - **One pitch a match, from its seed.** `mix(seed, 21, 0)` (purpose 21,
   `session.GROUND_PURPOSE`) seeds it; the scene sets its patches (core/scenes entries'
@@ -2241,15 +2216,14 @@ texture, so the Playdate plays as before.
   replay and a `rebuild` stand on the same pitch. Practice plays seed 0's pitch of its scene. Black & White takes
   Park's (it plays grass alone). The Tournament's neighbouring pitches
   play on the plane (they are scenery).
-- **It never changes during a match (1.10.0).** Nothing a throw does marks the ground: the
+- **It never changes during a match.** Nothing a throw does marks the ground: the
   pitch at the last throw is the pitch at the first, and a snapshot carries no ground state.
   Fetch `ground` once a match (and again after `new`, `restore`, a practice surface change or
   a replay of another match).
 - **What it does.** Each surface's own contact (how sand, grass, snow, foam, grid and
   regolith stop, grip and return wood), and where the scene has them, the material's patches
   (harder and softer ground, thicker and thinner turf) set each contact's friction, bounce
-  and yield and a lying piece's drag. There is no fall, relief or root (1.8.0 to 1.10.0 had
-  them): a kubb set down stands plumb on z = 0. The drilled kubb is not caught by rule on
+  and yield and a lying piece's drag. There is no fall, relief or root: a kubb set down stands plumb on z = 0. The drilled kubb is not caught by rule on
   this ground (`world.tune.deadLanding = 0`): it stops, skids, kicks or tumbles by its
   contact.
 - **Drawing it.** Feature `"ground"` in `engineVersion().features`. `ground({ step })`
@@ -2260,10 +2234,10 @@ texture, so the Playdate plays as before.
   A's world frame: x across, y from A's baseline to B's), row by row along y, each row along
   x (sample (i, j), counted from 0, is index j nx + i + 1). `hard` and `thick` are the
   material in hundredths, -100 (soft, thin) to 100 (hard, thick), 0 everywhere on a pitch
-  of one material (Beach, Court, Techno). All integers. Since 1.11.0 `flat` is always true,
-  `top` and `bottom` are 0 and every entry of `h`, `slopeX` and `slopeY` (the height in mm
-  and its change in mm a metre, 1.8.0 to 1.10.0) is 0: they are kept, one a sample, so a
-  1.10 client works unchanged (docs/CLIENTS.md "1.11.0"). Cache this grid for the installed
+  of one material (Beach, Court, Techno). All integers. `flat` is always true, `top` and
+  `bottom` are 0 and every entry of `h`, `slopeX` and `slopeY` (a height in mm and its
+  change in mm a metre) is 0: they are kept, one a sample, so a client that reads them
+  still works (docs/CLIENTS.md "1.11.0"). Cache this grid for the installed
   pitch. A client in Team B's view frame turns it as it turns everything (core/frame). The
   pieces' heights (`z` in the items and the recording) are on the plane z = 0.
 - **Fixed obstacles.** A pitch with fixed boxes includes `pitch.obstacles`. Each entry
@@ -2282,7 +2256,7 @@ its values into the core's tables. The pointer tune (`tune/pointer.lua`, the web
 - **core/swing**: `swingStartDps` 300 (core 200: a pointer let down by hand drifts back
   at 300 to 400 deg/s), `speedWindow` 3 frames (core 2: at 60 fps two frames are 33 ms and
   one empty coalesced pointer frame would read as a stop), `releaseStopDps` 150 (kept),
-  `fullFlickDps` 1200 (core 1000: a pointer flicks faster than a crank; 1500 at first, lowered after the browser sweeps in the web's docs/CLIENT.md), `pullFrames` 3
+  `fullFlickDps` 1200 (core 1000: a pointer flicks faster than a crank; set by the browser sweeps in the web's docs/CLIENT.md), `pullFrames` 3
   (the same 50 ms as the core's 2 device frames), `roughFull` 4.0 (core 3.0: coalesced
   events make an honest drag look rough), `maxSamples` 600 (10 s at 60 fps).
 - **core/autothrow** uses `plan.timedLaunch` on Standard in 3.2. The
@@ -2307,7 +2281,7 @@ uses the same settings. A core-only Playdate build uses its own defaults.
 
 - **The whole throw is known at the release.** The Playdate simulates the flight while
   it plays it, paced by the device; the web runs it to rest in the release call and
-  plays the recording back in real time (or, since 1.7.0, a slice a frame ahead of the
+  plays the recording back in real time (or a slice a frame ahead of the
   picture, "Sliced throws": then, until the throw is complete, `showAt` decides as the
   Playdate does and the finished throw's answer replaces it). So bursts are decided with the end known: a
   burst is shown only for a piece that ends toppled (never shown and then taken back),
@@ -2359,15 +2333,15 @@ the sequential random generators.
   (a crowded raise searched in slices among them), and the player's session's snapshots
   and recordings unchanged by neighbours run in the same Lua state. The wasmoon test pins
   one seed's events by their hash.
-- Badges (2.1.0): `tests/lua/session/test_badges.lua` (desktop) and
+- Badges: `tests/lua/session/test_badges.lua` (desktop) and
   `tests/node/badges.test.mjs` (wasmoon): the season rule, counting, `diff`, the adornment,
   and a match's facts against its sheet, the same text in two Lua states (docs/BADGES.md
   "Tests").
 - Computer players: `tests/lua/session/test_computers.lua`: names, the throwing order
   with mixed teams, each computer at its own level, team decisions, the thrower action,
-  no Kid and the refusals, the old `cpu` option, the game file and names.check, one device,
+  no Kid and the refusals, the match's `cpu` option, the game file and names.check, one device,
   and a host change mid-throw.
-- A shared match you do not have to trust (1.5.0): `tests/lua/session/test_trust.lua`
+- A shared match you do not have to trust: `tests/lua/session/test_trust.lua`
   (each attack of the security review refused: a throw, a raise and a baton to go for the
   other side, a resignation for the other team, an observer's action, a forged computer
   throw, a throw off the dial, a forged head, an impossible board, a start that is not a start, a 1.4 snapshot and another
@@ -2377,8 +2351,8 @@ the sequential random generators.
   `tests/pitch/vectors-1.5/`) and `tests/node/trust.test.mjs` (the calls from the bundle
   under wasmoon, between two Lua states, and SHA-256 against Node's).
 - `make golden-check`: the golden hashes, the gate for hash-neutral changes
-  (docs/DETERMINISM.md). m20 and m21 (0.17.0) are a person with a computer partner and a
-  team of computers at mixed levels. Since 1.5.0 every throw and baton to go of the corpus
+  (docs/DETERMINISM.md). m20 and m21 are a person with a computer partner and a
+  team of computers at mixed levels. Every throw and baton to go of the corpus
   is held to the live check as it is played; m28 and m29 are the checked apply with a
   rebuild and the blind throw to go.
 

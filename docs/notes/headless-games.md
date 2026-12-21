@@ -1,7 +1,7 @@
 # Headless games
 
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+The hard rules are in `AGENTS.md`; this file keeps the detail. Paths are from the repo
+root.
 
 ## Headless games
 
@@ -16,11 +16,11 @@ another player (`changeThrower`, `changeInkaster`, from a generator of their own
 throws are the same without them), and every sheet is checked with `order.checkSheet`.
 `tests/fixtures/games/` holds thirteen generated games (a six-a-side and a two against
 four among them), the two hand-written ones and one physics match with positions
-(`tools/physmatch.lua --n 40 --seed 2`, six against two); `make test` gates them. They were
-written in notation 1 and rewritten once in Notation 2's canonical form when the writer
-moved to it, their `(@ x,y)` positions turned into position lines by the same rules the
+(`tools/physmatch.lua --n 40 --seed 2`, six against two); `make test` gates them. They are
+in Notation 2's canonical form, their positions in position lines by the same rules the
 writer uses (`notation.positionLines`); `tests/fixtures/legacy/` keeps the physics match
-as it was written, for `core/gamefile`'s reading of files older clients wrote.
+as first written, in notation 1 with `(@ x,y)` positions, for `core/gamefile`'s reading of
+files older clients wrote.
 `tools/games.lua` and `tools/physmatch.lua` write each game's `<name>.places.json` beside
 it (`tools/sheetplaces.lua`: the places the score sheet kept, in the engine's frame), and
 the gate reads the file's position lines back against them ("The round trip" in
@@ -30,7 +30,7 @@ so games have kubbs knocked in before the round is judged; `make games` prints
 `knockedIn`/`knockedOut` and the sheets' `R`, `P`, `Q`, `N` counts.
 
 `core/autothrow.lua` is the computer thrower, and it throws the player's way (DESIGN 4):
-for a match setup it picks a target (since 0.11.1 by `cpu.decide`, docs/notes/computer-player.md), stands behind it (`plan.stance`), takes the default arc
+for a match setup it picks a target (by `cpu.decide`, docs/notes/computer-player.md), stands behind it (`plan.stance`), takes the default arc
 (`plan.arcFor`), solves the plan at a level (`plan.solve` with `autothrow.cpuLevel`,
 `autothrow.tune.level`, club; "The computer's levels" under "Real games"),
 makes a synthetic swing (`autothrow.swing`: core/swing's result fields with seeded mistakes)
@@ -41,13 +41,12 @@ fields (`x, y, swivel, loftDeg, speed, tumbleRate, tilt, legal`), the solve as `
 (`markerX`, `markerY` from the line, and world.launchDrill's `noseDown, rollLand, spin,
 wobble`); `autothrow.launch(w, s, a)` puts it into a world. Batons go at the
 nearest live target's center, or among field kubbs down the lane with the most of them
-("Tuned toward the real games" below) (from the advantage line, but never nearer than `minRange`: 2
-m until 0.9, when a slow lofted baton under 2 m nearly always missed, 0.25 m since the
-point-blank throw; the king from the baseline). Kubbs
+("Tuned toward the real games" below) (from the advantage line, but never nearer than `minRange`, 0.25 m; the king from the
+baseline). Kubbs
 are drilled at the drill arc to the basket (Jamie, 2026-11-14): the corner of the far half
 nearest the centre line by a sideline (`basketX`, `basketY`), the one that already has more
-field kubbs near it, so a turn's kubbs group and one that runs goes out for a rethrow; since
-2026-11-16 to the clear spot nearest the basket (`autothrow.spot`), not onto the kubbs
+field kubbs near it, so a turn's kubbs group and one that runs goes out for a rethrow; to
+the clear spot nearest the basket (`autothrow.spot`), not onto the kubbs
 already there: in a line along the throw when the turn has 2 or 3 kubbs to throw, in a
 cluster round the first ones when it has `clusterFrom` (4) or more (Jamie's words in
 "Drilling"). It aims short by the drill's run on (`plan.solve` with `q.surface`, so
@@ -58,19 +57,11 @@ swing's mistakes (`scale` multiplies them all; 0 is the clean swing): backswing 
 power) except `softChance` 5% between 850 and 1000 (short), shake even between 0 and
 `shakeMax` 0.22 except `shakyChance` 1.5% between 0.25 and 0.6, pull either way; then
 `plan.launch` with `nerves` drawn from the same stream (the player's nerves, "Nerves";
-none at scale 0). Before the nerves (2026-11-16) the sds were 5, 9 and 0.44 and the swing
-was the only error, multiplied by the range ("Tuned toward the real games"). Measured with physics on grass at club
-(2026-11-15, 300 to 400 throws each): a base kubb from 8 m 41%, a field kubb from 2 to 5 m
-56 to 59%, the king from 4 m 49%, 1% helicopters; a drill rests 0.29 m from the basket on
-average, 3% out. Over 40 physics matches (seed 2): 25.3 turns a game, batons hit a base
-kubb 45% and a field kubb 59% of the time, 1% helicopters, 2% of drilled kubbs rethrown,
-30 won on the king and 10 resigned at the turn limit (the old lobbing thrower over 20:
-5 resigned). `tools/physmatch.lua` prints these counts after its games. After the baton
-hits pass ("Physics", "Baton hits"; `tools/batonprobe.lua --rates 400`, its own set-ups):
-base kubbs 44% -> 48%, a field kubb 2 to 5 m out 64% -> 71%, the king 51% either way;
-40 physics matches (seed 2) 20.4 -> 25.9 turns, base 42% -> 48%, field 58% -> 61% (more
-kubbs knocked down means more come back as field kubbs, so games run longer).
-After the tight groups ("Tuned toward the real games", 2026-11-16) 150 physics matches
+none at scale 0). Measured with physics on grass at club (2026-11-15, 300 to 400 throws
+each): 1% helicopters; a drill rests 0.29 m from the basket on average, 3% out. The baton
+hit rates after the baton hits pass ("Physics", "Baton hits"; `tools/batonprobe.lua --rates
+400`, its own set-ups): base kubbs 48%, a field kubb 2 to 5 m out 71%, the king 51%.
+`tools/physmatch.lua` prints the match counts after its games. After the tight groups ("Tuned toward the real games", 2026-11-16) 150 physics matches
 (seed 2): 14.6 turns a game, batons hit a base kubb 39% and a field kubb 79%, 149 won on
 the king and 1 resigned.
 `tools/physmatch.lua [--n --seed --out --maxturns --surface --scatter --raise --level --rules --mixed -v]` plays whole matches through

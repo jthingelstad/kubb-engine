@@ -1,7 +1,7 @@
 # Rules engine, notation and throwing order
 
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+The hard rules are in `AGENTS.md`; this file keeps the detail. Paths are from the repo
+root.
 
 ## Rules engine
 
@@ -41,26 +41,26 @@ local n = g:need()
     `decision = { mode, choices, ends }` from `tw.raising.options`; mode is `choice` (both
     footprints clear and in bounds), `forced` (one), `displaced` (none clear: touching the
     obstruction, II.D.5; the defender may still pick the end when both qualify).
-    Since 1.4.0 it also has `lying`: the ids of every field kubb of the half still lying,
+    It also has `lying`: the ids of every field kubb of the half still lying,
     in id order (`kubb` is the first). Any of them may be raised next.
   - `{ kind = "punish", side, kubb, half }`: the defender places a punishment kubb.
   - `{ kind = "baton", side, n, of, left, kingShot, throwY, advantageY, targets }`: `throwY`
     is the advantage line when there is one and this is not a king shot, else the baseline.
     `targets` are the standing field kubbs, else the base kubbs, else `{ "king" }`.
   - `{ kind = "over", winner, how }`.
-- Actions: `g:toss(outcome, player)`, `g:raise(choiceIndex | nil, policy, id?)` (nil = automatic; `id`
-  since 1.4.0: any id of `need().lying`, the index then into that kubb's own decision),
-  `g:raiseKubb(id, which, policy)` (1.4.0: by the end's `which`, nil the policy's),
+- Actions: `g:toss(outcome, player)`, `g:raise(choiceIndex | nil, policy, id?)` (nil = automatic; `id`:
+  any id of `need().lying`, the index then into that kubb's own decision),
+  `g:raiseKubb(id, which, policy)` (by the end's `which`, nil the policy's),
   `g:raiseAll(policy)`, `g:placePunishment(pose)` (returns false and a reason when invalid),
   `g:autoPunishment(policy)`, `g:throwBaton(outcome, player)`, `g:resign(side, player)` (only
   on the resigning team's own turn). `player` is an id or name; it defaults to the team's
   first player. Calling an action out of phase raises an error.
 - Raising policies (`tw.raising.policies`): `apart` (the game's default,
-  `g.raisePolicy`: the end farthest from other kubbs), `par` (since 0.11.2: the end that
+  `g.raisePolicy`: the end farthest from other kubbs), `par` (the end that
   leaves the attacker's batons the fewest kubbs one behind another, its numbers
   `raising.tune.par*`), `together`, `first`, or any `function(decision, ctx) -> index`.
   `g:context` gives each other kubb's `kind`, so a policy can leave base kubbs out.
-- Which side raises how (0.12.0) is not the rules' but the match's: `match.settle` raises
+- Which side raises how is not the rules' but the match's: `match.settle` raises
   each kubb with the defender's policy, `match.raisePolicy(m, side)`. The computer
   raises by its level (`core/cpu.raising`: pro `par`, club `apart`, beginner `first`, a
   stand-in for a random end) and keeps its reason in `cpu.last`; a person's side, raised
@@ -68,7 +68,7 @@ local n = g:need()
   client offers first by hand. The match knows the computer's sides from `match.new`'s
   `cpu` (the session passes it) or, failing that, from the mode `Vs Playdate` (Team B);
   `match.new`'s `raising = { A, B }` names a side's policy outright. A match that says
-  neither raises every kubb with `g.raisePolicy`, as before 0.12. The punishment
+  neither raises every kubb with `g.raisePolicy`. The punishment
   policy is a `function(candidates, ctx) -> pose`; the default puts it deep in the half and
   away from other kubbs.
 
@@ -145,10 +145,10 @@ by where every kubb lies once they are all thrown, and they come last.
 - **A rescue is judged at the end too:** an established kubb knocked out and knocked back in
   before the round ends stays where it lies, no `Q`.
 
-### Raising in any order (1.4.0)
+### Raising in any order
 
-The rules say nothing about the order in which a team stands up its kubbs. Before 1.4 the
-engine raised them in id order. Now `g:lyingKubbs()` lists every field kubb of the half
+The rules say nothing about the order in which a team stands up its kubbs.
+`g:lyingKubbs()` lists every field kubb of the half
 still lying, and `g:raiseOptions(id)` gives a kubb's decision as it lies now: the same
 `raising.options` that `need().decision` gives, read from the pitch at that moment, since
 a kubb already stood up can block another's end. `g:canRaise(id, which)` says whether a
@@ -156,7 +156,7 @@ raise would be taken, and why not: `"not raising"`, `"not lying"`, `"no end"` or
 end"`. Nothing is written on the sheet for the order: the turn line records where each
 kubb stands, whatever order it went up in.
 
-### The throw to go (1.4.0)
+### The throw to go
 
 Who throws first, thrown for before turn 1 (core/togo). Each team throws one baton from the middle of its own baseline
 at the king, both thrown blind, on their own worlds, so neither baton moves the other.
@@ -177,15 +177,13 @@ It is not part of `tw.rules`: the game starts after it. `match.setFirst(m, side,
 makes the game again with that side first (no throw has happened) and keeps the text as
 `g.firstBy`. The game file writes it as `[Engine:first "throw to go: Team A 0.42 m,
 Team B 0.88 m"]`, beside the standard `[First]`. It is a writer-owned header key, so
-pk-kubb-score's reader keeps it and nothing else changes. No to-go in Kid matches. The
-session runs the phase (docs/SESSION.md "The throw to go").
+pk-kubb-score's reader keeps it and nothing else changes. The session runs the phase (docs/SESSION.md "The throw to go").
 
 The distance thrown at, a person's circle and the computer's aim (`togo.tune`): a person's
 circle starts 1.4 m short of the king's centre, on the ground, on the lob `togo.arc()`.
-The computer aims 1.25 m short at beginner and club and 1.4 m at pro, on its level's swing
-and nerves (since 1.12.0 beginner aims 1.8 m short: its baton to go took the computer's
-current hand, whose steadier tilt sent its longer batons into the king more often; CHANGELOG
-1.12.0). These were chosen so the computer topples the king no more often than a person
+The computer aims 1.25 m short at club and 1.4 m at pro, on its level's swing and nerves,
+and 1.8 m short at beginner (the computer's current hand, whose steadier tilt sent a
+beginner's longer batons into the king more often from 1.25 m; CHANGELOG 1.12.0). These were chosen so the computer topples the king no more often than a person
 of its standing (the Gym's recorded hand, scaled x2, x1 and x0.5 for Easy, Standard and
 Hard). Over 300 batons: the person toppled 1%, 1% and 0%, the computer 1%, 1% and 0%
 (beginner, club and pro). The median gap was 0.61, 0.60 and 0.56 m for the person and
@@ -228,40 +226,6 @@ house rules like it; ours:
 - **The computer** reads a stack as kubbs in one lane (`field.roles` counts them), so it
   prefers a lane with a stack, and aims at the kubb on the ground at the usual aim height.
 
-### The Kid rules (0.15.0)
-
-> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
-> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
-> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
-
-
-A game made with `rules = "kid"` (`rules.new`, `match.new`; kept as `g.rules`, so a save
-keeps it; absent in every game before 0.15) plays the Kid rules, `rules.kid`
-(docs/notes/kid-mode.md has the owner's decision and every choice):
-
-- Three base kubbs a side, `a1`..`a3` and `b1`..`b3` at `rules.kid.baseX` (x = -1, 0, 1);
-  `rules.baseXFor(g.rules)` gives a game's spots (core/cards draws its slots from it).
-  `g:census().total` is 6.
-- `need()`'s `throwY` for a toss is the Kid line (`g:kidLineY(side)`: `rules.kid.line`, 2 m,
-  in front of the attacker's baseline), and for a baton at a kubb `g:kidThrowY(side)`: the
-  Kid line or the advantage line, whichever is further from the baseline. The king shot's
-  is the baseline. `match.setup` gives `s.kid = true`, `s.kidY` (the Kid line, view frame)
-  and `s.forwardY` from `throwY` for every kubb and every baton but the king shot. The
-  sheet's advantage (`A`) is written exactly as in a standard game.
-- `throwBaton` ignores `illegal` (a note `bN helicopter; counted (kid rules)`), and a king
-  toppled before every kubb is down is stood back up where it was (its `moved` pose is not
-  applied) with a note `bN knocked the king down early; stood back up (kid rules)`; the
-  rest of the throw is ruled as if it had stood, so its token has no `E` and the game goes
-  on. `toss` does the same for a kubb thrown in that topples the king (`a kubb thrown in
-  knocked the king down; stood back up (kid rules)`).
-- A kubb out twice joins the punishment queue as before, but `P` is not inked and the
-  punish phase places each at once (`Game:_placeFair`: `raising.fairSpot`, else the
-  standard automatic spot if no fair spot is free), with a note and `t.placed` on the
-  sheet's turn; `need()` never asks for a punishment kubb. `g.judgment.punish` still counts
-  them (match.resolve says "out twice: stood at the fair spot", code `placed`).
-- The rest of the rules (II.B.4a, II.B.7, II.B.11, II.C.4b, rescues, rethrows, raising) are
-  the standard ones.
-
 ## Notation conventions
 
 `core/notation.lua` keeps the score sheet as the engine runs and renders the game file
@@ -272,33 +236,26 @@ first, then the headers the notation defines in its order (`Event`, `Location`, 
 `End`, `Duration`, `Surface`, `Rules`, `Base kubbs "5"`, `Batons "6"`, `Opening "2-4-6"` or
 `"6"`, the teams and players, `First`, `Win`, `Scored by`), then the engine's own (`Mode`,
 `Throw Levels`) by code point, a blank line, and each turn line followed by its position
-lines (since the release after 0.13.0; files before wrote notation 1 with positions as
-`(@ x,y)` comments in a corner frame, which nothing writes now and `core/gamefile` still
-reads). pk-kubb-score owns the notation; the engine owns its writer, the rules and its
+lines. Older files in notation 1, with positions as `(@ x,y)` comments in a corner frame,
+are still read by `core/gamefile`; nothing writes them. pk-kubb-score owns the notation; the engine owns its writer, the rules and its
 statistics, and depends on pk-kubb-score one way. Times are `{ year, month, day, hour, min }` tables passed in (no `os.time` in core);
 `tw.notation.filename(start, teamA, teamB)` gives `YYYY-MM-DD-HHMM-<a>-v-<b>.txt`.
 
-- **A Kid game** (0.15.0): `[Rules "Kid rules, 2-4-6: three base kubbs; ..."]` (or "six
-  from the start") and `[Base kubbs "3"]`; no `E` for a king stood back up, no `P` for a
-  kubb stood at the fair spot (and no pitch line that turn: `t.placed`), a helicopter
-  written as what it did; notes say each (docs/notes/kid-mode.md "What the game file
-  says").
-- **`[Throw Levels]`** (since 0.13.2) names the computer's players only, each with the
+- **`[Throw Levels]`** names the computer's players only, each with the
   level it throws at: `[Throw Levels "computer pro"]` against a person, every player
   computer against computer (`"k pro, m club, playdate beginner"`), and no header when no
   computer plays (pass and play, online with people only) or the match does not say
   which side is the computer (no `cpu` and not "Vs Playdate"). `match.fileLevels` builds
   it from `match.cpuSides` and `cpu.levelName`; `notation.render` writes whatever
   `meta.levels` it is given and leaves the header out when that is empty. A level is the
-  computer's standard; a person's changes nothing in their throw (0.13.0,
-  docs/notes/throw.md "The person's meter"), so a person is not listed. Files from 0.13.1
+  computer's standard; a person's changes nothing in their throw (docs/notes/throw.md "The person's meter"), so a person is not listed. Files from 0.13.1
   and before list every player. Nothing reads the header back: `gamefile.parse` keeps it
   in `headers`, and the canonical form puts it after `Mode` by code point when present.
 
 - Player ids: lowercased name, spaces and hyphens to `_`, everything else but letters
   dropped; a taken id gets `_b`, `_c`, ... Names in headers lose quotes and brackets; player
   names also lose commas and parentheses (kubb.js splits on them).
-- **What the file writes for a player** (engine 0.7.1; Jamie, 2026-11-19: "player names in
+- **What the file writes for a player** (Jamie, 2026-11-19: "player names in
   the turns isn't ever needed unless a team has more than 1 player. And if so, it should use
   an initial not the full name"). `notation.fileIds` decides it when the file is rendered;
   the game, its saves, snapshots and the Playdate's history keep the full ids. A throw by a
@@ -319,7 +276,7 @@ statistics, and depends on pk-kubb-score one way. Times are `{ year, month, day,
   `P` = punishment kubbs (also in R), `Q` = rescues, `N` = kubbs that came to rest on another
   (capped at 5, the grammar's limit), `E` = king toppled by a thrown kubb. The rules engine
   never writes `Y` (a failed rescue is intent it cannot see); record mode does
-  (docs/RECORD.md), and `inkastBody` places it after `P` since 1.1.0. No inkast token when there was nothing to throw. `I` and `R` are inked when the
+  (docs/RECORD.md), and `inkastBody` places it after `P`. No inkast token when there was nothing to throw. `I` and `R` are inked when the
   kubb is thrown; `P`, `Q` and `N` when the round is judged, to the player who made its last
   throw (the grammar takes the letters in any order; the token always writes `IRPYQN`, as the canonical form orders them).
 - When the game ends before the inkast is done (king toppled by a kubb, or a resign), the
@@ -340,12 +297,11 @@ statistics, and depends on pk-kubb-score one way. Times are `{ year, month, day,
   `[Opening "2-4-6"]` or `[Opening "6"]` beside it for readers (kubb.js reads the batons a
   turn may have from `Opening` and `Batons`). A turn with nothing thrown in has no inkast
   token; `0I` is what `inkastBody` writes for an empty count, which the engine never has.
-- **Positions** (2026-11-16, Jamie: "the biggest limitation of the scoresheet system I
-  created is it doesn't note pitch position for anything"; Notation 2's position lines
-  since the release after 0.13.0). The sheet keeps them as data in the engine's frame
-  (`t.inkastAt[pid]` and a baton's `at`, through `Sheet:inkAt` and
-  `Sheet:baton(pid, token, at)`), exactly as before; only the file's way of writing them
-  changed, so no golden hash moved and every save loads as it did.
+- **Positions** (Jamie, 2026-11-16: "the biggest limitation of the scoresheet system I
+  created is it doesn't note pitch position for anything"; Notation 2's position lines).
+  The sheet keeps them as data in the engine's frame (`t.inkastAt[pid]` and a baton's
+  `at`, through `Sheet:inkAt` and `Sheet:baton(pid, token, at)`), and the file writes them
+  as position lines.
   - **The frame**, converted in one place (`notation.toPitch`, back with
     `notation.fromPitch`): the origin is the centre-line stake on Team A's left as Team A
     stands on its baseline facing the king (engine x = -2.5, y = 4). Across is x + 2.5,

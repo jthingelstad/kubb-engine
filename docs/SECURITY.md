@@ -4,15 +4,14 @@ What the Kubb Engine believes, what it checks, and what it cannot check. Written
 client engineer wiring the engine into a game, and for a player who wants to know how far
 an online match can be trusted. Every call named here is described in full in
 docs/SESSION.md ("A shared match you do not have to trust", "What a server can prove",
-"Names") and docs/PITCH.md ("A match you do not have to trust"); the releases that brought
-them are 1.4.2 and 1.5.0 in [CHANGELOG.md](../CHANGELOG.md).
+"Names") and docs/PITCH.md ("A match you do not have to trust").
 
 ## In short
 
 In an online match there is no referee holding the real game. Every player's own copy of
 the engine plays the whole match, every action from every player, and the copies agree
 because the engine gives the same result from the same inputs on every device
-(docs/DETERMINISM.md). Since 1.5.0 each copy also checks what it is sent: that the player
+(docs/DETERMINISM.md). Each copy also checks what it is sent: that the player
 who sent an action may make it, that a person's throw is one the throwing dial could make,
 that the computer's throw is the computer's own, and that a match it is handed was really
 played from its start. A copy that is sent something it refuses says the match is out of
@@ -84,8 +83,8 @@ applyFrom({ a: <the action>, from: <the sender's member id>, ctx: { host }, chec
 
 ## A state you are offered
 
-A client out of step (a gap, a hash that differs, a resync's `full: true` answer) used to
-take the head snapshot the last actor uploaded. Now:
+A client out of step (a gap, a hash that differs, a resync's `full: true` answer) does not
+simply take the head snapshot the last actor uploaded:
 
 - **`pitch.decide` with `verify: true`** answers `"rebuild"` where it answered `"adopt"` for
   another member's snapshot.
@@ -128,8 +127,8 @@ take the head snapshot the last actor uploaded. Now:
 ## The blind throw to go
 
 The throw to go decides who throws first: one baton each at the king. It is meant to be
-blind, but on a pitch the second thrower used to receive the first baton before choosing
-its own. In a match started with `togo: true, togoBlind: true` (when the match's engine
+blind, but in the open form on a pitch the second thrower receives the first baton before
+choosing its own. In a match started with `togo: true, togoBlind: true` (when the match's engine
 lists `togoBlind` in `engineVersion().features`) each side commits first and reveals after:
 
 - `togoSeal({ salt })`, with a fresh salt from the platform's secure random source, gives

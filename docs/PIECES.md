@@ -16,8 +16,8 @@ Photos inform the profiles where the rules leave them open.
 | Pin | Ø19 × 150 exposed | — | fixed | fixed | 2 mm rim, estimated exposure on one set 130–135 mm |
 
 Field masses are nominal choices within the recommendations. Neither column
-records scale readings. The historical session derived King mass from the
-density of the Kubb over a full box. That and the old baton override exceed
+records scale readings. The earlier session derives King mass from the
+density of the Kubb over a full box. That and its baton override exceed
 the recommended ranges. Pin dimensions, radii and the crown cuts remain
 estimates. About 80 mm of buried pin is separate from its exposed height.
 
@@ -35,17 +35,17 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
 - The marker estimates where a clean drill may stop. See
   [the measurement method](#measuring-the-drill-marker). A real throw
   can still run past the marker, go out or hit another piece.
-- Loaded contacts now transport angular momentum across the pose update.
+- Loaded contacts transport angular momentum across the pose update.
   Two saved low, spinning drills both settle on a side at 240 Hz. The
   final positions remain sensitive to which corner lands first.
-- Ground drag used to switch abruptly as a block passed about 30°.
-  Blend end and side resistance by the squared vertical component of
-  its long axis and its complement. Apply resistance at contacts carrying
+- Blend end and side ground resistance by the squared vertical
+  component of a block's long axis and its complement, so drag does not
+  switch abruptly as the block passes about 30°. Apply resistance at contacts carrying
   pressure, including the slip created by spin. Limit the impulse so the
   combined force and torque cannot add kinetic energy. The blend and
   turf coefficients need field evidence.
-- A returned Kubb could overlap a standing neighbor before the next
-  launch. Check the occupied space at the return, even on the last throw.
+- Check the occupied space where a Kubb is returned, even on the last
+  throw, so it cannot overlap a standing neighbor before the next launch.
 - For a shaft over a crown groove, retain the other flank when it also
   lies in contact range. Otherwise a micrometer either way can reverse
   recoil as the single nearest tooth changes. Tests cover either groove
@@ -63,18 +63,18 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
 
 - Discard unloaded trial impulses before rebound and report only
   contacts that retain a positive net load. In a three-piece drill,
-  pressure reaches the second neighbor through the first. It used to
-  jump directly to the farther piece when the launch moved 10 µm.
+  pressure reaches the second neighbor through the first instead of
+  jumping directly to the farther piece when the launch moves 10 µm.
   Compare `test_pair_rotation.lua` and `test_support_symmetry.lua`.
 - Measure tangential convergence by vector length. Turning the entire
   contact patch through 45° should leave that decision unchanged.
   On a centered strike, include both equally deep supports where a
-  flat baton end meets a rounded edge. Keeping just one gave the baton
+  flat baton end meets a rounded edge. Keeping just one gives the baton
   a spurious 0.091 m/s of sideways speed in the 1.8 m regression.
 - A set of four contacts on nearly parallel faces can alternate
   between different choices of which points bear a load. At the
-  iteration limit a trial still had roughly +0.406, −0.023, 0 and
-  −0.382 N·s on those points. Clipping only the negative loads let
+  iteration limit a trial had roughly +0.406, −0.023, 0 and
+  −0.382 N·s on those points. Clipping only the negative loads lets
   energy grow without bound. When that search fails, solve the small
   subsets for nonnegative loads with no remaining closing point.
   `test_impact_energy.lua` checks each tick of the 2 m strike in both
@@ -83,9 +83,9 @@ estimates. About 80 mm of buried pin is separate from its exposed height.
 Run the focused checks with
 `lua5.4 tests/lua/run.lua tests/lua/session/test_{equipment,flat_hand,shared_hand,cpu_guide,packed_impact,support_drag,rim_load,pair_rotation,coupled_dig,ground_split,ground_foot,support_graph,crowded_lower,long_baton}.lua`
 in a shell with brace expansion. For a visual comparison generate the
-inspector below. Earlier results farther down are checkpoints in the
-development history. Reproduce historical controls on their original
-commits. Today the shape comparison uses the current session tune.
+inspector below. Results farther down that name a commit apply to that
+commit. Reproduce those controls there. The shape comparison uses the
+current session tune.
 
 ## Ownership
 
@@ -105,7 +105,7 @@ commits. Today the shape comparison uses the current session tune.
 - The rounded profile uses a cylinder with flat ends and a circular lip for
   batons and pins. The field sets the pin height before the final bounding
   radius is computed. Both client meshes use the same dimensions.
-- The carved King now uses the same crossed grooves for distance queries,
+- The carved King uses the same crossed grooves for distance queries,
   crown edges, the mesh and the normalized contour exported to both painters.
   The flat painters simplify the interior when looking down. The ground
   support and broad phase still bound the tips by the outer envelope.
@@ -119,9 +119,8 @@ commits. Today the shape comparison uses the current session tune.
 ## Reproduce from the engine root
 
 Run `lua5.4 tests/lua/run.lua tests/lua/session/test_pin_contacts.lua`.
-The old pin was domed in the solver. A direct substitution of the visible
-lip still missed contact when the pin fit inside the flat baton end.
-Rod pairs now test both lips against the actual surface of the other rod.
+Rod pairs test both lips against the actual surface of the other rod, so
+contact holds when the pin fits inside the flat baton end.
 A level shaft across an end rests along a chord clipped to both pieces.
 The checks include a 0.1 mm gap and overlap in both orders, a custom
 pin height override, every mesh vertex and centered drops at four headings.
@@ -131,12 +130,12 @@ largest observed single-step energy gain was 2.6 mJ.
 
 Run `lua5.4 tools/inspect-pieces.lua > build/pieces.html` after creating build/.
 Open the result locally. The end view queries the solver at one-degree intervals.
-The old 7 mm cuts create a 9.90 mm face. The separate 10 mm baton allowance was
-a contact approximation. Exactly balanced at 45 degrees, the rounded piece has
+The control shape's 7 mm cuts create a 9.90 mm face. Its separate 10 mm baton
+allowance is a contact approximation. Exactly balanced at 45 degrees, the rounded piece has
 a single line of support. Do not add a kick to force an outcome.
 
 Run `node tools/geometrycheck.mjs rounded drops`. Substitute `control` for the
-old shape. Use modes `groups`, `flat`, `matches` and `terrain` separately. The
+control shape. Use modes `groups`, `flat`, `matches` and `terrain` separately. The
 native reference harness takes `tools/geometrycheck.lua touch rounded drops`
 and likewise for the other modes. Compare the emitted fields
 byte for byte. Spin rows bracket the first full step with a ground impulse.
@@ -152,14 +151,14 @@ zero-turn throws. It is a causal control, separate from the player implementatio
 
 These are paired simulations of seven layouts in two pitch frames at lateral
 offsets −30, 0 and 30 mm. Exclude the six single controls. No match frequencies
-can be inferred. With only the geometry changed, in 180 isolated drills the old 14 bevel and two end rests
-became zero bevel and five end rests. Three were high spin (seeds 228, 233, 257).
+can be inferred. With only the geometry changed, 180 isolated drills go from 14 bevel and two end rests
+on the control to zero bevel and five end rests. Three were high spin (seeds 228, 233, 257).
 For those three the first impact step left 3.2–3.6 rad/s of 25 rad/s axial spin.
-Check the contact torque and dig response before drawing conclusions. In this earlier experiment zero on
-the control dial still gave 3 rad/s. The release gives zero. There is no rule to force drilled pieces down.
+Check the contact torque and dig response before drawing conclusions. In this experiment zero on
+the control dial gives 3 rad/s. The release gives zero. There is no rule to force drilled pieces down.
 
 With only the shape change, a tilted baton at the King (grass 1:297)
-gained 0.0064 J in one step. See the contact checks below for the full profile.
+gains 0.0064 J in one step. See the contact checks below for the full profile.
 
 ## Play the development build
 
@@ -201,10 +200,9 @@ on baton throws. True means the baton stays horizontal without turning
 at planned power. A low ARC alone cannot tell the client whether that
 happens. Drills omit the field.
 
-The guide, shoulder camera and fallen-piece warning now use the same
-sampled path. The earlier parabola joined the right endpoints but missed
-the middle of a high shot by up to 36 mm at 8 m. The new guide steps the
-baton center with the world's drag and free motion. It still leaves wind
+The guide, shoulder camera and fallen-piece warning use the same
+sampled path. A parabola through the right endpoints misses the middle
+of a high shot by up to 36 mm at 8 m. The guide steps the baton center with the world's drag and free motion. It still leaves wind
 and the actual stroke to the player. Run
 `lua5.4 tests/lua/run.lua tests/lua/session/test_height_switch.lua` to
 compare the samples with a free body within 1 mm in both pitch frames.
@@ -213,15 +211,15 @@ This checks the guide through first contact, without predicting a bounce.
 Solve the carry to the leading end. For a level blast the center of the end
 is aimed one rim radius below the top of a standing Kubb. This is a provisional
 high strike, independent of the number of pieces behind the first one.
-Keep this line through 2 m. The wrist transition previously lowered the
-reference from 143 to 105 mm and reduced the speed required to reach it.
+Keep this line through 2 m. Letting the wrist transition lower the
+reference from 143 to 105 mm would reduce the speed required to reach it.
 At 1.8 m the default speed is about 7.05 m/s. As the hand rises
 back to full height, the reference returns to 105 mm. An overpowered drive can graze the top. Test different powers.
 
-Choose the number of half-turns from the default posture at this range.
-Holding the target fixed and adjusting ARC previously changed the leading
-end. At 1.8 m, moving the setting from 89.99 to 90 took the predicted
-arrival from 90° to 247°. Both now predict a level arrival. The launch
+Choose the number of half-turns from the default posture at this range,
+so adjusting ARC with the target fixed does not change the leading end.
+At 1.8 m, settings of 89.99 and 90 both predict a level arrival (choosing
+from the setting instead took the predicted arrival from 90° to 247°). The launch
 still responds to the slider. Range still selects a discrete technique
 on longer throws. Check those boundaries separately.
 The low hand stays back from midfield even when the marker is behind the
@@ -234,15 +232,15 @@ outward. Manual stance and the marker stay where the player put them.
 Weak swings respect the same minimum turn as their plans. The recorded
 action is checked against the same model.
 
-Free aim uses a Kubb-height reference across gaps. Crossing the 25 cm snap
-radius used to change the power target even at a fixed distance. Only an
-explicit tap snaps in mixed practice. A King-only objective uses King height.
+Free aim uses a Kubb-height reference across gaps. Only an explicit tap
+snaps in mixed practice, so crossing the 25 cm snap radius does not change
+the power target at a fixed distance. A King-only objective uses King height.
 Drills and targetless throws have separate plans.
 
 ### Reachable POWER on the timed meter
 
 On a flat grass pitch, stand 0.8 m behind the baseline and aim straight
-at a base Kubb. At ARC 15 the previous plan put the centre of POWER at
+at a base Kubb. At ARC 15 an unadjusted plan puts the centre of POWER at
 181.74° while both clients let the throw down at 175°. The development
 session raises only the lower limit of ARC until the solved backswing
 fits, leaving at least one touch tick before letdown. Here the limit
@@ -251,8 +249,8 @@ reachable. Part of the late side of the bar can still be past letdown.
 The limit is independent of the human meter's band width.
 
 Moving the stance back up to the baseline restores a previously chosen
-lower ARC. A drill retains its own ARC range. The Playdate and 3.1
-session plans retain their existing limits. Run
+lower ARC. A drill keeps its own ARC range. The Playdate and 3.1
+session plans keep their own limits. Run
 `lua5.4 tests/lua/run.lua tests/lua/session/test_timed_power.lua tests/lua/session/test_throwlevel.lua`
 for stance, validation, replay and the two difficulty settings.
 
@@ -274,18 +272,18 @@ and the offset pairs at 1 m (f790d47).
 ### A centered drive at 469397a
 
 A level baton can arrive with its leading end dropping fast. At 1.8 m
-the earlier throw hit the front of the row as hard as an isolated target.
-The next block pushed back. The tail hit grass soon enough that the
-baton then pressed low on the first block, helping it stand back up.
-In a row with 10 mm gaps the first four rocked back and the last fell.
+the throw at 9057793 hits the front of the row as hard as an isolated
+target. The next block pushes back. The tail hits grass soon enough that
+the baton then presses low on the first block, helping it stand back up.
+In a row with 10 mm gaps the first four rock back and the last falls.
 
 Use the release height at the end of the level grip (1.1 m) through 2 m.
 Solve the shallow launch angle for the existing speed, gravity and drag.
 That sets the initial ARC. Players can change it. A release tap adjusts
 direction only. Limit wrist travel so the baton clears the player's own
 standing wood. Neither target count nor spacing enters the calculation.
-The height is a model assumption. There is no change to mass, friction,
-the contact solver or the ruling for a fallen Kubb in this fix.
+The height is a model assumption. The fix changes no mass, friction,
+contact solver or ruling for a fallen Kubb.
 
 Run `node tools/geometrycheck.mjs development drive` for 140 centered
 throws on both sides and two pitches. Read the five digits front to back,
@@ -341,24 +339,19 @@ one meter stayed at 142. The other 252 took 827, with at least three
 down on 188 throws. ARC 45 took 364 across the same longer layouts.
 The breakdown above includes misses and single knockdowns.
 
-At 9f81224 all 294 default group shots reached wood first. At 1 m,
-35/42 took at least three. The default took 142 at 1 m and 734 over
-the longer distances, up from 133 and 731 at 44e2ab7. ARC 45 stayed
-at 42 close up and dropped from 222 to 206 farther out. An older
-preview took 159 and 867, with 51 and 263 at ARC 45. Keep the losses
-visible. The reflected cases and repeated layouts are controlled
-comparisons, not independent samples of tournament play.
+Keep the losses visible. The reflected cases and repeated layouts are
+controlled comparisons, not independent samples of tournament play.
 
 Use `node tools/geometrycheck.mjs development sweep --legacy-masses` to
-restore the historical mass overrides alone on the current profile.
-In the earlier isolated mass comparison, moving to the in-range values
-took totals from 159 to 140 and from 867 to 740. The set of fallen pieces
-changed on 124 of 294 default group shots. The new inertia and turf work
-came afterwards. Do not attribute the full difference to one change.
+restore the earlier-session mass overrides alone on the current profile.
+In an isolated mass comparison on an earlier profile, moving to the in-range
+values took totals from 159 to 140 and from 867 to 740. The set of fallen
+pieces changed on 124 of 294 default group shots. Inertia and turf changes
+followed. Do not attribute the full difference to one change.
 
-Older `tools/arrivalprobe.lua` sweeps could label both trials differently
-while using 460 g and 320 g in both. The tool now switches the override and
-checks both orders in the development suite.
+`tools/arrivalprobe.lua` switches the mass override and checks both orders
+in the development suite. Older sweeps from that tool used 460 g and 320 g
+in both trials whatever their labels.
 
 Run `node tools/geometrycheck.mjs development ticks` for 224 paired
 direct shots. Hold release fixed and compare ideal power with the nearest
@@ -366,7 +359,7 @@ touch tick and its two neighbors. These probes isolate power rounding.
 Actual timed controls run in the two client tests. Compare the raw ground
 seed 0 and practice seed 2086116039 on both sides.
 
-### Earlier centered throws at 9f81224
+### Centered throws at 9f81224
 
 On practice seed 2086116039 from
 side A, 1 m, the three power ticks in increasing order took five, five
@@ -395,15 +388,16 @@ There is no automatic offset or additional knockdown force.
   Choose them in the face frame and retain the same feature on numerical
   ties. Across two striking pieces, three tilts, two speeds, six rotations
   and both pitch frames, both bodies' velocities agree within 1e-8 after
-  undoing the rotation. The original discrepancy reached 27 rad/s.
+  undoing the rotation. Solving them independently gave discrepancies
+  up to 27 rad/s.
 - Five identical blocks approach a common velocity of 0.2 m/s after
   one moving at 1 m/s compresses a touching row without rebound or
-  gravity. Four passes left the outer pieces at 0.294 and 0.133 m/s.
+  gravity. Four passes leave the outer pieces at 0.294 and 0.133 m/s.
   The test requires every speed to be within 0.002 m/s of the
   momentum prediction. Check impulse convergence per connected group
   through both stages even inside the 0.5 mm position tolerance.
   Stop at the usual tolerance or 32 passes. The limit can bind.
-- A baton tip sliding over sand could alternate between an excessive
+- A baton tip sliding over sand can alternate between an excessive
   impulse and zero load. The first 300 sand trials included 12 excessive
   penetrations and three energy failures. A slanted rim couples the
   pressure and friction impulses. Let k = μ ‖Knt‖ / Knn bound the ratio
@@ -412,50 +406,48 @@ There is no automatic offset or additional knockdown force.
   factor is at most sqrt(2)−1. Test against an analytical sliding tip
   at gains 0.99, 1, 1.01 and 1.6 in three orientations. This changes
   the iteration, leaving the friction limit intact.
-- Applying the turf couple after the solve could turn sticking into a
-  skid. In the ten previously upright spinning trials, solving it with
-  the ground reaction reduced the worst first-contact slip from
+- Applying the turf couple after the solve can turn sticking into a
+  skid. In ten upright spinning trials, solving it with the ground
+  reaction reduced the worst first-contact slip from
   1.09 m/s to under 0.0001 m/s in the isolated correction test.
-  A separate timing error could treat two arriving corners as one
+  A separate timing error can treat two arriving corners as one
   edge. In each nominal substep estimate their arrival using gap,
   point velocity and gravity. Split just past the first arrival only
   when the difference exceeds the estimated second-order error.
   Allow one split per connected group. Verify the signed spin against
   512 subdivisions and check equal pressure on a simultaneous edge.
-  A distant landing formerly reversed +21.42 rad/s to −1.25 rad/s.
-  Running separate intervals preserves both impulses and spin.
+  Without the split, a distant landing reversed +21.42 rad/s to
+  −1.25 rad/s. Running separate intervals preserves both impulses and spin.
 - A four-piece stack in a prior match stayed awake for 12 seconds.
   Each upper piece remembered the other as its last contact, losing
   the two pieces carrying their weight. Trace positive vertical force
   through actual net pressure, including friction, to the pitch or a
-  fixed or sleeping body. The same turn settled after 2.075 seconds.
+  fixed or sleeping body. With the trace the same turn settles after
+  2.075 seconds.
   The sleep duration, thresholds and time limit are unchanged.
 
 ### Earlier checks and implementation notes
 
-The tests below document the steps leading to the current profile.
-The historical counts and timings apply to their respective builds.
+The counts and timings below apply to the build where they were measured.
 
-The circular end used to pick contact points from the baton's own
-orientation within five degrees of a square hit. Rolling the wood around
-its long axis could even make a 0.05 mm ground overlap disappear.
 The rounded profile takes the support toward the other surface, with a
-fixed transverse direction for a perfectly square hit. The launch uses
-one coordinate frame for a level baton without turn. TILT still records
-the selected plane. At −20°, 0° and +20° the same one-meter timed input
-used to take three, five and two. Now its entire timeline is identical
-at all three settings, including the contacts after impact.
+fixed transverse direction for a perfectly square hit. Picking contact
+points from the baton's own orientation near a square hit lets rolling
+the wood around its long axis hide a 0.05 mm ground overlap. The launch
+uses one coordinate frame for a level baton without turn. TILT still
+records the selected plane. At −20°, 0° and +20° the same one-meter timed
+input has an identical timeline, including the contacts after impact.
 
 As the baton rocks through vertical the lowest point can move across
 the whole end in one step. Keep each cached ground load on the nearest
-sample of the rim. A change of 0.002° previously moved a load about
+sample of the rim. Otherwise a change of 0.002° can move a load about
 30 mm to the other side. Only the world step updates this history.
 Preview and collision queries leave it alone.
 
 Rule II.B.1 permits a straight throw from the advantage line at field
 Kubbs ([rules notes, p5.1](reference/observations/web-us-rules-v4.md)).
-In that situation, a 20° TILT setting plus 11° of finger cant used to
-produce a helicopter call on an end-on baton with zero angular velocity.
+In that situation, a 20° TILT setting plus 11° of finger cant on an
+end-on baton with zero angular velocity must not produce a helicopter call.
 Keep both numbers in the action. The validator reconstructs the grip and
 uses the receiving pitch to check the exception. The same 31° on a
 turning baton is still illegal. At 1.5 m and ARC 90 the wrist can cancel
@@ -465,8 +457,8 @@ the verdict or select a different physical frame.
 
 Both clients check POWER against the engine's 30° backswing threshold.
 The development dial supplies the last safe tick below 180° for accepted
-timed releases. At ARC 165 a stop of 179.9996° used to round onto the
-crank overrun. The emitted stroke now stays inside the band and launches
+timed releases. At ARC 165 a stop of 179.9996° could round onto the
+crank overrun. The emitted stroke stays inside the band and launches
 at 51.3° from 1.8 m. Feedback still uses the tap time.
 
 Keep the comparisons separate. Commit 88d933c took 159 at 1 m and 104 at
@@ -476,23 +468,23 @@ contact history reduced them to 137 and 130 at 07a1859. Removing premature
 wakes and repeated impacts changed individual throws in both directions.
 
 Read `peak_mJ` as sampled kinetic energy for each Kubb, in layout order.
-Sampling only at 240 Hz missed fast transfers. The probe now also samples
+Sampling only at 240 Hz misses fast transfers, so the probe also samples
 after the solver on substeps with a pair contact. For example, the first
 two impacts of the centered A-side packed row at 1.999 m were only 2.1 ms
 apart. The first Kubb reached 2,936 mJ, compared with 2,937 mJ at 2.001 m.
-Both now lose just the last piece. In `lean_deg` the first three settled
+Both lose just the last piece. In `lean_deg` the first three settled
 around 23.7° and 23.1° respectively. This records the final pose only.
 `first_wood_z_mm` is the first reported contact point. The axis and
 the rest of the contact patch may be at other heights.
 
 ### Contact surfaces
 
-A block corner touching the flat end of a baton used to fall between
+A block corner touching the flat end of a baton can fall between
 sampled rim points. Test the block's support against the end disk and
 extend the shaft to the start of the rim. Discard the temporary capsule
 domes there. The checks include both ends, with 0.1 mm overlaps and gaps.
 For each block pair use each piece's own surface for the friction lever.
-A midpoint misplaced each lever by half the gap.
+A midpoint would misplace each lever by half the gap.
 
 An edge can be skipped when both endpoints project beyond the opposing
 support plane plus the search margin and the generator radius. Keep both
@@ -524,7 +516,7 @@ budget and compares its timeline to single steps and uninterrupted play.
 
 ### Motion between impacts
 
-Under zero external torque the implicit gyro step dissipated transverse
+Under zero external torque an implicit gyro step dissipates transverse
 rotation. In two airborne intervals from Pro seed 901, the attitude
 drifted 7.53° in 204 ms and 32.25° in 319 ms. On the first of these a
 Kubb lost 6% of its rotational energy before its next contact.
@@ -539,7 +531,7 @@ no air torque. An impact still uses the loaded solver.
 ### Rotation of the faces in flight
 
 With four normalized first-order turns per frame, a free spin of 69 rad/s
-rotated the faces about 1.7° too little in a second. Normalizing each
+rotates the faces about 1.7° too little in a second. Normalizing each
 quaternion advanced it by `2 atan(ωh/2)` per step. The long axis alone
 can point the right way even when the wrong corner arrives first.
 
@@ -561,20 +553,20 @@ air torque and the response of the ground open to physical measurement.
 ### Impact and ground contact
 
 Relaxation and rebound run after the pose update. The individual points
-already use the original contact arms and inverse inertia. The baton end
-used to recompute those values at the new pose when solving slip and
-twist. The development profile keeps them fixed together for that solve.
-An off-centre strike on a spinning Kubb in midair used to leave a
-1.48e-7 N·m·s residual about the face normal in the contact frame.
-All eight mirrored impact checks now agree within 1e-12 N·m·s. This
+already use the original contact arms and inverse inertia. The development
+profile keeps them fixed together for the baton end's slip and twist solve
+too. Recomputing them at the new pose left a 1.48e-7 N·m·s residual about
+the face normal in the contact frame on an off-centre strike on a spinning
+Kubb in midair. All eight mirrored impact checks agree within 1e-12 N·m·s. This
 checks the impulse calculation separately from free rotation.
 
 A nearly parallel baton can press both edges of a Kubb even when its
 closest point lies just beyond one edge. Project the span of the inset
 face onto the contact normal and test the other edge if it fits inside
 the remaining contact depth. Each candidate still has to reach the
-rounded surface. At 0.001 rad tilt and 0.1 mm overlap the previous test
-lost the shallow 0.0265 mm contact. The shaft could rock between supports.
+rounded surface. At 0.001 rad tilt and 0.1 mm overlap, testing only the
+closest edge loses the shallow 0.0265 mm contact and the shaft can rock
+between supports.
 
 In the development build, a rounded block on flat ground shares its
 normal reaction across the contact points. Solve the pressure together
@@ -585,7 +577,7 @@ that loads a patch uses the same convergence check as a connected row.
 Ignore a separated corner's transient load after rebound as well as
 before it when reporting a ground touch.
 
-The old sequential corner order could push a centred shot sideways.
+A sequential corner order can push a centred shot sideways.
 On a uniform pitch, mirror the release across the centre of the target
 and compare both bodies at the first wood impulse. Lateral speeds and
 angular velocities around the forward and vertical axes must reverse.
@@ -597,14 +589,14 @@ The pitch in a game can have different resistance under each corner.
 The development solver preserves free flight until there is a positive
 normal impulse. A turf lever belongs to the patch where the piece pressed
 the ground. Clear it after a step without pressure once the piece is above
-the contact margin. A bounce that cleared the surface by over 50 mm used to
-carry resistance from the first contact into the next one.
+the contact margin. Otherwise a bounce that clears the surface by over 50 mm
+carries resistance from the first contact into the next one.
 
 For a block on a flat ground contact, a push in one horizontal direction
 can change the contact velocity in the other. Solve both components of the
-effective mass together, subject to the friction limit. Previously, rotating
-the throw and wind together changed the response even on uniform turf.
-The first loaded step now agrees in the thrower's frame within 1e-8 across
+effective mass together, subject to the friction limit. Solved apart, rotating
+the throw and wind together changes the response even on uniform turf.
+The first loaded step agrees in the thrower's frame within 1e-8 across
 168 fixtures (both sides, three spin magnitudes in each direction, seven
 headings, with and without wind). This check covers the initial response.
 It does not establish rotational invariance of a full match.
@@ -614,17 +606,18 @@ is already opening. A separate problem appeared on sand in case 9237:39.
 On the third step of a slide, friction lifted the corner enough to cancel
 the entire normal load on the next pass. That also removed all friction,
 reloading the corner. For this cycle, solve for the load between zero and
-the trial pressure, recomputing friction at each trial. The isolated drill
-previously gained 5.01 mJ in the step. It now loses 215 mJ and settles.
+the trial pressure, recomputing friction at each trial. Without this the
+isolated drill gained 5.01 mJ in the step. With it the drill loses 215 mJ
+and settles.
 
 Only a loaded corner can receive a bounce. In drill 276 a provisional
 solver pass had given 0.28 N·s of bounce to a corner still 8.7 mm up.
 Use the same adaptive stepping on fast approaches to the ground whether
-or not another piece is nearby. A stationary bystander 18 cm behind the
-drill used to change the remaining spin from −0.23 to −36.11 rad/s.
-The isolated and bystander cases now agree in 36 comparisons.
+or not another piece is nearby. Otherwise a stationary bystander 18 cm
+behind the drill can change the remaining spin from −0.23 to −36.11 rad/s.
+The isolated and bystander cases agree in 36 comparisons.
 
-The search margin used to wake untouched rows early. In 66 of 672 shots
+The search margin alone wakes untouched rows early. In 66 of 672 shots
 a pair of Kubbs registered contact before the baton reached either one.
 Wait for the closing motion to span the gap before waking the row. No
 such events remain in these shots. Wake touching neighbors in that solve.
@@ -638,15 +631,15 @@ energy gain fell from 12.817 to below 0.001 mJ per step.
 With free rotation corrected, three fallen Kubbs could stack up and
 overlap by several millimeters. At 1.75 m on side B, pairs 30 mm right,
 the normal four passes to push them apart and one to remove the push
-left an extra 23.717 mJ in one step. The first fix for a pair past the overlap tolerance
-carried both corrections through its connected contacts, using the row
+left an extra 23.717 mJ in one step. A pair past the overlap tolerance
+carries both corrections through its connected contacts, using the row
 impulse tolerance and a limit of 32 passes per stage. Disconnected sliders
-kept their original passes. The worst of those 672 shots gained
+keep their original passes. The worst of those 672 shots gained
 0.188 mJ in a step, under the 5 mJ check in physcheck.
 
 Sand drill 1:154 exposed a separate sleep error. A moving neighbor has a
-zero sleep timer. Ignoring that value put its support to sleep every
-250 ms while still loaded. The support now waits for the neighbor. The
+zero sleep timer. Ignoring that value would put its support to sleep
+every 250 ms while still loaded. The support waits for the neighbor. The
 drill came to rest at 2.27 s. The wake check stays in place.
 
 Run the following on grass, sand and snow. Repeat with `--n 400 --seed 9237`.
@@ -655,7 +648,7 @@ All 2,100 cases passed. An additional `--n 250 --seed 33017` passed 747 of
 settled naturally. Control also exceeded it on grass and snow. Leave that
 limit as a diagnostic. A legal full-power miss at ARC 135 also travels
 beyond 20 m, settles and survives strict restore in both pitch frames.
-The command below now uses the current convergence setting.
+The command below uses the current convergence setting.
 
 ```sh
 lua5.4 tools/physfuzz.lua --n 300 --seed 1 --surface grass \
@@ -677,11 +670,11 @@ bracket the first full step with ground pressure. The native harness takes
 | Rounded only | 0 | 12 | 10 |
 | Development | 0 | 3 | 0 |
 
-The following spin counts predate neutral SPIN, the new marker table and
-the loaded rotation fix. Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
+The following spin counts were measured before neutral SPIN, the current
+marker table and the loaded rotation fix. Run `node tools/geometrycheck.mjs development spin` for 200 fresh marks
 (seeds 461–660) at each whole SPIN setting. Both directions use the same
-marks. The aim includes the planner's usual roll compensation. The zero
-setting still has a natural 3 rad/s spiral. Count an end within 2° of
+marks. The aim includes the planner's usual roll compensation. In that
+measurement the zero setting had a natural 3 rad/s spiral. Count an end within 2° of
 vertical at rest. The thresholds only classify the output.
 
 | Absolute SPIN setting | Initial rad/s | Throws | Control ends | Development ends |
@@ -692,7 +685,7 @@ vertical at rest. The thresholds only classify the output.
 | 3 | 69 | 400 | 1 | 1 |
 
 Across the three isolated sets at 9f81224, one of 1,720 nonzero dial
-throws stood on end, down from ten at the last checkpoint. Four of
+throws stood on end. Four of
 460 neutral throws stood. None of the 2,180 rested on a long edge.
 The spinning exception (639, +3) still has substantial spin after the
 first hit and tumbles through further contacts. No rule forces a
@@ -709,7 +702,7 @@ To check real match layouts in the simulation, run
 `node tools/geometrycheck.mjs development matches --paired`. Every
 computer toss is followed by the same release on the same patch of
 grass without surrounding wood or posts. Compare the two rows. Column
-seven now reports actual launch spin in rad/s. The second landing
+seven reports actual launch spin in rad/s. The second landing
 cannot affect the match. Each pair asserts identical launch position,
 orientation, velocities and air coefficients before the two flights.
 
@@ -723,14 +716,14 @@ Treat these as reproducible cases to inspect, not independent samples.
 ### What survives the next throw
 
 The grass model grants extra grip to a Kubb pressed into the ground.
-It used to grant that grip again whenever a new throw started with an
-upright Kubb. An inkast that rolled onto its end acquired the same grip
-as a hand placement. A base that had slid 19 mm could also get the grip
-back. The current profile keeps the original seat position until the
-base moves 5 mm or lifts 3 mm. A fresh placement starts a new seat.
+The profile keeps the original seat position until the base moves 5 mm
+or lifts 3 mm. Granting the grip again whenever a new throw starts with
+an upright Kubb would give an inkast that rolled onto its end the grip
+of a hand placement, and give it back to a base that had slid 19 mm.
+A fresh placement starts a new seat.
 A loose piece stays loose. This uses the existing coefficients.
 
-The seat now travels with the exact pose through changes of ends,
+The seat travels with the exact pose through changes of ends,
 match saves and practice replay. Even a shift below the rules' 2 mm
 movement threshold can contribute to tearing the seat loose. A throw
 that the rules put back preserves the original support. An early base
@@ -738,8 +731,8 @@ stood up again gets a new seat. The saved tipping and ground clearance
 checks use the same rounded shape as the live contacts.
 
 With that history enabled at ecbb54b, four of 87 Pro inkasts stood
-on end. The first change in the drill log with the new rod contacts
-is the strike against the third pin in turn 5 of seed 902. This time
+on end. The first change in the drill log with the rod contacts
+is the strike against the third pin in turn 5 of seed 902. With them
 there were 105 inkasts across the same three seeds. Three stood on
 end, just one on empty grass. All 210 rows matched on both hosts.
 These match paths differ, so the counts cannot measure improvement.
@@ -789,7 +782,7 @@ The low end of a lean is checked against the saved orientation.
 
 For a raise the rules still use the nominal two-corner footprint.
 The field build projects a leaning piece about that edge for the raise
-and obstruction check. It does not yet reconstruct the low corner
+and obstruction check. It does not reconstruct the low corner
 of a rolled piece at a boundary. The defender's sequencing when the
 low end is out (II.D.5d) remains approximate. The lean alone does not
 identify the supporting piece.
@@ -797,7 +790,8 @@ identify the supporting piece.
 For II.D.6 lower along the original line first. If blocked, check the
 continuous boundary of placements touching the support, including pitch
 limits, pins, neighboring footprints and their intersections. One test
-has only a 2 mm opening. Another used to leave a 71 mm gap. If necessary
+has only a 2 mm opening. Another, lowered only along the original line,
+would leave a 71 mm gap. If necessary
 try the fewest legal raises of obstructing field Kubbs first. The search
 never moves a support. The engine chooses among equal alternatives in
 pitch and end order. This still approximates the defender's choice.
@@ -816,25 +810,25 @@ At d77ae52 both math hosts matched all 100 final state hashes and
 completed 11,593 worlds with zero deadlines, 658 strict restores and
 a largest initial overlap of 0.548 mm. This checks for regressions. In the
 separate three paired Pro games one of 106 drills stood on end and none
-of the same releases did on empty grass. Keep the earlier cases above
-for diagnosis. The seeds now reach different positions.
+of the same releases did on empty grass. Keep the cases above for
+diagnosis. Their seeds reach different positions on the current profile.
 
 ## Removing a support before a rethrow
 
 A resting bridge records only one support. The nearest one can be
-out. The development judgment now checks the projected footprint
+out. The development judgment checks the projected footprint
 against the lying field Kubbs already judged in before clearing the
 support. When another remains underneath, apply the regular lowering
 beside that Kubb. A clear lift keeps its position and still adds no N.
-Two full-game fixtures previously started the next throw with overlaps
-of 43.25 and 32.81 mm. The tests in `tests/lua/test_rules.lua` also
+Without this check two full-game fixtures started the next throw with
+overlaps of 43.25 and 32.81 mm. The tests in `tests/lua/test_rules.lua` also
 remove the second support to check the ordinary clear lift. This uses
 the rules layer's two-dimensional footprints, so it does not reconstruct
 the loads shared across a stack.
 
 ## The timed release
 
-The computer still decides where to stand, which piece or gap to aim at
+The computer decides where to stand, which piece or gap to aim at
 and which ARC and SPIN to use. Its seeded length and lateral errors
 become POWER and RELEASE offsets on the same bars a person sees. The
 bars judge the resulting taps, including in-band forgiveness. Full flick
@@ -863,7 +857,7 @@ real frequency of upright landings.
 
 On Mars the long low drill in terrain fixture 1010 was still moving
 at 12 s. On an empty pitch its center was over 77 m downrange. It
-settled at 14.74 s with the new neutral release. The development build
+settled at 14.74 s with the neutral release. The development build
 scales the maximum waiting time by the free-fall time ratio for lower
 gravity, about 19.5 s on Mars. Normal gravity stays at 12 s. This is
 a guard against cutting a moving flight short. A true deadline is
@@ -923,8 +917,8 @@ neighbors. Three details of the solve mattered even at 1/1920 s.
 * The two surface searches can describe one end of a contact with
   slightly different normals. Choosing the most distant point for the
   second end of a line could prefer a shallower sample on a curved rim
-  over the face. Now distance selects the region and the deepest sample
-  within its existing 0.1 mm spacing supplies the contact. For convex
+  over the face. Distance selects the region and the deepest sample
+  within its 0.1 mm spacing supplies the contact. For convex
   blocks the extra normals must also agree with the supporting planes
   within the contact band. Measure spacing halfway between the two
   surface points so exchanging body order preserves the chosen contacts.
@@ -948,7 +942,7 @@ neighbors. Three details of the solve mattered even at 1/1920 s.
   rotation of the coordinate basis can change the last solver pass.
 
 The two switches are enabled in field practice. Friction, restitution,
-gravity, sleep, aiming and the leaner rule keep their previous values.
+gravity, sleep, aiming and the leaner rule do not change with them.
 A crowded drill can still stand upright. A line of five blocks with
 10 mm gaps tests solver timing and makes a poor proxy for a match.
 Check the underlying forces and motion before counting toppled pieces.
@@ -973,11 +967,10 @@ wood collision. The baton keeps its own rim contact. No pitch height,
 permanent indentation, aiming offset or correction to the final pose
 is involved.
 
-**The foot.** Previously the downhill offset of a single support point
-moved all four positions across the base. Reversing a tiny tilt moved
-the support pattern by 9 mm on a Kubb. Each corner now samples its own
-outer quadrant. In the nearly vertical case, use the diagonal as the
-common limit of that quadrant. The lowest point differs from the analytic
+**The foot.** Each corner samples its own outer quadrant. With a single
+support point, its downhill offset moves all four positions across the
+base: reversing a tiny tilt moved the support pattern by 9 mm on a Kubb.
+In the nearly vertical case, use the diagonal as the common limit of that quadrant. The lowest point differs from the analytic
 support by at most one micrometre in this transition. Discard a trial
 pressure that vanishes in the final solve even when the point is on the
 plane. Run the same convergence test when the dig lever rounds to zero.

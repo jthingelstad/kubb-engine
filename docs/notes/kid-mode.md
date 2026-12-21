@@ -4,9 +4,9 @@
 
 Jamie, 2026-12-09: "Okay I'm just gonna make a decision to remove kid mode from throwing
 wood entirely. Remove it from all surfaces and the engine. It is introducing to many
-unintended complications." Engine 2.1.1 takes it out:
+unintended complications." Since 2.1.1 the engine has no Kid mode:
 
-- **The rules, the meter and the computer** are gone from the core: `rules.kid` and the
+- **The rules, the meter and the computer** are not in the core: `rules.kid` and the
   fair spot (`raising.fairSpot`), `plan.meters.kid` and its soft flick (`flickIn`),
   `plan.levels.kid` and every tune table's `kid` entry, the Kid line (`core/field`'s
   `kidY`), the notation's Kid header, and the rulings `kingUp`, `helicopterCounts` and
@@ -17,25 +17,23 @@ unintended complications." Engine 2.1.1 takes it out:
   badge facts' `kid` are gone; a 2.1.0 Kid match kept on a device is refused by `restore`.
 - **The pitch** keeps reading an older document's Kid as club (docs/PITCH.md
   "Differences", 13): that is how a 1.13 document reads, not Kid mode.
-- **The golden corpus** retires m18 and m19, the Kid matches (tests/golden/rule.mjs
-  `RETIRED`, docs/VERSIONING.md). Every other hash holds, so 2.1.1 is a patch: a 2.1 pitch
-  never played a Kid match, and 2.1.0 and 2.1.1 still agree on every match they share.
-- **Kept through 2.1.x:** `wood.palette`'s Kid line cones, unused, so a served look agrees
-  between 2.1.0 and 2.1.1; they go at the next minor.
+- **The golden corpus** has retired m18 and m19, the Kid matches (tests/golden/rule.mjs
+  `RETIRED`, docs/VERSIONING.md). Every other hash held, so 2.1.1 is a patch: a 2.1 pitch
+  never played a Kid match, and 2.1.0 and 2.1.1 agree on every match they share.
+- **Kept:** `wood.palette`'s Kid line cones, unused, so a served look agrees between
+  2.1.0 and 2.1.1.
 - **Not touched:** the 1.13 engine the clients keep for the App Store's 2.0 apps, where Kid
   is still a level and a 2.0 host may still set a Kid pitch.
 - **Tools:** the Gym's `--rules kid`, the strength gate's child pair, `make games-kid`,
   `kingtrap --kid` and the probes' `kid` level are gone.
 
-The rest of this note is the record of what was built from 0.15.0 to 2.1.0 and why.
-
-Since 0.15.0 the engine has a Kid match: gentler rules for both sides, a wider meter for a
-person and a Kid computer a child beats about three games in four. This note keeps the
-owner's decision, the design and the choices made inside it, the measurements, and where
-the design did not survive contact with the code. The rules as code are in
-docs/notes/rules-engine.md ("The Kid rules"), the meter in docs/notes/throw.md ("The Kid
-meter"), the computer in docs/notes/computer-player.md, the session's fields in
-docs/SESSION.md and the pitch's in docs/PITCH.md.
+The rest of this note is the record of what was built from 0.15.0 to 2.1.0 and why: a
+Kid match had gentler rules for both sides, a wider meter for a person and a Kid computer
+a child beat about three games in four. It keeps the owner's decision, the design and the
+choices made inside it, the measurements, and where the design did not survive contact
+with the code; the CHANGELOG's 0.15.0, 2.1.0 and 2.1.1 entries hold how the session, the
+pitch and the clients reached it (the rules as code are in the 0.15.0 entry). The meter
+is below ("The Kid meter") and the computer in docs/notes/computer-player.md.
 
 ## The owner's decision (Jamie, 2026-11-21)
 
@@ -52,56 +50,6 @@ docs/SESSION.md and the pitch's in docs/PITCH.md.
 No published source prescribes kid rules, so every detail below is design judgement, the
 engine owner's where the proposal left it open: the kinder choice for a small child that
 still leaves a game worth winning.
-
-## Its own game, offline (2.1.0)
-
-Jamie, 2026-12-08: "Kid mode is not a level. It is a specific game mode. And online play
-should not even be an option in kid mode." From 0.15 to 1.13 Kid was the first segment of
-the Computer row and a pitch's Computer setting could make an online Kid match. Since 2.1:
-
-- **Off the level row.** The Computer row (`pitch.optionRows`, `MATCH_OPTIONS`,
-  `constants().LEVELS`) is Beginner, Club and Pro, the badges' three. The Kid rules, the
-  Kid meter and the Kid computer are unchanged, and so is every golden hash.
-- **Its own door.** A client's home menu starts it with `new { mode = "kid", ... }`
-  (`session.kidOptions`): a match against the Kid computer on this device, the computer on
-  Team B unless `cpu` says otherwise. It makes the very start `newMatch { computer = "kid",
-  cpu }` makes, so a Kid match kept or made either way is the same match.
-- **Never online.** A pitch on this engine never plays a Kid match: `setOptions` refuses
-  `computer: "kid"`; a document an older engine set to Kid is kept as written but read and
-  started as club (docs/PITCH.md "Differences", 13); `newMatch` refuses a Kid match with
-  computer players in a team (only a pitch has them); and `rebuild`, the door a member
-  checks a shared match through, refuses a start or setup that makes a Kid match. A pitch
-  on 1.13, where the App Store's 2.0 apps play, is another engine and keeps its Kid
-  switch; the pitch server refusing it there is the server's switch, not the engine's.
-- **Nothing social.** `need.kid` is `true` on every need of a Kid match, the last
-  (`kind: "over"`) included, and absent in every other. That is the contract: **a Kid
-  match is never recorded, shared or counted**. A client that sees it asks for no
-  sign-in, gives no badges, offers no share link, reel or embed, and sends nothing to be
-  recorded; a Kid game never leaves the device.
-
-## One switch (0.15 to 1.13)
-
-Until 2.1 a client offered Kid as one more segment of its Computer row, first: Kid,
-Beginner, Club, Pro. Since 2.1 the session's switch is the same, reached by Kid mode's door
-above. Choosing the Kid computer makes the match a Kid match: the Kid rules for both sides,
-the Kid meter for every person, the Kid computer. Inside the engine the three stay
-separate, so pass and play with two children can have the Kid rules later without a
-computer:
-
-| part | where | value |
-| --- | --- | --- |
-| the rules | `match.new`'s and `rules.new`'s `rules`, the game's `g.rules` | `"kid"`; absent: the standard rules |
-| the meter | `plan.meters.kid`, the throw state's `meter` (`throw.meterFor`) | `"kid"`; absent: `plan.tune.meter` |
-| the computer | `plan.levels.kid`, `autothrow.tune` (`swingScale.kid`, `inkast.kid`), `cpu.raising.kid` | the level `kid` |
-
-The session sets `opts.rules = "kid"` when the match's computer is `kid` and the computer
-plays a side, or when a caller asks for `rules = "kid"` outright; it is kept in the
-snapshot only then, so every other match has the snapshot it always had, and a match, save,
-replay or document with no rules plays exactly as before. The pitch has no rules setting of
-its own: until 2.1 its Computer setting reached the session as `computer`, and the session
-decided; since 2.1 a pitch never passes Kid (above).
-The Playdate's `core/matchopts` sets `opts.rules` with `opts.computer` (its client passes it
-on).
 
 ## The rules as built
 
@@ -157,7 +105,7 @@ on).
 
 ## The Kid meter
 
-`plan.meters.kid` (docs/notes/throw.md "The Kid meter"). The bars are about five times the
+`plan.meters.kid`. The bars are about five times the
 standard's at 6 m and three times at 3 m: half widths 17.6 / 48 degrees at 6 m (standard
 3.8 / 14.2), 27.5 / 75 at 3 m and under, 11 / 30 at 8 m (`powerHalf8` 11, `releaseHalf8` 30,
 `widen` 0.3). The honest rule stands: inside both bars and steady, the throw goes where it
@@ -295,5 +243,5 @@ reader is not forked, and the gate passes as the notation stands.
 - **The cpu fixtures used "kid" as the name of a level the engine does not know**
   (`tests/lua/cpucases.lua`). That case is now "toddler" and the fixtures' 51 case headers
   say so; every result in them is as recorded.
-- **`plan.LEVELS`** (four now) is also what `checkThrow` lists as the levels a person's
+- **`plan.LEVELS`** (four with Kid) is also what `checkThrow` lists as the levels a person's
   throw fits: it lists `kid` too.

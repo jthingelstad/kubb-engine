@@ -33,9 +33,8 @@ plays alone.
 The desktop `lua5.4` links the system libm. The Lua tests (`make test-lua`,
 `make test-session`) run on it and check outcomes with tolerances, never against the
 golden hashes. `make golden-native` plays the golden matches under it and counts how
-many actions agree with the reference. The one measurement here is old: it was taken on
-engine 0.2.0 and its corpus, and has not been made again since; the figures for today's
-engine and corpus will differ, and the conclusion stands. On macOS with Apple's libm
+many actions agree with the reference. The one measurement here is of engine 0.2.0 and
+its corpus; the figures for today's engine and corpus differ, and the conclusion stands. On macOS with Apple's libm
 (measured 2026-11-17, engine 0.2.0, 12 matches, 453 actions):
 
 - every match starts on the same hash, and 75 actions agree before each match's first
@@ -53,8 +52,8 @@ and wasm, and never regenerate the corpus anywhere but under wasmoon (`make gold
 through `kubbCall` under wasmoon. It compares the hash after each action
 with the corpus and checks winners and turn counts. It prints how many matches and actions
 the corpus holds (`golden: N matches, M actions, every hash and result as recorded`): read
-the count there, not here, so this page never falls behind. Match numbers are stable. Matches
-18 and 19 retired with Kid mode in 2.1.1 (see `tests/golden/rule.mjs`).
+the count there, not here, so this page never falls behind. Match numbers are stable. Numbers
+18 and 19 are retired with Kid mode, which the engine no longer has (see `tests/golden/rule.mjs`).
 
 - 1–12 cover computer opponents on grass, sand and snow with both starting
   sides and three winds.

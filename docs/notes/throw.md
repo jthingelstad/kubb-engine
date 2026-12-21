@@ -1,16 +1,16 @@
 # The throw, aim, input, tunables and playback
 
-> These engineering notes include earlier experiments and core-only behavior.
+> These engineering notes include core-only behavior and the measurements behind it.
 > For 3.2 web and Apple sessions see [the release model](../PIECES.md#release-320-december-17)
 > and [the control values](../SESSION.md#the-controls).
 
-As of 1.8, a person's swing directly sets the release in every mode. A drilled kubb
-gets its spin and wobble from the hand. Only computer throws draw release scatter.
-Earlier measurements below use the model in effect at the time.
+A person's swing directly sets the release in every mode. A drilled kubb gets its spin
+and wobble from the hand. Only computer throws draw release scatter. A measurement below
+was made on the engine named with it; a later section's measurement replaces an earlier
+one of the same thing.
 
-
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+The hard rules are also in `AGENTS.md`; this file keeps the detail. Paths are from the
+repo root.
 
 ## The throw
 
@@ -19,10 +19,7 @@ notch: "one way to throw, modelled on how a real player throws"). The pure parts
 `core/swing` (the crank only: the clock), `core/throwplan` (`tw.plan`: target, stance and
 plan to the clock's targets, and a measured swing to a launch) and `render/hud`'s clock,
 verdicts and plan chip; `scenes/throw.lua` puts them together, the same for batons and
-drilled kubbs. It replaced the stop on the notch, the A/B + crank swivel and loft, the
-double taps, `flight.loftBoost` in the player's throw, the loft plaque, the power chip,
-the stop and cut flags, the drill callout and the first HOW TO THROW (written again for
-this throw: "HOW TO THROW" below).
+drilled kubbs. HOW TO THROW (below) walks a player through it.
 
 - **Controls** (aim mode). The d-pad alone moves the target circle (`s.markerX`,
   `s.markerY`, view frame; 0.5 m across, `throw.tune.markerRadius`), faster the longer it
@@ -39,20 +36,19 @@ this throw: "HOW TO THROW" below).
   along the line, back to `backMax`, up to
   the advantage line for a baton, the baseline for a kubb) and sets `s.stanceSet`; until
   then the stance is `plan.stance`, straight behind the circle as far forward as allowed
-  (since 1.13.0, for a person's baton at a field kubb in a match, moved along the line when
-  that lines the king up: `throw.autoStance`, "The king out of the line (1.13.0)" below).
+  (for a person's baton at a field kubb in a match, moved along the line when
+  that lines the king up: `throw.autoStance`, "The king out of the line" below).
   B + up/down taps move the planned release `plan.tune.arcStepDeg` (15) within
   `releaseMinDeg`..`releaseMaxDeg` and set `s.arcSet`; until then the release is
   `plan.arcFor`: a drill's is half past 1; a baton's goes by the distance from the stance
-  to the circle, never by the kind of target (from 0.10.0 to 0.15: half past 5 at 2 m and
-  under, 4 o'clock at 8 m, a line between; from 0.16 the lower line `plan.tune.arcLine`,
+  to the circle, never by the kind of target (the line `plan.tune.arcLine`,
   "The drive"; `throw.defaultArc`). B + left/right taps: a baton's tilt (`s.tilt`, steps of
   `tiltStepDeg` to `tiltMaxDeg`), a kubb's spin (`s.spin`, to `spinSteps` taps). While A or
   B is held the crank does not throw. The swivel is always the plan's (`s.sol.swivel`).
 - **The plan.** `replan(s)` (`throw.replan`) runs `plan.solve` into `s.sol` (reused, no
   tables) only when an input changed (`s.planDirty`: the circle, the stance, the arc, the
   projectile) or the level did. A new throw's circle starts on the live target nearest the
-  thrower (since 1.13.0, for a person's baton in a match, the nearest field kubb whose line
+  thrower (for a person's baton in a match, the nearest field kubb whose line
   can keep the king out of it; `retarget`; it stays on its target while that stands: practice after a throw,
   a team's later batons); the arc, tilt and spin start afresh each match throw. Stay put: a
   team's later batons of a turn keep a stance walked with A. AROUND THE PITCH gives its
@@ -60,9 +56,9 @@ this throw: "HOW TO THROW" below).
   circle, snapping onto a standing target within `snapRadius`), `setStance`, `setArc`, `setTilt`, `setSpin`.
 - **The level.** `throw.levelFor(s)`: `s.level` (a named player's, later) or `throw.level`,
   which `main.lua` sets from the System Menu's "Level" (`beginner`, `club`, `pro`; the
-  datastore "level", club by default). From 0.13 it changes nothing in a person's throw:
-  every person plans and throws on one meter (`throw.meterFor`, "The person's meter"
-  below). The field is still read and written so older callers and records keep working.
+  datastore "level", club by default). It changes nothing in a person's throw: a person
+  plans and throws on a meter (`throw.meterFor`, "The person's meter" below). The field
+  is still read and written so older callers and records keep working.
 - **The throw.** On a release `launch(s, r)` takes `plan.launch(s.sol, r, {projectile,
   tilt, spin})` (the solution's level: the person's meter at this distance) and `fire` launches `world.launchBaton` or `world.launchDrill` with
   its outputs (and the flight prediction the cameras use with the same speed, loft and
@@ -92,9 +88,8 @@ this throw: "HOW TO THROW" below).
   throws only (`s.showVerdicts`; a new team's turn clears them). The result flag and the
   slow motion flag sit left of the clock. A drilled kubb's rest distance from the circle (`18 CM AWAY`,
   `s.restText`) is a flag in the plan chip's place (`hud.cutFlag`), at rest and on the next
-  aim while no tilt or spin is planned. Decided 2026-11-15: the drill callout went (its
-  SHORT/ON/LONG was the power band's, now the verdicts' first cell; its ruler and its 234 px
-  plate overlapped the verdicts), and its distance moved to that flag. `hud.planChip` shows
+  aim while no tilt or spin is planned (2026-11-15: the drill's SHORT/ON/LONG is the
+  verdicts' first cell, and a separate callout's plate overlapped the verdicts). `hud.planChip` shows
   TILT or SPIN while it is not zero.
 - **Readout** (the practice pitch's "Pitch: readout", debug only): `hud.readoutText(s.last)`,
   `back <peak>/<target centre> stop <stop>/<target centre> flick <deg/s> shake <0..1>`, then
@@ -136,7 +131,7 @@ self-test draws every card. `scenes/howtoplay.lua` keeps each card's image once 
 
 The walkthrough of the timed throw (Jamie, 2026-11-14, of the first one: "an interactive
 thing that walks the player through the different steps and meaning of the crank for the
-throw"; written for the clock throw 2026-11-15, and for the timed throw in 1.13.3). It runs
+throw"). It runs
 over the practice pitch, so every step is the real thing: the real crank and bar, the real
 circle, walk and plan, and real throws at the far base kubbs (recorded like any practice
 throw). Pure part `core/howto.lua` (`tw.howto`, `test_howto.lua`); panel `render/howto.lua`;
@@ -167,8 +162,9 @@ glue in `scenes/throw.lua` (`throw.showHowTo`, `throw.stopHowTo`, `throw.howtoFr
   A on that card opens the practice pitch with it on, main.lua `"howto"`), and the
   practice pitch's System Menu "Pitch: how to" (chosen while it runs, it ends it). The
   drills menu starts on HOW TO PLAY until HOW TO THROW has been seen: main.lua's `throw.howtoDone` writes the datastore "howto"
-  as `{ seen = 2 }` when it ends (finished, skipped through or stopped; not in self-tests;
-  0.2.0's walkthrough wrote `seen = true`, so a player who saw that one sees this one).
+  as `{ seen = 2 }` when it ends (finished, skipped through or stopped; not in self-tests).
+  An older walkthrough wrote `seen = true`, which does not count, so a player who saw only
+  that one sees this one.
 - Self-test `howto` (above): every step with scripted input fed as the step comes up (the
   throws on the plan's clean swing as it then is, ON ON STEADY), the plan step with B held
   and the camera out, A on the last step, then a second run skipped through with eight
@@ -180,13 +176,13 @@ Jamie and Tyler (2026-11-14): "the player should visually see the arc of the bat
 ... like a game of billiards on a computer". While a player aims a baton or a drilled kubb
 (not the Playdate's throw), `throw.drawFrame` draws the plan's clean throw over the world
 (`drawArc`, outside its caches, no tables): from where the player stands, at the plan's
-loft and speed (`arcLaunch`, `s.sol`), onto the target circle (a drill's, 2026-11-15, down
+loft and speed (`arcLaunch`, `s.sol`), onto the target circle (a drill's down
 to where the kubb lands short of its circle: `drill.solveAt`'s flight time `sol.T` and
-landing `sol.land`, its centre at `drill.tune.landZ`; since 2026-11-16 that is short by the drill's mean run on,
+landing `sol.land`, its centre at `drill.tune.landZ`, short by the drill's mean run on,
 `drill.slideFor`, so the arc ends where it lands and the circle is where it most likely
 ends; the circle and the dotted line stay); drawn as the plain parabola from the hand to
 that landing in the flight's time, which is within 2 to 4 cm of the flight with the air's
-drag (`arcLaunch`); a baton's on a standing kubb or the king (since 2026-11-16) ends at
+drag (`arcLaunch`); a baton's on a standing kubb or the king ends at
 that piece's near face (`s.aimFace`, set by `replan`) at the plan's aim height
 (`sol.aimZ`, "Aimed through the piece"), where the clean throw meets it; dashed (`arcPoints` 24,
 every other gap drawn, the first `arcSkip` left out, `arcWidth` 2 px). It shows the plan,
@@ -214,7 +210,7 @@ out to see more of the pitch". The same for batons and drilled kubbs (`aimCamera
   line near the middle: at the long lens it fell under the screen, Codex on #96) is lifted by
   `camera.fitNear`: the circle's near edge stays above `fitBottom` (200), first by raising the
   principal row (to `fitCyMin`), then by widening the lens (to `fitFMin`). The Playdate's aims
-  with no circle shown look as before (`lookDistFor` its targets, or `lookDist`).
+  with no circle shown look at `lookDistFor` its targets, or `lookDist`.
 - **The plan view** (B held, `camera.shoulder` into `s.shCam`, `camera.tune.shoulder`): a
   crane `side` (2.6 m) to the thrower's right, `back` (3.6 m) behind along the aim, `height`
   (3.4 m), turned to the middle of the target half (`lookY` 6 m out, x = 0). Its lens and
@@ -265,8 +261,7 @@ strong; `opts.wind`, kept by the save, a resume and a rematch).
   so a zero wind is still air. Over an 8 m baton at 30 degrees (aimed through still air):
   a light cross wind carries it 0.13 m, a strong one 0.35, a strong head wind costs 0.76 m
   and a tail wind adds 0.38; a lobbed kubb (more drag for its weight) 0.20, 0.55, 1.15 and
-  0.62. (Before 2026-11-16 the wind pushed with its drag less a still-air drag the game did
-  not have, baton k 0.015 and kubb 0.0086: 0.16, 0.44, 0.97, 0.54 for the baton.)
+  0.62.
 - **The indicator** (`hud.wind`): an arrow across the minimap's middle the way the wind
   blows in the thrower's view, longer the stronger, and `WIND n M/S` on a label above the
   minimap, while aiming and in flight. The aim arc does not show the wind: judging it is
@@ -310,10 +305,10 @@ Every number that is a guess lives in one table per module, with a comment:
   and `tiltMaxDeg`, `spinSteps` and `spinPerStep`, the sky ball's extra, the helicopter
   limit, the shake's tilt and pull, overpower, STEADY, the baton's tumble (`tumbleTurns`,
   `armR`, `wristShare`, `tumbleMin`: "The baton's tumble"), the height a clean baton's
-  centre goes through a standing piece (`aimHeightShare` 0.3, 0.5 until 0.9: "Aimed through the piece");
-  the drive (0.16: `driveKneeDeg`, `loftAt0`, `lineMinDeg`, `driveBackMaxDeg`,
+  centre goes through a standing piece (`aimHeightShare` 0.3: "Aimed through the piece");
+  the drive (`driveKneeDeg`, `loftAt0`, `lineMinDeg`, `driveBackMaxDeg`,
   `driveTurnToDeg`, `arcLine`: "The drive");
-  `tw.plan.levels` (kid from 0.15.0, beginner, club, pro: the computer's standard, `autothrow.cpuLevel`;
+  `tw.plan.levels` (beginner, club, pro: the computer's standard, `autothrow.cpuLevel`;
   the targets' half widths, the error inside a target, the shake and overpower costs, the
   nerves and `tumbleSd`; `plan.LEVELS` in menu order); `tw.plan.meters` (the person's
   meter: "The person's meter").
@@ -321,9 +316,7 @@ Every number that is a guess lives in one table per module, with a comment:
   (`nearM`, `nearHandHeight`, `nearReach`, `nearFlatten`, `nearAimZ`, `nearAimRef`,
   `nearSpeed`, `nearLoftDeg`, `nearTip`, `nearLow`, `nearTurnM`, `nearTurnDeg`,
   `nearTurnOverDeg`, `nearOverLoft`: "The hand at a short throw" below), loft range (5 to 55) and step,
-  baton size, wobble. (`boostBelowDeg` and `flight.loftBoost`, the old player's low throw,
-  were removed 2026-11-15, as were `swing.tune`'s launch and tumble ranges: the plan's
-  scales set the speed, `plan.tumbleFor` the tumble.)
+  baton size, wobble. The plan's scales set the speed, `plan.tumbleFor` the tumble.
 - `tw.scenes.throw.tune` (`source/scenes/throw.lua`): refresh rate, walk speed, how far
   back the player may step, the circle's snap radius (`snapRadius`, `throw.aimAt` only) and how near a live target
   a circle moved by hand must be to stay put (`keepNear`), where the clock shows
@@ -353,8 +346,8 @@ Every number that is a guess lives in one table per module, with a comment:
   margin, bounce threshold and passes, wood-on-wood friction and bounce (`pairMu`, `pairE`:
   every pair of pieces), sleep and wake
   thresholds, topple angle, out margin, maximum throw time, stake height (0.15 m: a real stake, 6 inches out of the ground).
-  `tw.world.surfaces`: one parameter set per ground (grass, sand, snow, and from
-  0.14 the Techno scene's grid): friction, bounce, dig, rolling resistance, and the ground's `texture`
+  `tw.world.surfaces`: one parameter set per ground (grass, sand, snow, and the
+  Techno scene's grid): friction, bounce, dig, rolling resistance, and the ground's `texture`
   (Physics, "The ground's texture"). `world.SURFACES` lists the playable ones in order.
 - `tw.collide.tune` (`core/collide.lua`): `batonRound`, how rounded a box's edges are
   to a baton ("Physics", "Baton hits"). `world.tune.batonTurnHold`: how the ground holds a
@@ -425,9 +418,9 @@ does so steadily. `source/scenes/throw.lua` and `core/playback.lua`:
   and when the world is at rest it jumps to the end. Starved frames in the tail are not
   counted.
 - Self-tests and the desktop use scripted input, which has no device clock: they get
-  `physicsBudget` per frame, as before.
+  `physicsBudget` per frame.
 
-### Baton rotation and drill spin in 0.5.0
+### Baton rotation and drill spin
 
 A clean beginner baton aims for 0.62 turns. Club and pro aim for half a turn,
 with greater variation at club level and at longer range. The plan aims the
@@ -445,9 +438,9 @@ back to rest at its foot; the kubb rocked 1.4 degrees and stood. The second, LON
 the top edge at 16 cm and went on to rest half a metre past it. The cause was the release:
 every baton left the hand upright at `handHeight` (0.6 m) over the feet, so a target a
 step away could only be reached by a slow throw falling steeply onto the kubb's top, and a
-blow from above presses a kubb into the ground. The computer never met it: it stands at
-least `autothrow.tune.minRange` (2 m) from its target, which is why that limit existed. From
-0.9 it is 0.25 m: the computer stands on the line and makes the same point-blank throw.
+blow from above presses a kubb into the ground. The computer never met it while it stood
+at least 2 m from its target. `autothrow.tune.minRange` is 0.25 m: the computer stands on
+the line and makes the same point-blank throw.
 
 Jamie, the same day: "Real player when hitting a field Kubb that close will hit it low and
 hard in an attempt to roll the Kubb into other field kubbs or even on a hope to roll it to
@@ -464,11 +457,11 @@ top). On top of that is the firm bowl: where a throw at `nearSpeed` (3.7 m/s, a 
 of 67.4) and the flattened field loft would carry past the aim, the hand goes lower until
 it does not, down to the baton's lower end `nearLow` off the grass; where the hand is that
 low and the throw would still be softer (under about 0.5 m), `plan.solve` aims higher
-through the face. Without it the planned speed fell under 1.5 m/s at a step away, a slow
-throw still came down on the kubb's top, and the power target sat at the bottom of the
+through the face. Without it the planned speed falls under 1.5 m/s at a step away, a slow
+throw still comes down on the kubb's top, and the power target sits at the bottom of the
 clock (30 to 46 at 0.2 m), where a swing hardly moves the baton.
 
-What 0.8.2 saves, to the same bits. The hand (`handAt`, 30 bisection steps of a carry) and
+What the searches save, to the same bits. The hand (`handAt`, 30 bisection steps of a carry) and
 the aim height (`plan.solve`, 20 steps of a `speedForCarry`) are part of every short
 baton's hash, so both keep every step whose answer is not already known. Two kinds are:
 the aim's last `speedForCarry` repeated the one already made for the answer, so it is kept
@@ -488,29 +481,29 @@ The arrival turn (`flight.nearTurn`). The tumble is held to the wrist's range
 (`plan.tune.armR`, `wristShare`), which on a short flight left the baton arriving part way
 through its half turn, end down (130 to 170 degrees from upright). Thrown full it still
 toppled the kubb, but a swing a little short (a flick of 0.85 to 0.9) planted that end in
-the grass in front of it: at 1.25 m a flick of 0.88 toppled 56% / 45% in 0.7.4 and less
-after the first two passes of this work. Under `nearTurnM` (0.97 m) the plan now turns the
+the grass in front of it: at 1.25 m a flick of 0.88 toppled 56% / 45% on 0.7.4. Under
+`nearTurnM` (0.97 m) the plan turns the
 baton to `nearTurnDeg` (110 degrees, the tip included) on arrival, flat into the face and
 within the wrist's range; from `nearTurnM` to `nearM` it turns `nearTurnOverDeg` past a half
 turn (the top end coming over into the kubb), eased to the level's own tumble by
 `nearM`. Both bowls work and the mixture of them does not, so the turn steps at
-`nearTurnM` (from about 6 to 13.5 rad/s); at `nearM` it meets the old tumble exactly.
+`nearTurnM` (from about 6 to 13.5 rad/s); at `nearM` it meets the level's tumble exactly.
 
 Overpowering (`nearOverLoft`). The level's overpower cost multiplies the shake and the
 nerves, which at a step away are far too small to miss by: with only that, a swing two
 bands past the power target still toppled the kubb every time under 0.5 m. A swing past the
-power target under `nearM` now adds `nearOverLoft` (2.5) degrees of loft per degree past
+power target under `nearM` adds `nearOverLoft` (2.5) degrees of loft per degree past
 it, times `s`, so the baton rises over the kubb. On the band nothing changes.
 
 `plan.solve` returns the hand (`handZ`, `handFwd`, `loftShare`, `handTip`, `nearShare`),
 `plan.launch` flattens the loft, `session/throw` launches from the hand (from the action's
 stance and circle, so the action's format is unchanged) and draws the arc from it (not yet
-tipped). At 2 m and over every number is as before (`tools/physdump.lua`, the golden corpus
-and `tools/physmatch.lua` unchanged). `tools/pointblank.lua` measures the hit window by
-range, a kubb square and turned 45 degrees (`--set flight.nearM=0` for the engine before;
+tipped). At 2 m and over the short hand changes nothing (`tools/physdump.lua`, the golden corpus
+and `tools/physmatch.lua` as without it). `tools/pointblank.lua` measures the hit window by
+range, a kubb square and turned 45 degrees (`--set flight.nearM=0` for the plan without the short hand;
 `--sweep` for the plan across `nearM`, `--nerves`, `--flick`, `--over`, `--behind king`,
 `--cluster N`). Club, no nerves, the share of swings the gauge calls ON ON that topple
-(square / 45 degrees), 0.7.4 against now:
+(square / 45 degrees), 0.7.4 (no short hand) against the short hand:
 
 | range | full flick | flick 0.88 | flick 0.85 | power target now |
 |---|---|---|---|---|
@@ -552,9 +545,9 @@ area is five times the one at 2 m); one band long at 0.2 m still topples three t
 four; full flick on a kubb turned 45 degrees at 1.5 to 1.75 m is 78 to 65%, a few points
 under the first two passes; and a king standing up to 0.6 m behind a kubb 1.5 to 1.9 m away
 falls about as often as it does behind one at 2 m (about a quarter of ON ON swings), where
-it used to fall less.
+on 0.7.4 it fell less.
 
-## The inkast by level in 0.11.0
+## The inkast by level
 
 Jamie, 2026-11-21: the inkast is where the three levels differ most. A beginner tosses
 the kubbs out: no group, almost no combinations. A club player knows the technique but
@@ -567,9 +560,8 @@ to kubbs touching. By spinning they land and then roll into each other."
   it touches and rolls the way it was spun. One that flies wrong bounces with its spin.
 - **The hand** is the level's: `plan.levels` `drillScatter` multiplies the release
   scatter (beginner 2, club 1, pro 0.35) for the computer's throw. It travels in a throw
-  action's launch as `scatter`. Until 0.13 a player's hand was the level's too; from 0.13
-  a person's is the meter's (`plan.scatterFor`: "The person's meter"), and `checkThrow`
-  works it out again from the swing.
+  action's launch as `scatter`. A person's hand is the meter's (`plan.scatterFor`: "The
+  person's meter"), and `checkThrow` works it out again from the swing.
 - **The aim** counts the run-on and the roll (`drill.slideFor`, `drill.rollFor`), so a
   marker is where a clean drill rests, whatever its taps.
 - **The computer** (`autothrow.tune.inkast`): a beginner throws every kubb at the basket
@@ -577,8 +569,8 @@ to kubbs touching. By spinning they land and then roll into each other."
   toward the sideline and lay a row: each kubb is aimed to rest flank to flank
   (`rowStep`, 7.5 cm) with the innermost kubb already lying by the basket. They differ
   in the hand (swing mistakes 0.26 and 0.06 of a baton's, and the release scatter
-  above). `row = 0` in a level's entry brings back 0.10's clear spots and into-the-group
-  aim, for the Gym to compare.
+  above). `row = 0` in a level's entry throws to clear spots and aims into the group
+  instead, for the Gym to compare.
 - **The Gym's human thrower** spins as the computer at its level does.
 
 ## The recorded hand beats club on the current meter (2026-11-22)
@@ -645,70 +637,65 @@ nearly exact, and the person wins about a third of games against club, where the
 target for a typical online player is about four in ten (owner-2026-11-21#s6). Both rest on
 fit 2, 212 throws from 6 matches (docs/notes/gym.md); nothing was changed in the meter.
 
-## The person's meter (0.13)
+## The person's meter
 
 The owner, 2026-11-21 (`docs/reference/observations/owner-2026-11-21.md` `s8`): "player
 level really should only mean for the computer opponent. It doesn't mean anything for the
 human player. The human player should be playing based on their capabilities." Measured on
-0.12.0, a person's perfect swing at a lone kubb 8 m away felled it 13% of the time at
-beginner, 38% at club and 63% at pro (`build/meter-seed/perfectprobe.lua`, 400 throws): the
-level's nerves were drawn on every throw, the person's as well as the computer's, and the
-level also set the person's bars, so picking a harder computer made the person's own throw
-harder.
+0.12.0, where the level set a person's bars and its nerves were drawn on a person's throw
+too, a person's perfect swing at a lone kubb 8 m away felled it 13% of the time at
+beginner, 38% at club and 63% at pro (`build/meter-seed/perfectprobe.lua`, 400 throws):
+picking a harder computer made the person's own throw harder.
 
-Since 1.3.0 the person's meter has no nerves, a release bar of 5 degrees at 8 m, a release
-pull inside the bar and on a thrown kubb, and three levels (Easy, Standard, Hard): "The
-honest meter (1.3.0)" below. What follows is 0.13's meter as it was built.
+The meter's current numbers (no nerves, a release bar of 5 degrees at 8 m, a release pull
+inside the bar and on a thrown kubb, and three levels: Easy, Standard, Hard) are in "The
+honest meter" below. This section holds the rules that have stood since the meter was
+built in 0.13, and 0.13's measurements.
 
 - **A level is the computer's standard only.** `plan.levels` describes how the computer
-  throws (`autothrow.cpuLevel`: pro's gauge with the level's nerves, tumble and hand). The
-  computer's throws are unchanged (`tests/fixtures/cpu/choose.txt` passes untouched; the 13
-  golden matches without a person keep every hash).
-- **Every person throws on one meter.** The session plans a person's throw with
-  `q.meter = throw.meterFor(s)` (`plan.meter()`, `plan.tune.meter` = `"standard"`), and
+  throws (`autothrow.cpuLevel`: pro's gauge with the level's nerves, tumble and hand).
+- **A person throws on a meter.** The session plans a person's throw with
+  `q.meter = throw.meterFor(s)` (`plan.meter()`, `plan.tune.meter` = `"standard"`; a
+  player's `throw` picks another, "The honest meter"), and
   `plan.solve` turns the meter into a level-shaped table for the throw's distance and
   projectile (`plan.meterLevel`), kept as the solution's `level`; `plan.launch` reads it
   from there as it reads a level. `throw.levelFor`, `s.level`, `defaultLevel`, a player's
   `level`, `Session:setLevel` and practice's `level` are still taken and kept, and change
-  nothing in a person's throw. A second, wider meter is the Kid meter (0.15.0, below):
-  another entry in `plan.meters`, picked by `throw.meterFor` from the throw state's `meter`.
+  nothing in a person's throw.
 - **The bars carry the difficulty by distance.** The half widths are `powerHalf8` (2
-  degrees) and `releaseHalf8` (7.5) at 8 m, times `1 + widen x (8 - d)` (`widen` 0.45,
-  never under `narrowMin` 0.5), the distance from the stance to the circle held to `nearM`
-  .. `farM` (3 to 10 m); a kubb's 1.35 times that until 0.16 and a baton's since
-  (`kubbPower`, `kubbRelease` 1; the Kid meter keeps 1.35). So 6.5 /
-  24.4 at 3 m and under, 5.6 / 21 at 4 m, 3.8 / 14.2 at 6 m, 2 / 7.5 at 8 m. The power bar
+  degrees) and `releaseHalf8` (5 on the standard meter; 7.5 on 0.13's) at 8 m, times
+  `1 + widen x (8 - d)` (`widen` 0.45, never under `narrowMin` 0.5), the distance from the
+  stance to the circle held to `nearM` .. `farM` (3 to 10 m); a kubb's bars are a baton's
+  (`kubbPower`, `kubbRelease` 1: "The thrown kubb on the person's meter"). So the power bar
+  is 6.5 at 3 m and under, 5.6 at 4 m, 3.8 at 6 m, 2 at 8 m. The power bar
   is never drawn thinner than 2 degrees either side at 8 m, so it stays usable on a phone
   and a crank. The session's bands are the solution's `powerLo..powerHi` and
-  `releaseLo..releaseHi` as before (`bandEdges`, the aim view's `plan`), and `replan` runs
+  `releaseLo..releaseHi` (`bandEdges`, the aim view's `plan`), and `replan` runs
   when the circle or the stance moves, so a surface draws the new bars with no new field.
 - **A degree is a degree.** Past the power bar the backswing counts one for one at every
   range: the same backswing carries the same distance whatever the target, less only the
-  bar's own forgiveness (`powerHalf x (1 - inGain)`). A first calibration made a degree
-  past the bar count up to 3.5 times at 8 m; it was taken out before the release because
-  the same arm then threw different distances by where the target was (a 121 degree
-  backswing carried about 6 m aimed at 6 m and 4.5 m aimed at 8 m), which a person cannot
-  learn.
+  bar's own forgiveness (`powerHalf x (1 - inGain)`). A calibration that made a degree
+  past the bar count up to 3.5 times at 8 m was rejected because the same arm then threw
+  different distances by where the target was (a 121 degree backswing carried about 6 m
+  aimed at 6 m and 4.5 m aimed at 8 m), which a person cannot learn.
 - **The release sets the line.** A real 8 m miss is mostly sideways (a kubb is about 0.4
-  degrees wide from there), and a steady swing had no sideways input. For a person's
-  baton (the king shot included) the part of the release past its bar pulls the throw off
-  the line, `pullPerDeg` (0.15) degrees a degree (`plan.releasePull`): a late release, past
-  the bar's top (HIGH), pulls left; an early one (LOW) pulls right. One fixed convention,
-  not the shake's pull, so a player can learn it. Inside the bar there is none. It is an
-  angle, so the miss in metres grows with the range by itself: 5 degrees late at 8 m is
-  10 cm left, 10 degrees 21 cm; at 4 m half that. The loft still follows the release, and
-  the verdict reads true: a release past its bar comes back HIGH or LOW and PULLED LEFT or
-  RIGHT. The thrown kubb is not pulled (its scatter past a bar does that job), nor the
-  computer. `checkThrow` takes the pull from the stop, which the loft pins.
+  degrees wide from there), and a steady swing has no sideways input. For a person's
+  baton (the king shot included) the release pulls the throw off the line
+  (`plan.releasePull`): a late release, toward the bar's top (HIGH), pulls left; an early
+  one (LOW) pulls right. One fixed convention, not the shake's pull, so a player can learn
+  it. It is an angle, so the miss in metres grows with the range by itself. The loft still
+  follows the release, and the verdict reads true: a release past its bar comes back HIGH
+  or LOW and PULLED LEFT or RIGHT. The pull's sizes, inside the bar and past it, and the
+  thrown kubb's are in "The honest meter". The computer is not pulled. `checkThrow` takes
+  the pull from the stop, which the loft pins.
 - **The meter is honest.** Inside a bar an error counts `inGain` (0.1) of itself, at every
   range. A steady swing's shake counts `shakeIn` (0.1) of itself (`plan.shakeCounts`:
   `plan.shrink` with `steadyBelow` as the bar), so a steady swing does not tilt or pull the
-  baton off a kubb; a shaky one counts in full past `steadyBelow`. The nerves are small and
-  the same for every person: `nervesDeg` 0.12 (at 0.2 a steady dead-centre swing at 8 m
-  came back PULLED 4% of the time, at 0.12 none in 400), `nervesLen` 0.008, `tumbleSd`
-  0.015, tumble 0.5 turns. So every miss has a readable cause: SHORT, LONG, LOW, HIGH or
-  SHAKY.
-- **The thrown kubb.** One standard for every person, the bars by distance. The release
+  baton off a kubb; a shaky one counts in full past `steadyBelow`. A person's throw has no
+  nerves ("The honest meter"; 0.13's were `nervesDeg` 0.12, `nervesLen` 0.008, `tumbleSd`
+  0.015: at 0.2 a steady dead-centre swing at 8 m came back PULLED 4% of the time, at 0.12
+  none in 400). So every miss has a readable cause: SHORT, LONG, LOW, HIGH or SHAKY.
+- **The thrown kubb.** The bars by distance, as a baton's. The release
   scatter is `plan.scatterFor`: `drillScatter` 0.35 (pro's: a clean swing lands dead as
   pro's does) times `1 + scatterGain x` the shake as it counts `+ roughGain x` how far past
   a bar the swing went as a share of that bar (the larger of the two, at most `roughMax`
@@ -723,8 +710,10 @@ master (x0.5) like pros. For a lone standing kubb at 4 / 6 / 8 m: newcomer about
 two are guides; the recorded swings were made on 0.12's wider bars, and people on a thin
 bar will likely do better than the model, so the meter is set on the lower side.
 
-Measured with `lua5.4 tools/meterprobe.lua --n 400 --ranges 2,4,6,8` (seed 1, a lone
-standing kubb on grass, turned 0 to 90 degrees):
+Measured on 0.13's meter (the release bar 7.5 at 8 m, the pull 0.15 a degree past it and
+none inside, the nerves above) with `lua5.4 tools/meterprobe.lua --n 400 --ranges 2,4,6,8`
+(seed 1, a lone standing kubb on grass, turned 0 to 90 degrees); "The honest meter" has
+the current rows:
 
 | | 2 m | 4 m | 6 m | 8 m |
 |---|---|---|---|---|
@@ -782,29 +771,28 @@ shows in the result; there is no hidden random draw on a person's throw; a perfe
 always lands; an easier level means wider bars and never makes a good throw fail; and a
 drilled kubb is not placed "literally wherever you want".
 
-**What the recorded matches showed.** 464 throws on the 0.13-era meter, from 20 matches.
+**Why: what the recorded matches showed.** 464 throws on 0.13's meter, from 20 matches.
 Batons at 8 m felled 48% overall, and 79% of those whose swing was inside both bars: the
 release bar was wide enough that a swing well off the centre still came back ON, and
 nothing told the player why a good-looking throw missed. Thrown kubbs landed a median 7 cm
 off the line sideways, with all of their error along the throw: inside the bars a kubb went
 exactly where it was aimed, so a person could drill it anywhere.
 
-**What changed** (`plan.meters.standard`; the Kid meter and the computer's levels are not
-touched, so the meter alone left the computer's throws bit-for-bit as in 1.2; the aim by
-the baton's turn below moves 30 of `tests/fixtures/cpu/choose.txt`'s 480 cases, all close
-club and pro batons, "The bars' corners"):
+**The rules** (`plan.meters.standard`; the computer's levels keep their own nerves and
+bars, and the aim by the baton's turn, "The bars' corners", is the plan's and so the
+computer's too):
 
 - **No nerves for people.** `nervesDeg`, `nervesLen` and `tumbleSd` are 0 (they were 0.12,
-  0.008 and 0.015). The draws are still taken from the swing's seed, so the stream is the
+  0.008 and 0.015 on 0.13's meter). The draws are still taken from the swing's seed, so the stream is the
   same length, but each multiplies to exactly 0: the same swing gives the same throw,
   every time. `checkThrow` then pins the swivel to the swing to within rounding.
-- **A narrower release bar.** `releaseHalf8` 5 degrees at 8 m (was 7.5): 14.0 / 9.5 / 5.0
-  at 4 / 6 / 8 m. The power bar is unchanged (5.6 / 3.8 / 2.0).
-- **The release pulls inside the bar too.** `edgeM` 0.035 (0.05 in the first draft; "The
-  bars' corners"): a release at the bar's edge turns the line by the angle 3.5 cm makes at
+- **A narrower release bar.** `releaseHalf8` 5 degrees at 8 m (0.13's was 7.5): 14.0 / 9.5 / 5.0
+  at 4 / 6 / 8 m. The power bar is 0.13's (5.6 / 3.8 / 2.0).
+- **The release pulls inside the bar too.** `edgeM` 0.035 ("The bars' corners" says why
+  not 0.05): a release at the bar's edge turns the line by the angle 3.5 cm makes at
   the throw's distance, straight through to the
   centre (`plan.releasePull`: `-e x er / h` inside, `e = atan(edgeM / d)`), and past the
-  edge `pullPerDeg` (0.25 a degree, was 0.15) is added on, so the pull is continuous. A late release
+  edge `pullPerDeg` (0.25 a degree; 0.15 on 0.13's meter) is added on, so the pull is continuous. A late release
   still pulls left and an early one right. A swing inside both bars still fells a lone
   kubb at every range, at the bars' very corners too.
 - **The thrown kubb is pulled too.** `kubbPull` 0.15 degrees a degree past the bar and the
@@ -824,22 +812,18 @@ any of them.
 | standard | 2.0 / 5.0 | 3.8 / 9.5 | 5.6 / 14.0 | 0.1 | 0.3 |
 | hard | 2.0 / 3.5 | 3.8 / 6.6 | 5.6 / 9.8 | 0.1 | 0.3 |
 
-**Easy is standard's meter (3.1.1).** Jamie, 2026-12-14: "the diff between easy and
+**Easy is standard's meter.** Jamie, 2026-12-14: "the diff between easy and
 standard should be the speed of the throw with easy slower. And then standard to hard should
-be the targets are smaller." So `plan.meters.easy` now has standard's bars and gains, and
+be the targets are smaller." So `plan.meters.easy` has standard's bars and gains, and
 the clients slow Easy's timed release instead: a tap's timing error times the ring's speed
 is its error in degrees, so a slower ring is the wider bar, felt in the hand rather than
-drawn. Hard keeps its narrower release bar. The easy row in the table below, and the
-measurements after it, are the meter from 1.3.0 to 3.1.0, kept for the record; on 3.1.1
-easy's numbers are standard's.
-
-Easy's gains were lower because its bars were wide: at the standard gains a steady swing
-anywhere inside easy's bars drilled only 61% of kubbs within 0.3 m and felled 96 to 99% of
-lone kubbs, which breaks "an easier level never makes a good throw fail". A Kid match keeps
-the Kid meter for every person, whatever their level.
+drawn. Hard keeps its narrower release bar. The easy row in the table above and the
+easy columns below measure the wider Easy meter of 1.3.0 to 3.1.0; Easy's numbers are
+now standard's.
 
 Measured with `lua5.4 tools/meterprobe.lua --n 400 --ranges 4,6,8 --meter <name>` (seed 1;
-the recorded hand is fit 2, `tools/gym/human-model.json`). Before is 1.2.0's standard meter.
+the recorded hand is fit 2, `tools/gym/human-model.json`). Before is 1.2.0's standard meter,
+0.13's bars and nerves.
 A lone standing kubb, felled at 4 / 6 / 8 m:
 
 | | before | easy | standard | hard | target |
@@ -866,19 +850,19 @@ median rest from the spot, within 0.3 m, landed dead.
 | a dead-centre steady swing | 2 cm, 98%, 96% | 3 cm, 98%, 95% | 3 cm, 98%, 95% | 3 cm, 98%, 95% |
 | the computer at club / pro | 8 cm, 79%, 56% / 3 cm, 98%, 96% | the same | the same | the same |
 
-A steady drill inside the bars now rests about 10 cm from its spot where it rested 4 cm
-from it: still a good kubb, no longer one placed to the centimetre.
+A steady drill inside the bars rests about 10 cm from its spot (4 cm before): still a
+good kubb, not one placed to the centimetre.
 
 **What to watch.**
 
-- Hard's power bar is 2.0 degrees either side at 8 m (1.5 in the first draft), the
-  2-degree floor 0.13 kept so the bar stays usable on a phone and a crank; at 2.0 it is
+- Hard's power bar is 2.0 degrees either side at 8 m, the
+  2-degree floor the meter keeps so the bar stays usable on a phone and a crank; at 2.0 it is
   standard's at every range, so Hard differs by its release bar (3.5 at 8 m against 5).
   The recorded hand on Hard still fells clearly under club's row and x0.5 sits on pro's.
-- The recorded matches were thrown on the old meter. People on narrower bars will likely
-  aim more carefully than the model, so the meter is set on the lower side again.
+- The recorded matches were thrown on 0.13's meter. People on narrower bars will likely
+  aim more carefully than the model, so the meter is set on the lower side.
 
-### The bars' corners (1.3.0)
+### The bars' corners
 
 The rule is that any swing inside both bars lands. The honest rows above draw swings across
 the inside of the bars; this measures the worst of them, a steady swing (shake 0) with a
@@ -888,28 +872,29 @@ at a lone kubb turned 0 to 90 degrees:
     lua5.4 tools/meterprobe.lua --parts corners --meters easy,standard,hard,kid
       [--corner-step 0.5] [--corner-yaw 15]
 
-On the first 1.3.0 draft that grid (3 to 10 m every half metre, every 15 degrees, 840
-throws a meter) missed on every meter, and a perfect swing missed too, between 3.1 and
-3.9 m. Two causes:
+On the first draft of the honest meter that grid (3 to 10 m every half metre, every 15
+degrees, 840 throws a meter) missed on every meter, and a perfect swing missed too,
+between 3.1 and 3.9 m. Two causes, and what the meter does about them:
 
 - **The aim height assumed an upright baton.** `plan.aimZFor` puts the baton's centre 0.173
   m up, right for a baton that arrives upright (half a turn). Under release 15 the drive
   eases the turn (`driveTurnToDeg`), so at 3 to 4 m the baton arrives 0.22 to 0.41 turns
-  round, nearly lying down, and its centre at 0.173 m carried its body over the 15 cm kubb.
-  1.2.0 has the same band. From 1.3.0 (`plan.tune.aimByTurn` 1) `plan.solve` works out how
+  round, nearly lying down, and its centre at 0.173 m carries its body over the 15 cm kubb.
+  With `plan.tune.aimByTurn` 1 `plan.solve` works out how
   far round the baton is at the kubb and, when it is short of a half turn, lowers the
   centre by the half length it has tipped (`hl x (1 - |cos|)`) and solves the line again
   for that height. A baton that has turned half a turn or more keeps its plan: from release
-  15 up every level turns its own 0.5 or 0.62, so those plans are bit-for-bit as in 1.2. This is the plan, not the person: the computer's close drives get it too (30 of
-  choose.txt's 480 cases, club and pro batons under release 15), and the drive floors at 3
-  and 4 m drop to 8.9 and 11.6 (were 9.3 and 12.3; "The drive").
-- **The edge pull was wider than a corner can take.** At `edgeM` 0.05 a release at the
-  bar's edge put the baton's centre 5 cm off the kubb's, and with the power at its edge too
-  a corner swing glanced off. Tried 0.02 to 0.05, alone and with the pull shrinking as the
+  15 up every level turns its own 0.5 or 0.62, so those plans are as they would be
+  without it. This is the plan, not the person: the computer's close drives get it too
+  (30 of choose.txt's 480 cases, club and pro batons under release 15), and the drive
+  floors at 3 and 4 m are 8.9 and 11.6 ("The drive").
+- **An edge pull wider than a corner can take.** At `edgeM` 0.05 a release at the
+  bar's edge puts the baton's centre 5 cm off the kubb's, and with the power at its edge too
+  a corner swing glances off. Tried 0.02 to 0.05, alone and with the pull shrinking as the
   power goes to its edge (a "diamond"): 0.035 with no diamond is the widest that misses
   nothing on the grid. The smaller pull raised the recorded hand's rows (standard x1 to 53%
-  at 6 m against 48), so `pullPerDeg` past the bar goes from 0.15 to 0.25, which puts a
-  release just past the edge about where it was pulled before and the rows back on club's.
+  at 6 m against 48), so `pullPerDeg` past the bar is 0.25 (not 0.15), which puts a
+  release just past the edge about where a 0.05 edge pulled it and the rows back on club's.
 
 Misses on the grid, final settings (Hard 2.0 / 3.5 at 8 m):
 
@@ -921,62 +906,23 @@ Misses on the grid, final settings (Hard 2.0 / 3.5 at 8 m):
 | kid | 10 (9.5 and 10 m) | not run |
 
 The one dense-grid miss is a kubb struck hard that tilts past 70 degrees and rights itself,
-a chaotic edge of the contact, not a line that misses. The Kid meter keeps its nerves (a
-seeded draw), so its misses are draws past the bars' far end, not corners. `test_meter`
+a chaotic edge of the contact, not a line that misses. The Kid meter (since removed) kept
+its nerves (a seeded draw), so its misses were draws past the bars' far end, not corners. `test_meter`
 pins the corners and edges at 3.5, 5 and 8 m, turned 0, 45 and 90, on each player level.
 
-## The Kid meter (0.15)
-
-> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
-> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
-> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
-
-
-A Kid match (docs/notes/kid-mode.md) plans and launches every person's throw on
-`plan.meters.kid`: the session gives its throw state `meter = "kid"` (`session.meterOf`) and
-`throw.meterFor(s)` returns `plan.meter(s.meter)`; `checkThrow` holds the throw to the same
-meter (`ctx.meter`). The same shape as the standard meter with other numbers, and one field
-of its own:
-
-| | standard | Kid |
-|---|---|---|
-| `powerHalf8`, `releaseHalf8` (half widths at 8 m) | 2, 7.5 | 11, 30 |
-| `widen` (how much wider a degree a metre nearer) | 0.45 | 0.3 |
-| bars at 6 m / at 3 m and under | 3.8 / 14.2, 6.5 / 24.4 | 17.6 / 48, 27.5 / 75 |
-| `inGain` (an error inside a bar counts) | 0.1 | 0.02 |
-| `pullPerDeg` (the release's pull past its bar) | 0.15 | 0.08 |
-| `shakeGain` (the shake past STEADY) | 0.75 | 0.5 |
-| `roughGain` (a kubb's scatter past a bar) | 6 | 3 |
-| `flickIn` (a soft flick's shortfall counts) | none: in full | 0.3 |
-
-- **The honest rule holds.** Inside both bars and steady the throw goes where aimed: 100%
-  of such swings fell a lone kubb from 2 to 6 m and 99% at 8 m. The in-bar gain is smaller
-  because the bars are wider: at 0.1 a tenth of a 17-degree power error is 1.7 degrees,
-  enough to land a baton 0.4 m long at 6 m, and a child's swings inside the bars missed one
-  in five.
-- **The flick** (`flickIn`, read by `plan.launch` and kept by `plan.meterLevel`): the flick
-  that counts is `1 - flickIn x (1 - flickFrac)`, for the speed, the power verdict and the
-  tumble alike, so SHORT still means short. `checkThrow` starts the flicks it allows from
-  `minFlickFrac` so counted.
-- Calibrated with `tools/meterprobe.lua --meter kid --hands 3,2,1` (`--meter` names the
-  meter; on the Kid meter a helicopter counts as thrown, as the Kid rules do): the recorded
-  hand with its misses tripled, a small child, fells a lone kubb 3 m away 80% of the time
-  and one 6 m away (a base kubb from the Kid line) 54% (82 / 80 / 75 / 54 / 29 at 2 / 3 /
-  4 / 6 / 8 m); on the standard meter the same hand fells 31% and 10%. The full table is in
-  docs/notes/kid-mode.md.
-
-## The drive (0.16)
+## The drive
 
 The owner, from two reports on 0.15.1 (`docs/reference/observations/owner-2026-11-22.md`):
 at a tight group from the baseline his two batons felled the front kubb only (`s1`), and
 from the advantage line 1.4 m from a group the default arc was "normal and far too soft"
 (`s2`: "We need a way to throw low and hard into a group"); after the next match, "When
 throwing at a close Kubb players do not even have the baton flip. It comes out of the hand
-and powers into the group" (`s3`). Until 0.16 a baton could not be thrown flat or down:
+and powers into the group" (`s3`). On 0.15 a baton could not be thrown flat or down:
 the plan's floor was a release of 15 (half past 5, loft 7) and the speed went with the
-distance, so at 1.4 m the hardest throw the plan allowed was under 4.5 m/s.
+distance, so at 1.4 m the hardest throw the plan allowed was under 4.5 m/s. The drive is
+the answer.
 
-**What was measured first** (`lua5.4 tools/driveprobe.lua`, the two positions written out
+**The measurement behind it** (`lua5.4 tools/driveprobe.lua`, the two positions written out
 by hand in `tests/fixtures/drive/positions.lua`, 150 to 300 throws a setting with a seeded
 jitter of 0.6 degrees of aim, 1 degree of loft, 3% of speed, 6 degrees of tilt and 0.06
 turns). Kubbs felled per baton and the share felling two or more, each launch at the speed
@@ -1009,34 +955,33 @@ these throws fell.
 **The release scale.** One ARC control, its range extended down: under `driveKneeDeg` (15,
 half past 5, loft 7) the planned loft falls on a steeper line to `loftAt0` (-15) at a
 release of 0, 6 o'clock (`plan.loftFor`; `releaseMinDeg` 0, `loftMinDeg` -15). Above the
-knee every loft is as before. The swing's error about a plan keeps the one line's slope, a
+knee the loft is the one line's. The swing's error about a plan keeps the one line's slope, a
 third of a degree of loft a degree of release, whatever the plan (`plan.launchLoft`): a
 release 10 degrees early costs 3.3 degrees of loft at a drive as at a lob, so a drive is
-not a trap for an early stop, and a plan from the knee up launches bit for bit as before.
+not a trap for an early stop, and a plan from the knee up launches as it would without a
+drive.
 A thrown kubb has no drive: its release starts at the knee and its loft is the one line's
 (`plan.clampRelease(r, "kubb")`, `plan.loftFor(r, true)`).
 
-**The plan for a drive** is the plan as before: `plan.solve` carries the baton's centre
+**The plan for a drive** is the usual plan: `plan.solve` carries the baton's centre
 through the target at the aim height (`plan.aimZFor`, nearer the kubb's face under
 `flight.tune.nearM`) from the hand `flight.handAt` gives for the distance, at whatever
 loft, flat and downward included; the speed is what that line needs, so the power target
-moves out with it (a longer backswing), and the meter's bars are the distance's as
-before. The aim arc draws the same parabola from the hand to the face, down as well as
+moves out with it (a longer backswing), and the meter's bars are the distance's. The aim arc draws the same parabola from the hand to the face, down as well as
 up.
 
 **The floor.** A release is planned no lower than the lowest the swing can make: the
 planned speed at most `plan.speedFor(driveBackMaxDeg)` (140 degrees, about 10.9 m/s, 9
 past a baseline baton's 131) and the line one the hand can make (a hand 0.6 m up cannot
 throw down onto a kubb 4 m away). `plan.solve` raises a plan under the floor to it (only when the plan is under the knee and
-its line does not fit; from 0.18.0 by Illinois steps from the line's geometric limit,
+its line does not fit; by Illinois steps from the line's geometric limit,
 kept for the last geometry, about what a default plan costs: 0.02 ms in desktop Lua at 2
-to 6 m where 0.16's 24 bisection steps, each line no speed reaches running 3000 carry
+to 6 m where 24 bisection steps, each line no speed reaches running 3000 carry
 steps, cost 0.58 to 0.71 ms), and never past the knee, so from the knee up nothing changes: at 8 m the floor is the knee.
-That cheap floor held only while the stance and circle repeated: a kept drive raised to a
-new floor (the circle or the stance moved) cost about 0.47 ms at 2 to 5 m, because the
-search's first line (the 6 o'clock release) and its start just over the line straight at
-the aim both pass within 1e-4 m of the aim and their carries ran 3000 steps to return nan.
-From 1.0 a line whose drag-free speed, `sqrt(g R^2 / (2 cos^2 e (R tan e + hz)))`, is
+Without the check below, a kept drive raised to a new floor (the circle or the stance
+moved) would cost about 0.47 ms at 2 to 5 m, because the search's first line (the 6 o'clock release) and its
+start just over the line straight at the aim both pass within 1e-4 m of the aim and their
+carries run 3000 steps to return nan. So a line whose drag-free speed, `sqrt(g R^2 / (2 cos^2 e (R tan e + hz)))`, is
 already past the swing's top speed is unfit with no carry (drag only adds to the speed a
 line needs: over every line with the hand over the aim, the carry speed was measured at
 1.004 times the drag-free speed or more wherever that is near the top speed, and no line
@@ -1046,28 +991,28 @@ costs 0.025 to 0.09 ms (worst 0.16) and a default plan 0.005 to 0.008 ms (0.017 
 on 0.18). Over 1 to 8 m every centimetre, three stances and the ground, kubb and king aim
 heights, the floor moves by under 1e-7 degrees except where the carry speed itself steps
 (it is not monotonic by about 1e-3 m/s where the carry's last midpoint step changes): at a
-kubb 2.21 m away the search now finds the lower of two roots 7e-4 degrees apart. No
-golden plan moves.
+kubb 2.21 m away the search finds the lower of two roots 7e-4 degrees apart. No
+golden plan moved with it.
 The floor by distance (a kubb's aim height, the person's meter): 0.0 at 1 m, 0.3 at 1.5
-m, 5.0 at 2 m, 8.9 at 3 m, 11.6 at 4 m, 14.8 at 5 m, 15 from 6 m (9.3 and 12.3 at 3 and 4 m
-until 1.3.0's aim by the baton's turn, "The bars' corners"). `aim.controls.arc.min`
+m, 5.0 at 2 m, 8.9 at 3 m, 11.6 at 4 m, 14.8 at 5 m, 15 from 6 m (with the aim by the
+baton's turn, "The bars' corners"). `aim.controls.arc.min`
 is that floor for the throw in hand (`docs/SESSION.md`).
 
 **The turn** (`driveTurnToDeg`). Under the knee the planned tumble eases from the level's
 own at the knee's loft (7) to none at a release loft of -4 and under: a close drive leaves
 the hand upright (tipped forward as the short throw's hand tips it under `nearM`) and
 arrives near upright, a small part of a turn. Its tilt is the swing's, so the helicopter
-rule (`legalTiltDeg`) is as before: a drive is legal exactly when another throw with the
-same swing would be. The nerves' turn draw is added as before and the rate never goes
+rule (`legalTiltDeg`) is the same: a drive is legal exactly when another throw with the
+same swing would be. The nerves' turn draw is added and the rate never goes
 under `tumbleMin` (no backspin), so `session/check`'s tumble bound already holds.
 
 **The default** (`plan.tune.arcLine`, `plan.arcFor(kind, d)`). One line by distance for
 every target, as Jamie ruled on 2026-11-20 ("arc based on target is just obviously
 wrong"), lowered: knots of distance and release, straight between: 15 at 1 m and under
-(the point-blank bowl, unchanged), 6 at 1.5 m, 13.6 at 4 m, 37.5 at 6 m, 60 at 8 m, and from
-8 m out the line before (`plan.sharedArcFor`, which the computer keeps until its drive is
-switched on). A first version gave the lowered line to field kubbs only; measured (below),
-the king and a Kid match's base kubbs hold on it, so every target takes it (Q18, closed).
+(the point-blank bowl), 6 at 1.5 m, 13.6 at 4 m, 37.5 at 6 m, 60 at 8 m, and from
+8 m out the line before it (`plan.sharedArcFor`, which the computer uses where its drive
+is off). A first version gave the lowered line to field kubbs only; measured (below),
+the king holds on it, so every target takes it (Q18, closed).
 What a newcomer who touches nothing throws:
 
 | distance | release | launch loft | m/s | backswing | turns | 0.15's loft and m/s |
@@ -1084,8 +1029,7 @@ two or more) to the new default against 1.60 (57%), group 2 1.95 (90%) against 1
 measures +0.31 and +0.33).
 
 **What else it reaches.** In play the line moves a throw at something other than a field
-kubb under 8 m in three places: the king from the baseline (4 m), a Kid match's base kubbs
-from the Kid line (6 m) and its king, and an empty spot. Measured, the lowered line against
+kubb under 8 m: the king from the baseline (4 m) and an empty spot. Measured, the lowered line against
 the two lines (field kubbs lowered, the rest on the line before):
 
 - the king at 4 m (`tools/meterprobe.lua --king --ranges 4 --n 600`, a lone king): a perfect
@@ -1097,25 +1041,18 @@ the two lines (field kubbs lowered, the rest on the line before):
   about 4); games lost to a king knocked down early 3.0% / 0.3% / 0.3% before, 2.7% /
   0.3% / 0.3% after; base kubbs from 8 m unchanged; base kubbs from an advantage line 58.2%
   / 53.7% / 53.7% before, 59.0% / 55.7% / 57.8% after
-- a Kid match (the Kid meter, `--meter kid`): a lone base kubb at 6 m, a small child's hand
-  (x3) 54% before and 56% after, x2 76% and 76%, x1 91% and 91%; the king at 4 m 83% and 86%,
-  92% and 93%, 97% and 97%. In the Gym's Kid matches (`--rules kid`, human thrower) king
-  shots that toppled it 96.2% / 99.7% / 96.5% before and 96.2% / 98.7% / 96.8% after, base
-  kubbs from the Kid line and turns a game unchanged. (The Gym's `--rules kid` was read and
-  never passed to its matches until 0.16.0; it is now.)
 
 **At a lone kubb** (`tools/meterprobe.lua --arc line|shared`, 300 throws): the recorded hand
 fells a lone field kubb 85% / 85% / 69% at 1.5 / 2 / 4 m on 0.15's default and 89% / 93% /
-71% on the drive; a newcomer (x2) 50% / 49% / 35% against 67% / 77% / 38%. On the Kid meter
-a small child's hand (x3) 79% / 83% / 78% at 1.5 / 2 / 3 m against 85% / 88% / 85%: from the
-Kid line the drive is the kinder throw. A perfect swing fells it every time on both.
+71% on the drive; a newcomer (x2) 50% / 49% / 35% against 67% / 77% / 38%. A perfect swing
+fells it every time on both.
 
-**What did not change.** Base kubbs from 8 m, the king, every plan from the knee up and
-the computer's throws (`cpu.tune.drive` was off in 0.16, on at club and pro from 0.18.0:
-`docs/reference/plays/field.md` `field.drive`) launch bit for bit as before; `tools/physdump.lua` is unchanged. The Playdate's
-crank feeds the same arm degrees (`core/swing`, the device traces in `test_swing`
-unchanged); a plan under the knee costs it one bisection when the plan changes, never per
-frame.
+**What the drive leaves alone.** Base kubbs from 8 m, the king and every plan from the
+knee up launch as they would without it; `tools/physdump.lua` is the same either way. The
+computer drives at club and pro (`cpu.tune.drive`: `docs/reference/plays/field.md`
+`field.drive`). The Playdate's crank feeds the same arm degrees (`core/swing`, the device
+traces in `test_swing`); a plan under the knee costs it one bisection when the plan
+changes, never per frame.
 
 ### The force carried into a group
 
@@ -1161,7 +1098,7 @@ the material between kubbs: friction `pairMu` 0.2 topples 26, bounce `pairE` 0.6
 wrong; how ours solves two kubbs pressed face to face (`collide.boxBox`'s contacts and the
 pair solve in `core/world`) loses what the same numbers pass on in the reference.
 
-No physics change was made in 0.16.0. On the counts the game scores from realistic groups
+The physics was not changed for it. On the counts the game scores from realistic groups
 (the two positions) the engines agree within sampling, and the column of six, where the
 reference does support a change, needs the box-box contact itself reworked and measured
 against `tools/physdump.lua`, the Gym's rows that must not move (base kubbs from 8 m, the
@@ -1170,25 +1107,24 @@ with the column of six as its test (`tools/mjref` `--cases drive`). Changing `pa
 `pairE` instead would put the cause in the wrong place, and the 23.5% touched-and-stood
 rate argued against lower friction (that figure is the Gym's recorded-throw bank, people's online throws played on the engine they were made on (0.2 to 0.7), not a measurement of real wood; no real rate
 exists: docs/notes/gym.md "The recorded-throw bank"). What the reference and the owner
-agree on now is the throw: a harder, lower baton fells more, and that is what 0.16 gives
-the person. The doubles and triples the Gym gained (below) come from it.
+agree on is the throw: a harder, lower baton fells more, and that is what the drive gives
+the person. The doubles and triples the Gym gained come from it.
 
-That work was done on 2026-11-22 (docs/notes/physics.md "A blow down a column"): kubb on
-kubb alone and the piles of a throw-in agree with the reference or fell more; the column
-of six struck by a baton is still the one case outside its band, and no sound change to
-the contacts brought it in, so the physics is as it was. The front kubb's 15 to 30% less energy was
-found since: the blow was held low on its face, fixed in 0.18.0 (physics.md "The baton's
-blow"); the columns did not move with it.
+The contact work is in docs/notes/physics.md "A blow down a column": kubb on kubb alone
+and the piles of a throw-in agree with the reference or fell more; the column of six
+struck by a baton is the one case outside its band, and no sound change to the contacts
+brought it in. The front kubb's 15 to 30% less energy came from the blow being held low on
+its face, fixed in 0.18.0 (physics.md "The baton's blow"); the columns did not move with it.
 
-### The thrown kubb on the person's meter (0.16)
+### The thrown kubb on the person's meter
 
 The owner (`s4`): "Drilling physics is great. Amazing. But the player can now drill too
-good." The physics of the kubb's flight and landing is unchanged. On 0.15 a thrown kubb's
+good." The physics of the kubb's flight and landing stayed as it was. On 0.15 a thrown kubb's
 bars were 1.35 times a baton's (`kubbPower`, `kubbRelease`), so most of the recorded hand's
 drill swings fell inside both and kept the clean hand (`drillScatter` 0.35, pro's): they
-landed dead 74% of the time, against the club computer's 56%. From 0.16 a kubb's bars are a
-baton's (`kubbPower` and `kubbRelease` 1); what an error inside or past them costs is as
-before. `lua5.4 tools/meterprobe.lua --parts drill --n 400` (one tap of spin onto the
+landed dead 74% of the time, against the club computer's 56%. So a kubb's bars are a
+baton's (`kubbPower` and `kubbRelease` 1); what an error inside or past them costs is
+unchanged. `lua5.4 tools/meterprobe.lua --parts drill --n 400` (one tap of spin onto the
 basket's spot, 1.9 m out and 4.75 m deep, an empty half):
 
 | thrower | median | rms | within 0.15 m | within 0.3 m | landed dead | out | scatter |
@@ -1202,16 +1138,15 @@ basket's spot, 1.9 m out and 4.75 m deep, an empty half):
 | the computer at club | 8 cm | 30 cm | 69% | 79% | 56% | 2% | 1.00 |
 | the computer at pro | 3 cm | 9 cm | 97% | 98% | 96% | 0% | 0.35 |
 
-So the recorded hand now lands dead about as often as the club computer and groups a
+So on 0.16 the recorded hand lands dead about as often as the club computer and groups a
 little looser than it near the spot, a steady hand inside the bars is a pro's, and a
 perfect swing lands where it was aimed. Narrower still (0.8, 0.6) took the recorded hand
-under half within 0.3 m, below the club computer on every column. The Kid meter is its own
-entry and keeps 1.35. The Gym's groups by thrower are in docs/notes/gym.md "The drive".
+under half within 0.3 m, below the club computer on every column. The Gym's groups by thrower are in docs/notes/gym.md "The drive".
 
-### A hard throw's power bar (0.18.0, not shipped)
+### A hard throw's power bar (built, not shipped)
 
-The person's power bar went by the distance alone, so a drive at 3 m on a full swing
-(10 m/s, a backswing of 128) held a 3 m bar, 6.5 degrees either side, where the same swing
+The person's power bar goes by the distance alone, so a drive at 3 m on a full swing
+(10 m/s, a backswing of 128) holds a 3 m bar, 6.5 degrees either side, where the same swing
 at 8 m holds 2. The recorded swings say a full swing is the harder one to hold: `node
 tools/gym.mjs fit <records>` (273 recorded batons on engines 0.2 to 0.7) prints a baton's
 misses by the backswing its plan asked for, and a plan of 125 degrees or more was missed
@@ -1219,7 +1154,7 @@ by a median 7.6 degrees of backswing (17 throws) against 4.2 and 4.4 under 110 a
 110 to 125 (183 and 73), its release by 13.1 against 8.9 and 9.5. (Those hard plans were
 mostly baselines; the sample cannot tell the distance from the power.)
 
-Built in 0.18.0 and not shipped: a baton's power bar on the standard meter could also go by
+Built in 0.18.0 and left off: a baton's power bar on the standard meter could also go by
 its planned speed (a meter's `powerSpeed`, read by `plan.meterLevel`; the standard meter
 has none): the speed counts as the distance a throw on the line before needs it at (5.5
 m/s 2 m, 7.1 3 m, 8.1 4 m, 8.9 5 m, 9.5 6 m, 10.3 8 m, straight between), and the bar is
@@ -1234,7 +1169,7 @@ that distance's when it is farther than the target. Bars (half widths, degrees),
 | 6 m | 10.0 | 3.8 | 2.7 |
 | 8 m | 10.3 | 2.0 | 2.0 |
 
-With it, the recorded hand felled a lone kubb at 4 m 62% where it fells 71%, its field
+With it, the recorded hand felled a lone kubb at 4 m 62% where without it it fells 71%, its field
 misses in matches were 32.1% (29.6% without), and against the club computer with both
 driving it scored 48.0% where without it scores 57.5% (53.6 to 61.4). It was left off
 (2026-11-22): the evidence is 17 recorded throws that cannot separate the distance from
@@ -1245,11 +1180,11 @@ it took back the throw the owner had just asked for. The person ahead of the clu
 computer (57.5% for the recorded hand) is open, to be measured again when the human model
 is refitted from matches played on 0.16 and later.
 
-### Coming down on top (0.18.0)
+### Coming down on top
 
-From 0.16.0 the Gym's human club thrower's batons "came down on top" of a kubb (the
-contact within 1 cm of its top, its normal near vertical) on 6.2% of throws where they did
-on 3.1% before, against the owner's estimate of at most 3 to 5. Two sweeps (40 matches,
+With the drive (0.16.0) the Gym's human club thrower's batons "came down on top" of a
+kubb (the contact within 1 cm of its top, its normal near vertical) on 6.2% of throws where
+they did on 3.1% without it (measured on 0.18.0), against the owner's estimate of at most 3 to 5. Two sweeps (40 matches,
 human club): the aim height (`aimHeightShare` 0.2 against 0.3) moves it by nothing (6.3%
 against 6.2%); the drive's turn does it all (`driveTurnToDeg` -40, a drive that keeps most
 of its half turn, 3.2%). A baton that does not flip arrives near upright with its lower end
@@ -1259,20 +1194,21 @@ with the turn), and the take is the same within noise (two 10.7% and 10.3%, thre
 1.7% and 1.3%). The no-flip drive is the owner's (owner-2026-11-22#s3), so it stays; the
 owner's 3 to 5 is a turning baton's.
 
-## How batons arrive (2026-11-28, engine 1.4.2)
+## How batons arrive
 
 The owner, 2026-11-28: a hit "is ALL about how the baton hits the Kubb"; players time the
 turn so the baton meets the kubb head on and parallel with the ground, which passes on more
 of its energy, and a baton mid-turn or landing on an end passes on less
 (owner-2026-11-28#s8). The release sets the attitude (lower, more upright; at 3 or 4
 o'clock, flat: owner-2026-11-28#s6), and a good player's baton turns half a turn at 4 m and
-one turn at 8 m (owner-2026-11-28#s7). `lua5.4 tools/arrivalprobe.lua` (a measuring tool;
-nothing in the engine changed) asks two things of today's engine: how its batons arrive,
-and whether its physics rewards the owner's arrival. Attitude is the baton's line in its
+one turn at 8 m (owner-2026-11-28#s7). `lua5.4 tools/arrivalprobe.lua` (a measuring tool)
+asks two things of the engine: how its batons arrive, and whether its physics rewards the
+owner's arrival. The first table below is engine 1.4.2, before the square arrival; "The
+square arrival" has the same table with it. Attitude is the baton's line in its
 turning plane at the first touch of a standing kubb: 0 upright, 90 level and end on along
 the flight, 180 upright again (under 90 the upper end leads, over 90 the lower end).
 
-**How today's throws arrive.** 200 throws a cell, seed 11, grass; at a lone kubb 2 to 8 m
+**How 1.4.2's throws arrive.** 200 throws a cell, seed 11, grass; at a lone kubb 2 to 8 m
 from the stance and at the two drive positions (`tests/fixtures/drive/positions.lua`:
 group1 4.2 m from the baseline, group2 1.4 m from an advantage line). The computer as
 autothrow.choose plans and throws at the kubb (its level's arc, swing and nerves); the
@@ -1289,8 +1225,8 @@ upright), then the share within 20 degrees of level.
 | centre | 90, 0% | 21, 0% | 50, 0% | 87, 0% | 87, 0% | 88, 0% | 87, 0% | 70, 0% |
 | hand | 90, 4% | 21, 33% | 51, 4% | 87, 4% | 87, 10% | 88, 15% | 87, 1% | 70, 6% |
 
-What makes it so: the baton leaves the hand upright at every release
-(`world.batonLaunchState`; only a short throw's hand leans it, `flight.handAt`), and the
+What made it so: without the square arrival the baton leaves the hand upright at every
+release (`world.batonLaunchState`; only a short throw's hand leans it, `flight.handAt`), and the
 plan asks club and pro for half a turn (`plan.levels.tumbleTurns` 0.50). From 5 m out a
 clean half turn arrives upright again, upside down (the person's dead-centre swing at 177
 degrees at 5, 6 and 8 m, 0.49 turns). At 4 m the short throw's lean and the drive's eased
@@ -1335,18 +1271,18 @@ a lone kubb takes 0.43 of the baton's energy against 0.24 upright and 0.12 to 0.
 mid-turn with the lower end first, and a touching column of five falls whole at 8 m/s
 against one or two kubbs at either. The worst band, 120 to 165 degrees, is the owner's
 baton "mid-turn ... hitting on an end" (owner-2026-11-28#s8), and it is where today's 4 m
-throws arrive. A loose group shows no trend: there the baton must reach each kubb itself,
-which `field.power` says too. Today's planned throws are far from it: from 5 m out the
+throws arrived. A loose group shows no trend: there the baton must reach each kubb itself,
+which `field.power` says too. 1.4.2's planned throws were far from it: from 5 m out the
 clean throw arrives 87 to 88 degrees off level (upright), the pro computer 75 to 82
 (1 to 11% near level); at 4 m 49 to 50 off, the wrong way round; at 2 m upright; only 3 m
-is near (19 to 21 off). The planner, not the physics, is what stands between the engine
-and a square hit: a release attitude that goes with the release (upright at the bottom of
+is near (19 to 21 off). The planner, not the physics, stood between the engine and a
+square hit, so the planner asks for ("The square arrival" builds it): a release attitude that goes with the release (upright at the bottom of
 the swing, flat at 3 or 4 o'clock: owner-2026-11-28#s6) and turns by distance (half at
 4 m, one at 8 m: owner-2026-11-28#s7), so that a clean throw arrives within a few degrees
 of level at every distance; a spread of turn that keeps most of a level's throws inside
 20 degrees; and the aim height the plan solves with (`plan.aimZFor`, `aimByTurn`) made to
 follow the arrival, since a level baton's centre belongs at the kubb's middle, not a half
-length over its lower end. The legacy masses and bevels were estimates. The account
+length over its lower end. The core's masses and bevels are estimates. The owner's account
 describes a flat end, a rim and softened edges (owner-2026-11-28#s2 to #s4).
 See docs/PIECES.md for current assumptions and the isolated mass comparison.
 Retest energy transfer after changing either masses or edge profiles
@@ -1356,19 +1292,19 @@ Retest energy transfer after changing either masses or edge profiles
       [--ranges 2,3,4,5,6,8] [--groups group1,group2] [--speeds 6,8,10] [--step 15]
       [--layouts lone,col5,loose] [--weights engine,real]
 
-## The square arrival (2026-11-28, built switched off; switched on in 1.5.0)
+## The square arrival
 
-The planner change "How batons arrive" asks for. Built switched off behind one flag
-(`plan.tune.square`, 0 at every level and on every meter), it is switched on in 1.5.0 per
-thrower: the switch is now data in the level and meter tables, `square` (1 on, 0 off) in
+The planner change "How batons arrive" asks for (built switched off on 2026-11-28, on since
+1.5.0). The switch is data in the level and meter tables, `square` (1 on, 0 off) in
 each of `plan.levels` and `plan.meters`, read by `plan.squareFor` (plan.meterLevel's table
 and the computer's own level tables, `autothrow.cpuLevel`, copy it). **On** for the club and
-pro computers and a person's Easy, Standard and Hard meters; **off** for the kid and
-beginner computers and the Kid meter, which lost with it (below). `--set plan.square=0|1`
+pro computers and a person's Easy, Standard and Hard meters; **off** for the beginner
+computer, which loses with it (below). On the web and the iPhone a person's baton takes
+the arm's release instead of the planned lean and turn ("The arm's release"). `--set plan.square=0|1`
 (arrivalprobe, physfuzz) sets it at every level and meter; a Gym spec sets one level's
 (`plan.levels.pro.square=0`, copied to the computer's table as the nerves are). With it
 on, a baton planned from `flight.tune.nearM` out (under it the short throw's own hand and
-turn are as before):
+turn are kept):
 
 - **The release attitude** (`plan.releaseTip`). The baton leaves the hand leaning forward
   from upright by a smoothstep of the release as it counts: upright at `squareUpDeg` (0, 6
@@ -1389,10 +1325,10 @@ turn are as before):
   inside the wrist's range about the arm (`armR`, `wristShare`), stepping half a turn if
   it must, and timed to when the leading end meets the target's near face. Every level
   plans the same turn (`tumbleTurns` is not read); a level's skill is how closely it
-  holds it: `tumbleSd` (its scatter in turns, unchanged: kid 0.12, beginner 0.10, club
+  holds it: `tumbleSd` (its scatter in turns: beginner 0.10, club
   0.08, pro 0.035, times the range, roughness and overpower factors) and its swing's
-  release, which now tips the baton too. These are the starting spreads to tune in the
-  Gym; with them the probe below keeps kid and beginner well looser than club and pro.
+  release, which tips the baton too. With these spreads the probe below keeps kid and
+  beginner well looser than club and pro.
 - **Which end leads.** In the engine the baton turns with its upper end going forward
   (`world.batonLaunchState`), and the hand holds the lower end: a low release has the
   held end down, and leaning to flat puts the free end forward and the held end behind.
@@ -1414,7 +1350,7 @@ turn are as before):
 - **The aim.** At a piece the line is solved again so the leading end meets the near face
   `squareMidShare` (0.7) up the piece, moving from `plan.aimZFor`'s height (an upright
   arrival) by how level the arrival planned is: 10.5 cm up a kubb for a level one, its
-  rim 2 cm under the top, against the old centre 17 cm up. Not the middle: at 0.5 a
+  rim 2 cm under the top, where an upright arrival aims its centre 17 cm up. Not the middle: at 0.5 a
   quarter of pro's and half of club's batons met the turf first in the arrival probe,
   since a miss in length runs short (a soft flick only shortens). Measured on pro and
   club's lone kubbs and group1 at 0.5, 0.65, 0.7, 0.8 and 0.9: turf first falls with the
@@ -1427,27 +1363,25 @@ turn are as before):
   default arc) it takes the least turn that does, a quarter turn less its lean (no flip;
   owner-2026-11-28#s11's spear as near as the hand allows); where it would keep more (the
   default arc's 4 m), the square turn whole. Two good arrivals with a step between, as
-  `flight.tune.nearTurnM`'s. `squareDrive` 0 eases the square turn as before.
+  `flight.tune.nearTurnM`'s. `squareDrive` 0 eases the square turn instead.
 
-**Replay and check.** A launch without `tip` launches as before whatever the switch, so
-an action recorded before this change replays bit for bit with the switch on or off
+**Replay and check.** A launch without `tip` launches upright whatever the switch, so
+an action recorded without it replays bit for bit with the switch on or off
 (`tests/lua/session/test_square.lua` replays a match recorded off, hash for hash, with it
 on). `check.throw` solves the thrower's own plan again (its meter, or the computer's
 level), so where the switch is on for that thrower it requires a baton's `launch.tip` to
 be exactly `plan.releaseTip` of the release as the meter forgives it (the stop is in the
-action), and a throw without it is refused; where it is off (the Kid meter, the kid and
-beginner computers) any `tip` is refused and an action without one fires as before. The computer's
-throws are made again and compared whole, `tip` included. An engine without this code
-reads an action with `tip` and launches it upright: the pull request that switches it on
-moves the golden hashes, needs its minor version, and clients share a match only on the
-same major.minor (docs/VERSIONING.md).
+action), and a throw without it is refused; where it is off (the beginner computer) any
+`tip` is refused and an action without one fires upright. The computer's
+throws are made again and compared whole, `tip` included. An engine before 1.5.0
+reads an action with `tip` and launches it upright, which is one reason clients share a
+match only on the same major.minor (docs/VERSIONING.md).
 
 **Cost.** `plan.solve` with it on solves the line once more (a baton at a piece): 9.3 to
 14.8 microseconds a solve on the desktop. No tables or closures.
 
 **How batons arrive, on against off.** `tools/arrivalprobe.lua --parts arrival` (200
-throws a cell, seed 11, grass; the 1.4.2 table above is the off column and is unchanged
-bit for bit). Each cell: degrees off level end on at the first touch (median), then the
+throws a cell, seed 11, grass; the 1.4.2 table above is the off column). Each cell: degrees off level end on at the first touch (median), then the
 share within 20 degrees of level.
 
 | thrower | 2 m | 3 m | 4 m | 5 m | 6 m | 8 m | group1 | group2 |
@@ -1459,7 +1393,7 @@ share within 20 degrees of level.
 | centre | 1, 100% | 1, 100% | 1, 100% | 2, 100% | 1, 100% | 1, 100% | 0, 100% | 70, 0% |
 | hand | 1, 100% | 1, 100% | 1, 99% | 2, 98% | 1, 100% | 1, 96% | 1, 95% | 70, 6% |
 
-(group2 is 1.4 m from an advantage line, under nearM: unchanged.) What it costs at a lone
+(group2 is 1.4 m from an advantage line, under nearM, where the switch changes nothing.) What it costs at a lone
 kubb, off and on, all distances: the batons whose first touch of anything was the kubb
 (of 1200), the share that met the turf first, and the struck kubb's fall rate:
 
@@ -1527,15 +1461,12 @@ game of 300.
 far fewer field kubbs and takes away nearly all of the baton-in-a-kubb defect. It does not
 by itself give pro the multi-kubb batons the reference wants (three or more 11.7% against
 12 to 18): the games' groups are loose. At kid and beginner it costs games, as
-`field.square`'s Levels proposed (a beginner arrives as the turn falls). So the pull
-request that switches it on should turn it on at club and pro and on the person's meters
-(the recorded hand arrives level 99% of the time, and the kubbs it struck fell about as often: 97% against 99%), and leave
-kid and beginner on the turn they have: a per-level switch, or the plan's tumbleTurns kept
-for them. That pull request moves the golden hashes and needs a minor version.
+`field.square`'s Levels proposed (a beginner arrives as the turn falls). So it is on at
+club and pro and on the person's meters (the recorded hand arrives level 99% of the time,
+and the kubbs it struck fell about as often: 97% against 99%), and off for beginner, which
+keeps its tumbleTurns.
 
-**Switched on (1.5.0).** As that reading said: on at club and pro and on a person's three
-meters, off at kid and beginner and on the Kid meter, the switch per level and per meter
-(above). The fuzz gate's penetration on grass, sand and snow fell from 17, 19 and 13 throws
+**Switched on (1.5.0).** The fuzz gate's penetration on grass, sand and snow fell from 17, 19 and 13 throws
 in 300 to 0, 1 and 2 (docs/notes/physics-fuzz.md "1.5.0: the square arrival"). In the 1.5.0
 release, which also switches on field.king and gives Choose its own stream, the computer
 at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.5.0 entry.
@@ -1544,29 +1475,26 @@ at each level against itself with 1.4.2's settings is in docs/VERSIONING.md's 1.
     lua5.4 tools/physfuzz.lua --only penetration --surface Grass --seed 7 --n 400 --set plan.square=0
     node tools/gym.mjs versus --a "level=pro" --b "level=pro;plan.levels.pro.square=0" --n 200 --seed 1
 
-## The aim with the real pieces (2026-11-28, current state; built switched off with them)
+## The aim with the real pieces
 
 The faithful set (docs/notes/physics.md "The real pieces": the legacy weights, the baton's
 flat end with its rim, the bevels, the seated base) is switched on for the web and the
 iPhone in 1.7.0 (docs/notes/physics.md "1.7.0: switched on"); the Playdate keeps the core's
-pieces. Since then every tool here measures the web's pieces by default and `--core` the
-core's; the `--faithful` in the commands below is that default. Its notes reported that the plan's
-clean baton at 8 m landed about 20 cm short, end first, and that the flat end bounced over
-the kubb (tools/topprobe.lua: the clean baton missed at 7 to 8 m), and asked for the aim to
-be checked. Checked here, at every distance from 1 to 8 m and for the drive.
+pieces. Every tool here measures the web's pieces by default and `--core` the
+core's; the `--faithful` in the commands below is that default. The aim is checked here at
+every distance from 1 to 8 m and for the drive. The measurements were made on 2026-11-28,
+before the set was switched on.
 
-**What was wrong: the tools, not the aim.** From 1.5.0 the square arrival's plan is solved
+**Tools launch with the plan's lean.** The square arrival's plan is solved
 for a baton that leaves the hand leaning (`plan.releaseTip`, the launch's `tip`): flat at 4
 o'clock, the 8 m release. The session (`throw.fire`) and the computer (`autothrow.launch`)
-launch with that lean. Six measuring tools did not: topprobe, aimsweep, meterprobe and
-driveprobe launched with the short throw's hand alone (`flight.handAt`'s tip, 0 from 2 m),
-and the fuzz's aim throw (`physcheck.planState`) upright from the feet. A square plan thrown
-upright arrives a quarter turn off: from 8 m it lands end first about 20 cm short and skips
-up into the kubb's top, which the dome forgave and the flat end, bouncing higher, does not.
-Thrown as the session throws it the same plan fells the kubb every time, with either set.
-All six now launch with the plan's lean (`L.tip`; physcheck's `p.lean`, which the pinned
-cases do not set, so they are unchanged; `--aim-upright` and aimsweep's `--notip` throw the
-old way). `test_faithfulaim` pins both: the plan with the set fells the kubb, and the same
+launch with that lean, and so do the measuring tools (topprobe, aimsweep, meterprobe,
+driveprobe and the fuzz's aim throw: `L.tip`; physcheck's `p.lean`, which the pinned
+cases do not set; `--aim-upright` and aimsweep's `--notip` throw upright). A square plan
+thrown upright arrives a quarter turn off: from 8 m it lands end first about 20 cm short
+and skips up into the kubb's top, which the dome forgives and the flat end, bouncing
+higher, does not. That is why the tools once reported the clean baton missing at 7 to
+8 m. Thrown as the session throws it the same plan fells the kubb every time, with either set. `test_faithfulaim` pins both: the plan with the set fells the kubb, and the same
 plan launched upright does not.
 
 **Where batons meet a lone kubb** (`tools/aimprobe.lua`, 200 throws a cell, seed 11, grass,
@@ -1585,7 +1513,7 @@ faithful set with the plan's values for it, below). The share of throws that fel
 
 The clean baton's first touch is the kubb at every distance with either set: from 2 m out
 9 to 13 cm up its face (15 cm tall), 0.4 to 3 degrees off level end on; at 1 m the short
-throw's own bowl and turn (61 degrees off level, at the top edge), as before. A miss looks the same with either set: no baton goes over a
+throw's own bowl and turn (61 degrees off level, at the top edge). A miss looks the same with either set: no baton goes over a
 kubb without touching the turf; the misses are short (rests short of the kubb: kid and
 beginner at 7 to 8 m, the recorded hand's soft flicks, 15 to 60 of 200) and, most of them,
 the turf first and then past or by it (a length or line error: 8 m club 125 and 126 of 200,
@@ -1599,7 +1527,7 @@ turns with the rate (at 8 m a fifth more is 70 degrees off level), which the upr
 half turn did not. The fuzz's claimed 100% and 98% were set for the plan before 1.5.0, with
 no turn error that size in mind; the set does not move them (one throw of 47 at 8 m).
 
-**With the islands** (2026-11-28; the set as tune/faithful.lua has it now, the islands'
+**With the islands** (2026-11-28; the set as tune/faithful.lua has it, the islands'
 substeps by speed, `islandSub` 0.5; the reports of a 53% clean throw at 8 m were the fuzz's
 turned throw above, not the plan's). The three tools measure three things: aimprobe's clean
 row is the plan's own throw; topprobe's clean row the pro plan's with a clean swing, the
@@ -1611,7 +1539,7 @@ field arc under 6 m and the base arc from 6 m; the fuzz's aim row the plan's thr
   always in 8 substeps. topprobe's clean row 20 of 20 at every range. The fuzz's aim, its
   table now giving the plan's own tumble apart (and `--aim-clean` throwing every aim
   iteration at it): 5.27 m 34 of 34, 8 m 47 of 47, with the set and off alike; its turned
-  throws as before (28 of 34, 25 of 47 with the set; 28, 27 off).
+  throws as above (28 of 34, 25 of 47 with the set; 28, 27 off).
 - The levels, the share felled with the set (n 200, seed 11; before the islands in
   brackets, the table above):
 
@@ -1631,8 +1559,8 @@ field arc under 6 m and the base arc from 6 m; the fuzz's aim row the plan's thr
   landing out of the kubb's reach is unchanged to the millimetre (a scratch check, 40
   landings 22 cm, 30 cm and 3 m beside a kubb: the same speeds and resting places). It is
   the levels' share, not the aim: the Gym's pro base kubbs from 8 m 38.3 with the set
-  against 39 to 48 (docs/notes/physics.md "The cost where it runs"), the levels' nerves to
-  calibrate in the pull request that switches the set on. Nothing in the plan changes here.
+  against 39 to 48 (docs/notes/physics.md "The cost where it runs"), which the levels'
+  calibration for the set answers (CHANGELOG 1.7.0). Nothing in the plan changes here.
 
 **The drive** (`tools/driveprobe.lua --plan`, the two tight groups): group1 from the
 baseline 2.10 kubbs a baton, 2.14 with the set (two or more 73%, 74%); group2's drive from
@@ -1655,16 +1583,15 @@ x0.5 (a master), the share felled, at 2 / 4 / 6 / 8 m:
 
 No meter is harder to land with the set for the same swing: Easy, Standard and Hard move up
 by 0 to 2 points, the Kid meter (upright, square off) by -2 to +1, inside a cell's noise
-(200 throws: about 3 to 7 points). Nothing to adjust. Before this the tool launched every
-square plan upright, so its figures for the person's three meters since 1.5.0 were the
-upright throw's: Standard's steady swings inside both bars fell 79% at 8 m and a
-dead-centre swing with a steady shake 88%, where thrown as the session throws them both
-fall 100%; its recorded hand at 6 and 8 m read 42% and 24% where it is 52% and 31%.
+(200 throws: about 3 to 7 points). Nothing to adjust. A square plan launched upright, as
+the tool once did, reads low: Standard's steady swings inside both bars fell 79% at 8 m and
+a dead-centre swing with a steady shake 88%, where thrown as the session throws them both
+fall 100%; the recorded hand at 6 and 8 m read 42% and 24% where it is 52% and 31%.
 
-**The kid and beginner computers and the Kid meter** keep the upright plan (square off).
-The set changes nothing in their plan (no lean, the same turn) and they fell as often or
-more with it (the lone-kubb table above; the Kid meter just above); `test_faithfulaim` pins
-that their clean throw is still upright and still fells a kubb at 5 m.
+**The beginner computer** keeps the upright plan (square off), as the kid computer and
+the Kid meter did. The set changes nothing in that plan (no lean, the same turn) and they
+fell as often or more with it (the lone-kubb table above; the Kid meter just above);
+`test_faithfulaim` pins that the clean upright throw still fells a kubb at 5 m.
 
 **The levels against the real ranges** (`node tools/gym.mjs run --n 400 --levels club,pro
 --throwers cpu,human --seed 1`, grass, 400 matches a configuration, ± the 95% half width; the
@@ -1689,12 +1616,8 @@ watch), and club's three or more (5.5) and cleared turns (70.4) come into or sta
 One row leaves its range: **club's base kubbs from 8 m, 27.5 ± 0.9 against 19 to 27**, half a
 point over (it was 27.8 with the pieces alone and the old drag). The aim is not the cause
 (club's clean throw at 8 m fells every time; its 8 m misses are its nerves' line and length),
-so it is not retuned here. The lever is club's steadiness at the baseline: `plan.levels.club
-.nervesDeg` 0.5 to 0.55 (0.13's measurement: 0.8 gave 19.5% and 0.5 25%, about 1.8 points a
-tenth, so 0.55 puts it near 26.5 and moves the field rows by less, since nervesDeg scales
-with the throw's effort), measured in the pull request that switches the set on; not
-`swingScale` (it moves the drill and the field throws as much) nor the nerves' effort
-gain (pro's too). A person's rows move by one to two points, none out of its range. (A `gym versus` cannot
+so it is not retuned here; 1.7.0, which switched the set on, retuned the levels' hands for
+it (CHANGELOG 1.7.0). A person's rows move by one to two points, none out of its range. (A `gym versus` cannot
 put the faithful set against the core's pieces: both teams throw into one world, whose
 pieces are made once. The two runs above, seed for seed, are that comparison; `gym compare`
 of their scorecards gives the same rows.)
@@ -1704,7 +1627,7 @@ with the same `--set`s, seed 1; the gate's own 40 seeds, then 300): club against
 100.0%, 100.0% (100.0 to 100.0); pro against club 98.8%, 99.0% (98.2 to 99.8); the child (the
 human thrower, `hand=3`) against the Kid computer by the Kid rules 82.5%, 85.8% (83.2 to
 88.5). On 1.5.0's pieces the same were 100.0%, 98.7% and 85.8% (300 seeds), so the floors
-(90%, 85%, 65%) stand for the switch-on.
+(90%, 85%, 65%) stood for the switch-on.
 
 **What the plan reads from the pieces** (`tune/faithfulplan.lua`). The aim needs no number
 of its own for the flat end: it times the arrival to the leading end's face at the tip,
@@ -1718,25 +1641,23 @@ baton 0.00922, a 460 g kubb 0.0169. The aim (`flight.carry`, `plan.solve`, `dril
 figure and the power scale (`plan.speedFor`) follows; at the core's masses it is the core's
 figure exactly. The square arrival's numbers, the levels and the meters are the core's: none
 had to differ. Nothing in core/ changes what it does under the core's defaults: `make
-golden-check` passes with every hash as recorded and `tests/fixtures/cpu/choose.txt` is
+golden-check` passed with every hash as recorded and `tests/fixtures/cpu/choose.txt`
 unchanged.
 
-**The hook the switch-on needs.** The pull request that switches the faithful set on adds,
-beside `tw.tune.faithful.apply()` in `tune/pointer.lua`'s apply (or at the end of
-`tune/faithful.lua`'s apply, with `import "tune/faithfulplan"` at its top), the one line
-`tw.tune.faithfulplan.apply()`, after the pieces' apply (it reads the masses they give) and
+**The hook.** `tune/pointer.lua`'s apply calls `tw.tune.faithfulplan.apply()` beside
+`tw.tune.faithful.apply()`, after the pieces' apply (it reads the masses they give) and
 before any world is made.
 
-## The arm's release (1.8.0, on for a person on the web and the iPhone)
+## The arm's release (a person on the web and the iPhone)
 
 The owner played 1.7.0 on a phone: "everything is too perfect. Every baton rotates and lands
 perfect." Then, of how to fix it: "stop making rules about physics and object behavior. That
-needs to be driven by the math. When we make these rules it makes the game feel fake." Until
-1.8.0 a person's square plan chose the baton's lean (`plan.releaseTip`, a smoothstep of the
-release as the bars forgive it, flat from 4 o'clock) and chose a turn rate (`squareTurn`,
-inside the wrist's range) so that every baton arrived level and end on; inside the bars the
-lean counted a tenth of the release's error and the turn only the flick's shortfall, so
-every good swing arrived square.
+needs to be driven by the math. When we make these rules it makes the game feel fake." The
+square plan alone chooses the baton's lean (`plan.releaseTip`, a smoothstep of the
+release as the bars forgive it, flat from 4 o'clock) and a turn rate (`squareTurn`,
+inside the wrist's range) so that every baton arrives level and end on; inside the bars the
+lean counts a tenth of the release's error and the turn only the flick's shortfall, so
+every good swing arrives square. The arm's release (since 1.8.0) replaces that for a person.
 
 **The model: a hinged hand, two links.** With `plan.armFor` (a meter's `arm` 1 and its
 `square` 1) a person's baton leaves the hand as the kinematics of an arm and a wrist give:
@@ -1755,7 +1676,7 @@ every good swing arrived square.
   of the arrivals level and end on for the planned swing (back and stop dead on the plan, a
   full flick) that the wrist's range allows, the one whose turn is nearest `squareTurnsPerM`
   (0.125) turns a metre, the owner's half a turn at 4 m and one turn at 8 m
-  (owner-2026-11-28#s7), exactly as 1.7.0's square plan chose its turn. That habit is the one
+  (owner-2026-11-28#s7), exactly as the square plan chooses its turn. That habit is the one
   direct observation of how people throw; it is not a physics rule, and it was not set by
   any outcome here. The wrist rate is what is left of that turn after the arm's measured part.
   The range is |rate| up to `wristRateMax`, 21.3 rad/s (1220 deg/s: the mean wrist flexion
@@ -1771,7 +1692,7 @@ every good swing arrived square.
   in the arrival through the two links alone. No draw, no forgiveness on the rotation, and no
   floor on the launched turn: an arm slower than planned against the planned check turns the
   baton backwards a little, as the kinematics give.
-- **The cant**: the swing's shake through `shakeTiltDeg` as before, plus, on a touch stroke,
+- **The cant**: the swing's shake through `shakeTiltDeg`, plus, on a touch stroke,
   the swing plane's own tilt as the finger measured it (below, "The hand's sideways path").
 
 `plan.solve` predicts the arrival (`sol.arrival`, rad; `plan.wrapArrival` folds level to 0)
@@ -1801,7 +1722,7 @@ record: the least wrist rate to a level arrival gave 0.71 turns at 4 m and 1.58 
 fewest turns the range allows gave 0.21 and 0.08, a near-flat baton.
 
 **What the bars' forgiveness still alters** between the measured swing and the launch (the
-honest meter's input aid, kept as it was; not extended to the lean, the turn or the cant):
+honest meter's input aid; not extended to the lean, the turn or the cant):
 the backswing inside the power bar counts `inGain` (0.1; easy 0.04) of its error in the
 launch speed; the stop inside the release bar counts `inGain` of its error in the loft; the
 line takes the release's pull inside the bar (`edgeM` at the edge) instead of the swing's
@@ -1815,7 +1736,7 @@ meter, the default arc, no cant; "bars": the Gym's fitted hand kept to swings in
 and steady; "hand": every swing; median [5th, 95th percentile]). Five models: 1.7.0's square
 plan; the rigid arm (no wrist); the arm and the least wrist rate to a level arrival; the arm
 and the wrist with the fewest turns its range allows; the arm and the wrist with the turn
-nearest the observed habit (this):
+nearest the observed habit (the one shipped):
 
 | | 1.7.0 | rigid arm | least wrist | fewest turns | habit |
 | --- | --- | --- | --- | --- | --- |
@@ -1862,10 +1783,9 @@ field play and the king are 1.7.0's within a point; none of these rows moves by 
 about a point and a half, so where the five points the people lose against club come from is
 not found here (a guess: a little at each long throw, compounding over a game).
 
-### The hand's sideways path (1.8.0, a touch stroke's cant)
+### The hand's sideways path (a touch stroke's cant)
 
-Touch measured it and threw it away (`session/touch.lua` took the finger's sideways drift off
-the stroke's travel and kept only the projected arm angle). Now `step` keeps the finger's path,
+`session/touch.lua`'s `step` keeps the finger's path, not only the projected arm angle,
 and at the release `touch.cantOf` puts the swing plane's tilt on the swing's result,
 `r.cantDeg`: the finger's sideways motion against its motion along the stroke over the last
 `speedWindow` ticks (the ticks the flick's speed is read over), atan(dx, |dy|), degrees, +
@@ -1889,7 +1809,7 @@ shake's tilt is under 2 degrees, so a steady swing helicopters once its stroke r
 degrees off its line). The rate of steady in-the-bars helicopters is therefore the share of
 real strokes past about 28 degrees, which needs recorded touch paths to say.
 
-### Rules that stand in for mechanics on a baton's flight (1.8.0, a list; nothing changed)
+### Rules that stand in for mechanics on a baton's flight
 
 - `core/swing.lua` 176 and 181: the flick's speed becomes a power share clamped to
   `minFlickFrac`..1 (`fullFlickDps`), so a faster snap than full adds nothing.
@@ -1909,7 +1829,7 @@ real strokes past about 28 degrees, which needs recorded touch paths to say.
   `flight.tune.nearM`): a short throw's hand height, lean and turn by distance; the arm's
   release does not apply under nearM, so a person's short baton keeps them.
 - `core/throwplan.lua` the nerves' and `tumbleSd`'s seeded draws in `plan.launch` (0 on a
-  person's meters except the Kid meter's).
+  person's meters).
 - `core/autothrow.lua` `autothrow.handTilt` (`tune.apart.tiltSd`, `heli`, `heliDeg`): the
   computer's cant drawn, and its helicopters drawn by chance at a set share; `autothrow.swing`'s
   flick (`flickDps`, `softChance`, `softDps`) and shake (`shakeMax`, `shakyChance`) drawn.
@@ -1922,7 +1842,7 @@ In the iPhone pitch tests on engine 1.7.0, a straight baton repeatedly felled th
 king. The test helper's comment mentions field kubbs near the king. A standard
 opening begins with five base kubbs on each baseline. The first field kubbs can
 appear on the other side's reply, after the opening side fells a base kubb.
-The iPhone helper now aims its non-king batons at the far corner to keep these
+The iPhone helper aims its non-king batons at the far corner to keep these
 tests playing. The override lives in the test target. The shipping iPhone
 renderer displays the engine's aim and passes the player's selected ground
 coordinates to `setTarget`. [iPhone pitch session, 127a2e9](https://github.com/jthingelstad/throwingwood-apple/blob/127a2e9/ThrowingWoodKit/Sources/KubbRenderer/PitchSession.swift#L781-L786) · [iPhone test helper and stroke, 53cb524](https://github.com/jthingelstad/throwingwood-apple/blob/53cb524/ThrowingWoodKit/Tests/KubbPitchTests/Honest.swift#L35-L77)
@@ -1982,10 +1902,10 @@ the stance straight behind it, so the line went through the king: "KING TOO EARL
 OVER" on the second baton of the match. The reply case above is the same trap. Players
 throw kubbs in to one side of the king's line so the group can be attacked without the king
 in the way, and never line a baton at a field kubb up through the king when another line
-exists; the stance may move along the line. Since 1.13.0 the aim the session offers a person
+exists; the stance may move along the line. The aim the session offers a person
 in a match does the same (docs/SESSION.md "The king out of the line"; `session/throw.lua`
 `throw.kingReach`, `throw.autoStance`, `markerHome`, `retarget`). The computer's aim, the
-throw to go and practice are unchanged, and nothing a person sets is moved.
+throw to go and practice do not do this, and nothing a person sets is moved.
 
 - The king's reach is 0.245 m: its half width 0.045, a baton's half length 0.15 (a tilted
   or turning baton sweeps that far either side of its line) and a margin of 0.05.
@@ -1996,11 +1916,11 @@ throw to go and practice are unchanged, and nothing a person sets is moved.
   the right; kept for the turn.
 - A baton's circle starts on the nearest field kubb whose line can be kept clear of the
   king's reach, the stance moved along the line to the nearest spot that does it when
-  straight behind does not. When no line can, the nearest as before, and the need says so
+  straight behind does not. When no line can, the nearest, and the need says so
   (`setup.kingInLine`); `aim.kingInLine` says so live for the line as aimed.
 
 **The scripted new player** (`lua5.4 tools/kingtrap.lua --seeds 20`, `--off` for the aim
-offered before, `--kid` for Kid matches): a person against club (Kid: the Kid computer) who
+offered on 1.12.0; the Kid rows were measured before Kid mode was removed): a person against club (Kid: the Kid computer) who
 only swings at the middle of the power band and its release with the aim offered, every
 scene, seeds 1 to 20 (the first team alternating), until each side has played three turns.
 Desktop Lua 5.4, 2026-12-02, 180 matches a row; "lined" is a baton at a field kubb whose
@@ -2019,27 +1939,26 @@ Beach, Black & White, Techno and Mars this exact swing passed over or beside the
 although the line was offered through it. The offset pushed no kubb out: every kubb thrown
 in came to rest in bounds both ways. More batons go at field kubbs on 1.13.0 because the
 person's turns last longer: no match ends on an early king. The live check took every one
-of the person's throws (the stance moved along the line is a stance not set). The Kid rules
-already make an early king harmless to the match (stood back up, the turn goes on), but
-the baton is lost; the same aim is offered there. `tests/lua/session/test_kingtrap_*.lua`
-hold the standard rows at zero on every scene; `test_kingline.lua` the cases and Kid on Park.
+of the person's throws (the stance moved along the line is a stance not set).
+`tests/lua/session/test_kingtrap_*.lua` hold the standard rows at zero on every scene;
+`test_kingline.lua` the cases.
 
 The reply case above (`node tools/openingking.mjs . 64`, Park, both sides people): the
 untouched reply's batons felled the king early in 6 of 64 matches on 1.12.0 (9 touched it)
-and in none on 1.13.0; every other case reads as before (the king case, aimed at the king
+and in none on 1.13.0; every other case reads as in the table (the king case, aimed at the king
 with the stance set, 64 of 64 both).
 
-The Gym is unchanged by it: its human thrower takes the computer's choice of target and
-stance (`tools/gym/human.lua`, `autothrow.choose`), not the session's offered aim, so its
-figures are those of 1.12.0 (docs/notes/gym.md "1.13.0").
+The Gym does not use it: its human thrower takes the computer's choice of target and
+stance (`tools/gym/human.lua`, `autothrow.choose`), not the session's offered aim
+(docs/notes/gym.md "1.13.0").
 
-## Driving from the advantage line (3.1.0)
+## Driving from the advantage line
 
-At one metre 3.0 gave a player who left ARC alone a 3.7 m/s bowl. A bigger
-pull also lifted the baton 1.25 degrees for every degree past the power
-bar. This made the natural way of putting pace behind a throw miss high.
+Why: on 3.0, at one metre a player who left ARC alone got a 3.7 m/s bowl,
+and a bigger pull lifted the baton 1.25 degrees for every degree past the
+power bar, so the natural way of putting pace behind a throw missed high.
 
-The default now stays at a release of 6 degrees from 1.5 m in. At one
+The default stays at a release of 6 degrees from 1.5 m in. At one
 metre the hand is 23 cm high, the loft is −3.1 degrees and the clean
 swing gives 7 m/s. The hand is set by the same carry calculation in the
 preview and the throw, using the current kubb aim height of 0.173 m before

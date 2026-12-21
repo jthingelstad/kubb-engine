@@ -7,14 +7,14 @@ start time in. The pitch server (the web repository's `docs/PITCH-SERVER.md`, it
 `backend/pitch-server/PROTOCOL.md`) carries the document and the match's log; it runs no
 engine and knows none of these rules.
 
-The Lua is the source of truth. It began as the web game's `src/net/lobby.js`, `seats.js`
-and `sync.js` in Lua (the commit in `engine.json`'s `pitchFrom`), with the same function
-names. Since engine 0.3 those files are thin wrappers over these calls, so there is no
-second implementation to keep in step: a change to who acts or to the document is made
-here, and the web and the iPhone app take it with the tag.
+The Lua is the source of truth. It is the web game's `src/net/lobby.js`, `seats.js` and
+`sync.js` in Lua (the commit in `engine.json`'s `pitchFrom`), with the same function
+names. Those files are thin wrappers over these calls, so there is no second
+implementation to keep in step: a change to who acts or to the document is made here, and
+the web and the iPhone app take it with the tag.
 
-Before 0.13 this was `room/`, its calls `room.<name>` and its tables `tw.room.*`. The old
-spelling still works (below, "The old spelling").
+Engines before 0.13 call this `room/`, its calls `room.<name>` and its tables `tw.room.*`.
+That spelling still works (below, "The old spelling").
 
 ## Files
 
@@ -22,8 +22,8 @@ spelling still works (below, "The old spelling").
 | ------------------- | --------------------------------------------------------------------------------------------- |
 | `pitch/lobby.lua`   | `tw.shared.lobby`: the document's reducers, and the engine check for START.                    |
 | `pitch/seats.lua`   | `tw.shared.seats`: who may act for what the match needs now.                                   |
-| `pitch/engines.lua` | `tw.shared.engines`: the pitch's engine when clients carry several (since 0.8.1).              |
-| `pitch/sync.lua`    | `tw.shared.sync`: how a client stayed in step through the shared document (no longer used live). |
+| `pitch/engines.lua` | `tw.shared.engines`: the pitch's engine when clients carry several.                            |
+| `pitch/sync.lua`    | `tw.shared.sync`: how a client keeps in step through the shared document (not used live).        |
 | `pitch/js.lua`      | `tw.shared.js`: the JavaScript rules these follow (truthiness, `===`, `JSON.stringify`, sizes). |
 | `pitch/api.lua`     | `tw.shared.api`: the calls behind `kubbCall("pitch.<name>")`.                                  |
 
@@ -110,21 +110,21 @@ host's `meta` (what a replay needs besides the log), and sends them beside the d
   ones take `OPTION_DEFAULTS`. The engine's own options (`computer`, `scene`) are not in
   `options` but in `settings` (difference 9). Read every option, defaults filled in,
   with `optionsOf`.
-- Since 0.14 a scene decides (difference 10): in a document whose `settings` names a
+- A scene decides (difference 10): in a document whose `settings` names a
   scene, the surface and the set are held to the scene's (core/scenes) by `setOptions`,
   `optionsOf` and `matchOptions`. A document that names none keeps its surface and set as
   written.
-- Since 3.0 the scene, `open` and `pitchName` are the pitch's (difference 14, "The pitch
+- The scene, `open` and `pitchName` are the pitch's (difference 14, "The pitch
   and the game" below): written by `setPitch` when the pitch is made or opened, read by
   `pitchOf`, never by `setOptions`. They stay where engine 1.13 reads them.
-- Since 3.0.2 a lasting pitch's tag is the top-level `pitchTag` ("The pitch and the game"
-  below), a key engines before 3.0.2 do not know and keep untouched.
+- A lasting pitch's tag is the top-level `pitchTag` ("The pitch and the game" below), a
+  key engines before 3.0.2 do not know and keep untouched.
 - The reducers keep `match` as they find it, so a header reads, writes and survives
   `lobbyOf`, `joinTeam` and the rest unchanged; `backToLobby` drops it.
 
 ### Best of and play again
 
-Since 1.13.1 a pitch plays one game at a time as often as its players like, or a series:
+A pitch plays one game at a time as often as its players like, or a series:
 best of 3, 5 or 7 (Jamie, 2026-12-04: "any pitch that is created for online multiplayer
 should allow a group of players to hit play again as many times as they want… it should
 ALSO be possible to create a pitch with a required number of games"). Each game is its own
@@ -154,12 +154,12 @@ match, with its own `n`, log, replay and reel; the series is the document's.
   over). The host's client, seeing `again` between matches, starts the next match with the
   same teams and options; `startMatch` takes `again` away. A document never holds `again`
   while a match runs.
-- A document with neither key reads, cleans and writes exactly as before, so every vector
-  still holds; a 1.13.0 client keeps both keys as it finds them (unknown top-level keys).
+- A document with neither key reads, cleans and writes as a pitch of one game at a time,
+  so every vector holds; a 1.13.0 client keeps both keys as it finds them (unknown top-level keys).
 
 ### Computer seats
 
-Since 0.17 a team may hold computer players beside its people (docs/SESSION.md "Computer
+A team may hold computer players beside its people (docs/SESSION.md "Computer
 players"). A seat sits in the team's list in its place in the throwing order, by a seat id
 no member can have: `"cpu:"` and a number from 1 (the pitch server's member ids are 8 to
 40 of letters, digits, `_` and `-`). Its record is in `computers`:
@@ -170,15 +170,11 @@ computers: { "cpu:1": { level: "pro", name: "Brisk Birch" },
              "cpu:2": { level: "pro", name: "Jolly Juniper" } }
 ```
 
-- `level` is `beginner`, `club` or `pro`. Kid is never a seat's. From 0.17 to 1.13 it
-  was the match's, the Computer setting (`settings.computer: "kid"`), and with it chosen a
-  match with any computer in it was a Kid match in which every computer played as the Kid
-  computer, whatever its seat said. Since 2.1 a pitch never plays a Kid match (difference
-  13), so a seat always throws at its own level; since 2.1.1 the engine has no Kid match
-  at all. The document, `lineup`, `matchOptions`' setup, the match
+- `level` is `beginner`, `club` or `pro`. Kid is never a seat's, and the engine has no
+  Kid match (difference 13), so a seat always throws at its own level. The document, `lineup`, `matchOptions`' setup, the match
   header's `players` and a replay's document keep the level the host gave the seat.
-- `name` is a generated player name, absent when none is kept. Since 3.0.3 a seat is
-  named by its level (Jamie, 2026-12-10; docs/NAMES.md section 15): `addComputer` keeps no
+- `name` is a generated player name, absent when none is kept. A seat is named by its
+  level (Jamie, 2026-12-10; docs/NAMES.md section 15): `addComputer` keeps no
   name unless it is given a generated one, and `lineup` names a seat with none "Beginner
   Bot", "Club Bot" or "Pro Bot", numbered from the second of a level on a side, in
   throwing order ("Club Bot", "Club Bot 2"). So re-levelling, moving or removing a seat
@@ -195,20 +191,17 @@ computers: { "cpu:1": { level: "pro", name: "Brisk Birch" },
 - `lobbyOf` keeps a seat id only with a good record, once, on one team; a record no team
   holds goes, and a name that is not generated goes (a bot name too: the lineup gives it). So a document never half-holds a
   seat. A document with no seat has no `computers` and reads, cleans and writes exactly
-  as before (every vector).
+  as a document without seats (every vector).
 - Six a team, people and computers together: `joinTeam` and `addComputer` refuse a full
   side. A team of computers only is allowed; START needs at least one person in the match.
 - The empty side: a side nobody sits on, no person and no seat, is played by the computer
-  at the Computer setting's level, as before 0.17 (`lineup`'s `cpu`). That is the one rule
-  for the setting: it is the level of the computer on an empty side, and Kid there or
-  anywhere makes a Kid match; every seat carries its own level.
+  at the Computer setting's level (`lineup`'s `cpu`). That is the one rule for the
+  setting: it is the level of the computer on an empty side; every seat carries its own
+  level.
 - `pruneTeams` keeps seats; `joinTeam` refuses a seat id; `openListing`'s `seats` is the
   twelve places less the seats.
 - A seat carries whatever engine the pitch runs on: the host's client throws for it.
-  `engineFor` leaves seats out of the players it asks (since 1.0; in 0.17 and 0.18 it
-  counted each seat as a player with no engine, so a pitch with any seat found none and
-  START was blocked, and clients took the seats out of the document before asking: that
-  workaround can go), and `startCheck` asks no engine of a lineup entry with `cpu` or a
+  `engineFor` leaves seats out of the players it asks, and `startCheck` asks no engine of a lineup entry with `cpu` or a
   seat id.
 
 ### The full match
@@ -254,11 +247,11 @@ replay. The web's highlight reels check a share this way (its `backend/reels/che
 ### Values used by the calls
 
 - **lineup** `{ players: { A: [{ id, name, level, cpu?, throw? }], B: [...] }, cpu: "A" | "B" | null }`:
-  since 0.17 a computer seat is in its place as `{ id: seatId, name, level, cpu: true }`;
-  since 1.3 a person's `throw` is there when it is `easy` or `hard`
+  a computer seat is in its place as `{ id: seatId, name, level, cpu: true }`; a person's
+  `throw` is there when it is `easy` or `hard`
 - **members** the pitch's members in joined order: `[{ id, connected, me }]`, where `me`
   is what the member told the pitch about themselves: `{ name, level, engine, throw? }`. `engine`
-  is the member's engine version (`engineVersion`); `throw` their throw level (since 1.3). Other member fields (the server's
+  is the member's engine version (`engineVersion`); `throw` their throw level. Other member fields (the server's
   `role`, `joined`, `since`) are ignored.
 - **ctx** (who acts) `{ players, cpu, host, connected: [memberId, ...] }`: the match's
   players (`doc.match.players`, computer players marked `cpu: true`) and the side the
@@ -283,31 +276,31 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `pitchOf`      | `doc`                                                          | Since 3.0: `{ scene, open, name, tag, house }` as the document holds them: `scene` as written (none: `"day"`), `name` the `pitchName` when `checkName` takes it (else null), `tag` (since 3.0.2) the `pitchTag` in its one form when it is a tag (else null), `house` a house pitch's level or null. |
 | `openListing`  | `doc, members, over`                                           | What the host lists for an open pitch: `{ players, seats, state: "waiting" \| "playing" \| "over" }`, or null while invite only. The pitch server counts players itself; the web sends `seats` and `state`.                     |
 | `pruneTeams`   | `doc, present`                                                 | Forget members no longer on the pitch (`present`: their ids). Between matches only; nothing when nobody went.                                                                                                                   |
-| `lineup`       | `doc, members, engine?, botNames?`                             | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`, since 0.17), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard` (since 1.3). Null when nobody is on a team. Since 3.0.3 a seat with no kept name is named by its level ("Club Bot", "Club Bot 2") when every member announces `"botNames"` in `me.features` (or `botNames` is true), else a generated name rolled from its seat number; `"Computer"` when `engine` (the pitch's engine, from `engineFor`) is before 3.0. |
-| `addComputer`  | `doc, side, level, seed?, name?`                               | Since 0.17, the host's: a computer seat on `side` at `level` (`beginner`, `club`, `pro`), last in the throwing order; its id the lowest `cpu:<n>` free. Since 3.0.3 it keeps `name` only when it is a generated player name and otherwise none (the lineup names the seat by its level); `seed` is ignored (before 3.0.3 a name was rolled from it, and no name and no seed changed nothing). Nothing while a match runs, for a full side, or a bad side or level. |
-| `setComputerLevel` | `doc, id, level`                                           | Since 0.17: a seat's level. Nothing for an unknown seat, a bad level, while a match runs, or when unchanged.                                                                                                                 |
-| `moveComputer` | `doc, id, side, index`                                         | Since 0.17: a seat to `side` at place `index` in its throwing order (0 first; absent, null or past the end: last); the same side reorders. Nothing for a full side, while a match runs, or when it would not move.             |
-| `removeComputer` | `doc, id`                                                    | Since 0.17: a seat taken off its team and out of `computers` (which goes when the last does). Nothing for an unknown seat or while a match runs.                                                                              |
-| `isSeat`       | `id`                                                           | Since 0.17: is `id` a computer seat's id?                                                                                                                                                                                      |
-| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most `NAME_MAX` UTF-16 units (24 since 3.0.1, a typed name's longest; 16 before). `""` for a non-string or (1.4.2) a string that is not UTF-8; control, bidirectional and zero-width characters left out (Differences 6).                                                                                                                                                  |
+| `lineup`       | `doc, members, engine?, botNames?`                             | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard`. Null when nobody is on a team. Since 3.0.3 a seat with no kept name is named by its level ("Club Bot", "Club Bot 2") when every member announces `"botNames"` in `me.features` (or `botNames` is true), else a generated name rolled from its seat number; `"Computer"` when `engine` (the pitch's engine, from `engineFor`) is before 3.0. |
+| `addComputer`  | `doc, side, level, seed?, name?`                               | The host's: a computer seat on `side` at `level` (`beginner`, `club`, `pro`), last in the throwing order; its id the lowest `cpu:<n>` free. It keeps `name` only when it is a generated player name and otherwise none (the lineup names the seat by its level); `seed` is ignored (engines before 3.0.3 rolled a name from it). Nothing while a match runs, for a full side, or a bad side or level. |
+| `setComputerLevel` | `doc, id, level`                                           | A seat's level. Nothing for an unknown seat, a bad level, while a match runs, or when unchanged.                                                                                                                 |
+| `moveComputer` | `doc, id, side, index`                                         | A seat to `side` at place `index` in its throwing order (0 first; absent, null or past the end: last); the same side reorders. Nothing for a full side, while a match runs, or when it would not move.             |
+| `removeComputer` | `doc, id`                                                    | A seat taken off its team and out of `computers` (which goes when the last does). Nothing for an unknown seat or while a match runs.                                                                              |
+| `isSeat`       | `id`                                                           | Is `id` a computer seat's id?                                                                                                                                                                                      |
+| `cleanName`    | `name`                                                         | Whitespace collapsed, trimmed, at most `NAME_MAX` UTF-16 units (24, a typed name's longest; 16 in engines before 3.0.1). `""` for a non-string or a string that is not UTF-8; control, bidirectional and zero-width characters left out (Differences 6).                                                                                                                                                  |
 | `cleanOptions` | `options`                                                      | Known keys with known values; the rest the defaults.                                                                                                                                                                            |
-| `optionsOf`    | `doc`                                                          | Every match option the pitch holds, defaults filled in: `options`' five and `computer` and `scene` from `settings`. The one place a client reads them all. Since 0.9. Since 0.14, with a scene named, its surface and set as the scene allows (a kept id this engine does not list reads as `day`). |
+| `optionsOf`    | `doc`                                                          | Every match option the pitch holds, defaults filled in: `options`' five and `computer` and `scene` from `settings`. The one place a client reads them all. With a scene named, its surface and set as the scene allows (a kept id this engine does not list reads as `day`). |
 | `optionLabel`  | `key, value`                                                   | The label shown for an option's value, or the value as text.                                                                                                                                                                    |
-| `optionRows`   | `scene, pitch?`                                                | Since 0.14: the options card for a scene, `{ scene, rows, defaults: { surface, set } }`. `rows` in `MATCH_OPTIONS`' form, the Scene row first, then a Surface row only where the scene allows more than one surface (none since 1.10.0, when Black & White became grass alone) and with only those, Opening, Raising, Wind, a Kubbs row only where it allows more than one set (none today), Computer. `scene` as the engine reads it (an unknown id is `day`); `defaults` its surface and set, for a card that changes scene. Since 1.13.1, `pitch: true` adds the Games row last (`"1"` One game, `"3"`, `"5"`, `"7"` Best of), a shared pitch's own: the solo cards never pass it. |
-| `matchOptions` | `doc, lineup, seed, start`                                     | The engine's `newMatch` options for the lineup: each player's `key` is their member id (a seat's its seat id, with `cpu: true` and its level, since 0.17), `cpu: []` when no side is empty; a person's `throw` (`easy` or `hard`) when the lineup has one, since 1.3. The host passes its own `seed` and `start` (`{ year, month, day, hour, min }`). Since 0.14, with a scene named, its surface and set as the scene allows. Since 1.13.1, in a series, `first` alternates: Team B opens the even games. |
-| `startCheck`   | `players, members, host, lenient, doc?`                              | May START go ahead? `{ ok, engine, differ: [ids], unknown: [ids] }` (below). A computer player has no engine to check. Since 0.17 also refused for the lineup itself, with `why` and `text` (a sentence to show) present only then: `"size"` (a team of more than six), `"level"` (a computer player not Beginner, Club or Pro), `"person"` (no person plays). |
+| `optionRows`   | `scene, pitch?`                                                | The options card for a scene, `{ scene, rows, defaults: { surface, set } }`. `rows` in `MATCH_OPTIONS`' form, the Scene row first, then a Surface row only where the scene allows more than one surface (none today) and with only those, Opening, Raising, Wind, a Kubbs row only where it allows more than one set (none today), Computer. `scene` as the engine reads it (an unknown id is `day`); `defaults` its surface and set, for a card that changes scene. Since 1.13.1, `pitch: true` adds the Games row last (`"1"` One game, `"3"`, `"5"`, `"7"` Best of), a shared pitch's own: the solo cards never pass it. |
+| `matchOptions` | `doc, lineup, seed, start`                                     | The engine's `newMatch` options for the lineup: each player's `key` is their member id (a seat's its seat id, with `cpu: true` and its level), `cpu: []` when no side is empty; a person's `throw` (`easy` or `hard`) when the lineup has one. The host passes its own `seed` and `start` (`{ year, month, day, hour, min }`). With a scene named, its surface and set as the scene allows. Since 1.13.1, in a series, `first` alternates: Team B opens the even games. |
+| `startCheck`   | `players, members, host, lenient, doc?`                              | May START go ahead? `{ ok, engine, differ: [ids], unknown: [ids] }` (below). A computer player has no engine to check. Also refused for the lineup itself, with `why` and `text` (a sentence to show) present only then: `"size"` (a team of more than six), `"level"` (a computer player not Beginner, Club or Pro), `"person"` (no person plays). |
 | `startMatch`   | `doc, snap, hash, players, cpu, host, setup, members, lenient` | START: the document with `started`, `n + 1` and the full match (above), stamped with `engine`. Nothing when a match runs or `startCheck` refuses. A live client writes the header only.                                        |
 | `backToLobby`  | `doc, n, win?, again?`                                         | REMATCH: the same teams, the match dropped. Nothing unless a match runs (and is match `n`, when `n` is given). Since 1.13.1, `win` (`"A"` or `"B"`, the winner the client's own engine saw) is counted in a series once, and `again: true` asks the host's client to start the next match at once (PLAY AGAIN; "Best of and play again"). |
 | `seriesOf`     | `doc, win?`                                                    | Since 1.13.1: a series' standing, or null on a pitch of one game at a time: `{ of, need, played, wins: { A, B }, winner: "A" \| "B" \| null, game, first }`. `win` counts the result of the match the document holds as if recorded (the winner card). |
 | `mayPlay`      | `engine, match, lenient`                                       | May a member whose engine is `engine` play `match` (a header will do)? `{ ok, why: null \| "unknown" \| "differs", engine, match }`.                                                                                            |
-| `engineFor`    | `doc, members, host, me, carries`                              | The engine the next match runs on (below): `{ engine, missing: [ids], unknown: [ids] }`, `engine` null when none is carried by all. `me` (a member id) and `carries` (what `me` carries) are optional. Since 0.8.1.            |
-| `carried`      | `me`                                                           | The major.minors a member's presence (`me`) says it carries, newest first. Since 0.8.1.                                                                                                                                         |
-| `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...], features: [...] }`. Since 0.8.1; `features` (`["botNames"]` since 3.0.3), what this engine takes beyond its engines, and on this engine's own major.minor `engine` names its whole version (`"3.0.3+engines"`), so a stale `features` left by an older client's rejoin is not believed (`features` counts only while `engine` names 3.0.3 or later).                                                               |
-| `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`. Since 0.8.1.                                                                                     |
-| `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version. Since 0.8.1.                                                                                                       |
-| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels, since 0.17) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`, since 1.3) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `tag` at `pitchTag` (since 3.0.2), `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, stacking, computer, wind, surface, set`; `stacking` since 3.3.0).                       |
+| `engineFor`    | `doc, members, host, me, carries`                              | The engine the next match runs on (below): `{ engine, missing: [ids], unknown: [ids] }`, `engine` null when none is carried by all. `me` (a member id) and `carries` (what `me` carries) are optional.            |
+| `carried`      | `me`                                                           | The major.minors a member's presence (`me`) says it carries, newest first.                                                                                                                                         |
+| `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...], features: [...] }`. `features` (`["botNames"]` since 3.0.3), what this engine takes beyond its engines, and on this engine's own major.minor `engine` names its whole version (`"3.0.3+engines"`), so a stale `features` left by an older client's rejoin is not believed (`features` counts only while `engine` names 3.0.3 or later).                                                               |
+| `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`.                                                                                     |
+| `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version.                                                                                                       |
+| `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `tag` at `pitchTag` (since 3.0.2), `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, stacking, computer, wind, surface, set`; `stacking` since 3.3.0).                       |
 
-The 1.8 engine retires the scene id `minnesota`. A stored lobby keeps its scene,
+The scene id `minnesota` is retired. A stored lobby keeps its scene,
 surface and set on reads and unrelated writes. Its `optionRows` returns the Scene row
 and an `unavailable` message so the host can choose a replacement. Pass `doc` to
 `startCheck` to receive `ok = false`, `why = "scene"` and that message as `text`.
@@ -320,13 +313,13 @@ forward-compatible fallback.
 
 | Call          | Fields          | Value                                                                                                                                                                                                                                                                                                                   |
 | ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `actorsFor`   | `need, ctx`     | The members who may act now. A throw is its owner's (`need.setup.thrower.key`); if they are not connected, the first connected team-mate in throwing order takes it; failing that, the host. A raise or punishment kubb: any connected defender, else the host. The computer's (a side it plays, or a computer player: `need.cpu`): the host. Practice and the end: nobody. A computer player is never a team-mate here (since 0.17). |
+| `actorsFor`   | `need, ctx`     | The members who may act now. A throw is its owner's (`need.setup.thrower.key`); if they are not connected, the first connected team-mate in throwing order takes it; failing that, the host. A raise or punishment kubb: any connected defender, else the host. The computer's (a side it plays, or a computer player: `need.cpu`): the host. Practice and the end: nobody. A computer player is never a team-mate here. |
 | `mayAct`      | `need, ctx, me` | May `me` act? Never for the computer's throw (the host's engine throws it by itself).                                                                                                                                                                                                                                   |
 | `shownActor`  | `need, ctx`     | Who to show as acting: the first who may, `"cpu"`, or null.                                                                                                                                                                                                                                                             |
-| `controlFor`  | `ctx, me, need?`| This client's `setControl` argument: `{ sides, cpu }`, its own team's side, every human side for the host, and the computer for the host. With a `togo` need (1.4.0), also `togo`: the sides whose baton to go `me` throws (`togoActor`).                                                                                                                                                                               |
+| `controlFor`  | `ctx, me, need?`| This client's `setControl` argument: `{ sides, cpu }`, its own team's side, every human side for the host, and the computer for the host. With a `togo` need, also `togo`: the sides whose baton to go `me` throws (`togoActor`).                                                                                                                                                                               |
 | `sameControl` | `a, b`          | Are two controls the same (so `setControl` need not be called again)?                                                                                                                                                                                                                                                   |
 | `playingSide` | `ctx, me`       | The side `me` plays for, or null (watching).                                                                                                                                                                                                                                                                            |
-| `teamIds`     | `ctx, side`     | The side's member ids in throwing order: its people (since 0.17 a computer player is not a member).                                                                                                                                                                                                                     |
+| `teamIds`     | `ctx, side`     | The side's member ids in throwing order: its people (a computer player is not a member).                                                                                                                                                                                                                           |
 
 **Who computes a computer player's turn.** Exactly one client: the host's, the one
 `controlFor` gives `cpu: true`, as for a computer side. Every other client holds at the
@@ -341,24 +334,20 @@ as above, as they always have. When the host changes, the new host's `controlFor
 Two clients acting at once are settled by the pitch server: it takes an action only as
 the next sequence, and the other is refused.
 
-### The throw to go (1.4.0)
+### The throw to go
 
 The throw to go (docs/SESSION.md "The throw to go") is a pitch setting. It is kept in
-`settings.togo` as `"on"` or `"off"`, like `computer` and `scene` (difference 9). A
-0.9 to 1.3 engine's reducers keep only the settings they know, so they drop `togo` when
-they rewrite the document. On a pitch where such a client has joined, a 1.4 host sets it
-again (CHANGELOG.md "1.4.0").
+`settings.togo` as `"on"` or `"off"`, like `computer` and `scene` (difference 9).
 
 - **The default**: `OPTION_DEFAULTS.togo` is `"off"`, so a pitch that never set it plays
-  as before 1.4. The product's default is on, and that default belongs to the clients:
+  without it. The product's default is on, and that default belongs to the clients:
   when a client makes a pitch, it calls `setOptions { togo: "on" }` (and for a solo
   match passes `togo: true` to `newMatch`). Leaving the engine's default off keeps every
   older document, header and hash as it was.
 - **The row**: `MATCH_OPTIONS` has `{ "togo", "Throw to go", { { "on", "On" }, { "off",
   "Off" } } }` just before Computer, which stays the last row. `optionsOf` and
   `optionRows` carry it; `matchOptions` turns `"on"` into the match's `togo`. A pitch
-  with no person plays no throw to go, whatever the setting (nor did a Kid pitch, before
-  2.1).
+  with no person plays no throw to go, whatever the setting.
 - **Who acts** (`actorsFor` on a `togo` need): for each side still owed, its thrower's
   owner (`need.throwers[side].key`). If they are not connected, the first connected
   team-mate; failing that, the host. Both sides may throw at once. While the need is a
@@ -371,8 +360,8 @@ again (CHANGELOG.md "1.4.0").
   unchanged, so a retry is harmless. Nobody acts for the computer's baton: every engine
   makes the same one from the seed once the people's batons are in (`need.computer`).
   The host needs no extra step for it.
-- **Raising** (1.4.0): `actorsFor` on a raise is unchanged (any connected defender, else
-  the host). Now that a raise names its kubb (`{ type: "raise", kubb, which }`), two
+- **Raising**: `actorsFor` on a raise is any connected defender, else the host. A raise
+  names its kubb (`{ type: "raise", kubb, which }`), two
   team-mates raising different kubbs at once both land. A stale raise of a kubb already
   raised is refused (`"not lying"`) and changes nothing.
 
@@ -394,7 +383,7 @@ api's.
 | Call         | Fields                          | Value                                                                                                                                                                                                                                         |
 | ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`       | `scene, seed, parts?, lock?`    | `{ name, scene, parts: { first, second } }`: a name for `scene` (a scene id) drawn from `seed` through the engine's stream (`plan.rng`), the same on every client. `parts` is the name the maker sees now; `lock` holds slots (0 the first word, 1 the second), and every open word changes where another fits. Null for a scene with no lists or a seed that is not a whole number. |
-| `checkName`  | `name`                          | `{ ok, scene, house, typed }`: whether `name` is a pitch's name: one scene's two words (any scene: a pitch keeps its name when its scene changes; `scene` is the first whose words make it) or a house pitch's (`house` its level). Since 3.0.1 a name in the shape a maker may type (`names.typed`, docs/NAMES.md section 13) is `ok` too, with `typed` true and `scene` null; before, typed text was never `ok`. |
+| `checkName`  | `name`                          | `{ ok, scene, house, typed }`: whether `name` is a pitch's name: one scene's two words (any scene: a pitch keeps its name when its scene changes; `scene` is the first whose words make it) or a house pitch's (`house` its level). Since 3.0.1 a name in the shape a maker may type (`names.typed`, docs/NAMES.md section 13) is `ok` too, with `typed` true and `scene` null. |
 | `houseNames` | (none)                          | `{ beginner, club, pro }`: the house pitches' fixed names.                                                                                                                                                                                    |
 
 ### The pitch and the game (3.0)
@@ -408,19 +397,19 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
 | ------- | ---------------- | -------------------------------------------------------------------------- |
 | `scene` | `settings.scene` | `setPitch`: one the engine lists and has not retired                        |
 | `open`  | `open`           | `setPitch`: true for Open and Open, nearby; false for Invite only           |
-| `name`  | `pitchName`      | `setPitch`: a name `checkName` takes (since 3.0.1 a typed one too)          |
+| `name`  | `pitchName`      | `setPitch`: a name `checkName` takes (a typed one too)                      |
 | `tag`   | `pitchTag`       | `setPitch` (since 3.0.2): a tag `names.tag` takes, once                     |
 | `pin`   | (not there)      | the pitch server, which keeps its salted hash                               |
 
 - **Where they stay.** The places are engine 1.13's, so the App Store's 2.0 apps see the
-  same pitch, and every engine's `lobbyOf` keeps them through its writes. The document's
-  shape is unchanged; unknown top-level keys survive as before.
+  same pitch, and every engine's `lobbyOf` keeps them through its writes, as it keeps any
+  unknown top-level key.
 - **Who writes them.** The pitch server, from the api's pitch record, when the pitch
-  opens; the maker's client may write them on the document's first write. A 3.0 client
+  opens; the maker's client may write them on the document's first write. A client
   sends no scene to `setOptions` and no `setAccess`; the lobby shows the three as read
   only. `setPitch` works at any time, because what it writes is not read by a running
   match.
-- **The tag** (3.0.2; docs/NAMES.md section 14). A lasting pitch's tag, "#" and 8
+- **The tag** (docs/NAMES.md section 14). A lasting pitch's tag, "#" and 8
   characters (#K7QM3RXT), never changes and no two pitches share it, unlike its name. The
   api makes it with the pitch record; the pitch server writes it with `setPitch` when the
   pitch opens. `setPitch` keeps it in its one form ("#" and capitals) and writes it only
@@ -437,7 +426,7 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
   Invite only, never listed) are the api's pitch record. No reducer decides by them.
 - **The game's options** are `GAME_OPTIONS`, set by `setOptions`, and the bot seats
   (`addComputer` and the rest). Surface, set and wind follow the scene (difference 10).
-- **The cards.** `optionRows(scene, pitch)` is unchanged: its Scene row is the solo card's
+- **The cards.** `optionRows(scene, pitch)` serves both: its Scene row is the solo card's
   picker and the pitch lobby's read-only plate.
 
 ### Calls live play no longer makes
@@ -448,15 +437,15 @@ several engines"), and their behaviour is unchanged:
 
 | Call        | Fields                                  | Value                                                                                                                                                                                                                                         |
 | ----------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `decide`    | `local, doc, with, mine, verify?`       | What to do with a document version that arrived: `{ kind: "lobby" }`, `{ kind: "start", match }`, `{ kind: "same", match }`, `{ kind: "old" }`, `{ kind: "apply", match, action }`, `{ kind: "adopt", match, why: "own" \| "gap" \| "no-action" }`. Since 1.5.0 `verify: true` answers `{ kind: "rebuild", match, why: "gap" \| "no-action" }` where it said adopt for another member's snapshot ("own" stays adopt); without it every answer is as before ("A match you do not have to trust"). |
+| `decide`    | `local, doc, with, mine, verify?`       | What to do with a document version that arrived: `{ kind: "lobby" }`, `{ kind: "start", match }`, `{ kind: "same", match }`, `{ kind: "old" }`, `{ kind: "apply", match, action }`, `{ kind: "adopt", match, why: "own" \| "gap" \| "no-action" }`. With `verify: true` it answers `{ kind: "rebuild", match, why: "gap" \| "no-action" }` where it would say adopt for another member's snapshot ("own" stays adopt) ("A match you do not have to trust"). |
 | `rider`     | `n, seq, action, bytes, client, engine` | The `with` for a commit, or null when it would not fit `bytes` (default 4096) less 64, counted as `asciiSize`. `client` defaults to `"web"`; `engine`, when given, rides as `e`.                                                             |
 | `asciiSize` | `value`                                 | The characters of `JSON.stringify(value)`, each above U+007E counted as 6.                                                                                                                                                                    |
-| `nextHost`  | `members, host`                         | When the host has gone, the earliest-joined connected member; null while the host is here. The pitch server now picks the host itself.                                                                                                        |
+| `nextHost`  | `members, host`                         | When the host has gone, the earliest-joined connected member; null while the host is here. The pitch server picks the host itself.                                                                                                            |
 
 ## Live play through the calls
 
-1. The lobby: members `joinTeam`, the host `setOptions` (and on a 2.0 pitch `setAccess`;
-   since 3.0 the pitch's fields come from `setPitch`, "The pitch and the game"); each reducer's
+1. The lobby: members `joinTeam`, the host `setOptions` (a 2.0 host also `setAccess`;
+   the pitch's fields come from `setPitch`, "The pitch and the game"); each reducer's
    value, when not null, is what the client writes (the server's `set`, compare-and-set).
    `openListing` gives the host what to list while the pitch is open.
 2. START, on the host, on the pitch's engine (`engineFor`): `lineup(doc, members)`,
@@ -469,14 +458,14 @@ several engines"), and their behaviour is unchanged:
    input now, `shownActor` who to show.
 4. Actions go through the server (`act`), never through these calls. A client that
    receives one applies it and compares the hash; a gap or a hash that differs asks for
-   the whole pitch and restores its snapshot. Since 1.5.0 a client applies each one with
+   the whole pitch and restores its snapshot. A client applies each one with
    the session's `applyFrom` (the sender's id and the host, the live check) and, offered a
    snapshot it did not make, rebuilds the match from its log and takes the snapshot only
    when its hash is the rebuilt one ("A match you do not have to trust", below).
 5. The end: the server builds the kept replay from `meta` and its log. `backToLobby(doc,
    n)` for a rematch.
 
-## A match you do not have to trust (1.5.0)
+## A match you do not have to trust
 
 The session's calls that let members of a pitch stop trusting each other are in
 docs/SESSION.md "A shared match you do not have to trust": `applyFrom` (an action checked
@@ -486,7 +475,7 @@ and the blind throw to go (`togoCommit`, `togoReveal`). What they need from the 
 
 | Call | Fields | Value |
 | --- | --- | --- |
-| `features` | | Since 1.5.0: `{ applyFrom, rebuild, togoBlind, reasons, snapshotEngine, decideVerify, engine }`, what this engine offers a shared match (each true) and its major.minor. |
+| `features` | | `{ applyFrom, rebuild, togoBlind, reasons, snapshotEngine, decideVerify, engine }`, what this engine offers a shared match (each true) and its major.minor. |
 | `decide` | `local, doc, with, mine, verify` | With `verify: true`, `"rebuild"` in place of `"adopt"` for another member's snapshot (above). |
 
 - **Who sent it.** Each `act` frame the pitch server relays carries `m`, the sender's member
@@ -510,7 +499,7 @@ and the blind throw to go (`togoCommit`, `togoReveal`). What they need from the 
   that carries several and speaks down) does not, and the match plays the open form.
   `pitch.announce` and `engineFor` need nothing new: the engine they choose decides.
   Who may commit or reveal is who may throw that side's baton (`togoActor`'s side), and
-  `controlFor`'s `togo` works as before: a side that has committed no longer owes a baton
+  `controlFor`'s `togo` works the same: a side that has committed no longer owes a baton
   (`need.owe`), so a client's next baton to aim is the next side it throws for.
 
 What remains the pitch server's job (its next change; the web repository's
@@ -532,10 +521,10 @@ What remains the pitch server's job (its next change; the web repository's
 A match belongs to the engine major.minor it was started on, for its whole life: its
 play, its replay, its embed, its highlight reel, a share's check and its score sheet.
 Two clients share it only when both carry that engine (docs/VERSIONING.md "Playing
-together"). A client may carry one engine (every release before 0.8.1 does) or several
-(docs/VERSIONING.md "Carrying several engines").
+together"). A client may carry one engine or several (docs/VERSIONING.md "Carrying
+several engines").
 
-What every release since 0.3 does, unchanged:
+What every engine since 0.3 does:
 
 - START writes `match.engine`, the starting engine's major.minor (`lobby.ENGINE`).
 - `startMatch` refuses while any player's engine (their `me.engine` in `members`, read
@@ -555,7 +544,7 @@ newest major.minor that the host and every player in the lineup carry
 (`engineFor(doc, members, host)`). It is a function of the pitch's presence and its
 teams and nothing else, so every client works out the same one from the same pitch.
 Watchers do not count, so a watcher on an older engine never pulls a match down; they
-count once they take a seat. Computer seats do not count either (since 1.0): a seat is
+count once they take a seat. Computer seats do not count either: a seat is
 played by the host's client and so carries the pitch's engine; it is never `missing` or
 `unknown`. When no engine is carried by all, `engine` is null and
 `missing` names the players to tell (those without the engine most of them share).
@@ -600,10 +589,8 @@ An announcement takes one round trip. While it is on its way an older host may r
 START once and an older player may see its version card for a moment. Nothing is
 written in that time.
 
-The document, its reducers and the rules of who acts are the same code in every engine
-a client carries today (`room/` was the same in 0.7.4 and 0.8.0, 0.8.1 added the engine
-calls, 0.9 `settings`, and 0.13 only renames it). Running the lobby on the pitch's engine
-keeps clients agreeing if they ever differ; the document must still only grow
+Running the lobby on the pitch's engine keeps clients agreeing where engines' reducers
+differ; the document must still only grow
 (docs/VERSIONING.md "Carrying several engines"), because a watcher on another engine
 writes its own seat.
 
@@ -621,14 +608,14 @@ are where the Lua decides otherwise, each deliberate and tested
 3. **`replayOf` carries `engine`** when the match has one, so a replay knows which
    engine reproduces it.
 4. **`startCheck` and `mayPlay`** are new, and so are `engineFor`, `carried`,
-   `announce`, `speakAs` and `compareEngines` (since 0.8.1).
+   `announce`, `speakAs` and `compareEngines`.
 5. **`rider` takes `client` and `engine`** instead of the JavaScript's `size` function
    (always `asciiSize` here). With neither given it is the JavaScript's rider exactly.
 6. **`cleanName` never leaves half a character.** Where the JavaScript's 16-unit cut
    splits a character beyond U+FFFF (an emoji), the whole character goes; the
    JavaScript left a lone surrogate.
-   Since 1.4.2 a string that is not UTF-8 (or holds a surrogate or a code point past
-   U+10FFFF) is `""` (it raised an error), and the control characters (C0 and C1 but white
+   A string that is not UTF-8 (or holds a surrogate or a code point past U+10FFFF) is
+   `""`, and the control characters (C0 and C1 but white
    space), the bidirectional embeddings, overrides and isolates, the zero-width space, the
    word joiner and the direction marks are left out; the zero-width joiner and non-joiner
    stay. No vector's name holds one. A typed name is otherwise kept as the JavaScript
@@ -636,8 +623,8 @@ are where the Lua decides otherwise, each deliberate and tested
    to the generated names would change them; markup is text, for a client to escape.
 7. **`ctx.connected` is a list**, not a `Set`.
 8. **Results are wrapped** in `{"value": ...}`, and `undefined` comes back as `null`.
-9. **The engine's own options** (since 0.9) live in a top-level `settings` object, not
-   in `options`: `{ computer?, scene?, togo? }` (`togo` since 1.4.0), each present only when a host set a valid
+9. **The engine's own options** live in a top-level `settings` object, not in
+   `options`: `{ computer?, scene?, togo? }`, each present only when a host set a valid
    value, and `settings` only when one is. An older engine's `lobbyOf` (0.8.2 and before)
    rebuilds `options` from the five keys it knows but keeps a top-level key it does not
    know, so a 0.8 client's `joinTeam` or `setAccess` in a shared lobby leaves them as the
@@ -650,24 +637,17 @@ are where the Lua decides otherwise, each deliberate and tested
      `optionRows` gives the same) and `OPTION_DEFAULTS` (`club`); `LEVELS` lists the
      three.
      A person's own level stays theirs (`me.level`); the option is the computer's only.
-     From 0.15 to 1.13 the Kid computer made the match a Kid match (docs/notes/kid-mode.md):
-     `matchOptions` passed `computer: "kid"`, and the session's `newMatch` set the Kid
-     rules when the computer played a side. There is no rules setting in the document. A
-     0.14 engine's `setOptions` ignores `kid` (not a level it takes) and its documents
-     keep what it wrote, as 2.1's do (difference 13); a match starts only between peers on
-     the same major.minor.
-   - `scene`, the scene the match is played in (`OPTION_DEFAULTS` `day`). From 0.9 to
-     0.13 a look only, any id of lowercase letters, digits and hyphens, 1 to 24
-     characters (`isScene`), labelled by the client. Since 0.14 the engine lists the
-     scenes (core/scenes, the Scene row of `MATCH_OPTIONS`, first) and `setOptions` takes
-     only those; a document still keeps any well formed id (a newer engine's), which
-     reads as `day`. `set` stays a fixed list, as the JavaScript had it (vector 017
+     There is no rules setting in the document.
+   - `scene`, the scene the match is played in (`OPTION_DEFAULTS` `day`). The engine
+     lists the scenes (core/scenes, the Scene row of `MATCH_OPTIONS`, first) and takes
+     only those; a document keeps any well formed id (lowercase letters, digits and
+     hyphens, 1 to 24 characters, `isScene`: a newer engine's), which reads as `day`. `set` stays a fixed list, as the JavaScript had it (vector 017
      refuses `"mars"`).
    - The host sets them with `setOptions`, in the same `options` object as the rest.
      `optionsOf` reads all seven with defaults filled in. `matchOptions` passes each on
      only when the pitch has it, so a pitch that never set one starts the match it always
      did. `cleanOptions` is the JavaScript's: it knows only the five.
-10. **A scene decides** (since 0.14; Jamie, 2026-11-21: "a Scene should have an allowed
+10. **A scene decides** (Jamie, 2026-11-21: "a Scene should have an allowed
     set of surfaces and pitch types"). In a document whose `settings` names a scene,
     `setOptions` holds the merged surface and set to the scene's (the one given if the
     scene allows it, else the scene's default: choosing Beach brings sand, a surface
@@ -676,21 +656,21 @@ are where the Lua decides otherwise, each deliberate and tested
     `grid` to `grass`) is read right. A document that names no scene, every one the
     JavaScript wrote and so every vector, keeps its surface and set as written: the rule
     applies to options a client sets with a scene, never to a document or a match from
-    before. `MATCH_OPTIONS` gains the Scene row and `grid` on the Surface row; the set row
+    before. `MATCH_OPTIONS` has the Scene row and `grid` on the Surface row; the set row
     keeps all five (sweden and wisconsin are in no scene but still load). The card is
     `optionRows(scene)`.
 
-11. **Computer seats** (since 0.17; Jamie, 2026-11-22: "In online play we should be able to
+11. **Computer seats** (Jamie, 2026-11-22: "In online play we should be able to
     add computer players to the match, with a specified level"). The top-level
     `computers` and seat ids in `teams` ("Computer seats", above), the reducers
     `addComputer`, `setComputerLevel`, `moveComputer` and `removeComputer`, seats in
     `lineup` and `matchOptions`, `cpu` and `level` kept on `match.players`, computer
     players skipped by `teamIds` and `startCheck`'s engine check, and `startCheck`'s (and
     so `startMatch`'s) lineup refusals. No vector has a seat id or `computers`, so every
-    vector decides as before; `startMatch` now refuses a START with no person in it, which
+    vector decides as before; `startMatch` refuses a START with no person in it, which
     no vector makes.
 
-12. **A person's throw level** (since 1.3; docs/SESSION.md "A person's throw level").
+12. **A person's throw level** (docs/SESSION.md "A person's throw level").
     Each member says the meter they throw on in their own presence, `me.throw`: `easy`,
     `standard` or `hard`, beside `me.level` and `me.engine`. `lineup` and `matchOptions`
     carry it on a person's entry as `throw` only when it is `easy` or `hard`, so a pitch
@@ -699,8 +679,8 @@ are where the Lua decides otherwise, each deliberate and tested
     keeps it, which is what a replay plays. No vector has `me.throw`, so every vector
     decides as before.
 
-13. **No Kid pitch** (since 2.1; Jamie, 2026-12-08; and since 2.1.1 no Kid mode in the
-    engine at all, Jamie, 2026-12-09: docs/notes/kid-mode.md). `LEVELS` and the Computer row of
+13. **No Kid pitch** (Jamie, 2026-12-08; and no Kid mode in the engine at all, Jamie,
+    2026-12-09: docs/notes/kid-mode.md). `LEVELS` and the Computer row of
     `MATCH_OPTIONS` (so `optionRows` and `constants`) are Beginner, Club and Pro;
     `setOptions` refuses `computer: "kid"` as it refuses any value it does not take (the
     rest of the call is taken). A document an engine from 0.15 to 1.13 set to Kid is
@@ -712,21 +692,19 @@ are where the Lua decides otherwise, each deliberate and tested
     `me.level` of `kid` goes into `matchOptions` as `club`. The choice was between reading
     it as club and refusing START with a reason; a refusal would leave the host facing a
     setting the card cannot show, so the old value reads as the default, as an unknown
-    value always has. Behind the lobby the session has no Kid match to make (2.1.1): a setup
-    that names the Kid computer plays at club, as the lobby reads it, and `rules` is
-    refused. (2.1.0's session refused a Kid match with computer players in a team and
-    `rebuild` refused a Kid start.) A pitch on 1.13 runs 1.13's reducers and is unchanged:
+    value always has. Behind the lobby the session has no Kid match to make: a setup that
+    names the Kid computer plays at club, as the lobby reads it, and `rules` is refused.
+    A pitch on 1.13 runs 1.13's reducers and is unchanged:
     a 2.0 host there may still set Kid. No vector names Kid (none sets
     `computer`), so every vector decides as before.
 
-14. **The pitch and the game** (since 3.0; Jamie, 2026-12-10). `setOptions` no longer takes
-    a `scene`; the document's scene is kept as it stands. `setPitch` writes the pitch's
+14. **The pitch and the game** (Jamie, 2026-12-10). `setOptions` takes no `scene`; the document's scene is kept as it stands. `setPitch` writes the pitch's
     scene, `open` and `pitchName`, and `pitchOf` reads them ("The pitch and the game").
     The JavaScript had neither; no vector names a scene, so every vector decides as before.
-    Since 3.0.2 `setPitch` writes a tag to `pitchTag` too and `pitchOf` reads it; no vector
+    `setPitch` writes a tag to `pitchTag` too and `pitchOf` reads it; no vector
     has one.
 
-15. **A member's name keeps 24 UTF-16 units** (since 3.0.1; typed names, docs/NAMES.md
+15. **A member's name keeps 24 UTF-16 units** (typed names, docs/NAMES.md
     section 13). The JavaScript cut at 16. Every vector step that cleans a name longer
     than 16 (the long-name and emoji scenarios, and the lineups and starts made from
     them) would change, so both runners replay the corpus with `NAME_MAX` set to the
@@ -760,6 +738,6 @@ the pull request.
   checks that `room.<name>` gives the same bytes as `pitch.<name>`.
 - `tests/lua/session/test_logsize.lua` checks every `commitAction` step's size measure
   against them.
-- `tests/lua/pitch/test_computers.lua` (since 0.17): the computer seats' reducers, lobbyOf
+- `tests/lua/pitch/test_computers.lua`: the computer seats' reducers, lobbyOf
   never half-holding a seat, the lineup and the session for both of the owner's examples,
   START's refusals, names, and who acts for a mixed team, through a host change.

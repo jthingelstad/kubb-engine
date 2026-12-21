@@ -1,11 +1,11 @@
 # Reference engine
 
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+The hard rules are in `AGENTS.md`; this file keeps the detail. Paths are from the repo
+root.
 
 ## Reference engine
 
-`make mjref` (`tools/mjref/`, 2026-11-16) runs the same throws through `core/world` and
+`make mjref` (`tools/mjref/`) runs the same throws through `core/world` and
 through MuJoCo, a general rigid-body engine. Where the two disagree, our collision model is
 the first suspect. The comparison checks mechanics, not materials: both engines get the
 game's own sizes, masses, inertias, friction, bounce and rolling resistance. The report
@@ -98,10 +98,10 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
     `world.onContact`'s fifth argument; `--max` the largest any of the step's passes
     reached, which reads a pass's overshoot as a harder push). About 10 minutes with
     `hard` on a loaded 10-core Mac. Results: docs/notes/physics.md "A blow down a column".
-    From 0.18 the case set has a lone kubb too (`col1`), struck as the columns are and by
+    The case set has a lone kubb too (`col1`), struck as the columns are and by
     slower batons near where it stops falling (`C.lone`: 0.5 to 1.4 m/s); the baton's
     blow on its face is docs/notes/physics.md "The baton's blow".
-- `--variants` (mjsim.py, 2026-11-22) picks the variants to run, among them `hard`, which
+- `--variants` (mjsim.py) picks the variants to run, among them `hard`, which
   the default run leaves out: dt 1/38400 s, timeconst 0.0005 s (MuJoCo wants the
   timeconst at least twice the step), toward the rigid contact our impulses model. Its
   calibrated bounces hold across speeds as the others' do: two kubbs face to face part at
@@ -160,29 +160,18 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
   1. **Impacts lose too little speed to friction, and how much depends on where the step
      falls.** Fixed 2026-11-16 ("Physics", "Friction in the bounce"): a landing keeps
      0.47 to 0.51 of its ground speed on grass (MuJoCo 0.41), the same from any step
-     phase, and runs on 1.10 m (MuJoCo 1.15). What it was:
-     - A baton landing at 0 to 60 degrees kept 0.56 to 0.89 of its ground speed (mean
-       0.75) against MuJoCo's 0.41, and ran on 2.5 m against 1.2 on grass, 1.4 against
-       0.75 on sand. Started 2 or 10 mm up, the same landing kept 0.59 or 0.79.
-     - Cause: friction was solved only in the bias passes, capped at mu times the normal
-       impulse found there, which for a speculative contact removes only the approach
-       speed past the gap still to close. The restitution passes (stage 7) then added the
-       rest of the impact and the bounce with no friction.
-     - The turf drag and grip were not tuned against it (they came for the creep and the
-       slide on an end) and are unchanged; `drill.tune.slide` was measured again.
-     - A row of four face to face struck at low power, where MuJoCo fells the back kubb
-       every time and ours felled none in 12 of 60, is fixed 2026-11-17 ("Physics", "The
-       bounce reaches the row"): 60 of 60. Still open: when the baton
-       passes 6 cm to the side of the row, 1 mm clear of it in MuJoCo, ours touches it.
+     phase, and runs on 1.10 m (MuJoCo 1.15).
+     - The turf drag and grip are not tuned against it (they are for the creep and the
+       slide on an end).
+     - A row of four face to face struck at low power: MuJoCo fells the back kubb every
+       time, and so does ours, 60 of 60 ("Physics", "The bounce reaches the row"). Still
+       open: when the baton passes 6 cm to the side of the row, 1 mm clear of it in
+       MuJoCo, ours touches it.
   2. **A drill's attitude in flight is limited by the time step.** Fixed 2026-11-16
-     ("Physics", "The turn in flight"): the nose in flight is now within 0.5 degrees of
-     MuJoCo in every drill case (mean 0.11; was 2.9, mean 1.28). What it was:
-     - The headline (loft 30, one tap: 51 degrees against MuJoCo's 40) was mostly the
-       metric. It read the first sample after the touch, when the impact is already
-       turning the kubb. `compare.py` now reads the last sample in the air: 39.7 degrees
-       against 37.1 before the fix, 37.1 against 37.1 after.
-     - The step error was real but small: `aeroTurn` and `gyro` once a 1/240 s step, up to
-       3 degrees too steep.
+     ("Physics", "The turn in flight"): the nose in flight is within 0.5 degrees of
+     MuJoCo in every drill case (mean 0.11). Loft 30, one tap: 37.1 degrees against 37.1.
+     - `compare.py` reads the nose at the last sample in the air: the first sample after
+       the touch already carries the impact's turn.
      - Not a defect: one tap rolls a drill sideways most and lands it lowest (33 to 37
        degrees, yaw 22 to 37 degrees at the touch). That is precession under the air's
        turn. It is converged (the same at 240 Hz with substeps, 2400 and 9600 Hz) and
@@ -190,17 +179,10 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
        them -19 and +25 rad/s; with `drill.spiral=0` they mirror exactly.
   3. **Free flight lands 2 to 3 cm short of the aim.** Fixed 2026-11-16 ("Physics",
      "Free flight"): the flight is stepped by the trapezoid and lands within +0.05 to
-     +0.34 cm and +0.1 to +0.5 ms of MuJoCo. What it was:
-     - MuJoCo matches `flight.carry` to 1 mm. Ours comes down through 0.3 m 2.0 to 2.9 cm
-       short, and 2 to 4 ms early, at every loft and speed (7.18 against 7.21 m at loft 30,
-       9 m/s).
-     - Cause: `world.step` and the lone flight integrate semi-implicitly (v += g dt, then
-       x += v dt), which drops g dt t / 2. `flight.carry` integrates by midpoint.
-     - Fix: in flight, x += v dt + g dt² / 2 (one line in each of the two copies), or make
-       `carry` step as the engine does. Small, but every aim carries it.
+     +0.34 cm and +0.1 to +0.5 ms of MuJoCo. MuJoCo matches `flight.carry` to 1 mm.
   4. **Low strikes on a standing kubb need 10 to 26 percent more J in ours.**
-     - On grass at h 0.02, J is 0.403 in ours against 0.345 (0.435 before the bounce
-       friction); at h 0.04 0.320 against 0.296 (was equal). Snow is the same or worse at
+     - On grass at h 0.02, J is 0.403 in ours against 0.345; at h 0.04 0.320 against
+       0.296. Snow is the same or worse at
        h 0.04 to 0.06 (0.373 and 0.745 against 0.296 and 0.639), and ours is not monotone
        there.
      - High strikes match exactly: grass h 0.08 to 0.14 gives the same J in both, and both
@@ -210,8 +192,7 @@ goes to `build/mjref/report.md`, with every number in `report.json`.
        contacts of `collide.groundBox` at 240 Hz.
      - No cheap fix. Accept it unless play shows foot hits feel wrong.
   5. **Smaller ones:**
-     - An end-first landing (phi 90) runs on 4.4 m in ours against 3.5 to 3.9 m (4.2 to
-       4.7 before the bounce friction).
+     - An end-first landing (phi 90) runs on 4.4 m in ours against 3.5 to 3.9 m.
      - Snow's high-strike threshold is one grid step (8 percent) higher in ours.
      - Dominoes agree (D ≤ 0.16). Ours topples the second kubb a little less often right at
        the threshold.
