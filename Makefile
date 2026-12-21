@@ -6,7 +6,7 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-core-check golden-core golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
 
 test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
@@ -59,13 +59,22 @@ test-wasm:
 # base (GOLDEN_BASE, else the merge-base with origin/main, else the newest v* tag), and the
 # check fails on a corpus newer than the engine or on hashes moved against the base without
 # that bump.
+# The core's corpus beside it (tests/golden/core.mjs, tests/golden/core-hashes.json): the
+# core's defaults with no tune, what the Playdate plays, under the same rule; both targets
+# do both, and golden-core-check / golden-core one alone.
 # `make golden-native` plays the same matches under desktop Lua and says how many
 # actions agree: stock native Lua is for logic tests only.
-golden-check:
+golden-check: golden-core-check
 	"$(NODE)" tests/golden/golden.mjs --check
 
-golden:
+golden: golden-core
 	"$(NODE)" tests/golden/golden.mjs --write
+
+golden-core-check:
+	"$(NODE)" tests/golden/core.mjs --check
+
+golden-core:
+	"$(NODE)" tests/golden/core.mjs --write
 
 # Sliced throws (docs/SESSION.md "Sliced throws"): the golden driver's matches with every
 # call that computes a throw sliced, under one step a slice, a zero budget and random

@@ -13,7 +13,8 @@ times and other Node files round robin (`tests/ci/shard.mjs`, which
 also proves each file is in exactly one shard), the fuzz runs and the games folders under
 `make -j`. The golden matches run in shards by match name (`tests/golden/golden.mjs --check
 --shard i/n`, balanced by `tests/ci/golden-seconds.json`), each match in a fresh Lua state, and
-the version rule once beside them (`--rule`); `make golden-check` plays them all in one state.
+the version rule once beside them (`--rule`), and the core's corpus (`tests/golden/core.mjs`,
+the core's defaults) beside the last shard; `make golden-check` plays them all in one state.
 The Gym's quick scorecard runs a job per level and thrower. The budget is five minutes of
 wall clock for a full run: a session file that takes much more than 150 s on Actions is split
 (the kingtrap and log budget files are), and `tests/ci/session-seconds.json` and

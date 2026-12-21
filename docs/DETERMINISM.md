@@ -65,6 +65,15 @@ has **32 matches and 1,150 actions**. Match numbers are stable. Matches
   record mode, match checks and rebuilding.
 - 30–34 cover Court, Mars, Camping and two Beach matches.
 
+The core's corpus (since 3.3.1), `tests/golden/core-hashes.json`, holds the other path: the
+core's defaults with no tune applied, what the Playdate plays (it vendors `core/` alone), which
+the main corpus never reaches because its matches play on the web's tune. `tests/golden/coredrive.lua`
+plays four of `tools/physmatch.lua --core`'s matches (seed 1, games 1 to 4 on grass, sand,
+snow and grass) out under wasmoon with only `core/` loaded, and hashes the game file and every
+body's place and orientation at rest after each throw. `make golden-check` checks it too
+(alone: `make golden-core-check`), and `make golden` rewrites it under the same version rule,
+so a change to the core's defaults is a minor, decided on purpose.
+
 A passing comparison is the [hash-neutrality check](VERSIONING.md).
 The hashes do not depend on the frame time
 the host feeds `frame` (1/60 s and 1/4 s give the same corpus).
