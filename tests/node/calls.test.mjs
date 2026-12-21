@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { listCalls, callsRule, withSince, probe, sourcesAt } from '../../tools/calls.mjs';
+import { listCalls, callsRule, tooEarly, withSince, probe, sourcesAt } from '../../tools/calls.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'engine.json'), 'utf8'));
@@ -28,6 +28,16 @@ test('within a major the calls only grow', () => {
   assert.match(callsRule(renamed, there)[0], /namespace changed/);
   assert.deepEqual(callsRule({ version: '4.0.0', calls: [] }, there), [], 'a major may remove calls');
   assert.deepEqual(callsRule(gone, { label: 'v3.3.0', version: '3.3.0' }), [], 'a base without calls');
+});
+
+test('a since the release contradicts is an error, and may be put right', () => {
+  const early = { name: 'later', since: '3.3.1' }, right = { name: 'later', since: '3.4.0' };
+  assert.ok(tooEarly(early, there));
+  assert.ok(!tooEarly(right, there) && !tooEarly(there.calls[0], there));
+  const base = { label: 'main', version: '3.4.0', calls: [...there.calls, early] };
+  assert.deepEqual(callsRule({ version: '3.4.0', calls: [...there.calls, right] }, base, there), []);
+  assert.equal(callsRule({ version: '3.4.0', calls: [...there.calls, { name: 'later', since: '3.4.1' }] },
+    { ...base, calls: [...there.calls, right] }, there).length, 1);
 });
 
 test('a listed call keeps its since; a new one takes the version', () => {

@@ -43,7 +43,7 @@
     "core/lineup.lua": "c7c96c0c228d0e584a05dfa72508f998d8492a83af3770ca5db4cab178d11a48",
     "core/match.lua": "892319a50d3ca13da00382beb449e26cab57fdaf37bfe3ee19aac576af867a69",
     "core/matchopts.lua": "0504132906662fdea98648415f88e3d845ae2f2849c555ff1c03f90863271be1",
-    "core/modes.lua": "c6d9c357be8067bab4dbc02703a5897c6f1bed678ab983e04dede596615bc350",
+    "core/modes.lua": "0ecb8b736341773758a4c6192da7beb312596477ce41adc506933678974cf84f",
     "core/namegen.lua": "797f0d6a861416a626748a90cb86149a8267ac0274e22e580d1a9f848318c344",
     "core/names.lua": "faec8d960119704c95bd9a72f6462bc2b62daa30e19ff9cedc657a80e452848d",
     "core/namewords.lua": "f205f5e853390c71e076a9937ff82473a92e6b2ffa4c69c9735ff6dffde2177c",
@@ -87,8 +87,8 @@
     "pitch/lobby.lua": "6782144748a343d7c13e08c4bfbefa964654985bf8b76b594b71400ebf967a90",
     "pitch/seats.lua": "f065006259d3864ce032c5cbb9b753da63229ceddf30d29093dbc49d42c5f950",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
-    "session/api.lua": "f58b75b98c6fb09273949d253f590fe3dc3b44fbc70ebe22d8d19b929c90450e",
-    "session/badgefacts.lua": "49377e6b1535ec362a496ec3bafb716d755e20c85815cd5391303b1a513832a9",
+    "session/api.lua": "19cc8435b690cc75d8c2399f9103a104954831a3bae98e774ef2764e284e3a1d",
+    "session/badgefacts.lua": "f1ea96020470377c4e4939f0fcb61a4c5e6f5e4296ce92801d66a41aa59b4a94",
     "session/badges.lua": "828477f2c3b5076bb7febec7e98b24f444a60ba0860d27748b394f01e5a943b9",
     "session/banter.lua": "e85a2cee6b9647d6728122717af90db7331370dfdad9d92363218a0f200a1ac1",
     "session/check.lua": "1d83621039158a92011ede3ee9cda6edb56d82fd09c28406fc05534762a84312",
@@ -121,7 +121,7 @@
     "version.lua": "4b0adafe59f32c32e746e31799b88890ea711595a76c8a6353c6ff3bf6b5e84d"
   },
   "bundle": {
-    "sha256": "90b5a5fcec701d01630be8cb5aa21950b44a92cbf079e91b73a951f2e0bd9006"
+    "sha256": "17bbd3f856f62a3483d8145179bcbec221f2b2b11269eb1c92ce8b3b5b6e5678"
   },
   "calls": [
     {
@@ -256,8 +256,12 @@
       "since": "1.13.12"
     },
     {
+      "name": "modeFacts",
+      "since": "4.0.0"
+    },
+    {
       "name": "modes",
-      "since": "3.3.2"
+      "since": "4.0.0"
     },
     {
       "name": "names.all",
@@ -879,5 +883,6 @@
       "namespace": "wood",
       "since": "1.13.5"
     }
-  ]
+  ],
+  "modes": []
 }

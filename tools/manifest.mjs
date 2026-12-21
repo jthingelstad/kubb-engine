@@ -3,7 +3,8 @@
 // from the repository root) and the sha256 of the bundle tools/bundle.mjs writes.
 // Clients vendor a tagged release byte for byte and check their copy against these.
 // Since 3.3.1 also `calls`: every method kubbCall answers, { name, namespace?, since }
-// (tools/calls.mjs), which only grows within a major.
+// (tools/calls.mjs), which only grows within a major. Since 4.0.0 `modes`: the game modes in the
+// bundle, { id, rev, preview } (docs/MODES.md).
 //   node tools/manifest.mjs write   rewrite the hashes and the calls (name, version, sources and
 //                                   each listed call's since kept; a new call's since is the version)
 //   node tools/manifest.mjs check   fail if a file, the bundle, version.lua or the calls disagree, if
@@ -15,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root, engineFiles, bundleText } from './bundle.mjs';
-import { listCalls, withSince, callsRule, baseManifests } from './calls.mjs';
+import { listCalls, listModes, tooEarly, withSince, callsRule, baseManifests } from './calls.mjs';
 import { cmpVersion } from '../tests/golden/rule.mjs';
 
 const manifestPath = path.join(root, 'engine.json');
@@ -49,6 +50,7 @@ async function main(mode) {
     m.files = hashes();
     m.bundle = { sha256: bundleText().sha256 };
     m.calls = withSince(await listCalls(), m.calls, m.version);
+    m.modes = await listModes();
     fs.writeFileSync(manifestPath, JSON.stringify(m, null, 2) + '\n');
     console.log(`engine.json: ${Object.keys(m.files).length} files hashed, bundle ${m.bundle.sha256}, ${m.calls.length} calls`);
   } else if (mode === 'check') {
@@ -64,6 +66,10 @@ async function main(mode) {
     if (!m.bundle || m.bundle.sha256 !== bundleText().sha256) bad.push('the bundle does not match its hash');
     if (luaVersion() !== m.version) bad.push(`version.lua says ${luaVersion()}, engine.json ${m.version}`);
     if (!/^\d+\.\d+\.\d+$/.test(m.version || '')) bad.push(`version ${m.version} is not major.minor.patch`);
+    const modes = await listModes();
+    if (JSON.stringify(m.modes) !== JSON.stringify(modes)) {
+      bad.push(`the game modes are ${JSON.stringify(modes)}, engine.json has ${JSON.stringify(m.modes)}`);
+    }
     // the calls: the engine's own list, each with a since no newer than the engine
     const listed = await listCalls();
     const calls = Array.isArray(m.calls) ? m.calls : [];
@@ -85,11 +91,12 @@ async function main(mode) {
     // the calls only grow within a major, against the base and the release it contains
     const { base, release, missing } = baseManifests();
     if (missing) console.log(`engine.json: notice: ${missing}, so the calls were not compared with a base`);
-    const rule = [];
+    const rule = calls.filter((c) => tooEarly(c, release))
+      .map((c) => `${c.name}: since ${c.since}, but ${release.label} (${release.version}) does not answer it`);
     for (const there of [release, base]) {
       if (!there) continue;
       if (!Array.isArray(there.calls)) { console.log(`engine.json: notice: ${there.label} lists no calls (before 3.3.1); not compared`); continue; }
-      const problems = callsRule({ version: m.version, calls }, there);
+      const problems = callsRule({ version: m.version, calls }, there, release);
       rule.push(...problems);
       if (!problems.length) console.log(`engine.json: every call of ${there.label} (${there.version}, ${there.calls.length}) is here, its since kept`);
     }

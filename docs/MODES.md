@@ -41,6 +41,11 @@ thrown: `need()` is then `{ kind = "variant", side, cpu, local, variant }`.
   no recording. Send and log it as any other.
 - `need()` at the end has `winner` and `how`, `title` and `lines`, and no `file`: Planet Kubb
   Notation is Kubb's, so `sheet` is empty too.
+- `modeFacts { setup | start, h0?, log }` plays a finished game again and answers `{ ok, variant,
+  rev, scene, winner, how, seats: { A, B } }`, each seat what the mode's `facts` hook says of it,
+  for its chips and badges. With `verify: true` and the final `snap` (and `players`, the ids) it
+  holds every action to the rules, as `badges.verify` does for Kubb, and names the `step` that
+  failed. It needs no session. `badges.facts` refuses a mode's match and this one refuses Kubb's.
 
 ## Preview revisions
 
@@ -48,6 +53,8 @@ A mode under `preview` changes often. Its definition has a whole number `rev`; a
 change raises it, not the engine's minor. A match is pinned to its `rev` (`opts.variantRev`,
 `g.variant.rev`), and a saved or shared game of another is refused in words a player can read,
 never migrated.
+
+`engine.json`'s `modes` lists each mode in the bundle with its `rev` and `preview`.
 
 ## A shared pitch
 

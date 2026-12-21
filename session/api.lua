@@ -71,7 +71,7 @@ local J = nil   -- { job, method, head, post }
 local IN_FLIGHT_OK = {
 	advance = true, finish = true, flight = true, showAt = true, need = true, view = true, frameView = true,
 	aim = true, aimState = true, engineVersion = true, scenes = true, setWide = true, setView = true,
-	setImpacts = true, setClient = true, recording = true, sheet = true, reasons = true, replayInfo = true,
+	setImpacts = true, setClient = true, modes = true, modeFacts = true, recording = true, sheet = true, reasons = true, replayInfo = true,
 	checkStart = true, renameStart = true, snapshotExpand = true,
 	new = true, restore = true, restorePractice = true, replayLoad = true,
 }
@@ -207,6 +207,9 @@ end
 -- modes: the game modes this engine carries (4.0.0; core/modes, docs/MODES.md), { modes = [{ id,
 -- name, rev, preview, seats }] }: what a client may name as a new match's `variant`.
 function M.modes() return { modes = tw.modes.offered() } end
+-- modeFacts: a finished game of a mode played again from its replay, and what the mode says of
+-- each seat (4.0.0; session/badgefacts ofMode): { setup | start, h0?, log, verify?, players?, snap? }.
+function M.modeFacts(a) return tw.web.badgefacts.ofMode(a) end
 function M.useTune(a) return { tune = session.useTune(a and a.name) } end
 function M.setClient(a)
 	local out = { client = session.setClient(a and a.label) }
