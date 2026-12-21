@@ -1,6 +1,6 @@
 # Record mode
 
-Since 1.1.0. Record mode scores a real game of kubb throw by throw. It is built for Kubb:
+Record mode (engine 1.1.0 and later) scores a real game of kubb throw by throw. It is built for Kubb:
 Pitchside, the iPhone app for scorers. The host says what was seen: a kubb thrown in landed
 in or out, a baton felled two field kubbs, the king fell, a team resigned. The engine keeps
 the game's state under the rules (U.S. Championship 4.0) and writes the game as Planet Kubb
@@ -18,8 +18,8 @@ back with no warnings.
   which `session/api.lua` dispatches like `names.<name>`. It holds one recorded game for
   each Lua state, with its event log. It never touches a match the session runs.
 
-There are no Kid rules (and since 2.1.1 the engine has none). Record mode does not use the physics, the tune, the random seed or
-the clock, so it needs no `useTune` or `new` first.
+There are no Kid rules: the engine has none. Record mode does not use the physics, the
+tune, the random seed or the clock, so it needs no `useTune` or `new` first.
 
 ## The idea: a log of events
 

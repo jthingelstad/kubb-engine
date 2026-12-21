@@ -1,7 +1,7 @@
 # Generated and typed names
 
-Plan of 2026-11-21, with its first part built (and, in 2.1, themes, the reels, bots and
-pitch names: section 12): `core/namewords.lua` (the words),
+The plan of 2026-11-21, with themes, the reels, bots and pitch names in section 12, typed
+names in 13, tags in 14 and bot names in 15. The code: `core/namewords.lua` (the words),
 `core/namegen.lua` (names from them), `tools/names.lua` and `tests/names/` (every name,
 reviewed), `tests/lua/test_namegen.lua`; and the session door, `kubbCall("names.<name>")`
 (`session/names.lua`, docs/SESSION.md "Names"). The web and the iPhone call it, the
@@ -10,7 +10,7 @@ reducers still take typed names (section 8).
 
 ## 1. Why
 
-A player types a name today, and it goes further than the device:
+A player's name goes further than the device:
 
 - to everyone in an online pitch, and into its replay, which anyone with the link can
   watch for a year;
@@ -50,7 +50,7 @@ was archived on 2026-11-21, and its README points here.
 | team   | `<wood> <noun>`        | Birch Batons     | 2,866 |
 | team   | `The <noun>`           | The Lumberjacks  |    80 |
 
-The counts are the whole lists since 2.1.0, classic and themed words (section 12); the
+The counts are the whole lists, classic and themed words (section 12); the
 classic words alone, which `roll` draws, make 4,133, 4,730, 1,742 and 58.
 
 At most 16 characters (`namegen.max`), the pitch's and the reel's limit. A pairing that is
@@ -90,9 +90,9 @@ own draw.
 | `namegen.parse(kind, text)`       | The parts, or nil when the text is not a name of that kind. Exact: one space, the words' own capitals.              |
 | `namegen.valid(kind, text)`       | `parse(...) ~= nil`: the check.                                                                                    |
 | `namegen.make(kind, parts)`       | The text for parts, or nil and why (`kind`, `shape`, `word`, `long`, `never`, `repeat`).                                             |
-| `namegen.all(kind)`               | Every name (whole lists since 2.1), sorted: for tools and tests, not for a Playdate at play.                                               |
-| `namegen.spin(kind, rand, parts?, lock?, opts?)` | 2.1: a turn of the builder's reels from the whole lists (section 12): `lock` holds 1-based slots, the rest change; `opts.theme`, `opts.surprise`. |
-| `namegen.words(list)`, `namegen.themes()`, `namegen.themesOf(list, w)`, `namegen.isClassic(list, w)` | 2.1: a list whole (classic then themed words), the themes, a word's themes, whether a word is classic. |
+| `namegen.all(kind)`               | Every name (whole lists), sorted:       for tools and tests, not for a Playdate at play.                                               |
+| `namegen.spin(kind, rand, parts?, lock?, opts?)` | A turn of the builder's reels from the whole lists (section 12): `lock` holds 1-based slots, the rest change; `opts.theme`, `opts.surprise`. |
+| `namegen.words(list)`, `namegen.themes()`, `namegen.themesOf(list, w)`, `namegen.isClassic(list, w)` | A list whole (classic then themed words), the themes, a word's themes, whether a word is classic. |
 | `namegen.extend(add, never)`      | A host's extra words, `{ adjectives, woods, teams }` and never names, taken by `make` and `parse` only (section 6, "Words from the host"); `nil` goes back to the bundled lists. True and the counts, or nil and why with nothing changed. |
 
 The web and the iPhone reach these through the session's door (docs/SESSION.md "Names"):
@@ -107,7 +107,7 @@ indices instead, so it could only accept a name its lists made. `parse` gives th
 guarantee from the text, and text keeps game files readable, survives a list
 reordered, and needs no id table kept in step across clients. The game file id is
 `notation.baseId` as for any name (`mighty_maple`), and `assignIds` adds `_b` to the
-second of two players with the same name, as it does now.
+second of two players with the same name.
 
 ## 5. Safety
 
@@ -205,17 +205,17 @@ name to someone else checks it, and shows a default when it fails:
 | A reel or a share               | the share check (it runs the engine)  | refused: "Type a name" becomes "Pick a name" |
 | The pitch card image            | the card renderer                     | the team names are left off          |
 
-**A snapshot is checked whole, by the engine** (since 0.13.4, docs/SESSION.md "Names"). A
+**A snapshot is checked whole, by the engine** (docs/SESSION.md "Names"). A
 snapshot carries each name twice (`opts.teams`, from which a match is made again, and
 `save.game.teams`, from which `restore` builds it), makes the players' ids from them and
 writes them into the ruling line and the score sheet. A forged start can keep generated
 names in `opts` and typed ones in `save`; the pitch server treats the snapshot as opaque,
-so its header and meta checks never see them, and a client that read `opts` alone (the
-web's first `badNames`) passed it. `names.check` walks every string of the snapshot,
+so its header and meta checks never see them, and a client that read `opts` alone would
+pass it. `names.check` walks every string of the snapshot,
 holds each to what the engine writes in that place, checks both copies of each name and
 says where they disagree, so a client never has to know which fields reach the screen.
 The strict `restore` and `replayLoad` refuse such a match before anything changes; the
-plain ones still resume a person's own kept match with the typed names it was saved with.
+plain ones resume a person's own kept match with the typed names it was saved with.
 
 The pitch server is JavaScript and knows no Kubb, so it needs the words in its own
 language. `parse` is short; the web ports it beside a JSON copy of the lists that the
@@ -234,7 +234,7 @@ Two kinds of text pass a boundary besides generated names:
   `names.words` lists them. "Player n" stops at 6, a side's most (`lobby.TEAM_MAX`):
   "Player 7" is not a default, and a check that took any number would take typed text
   such as "Player 69".
-- **A bot's name** (3.0.3, section 15). "Club Bot", "Club Bot 2" and the rest, only where
+- **A bot's name** (section 15). "Club Bot", "Club Bot 2" and the rest, only where
   the name belongs to a computer: a pitch's computer seat, a match's computer player, a
   side the computer plays whole. A person's name never passes as one.
 - **A player's name as a team's.** A side of one player is named after that player (the
@@ -338,14 +338,14 @@ What this buys outside the game:
 
 In order, each its own pull request:
 
-1. **The session door.** Done (0.13.3): `kubbCall("names.roll" | "names.step" |
+1. **The session door.** `kubbCall("names.roll" | "names.step" |
    "names.choices" | "names.make" | "names.valid" | "names.words" | "names.all")`
    (docs/SESSION.md "Names"). The client passes a seed, the session draws from it with
-   `plan.rng`. Hash neutral: a patch release. What a client does next is in
+   `plan.rng`. Hash neutral. What a client does next is in
    docs/SESSION.md "Names" (first run, the name row, layout, boundaries) and
    docs/CLIENTS.md.
 2. **The pitch's check.** The web ports `parse`, takes the words from `names.words`, and
-   checks names on join, `me` and START (section 6). The web's part is done: the pitch
+   checks names on join, `me` and START (section 6). The web's part: the pitch
    server checks with `backend/pitch-server/names.mjs` (its PROTOCOL.md section 6a), and
    the reels with `names.check`. The reel's and the share's checks
    call the engine they already run. In the engine's pitch reducers (not changed by
@@ -411,18 +411,17 @@ The engine decides how names are made. What the game asks of players is Jamie's:
 
 1. **Do typed names go on the web and the iPhone?** Decided by Jamie, 2026-11-21: yes,
    everywhere. Any solo match can be shared to a public reel, so every name on those
-   clients can end up public. No typed name is left on either client: the lobby, the
-   solo set-up, Settings' "Your name" and the reel's share card all take a generated
-   name.
-2. **The Playdate.** Decided by Jamie, 2026-11-21: it switches too, for one game
-   everywhere, though its names never leave the device. The Names board rolls a name
-   and the crank steps a word (`namegen.step`). Saved players keep their typed names
-   until someone renames them. **Changed by Jamie, 2026-11-22:** "On the Playdate we
+   clients can end up public. The lobby, the solo set-up, Settings' "Your name" and the
+   reel's share card take a generated name. A signed-in player types their own name
+   (Jamie, 2026-12-10; section 13).
+2. **The Playdate.** Decided by Jamie, 2026-11-22: "On the Playdate we
    should allow players to both use the generated names as well as enter their own. On
    the web we have to worry about people putting profanity in that others see. In the
    playdate nobody else can see it so we can allow profiles to have user entered names."
    So the Playdate offers both, a generated name or a typed one, wherever a name is
-   made or changed; the web and the iPhone stay generated only. The rule behind it: a
+   made or changed (the Names board rolls a name and the crank steps a word,
+   `namegen.step`); the web and the iPhone stay generated only, but for a signed-in
+   player's own name (section 13). The rule behind it: a
    typed name is allowed where nobody else can see it. Its 10-letter limit (`core/names`) has to reach 16, so
    the Playdate client measures the widest name in its own font first; if the HUD
    cannot fit 16, the engine gets a shorter `namegen.max` for it rather than a second
@@ -465,7 +464,7 @@ The plan for 2.1, "A more fun name builder", "Pitch names" and "House pitches" (
 `namewords.themes` groups words of the three lists under one idea: Wood, Weather, Animals,
 The pitch and Old kings. A theme may hold classic words; a word in no classic list is new,
 joins its list after the classic words (`namegen.words(list)`), and is checked by every
-check like any word. The 2.1 words, 45, each read with every partner (`make names`):
+check like any word. The themed words, 45, each read with every partner (`make names`):
 
 | Theme     | adjectives                                             | woods                                                                    | teams                                                                     |
 | --------- | ------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
@@ -540,10 +539,10 @@ Club "Clubhouse Green", Pro "Baseline Grounds". None is a name the generator mak
 
 ## 13. Typed names (3.0.1)
 
-In 3.0 a signed-in player types their own name and the name of each pitch they make
+A signed-in player types their own name and the name of each pitch they make
 (Jamie, 2026-12-10: the picker "removes a really important thing from players' control").
 Guests, Quick Pitches and team names keep generated names, and SHUFFLE stays the easy
-way. Bots are named by their level since 3.0.3 (section 15). The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
+way. Bots are named by their level (section 15). The plan is the Claude Doc "Throwing Wood 3.0: Players, Pitches, Games", "Typed names".
 
 ### Who checks what
 
@@ -553,7 +552,7 @@ was typed (each checked again). It vouches for a player's name in their signed c
 a pitch's name in its record, and the pitch server writes only those into a document. The
 engine cannot ask the api, so its check is the shape, the same everywhere: `core/typednames`,
 behind `names.typed` and `names.typedRules` (docs/SESSION.md "Names"). Every boundary of
-section 6 that takes a player's name now takes one in this shape too (`names.check` marks
+section 6 that takes a player's name takes one in this shape too (`names.check` marks
 it `typed`), and `pitch.checkName`, `setPitch` and `pitchOf` take a pitch's.
 
 ### The shape
@@ -584,11 +583,11 @@ Only Latin letters: a look-alike from another alphabet (a Cyrillic А in "Аdmin
 in, and the api's word list and Haiku read the rest. A decomposed accent (a letter and a
 combining mark) is a character the rules refuse: clients normalise to NFC first. A typed
 name may be a generated one (a player keeping the name they had): `names.typed` says
-`generated`, and every check took it already.
+`generated`, and every check takes it.
 
-`NAME_MAX`, a member's longest name, is 24 since 3.0.1 (16 before), so the pitch never cuts a
-typed name (docs/PITCH.md, difference 15). The notation's header keeps every allowed
-character; a player's id is made from the ASCII letters as before ("Zoë" is `zo`, a name
+`NAME_MAX`, a member's longest name, is 24 (16 in engines before 3.0.1), so the pitch never
+cuts a typed name (docs/PITCH.md, difference 15). The notation's header keeps every allowed
+character; a player's id is made from the ASCII letters ("Zoë" is `zo`, a name
 with none `p`).
 
 ### Older engines
@@ -603,8 +602,8 @@ every client, so a 2.0 or 2.1 app never receives a typed name.
 ## 14. Tags (3.0.2)
 
 Names can be changed and are not unique, so players and pitches each carry a tag that is
-both (Jamie, 2026-12-10: "those tags are immutable and guaranteed unique"). Since then games
-have tags too: one pool serves players, pitches and games, and a tag is their public id.
+both (Jamie, 2026-12-10: "those tags are immutable and guaranteed unique"). Games have
+tags too: one pool serves players, pitches and games, and a tag is their public id.
 
 - **The form.** "#" and 8 characters of `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O
   or U), for example #K7QM3RXT. `core/tags` checks it, behind `names.tag { text }` ->
@@ -626,7 +625,7 @@ have tags too: one pool serves players, pitches and games, and a tag is their pu
 ## 15. Bot names (3.0.3)
 
 Jamie, 2026-12-10: bots are named "<Level> Bot", "Beginner Bot", "Club Bot", "Pro Bot", and
-numbered when a side has several ("Club Bot 2"), with no more rolled player names for a
+numbered when a side has several ("Club Bot 2"), in place of a rolled player name for a
 computer seat ("Plucky Poplar · bot · Pro"). Generated names are for anonymous players;
 account holders use their own (section 13).
 
@@ -639,8 +638,8 @@ account holders use their own (section 13).
   `"botNames"` in `me.features` (believed only while its `engine` names 3.0.3 or later);
   with any member that does not (3.0.0 to 3.0.2, which
   refuse a bot name), a generated player name rolled from the seat's number instead, so re-levelling, moving or removing a seat renames the seats by
-  the same rule and every client shows the same. `addComputer` keeps no name (its `seed` is
-  no longer needed), unless it is given a generated name; a seat from before 3.0.3 keeps
+  the same rule and every client shows the same. `addComputer` keeps no name (it ignores its
+  `seed`), unless it is given a generated name; a seat from before 3.0.3 keeps
   the generated name it was rolled. The document never stores a bot name: `lobbyOf` drops
   one, as it drops any name that is not generated, and the lineup gives it again.
 - **Where a bot name passes.** Only where the name belongs to a computer, wherever the

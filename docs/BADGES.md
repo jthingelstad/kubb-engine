@@ -101,9 +101,8 @@ closest pair was under 8 cm apart (centre to centre, 7 cm kubbs) in 2 of 59 inka
 
 ## The rules of counting
 
-- A bot's seat earns nothing. (2.1.0's facts carried `kid` for a Kid match, which earned
-  nothing; Kid mode left the engine in 2.1.1, and facts stored with `kid: true` still count
-  for nothing.)
+- A bot's seat earns nothing. Facts stored with `kid: true` (a 2.1.0 Kid match) count for
+  nothing too.
 - A match on one device (`where = "device"`) earns Throws and Matches only: it is the
   easiest to fake, because only one client saw it.
 - Practice is not a match and never reaches here.
@@ -174,7 +173,7 @@ missed week takes nothing away. Win streak is the most matches won in a row, in 
 loss ends a run, a resign is a loss, and a match with no result neither adds nor breaks.
 Played alone excludes both sides when the match ended by resignation (`how` is
 `resigned`). A record without `how` still counts by its result.
-It replaced Best of five in 2.1.2, when the apps dropped the Games setting (Jamie,
+Win streak takes the place of Best of five, because the apps have no Games setting (Jamie,
 2026-12-09: "Remove the games setting, replace it with win streaks").
 
 ## For Jamie
@@ -182,7 +181,7 @@ It replaced Best of five in 2.1.2, when the apps dropped the Games setting (Jami
 - Every estimate in the table.
 - The plan's "First win" is **Winner** here, so its levels read "Winner, Club" rather than
   "First win, Club". **Played** and **Eight metres** are not in the plan's examples: they
-  were added so the 60-level golden crown can be reached at all (19 badges give at most
+  are there so the 60-level golden crown can be reached at all (19 badges give at most
   57). Even with 21 the golden crown takes almost every badge at Pro; more badges, or a
   lower third step, would make it reachable.
 - Full pitch needs twelve signed-in accounts seated, by the plan's rule that Together

@@ -1,11 +1,11 @@
 # Physics fuzz
 
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+The hard rules are in `AGENTS.md`; this file keeps the detail. Paths are from the repo
+root.
 
 ## Physics fuzz
 
-`tools/physfuzz.lua` (2026-11-16) looks for physics defects. Each iteration draws one seeded throw the
+`tools/physfuzz.lua` looks for physics defects. Each iteration draws one seeded throw the
 game could make and runs it to rest the game's own way (`autothrow.choose` and
 `autothrow.launch`, then `world.step`). The checks in `tools/physcheck.lua` run after every
 step. It then runs the same throw again mirrored and at half the time step. Failures are
@@ -84,9 +84,9 @@ no extra work for it.
     - The push apart (`pushRate`) is a velocity, so it adds energy. An overlap at the
       penetration check's 5 mm pushes a baton off a kubb at 0.22 m/s, about 4 mJ, and the
       penetration check already counts that.
-    - Tuned up from 2 mJ (`test_physics`' bar) and 10 mJ. Those flagged that push as a
-      separate defect. A throw's worst step rose 5.3 mJ at the 99th percentile.
-    - **The dead landing is left out** (2026-11-28). While the turf holds a caught drill
+    - Not 2 mJ (`test_physics`' bar) or 10 mJ: those flagged that push as a separate
+      defect. A throw's worst step rose 5.3 mJ at the 99th percentile.
+    - **The dead landing is left out.** While the turf holds a caught drill
       (`world.tune.deadLanding`, docs/notes/physics.md "The dead landing"), the rule at the
       top of `world.step` sets the kubb's spin back to what it kept, every step, and once
       it lies sets its roll. Each time a corner of the spinning kubb slaps the ground and
@@ -111,8 +111,8 @@ no extra work for it.
       successive steps never add up.
     - At rest, 2 mm (`penRest`). The measured worst was 0.7 mm between pieces and 0.56 mm in
       the ground.
-    - Tuned from "5 mm at the end of any step". A one-step dip that the next step pushes out
-      is never seen, and it was most of what that bar flagged. The 5 mm figure is the
+    - Not "5 mm at the end of any step": a one-step dip that the next step pushes out is
+      never seen, and it was most of what that bar flagged. The 5 mm figure is the
       physics audit's bar ("Edge on edge").
   - **rest.** The following each count as a failure:
     - "no rest": still awake at `world.tune.maxTime` (12 s);
@@ -125,11 +125,11 @@ no extra work for it.
     - a piece faster than 1.25 times the fastest the launch could reach, plus 3 m/s;
     - a spin over 200 rad/s, except a baton's spin about its long axis, which is held to
       a roll at the speed limit (the limit over its 22 mm radius, about 770 rad/s): a
-      baton landing on its side rolls like a wheel, 5 m/s is 230 rad/s (2026-11-28; grass
-      1:286, a wild 86-degree tilt, rolled at 208 rad/s and failed the old bar);
+      baton landing on its side rolls like a wheel, 5 m/s is 230 rad/s (grass 1:286, a wild
+      86-degree tilt, rolls at 208 rad/s);
     - a centre past x ±12 m, y -6 to 20 m, or z 12 m.
 
-    None was found (2026-11-16). At 1.4.1 one: snow and grass 1:605, a wild baton launched
+    At 1.4.1 one fails: snow and grass 1:605, a wild baton launched
     at 16.6 m/s that flies past y 20 m. A throw that long is not a defect; the bound is
     a fixed box, not the launch's range.
   - **dt and mirror.** These compare verdicts: the sorted toppled ids, and for a drilled
@@ -141,8 +141,8 @@ no extra work for it.
       are scaled by 1+k for k in ±0.3%, ±0.1%, ±0.01% and 0. Each side's majority verdict
       must hold at least 6 of those 7 times, and the two majorities must differ.
     - Otherwise the difference is "marginal": a throw on a knife edge, which the table counts
-      but does not call a failure. This replaced a single 1e-4 nudge, which called most
-      knife edges failures.
+      but does not call a failure. A single 1e-4 nudge would call most knife edges
+      failures.
   - **aim.** The plan's clean baton hits a lone kubb at 5.27 m every time and at 8 m 98%
     ("Aimed through the piece"). The table gives a Wilson 95% interval.
 - **Pinned cases.** `tests/lua/test_physcases.lua` runs every `tests/lua/physcases/*.lua`
@@ -177,7 +177,7 @@ no extra work for it.
   - the pinned cases take 0.04 s;
   - at 1.4.1 (2026-11-28) a throw with the four per-step checks takes 0.012 s, and with
     every check 0.045 to 0.057 s; `make fuzz-check` takes 11 s.
-- **History: first findings** (2026-11-16, before 0.5.0; these rates are not current, see
+- **First findings** (2026-11-16, before 0.5.0; these rates are not current, see
   "Rates at 1.4.1" below). The table below covers the failures, and the notes after it
   give their causes. The first defect is fixed (see its note); the table keeps the rates
   found before it. The rates come from the runs above, made before the
@@ -215,9 +215,8 @@ no extra work for it.
       the worst gap is 1.3 standard errors. With the spiral, one tap left is -19 rad/s and
       one right is +25, and grass shows a 3.1 standard-error gap at ±1.
     - Whether one tap should roll the most is a design question, not a defect.
-    - With the turn in flight substepped (2026-11-16) the grid keeps its shape: grass
-      run-on by tap -3..+3 is 72, 66, 53, 93, 52, 67, 76 cm (was 75, 70, 54, 95, 53, 71,
-      75), the gap at one tap -12.7 cm (was -11.3). The precession is converged and MuJoCo
+    - With the turn in flight substepped the grid keeps its shape: grass run-on by tap
+      -3..+3 is 72, 66, 53, 93, 52, 67, 76 cm, the gap at one tap -12.7 cm. The precession is converged and MuJoCo
       shows it too (reference engine, finding 2).
   - **The tilt grid.** Tilt is monotonic and mirrored on every surface. It sends the baton
     0.33 to 0.51 cm a degree across the line, and hits stay at 78 to 83%. Penetration shows
@@ -251,8 +250,7 @@ no extra work for it.
     - What is left is mostly the open case in Physics ("a baton turning about a rounded
       edge"). The energy rises are one step each, 6 to 10 mJ (5 grass throws against 2):
       a contact at a clipped end that starts inside pushes out.
-    - Rest moves within its noise. Before the flight fix it rose (1.21 -> 1.70% on grass),
-      from wake cycles of a kubb a baton rests on; the sleep fix below clears those.
+    - Rest moves within its noise.
   - **A kubb gains energy in a pair bounce** (drilled kubbs into groups, more often when
     spun: up to 0.83 J in one step, sand 1:1921).
     - The bounce pass in `world.step` (section 7) gives each contact a target of `-e * v0`
@@ -286,18 +284,13 @@ no extra work for it.
       kubb drop from 5 to 3 throws on grass and stay at 2 on sand and 1 on snow; what is
       left is a kubb a creeping baton keeps touching (below). The other checks are
       unchanged.
-    - Throws that ended in one of these now end at about 1.3 s instead of 12. In matches
+    - Throws that ended in one of these end at about 1.3 s instead of 12. In matches
       the effect is small, because few throws met it: `tools/throwprof.lua --n 20` gives
       415 -> 409 steps a throw (the games diverge, so that is within their noise), and the
       slow tail stays at 17% of steps. 150 physics matches (`make realgames`): 20.2 ->
       19.9 turns a game; two or more per hit 16.0 -> 16.9%, cleared every field kubb 61.9
       -> 63.6%, king toppled 94.9 -> 93.7%: within noise. `make bench` is unchanged (lone
       0.001, air 0.005, ground 0.011, multi 0.017 ms).
-  - **Energy climbs while a baton lies against a kubb** (aim at 3 m: up to 26 mJ, 1:645).
-    - The baton slides into the kubb and the push apart adds the energy back, mJ by mJ.
-    - It is the same overlap as the first defect, seen through the push. On main before
-      the flight fix the clip took the climbs at 3 m from 0.37% to 0, and energy from
-      0.62% to 0.07% of grass throws. With the flight fix there are no climbs either way.
   - **A baton dips into the ground** (up to 12.6 mm, 1:846; 0.55% on sand).
     - A pair contact changes the baton's spin within the step. Its end then reaches past
       the ground's speculative margin, which was set from the speed before the step. The
@@ -336,7 +329,7 @@ and snow 1000 each, main at 1.4.1 with this note's checks:
 The aim claims hold (grass: 34 of 34 at 5.27 m, 47 of 47 at 8 m). Penetration is nearly
 all a baton in a kubb, and most of that clean batons at base kubbs and the aim set.
 Energy on sand is mostly the pair bounce of a spun drill into a group (history, "A kubb
-gains energy in a pair bounce"), visible now that the dead landing no longer drowns it.
+gains energy in a pair bounce"), visible because the dead landing is left out.
 
 ## Why penetration reads 7% (2026-11-28)
 
@@ -393,7 +386,7 @@ contact solver are not the cause.
   phase for a baton and a box at the pose after `w * dt` when `|w| * hl * dt` passes the
   baton's radius (58 rad/s gives 31 mm a step against 22). Either changes what a seeded
   match does, so it moves the golden hashes and needs a minor version.
-- **Built switched off (2026-11-28):** the second narrow phase, `atEnd` behind
+- **Built switched off:** the second narrow phase, `atEnd` behind
   `world.tune.atTouch` (docs/notes/physics.md "The real pieces"). With it alone 7:2 reads
   5.7 mm and 7:77 and 1:135 pass; at seed 1 penetration falls from 7.46 to 3.30% on grass, 6.89 to 1.86 on sand
   and 6.64 to 3.01 on snow with the real pieces' three switches on.
@@ -405,8 +398,9 @@ each surface, seed 1, the four per-step checks (`--only energy,penetration,rest,
 the mirror and 480 Hz runs would take four times as long), and `--max check=count`, which
 exits 1 when a check fails more throws than its ceiling. The throws are fixed by the
 seed, so a count moves only when the physics, the throw or a check changes; the ceilings
-are the 1.4.1 counts plus about half again (at least 3) for another platform's maths, and
-finite is held at zero. It takes 11 s on this Mac.
+are the counts plus about half again (at least 3) for another platform's maths, and
+finite is held at zero. The table is 1.4.1's; the sections below set the ceilings again,
+and the `Makefile` holds the current ones. It takes 11 s on this Mac.
 
 | check | grass (count / ceiling) | sand | snow |
 |---|---|---|---|
@@ -443,7 +437,7 @@ is unchanged: what changed is how the batons arrive.
 
 1.7.0 switches on the computer's hand with its sideways tilt drawn apart from its swing's
 shake (docs/notes/computer-player.md "Rare helicopters"), so the fuzzer's club and beginner
-batons tilt less (a few degrees, now and then a helicopter) and the shake no longer tilts
+batons tilt less (a few degrees, now and then a helicopter) and the shake does not tilt
 them. The same 300 throws a surface, seed 1, with the switch off (`--set
 autothrow.tune.tiltApart=0`, 1.5's hand) and on:
 
@@ -462,7 +456,7 @@ finite stays at zero.
 ### 1.7.0: the faithful pieces on the web and the iPhone (2026-11-28)
 
 1.7.0 gives the web and the iPhone the faithful pieces (docs/notes/physics.md "1.7.0: switched
-on"), and the fuzzer, like every tool that loads the core by itself, now throws them by default
+on"), and the fuzzer, like every tool that loads the core by itself, throws them by default
 (`tools/pieces.lua`; `--core` the core's, the Playdate's). `make fuzz-check` runs both: the same
 300 throws a surface, seed 1, on the web's pieces with the computer's hand on them, then with
 `--core`:

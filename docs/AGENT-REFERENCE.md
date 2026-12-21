@@ -1,6 +1,6 @@
 # Agent reference
 
-Detail moved out of [`AGENTS.md`](../AGENTS.md) so each session loads less. The rules are
+Detail kept out of [`AGENTS.md`](../AGENTS.md) so each session loads less. The rules are
 in `AGENTS.md`; this page is the reference behind them. Read the section named there
 before working in the part it covers.
 
@@ -32,10 +32,9 @@ folders skips the jobs and `validate` passes at once.
   `lua/web/`; docs/SESSION.md). Pure Lua like the core; tables keep their `tw.web.*`
   names so the web adopts it with path changes only.
 - `pitch/`: a shared pitch's document and reducers, who acts, the pitch's engine, behind
-  `kubbCall("pitch.<name>")` (`room/` and `room.<name>` before 0.13; `room.` and `tw.room`
-  stay as aliases; docs/PITCH.md). Pure like the core. It began as the web's
-  `src/net/lobby.js`, `seats.js` and `sync.js`, which are now wrappers over it, so the Lua
-  is the source of truth. Its deliberate differences from the JavaScript the vectors were
+  `kubbCall("pitch.<name>")` (`room.` and `tw.room` are aliases; docs/PITCH.md). Pure like
+  the core. The web's `src/net/lobby.js`, `seats.js` and `sync.js` are wrappers over it, so
+  the Lua is the source of truth. Its deliberate differences from the JavaScript the vectors were
   recorded from are listed in docs/PITCH.md; any other difference is a bug.
 - `core/profile` (since 3.3.2): named tune profiles a client chooses once at setup
   (`tw.profile.use(name)`), so a client never writes into the engine's tables. `handheld` is
@@ -69,7 +68,7 @@ folders skips the jobs and `validate` passes at once.
   `tests/node/pitch.test.mjs`: the web's unit tests ported, the differences, the `room.`
   alias, and the vectors in `tests/pitch/vectors/`. The vectors are a frozen corpus,
   recorded from the web's JavaScript at the commit engine.json's `pitchFrom.commit`
-  names; they cannot be made again (the web's modules now call the engine). Never edit
+  names; they cannot be made again (the web's modules call the engine). Never edit
   them. `tests/fixtures/room-0.8.2/` is 0.8.2's `room/lobby.lua`, verbatim.
 - `tests/node/session.test.mjs` runs the session under wasmoon (pinned to 1.16.0, the
   version the web ships) from the bundle; `tests/golden/` holds the golden driver and
@@ -156,7 +155,7 @@ folders skips the jobs and `validate` passes at once.
 
 `docs/notes/` holds the subsystem notes (rules engine, physics, physics fuzz, the
 reference engine, real games, headless games, the throw, the Kubb Gym, the computer
-player, scenes, Kid mode, and the Tournament's neighbouring pitches, built in 0.15.1). Read the note before changing
+player, scenes, Kid mode, and the Tournament's neighbouring pitches). Read the note before changing
 the part it covers. `docs/SESSION.md` is the session's API, `docs/PITCH.md` the pitch's, `docs/RECORD.md`
 record mode's,
 `docs/VERSIONING.md` and `docs/DETERMINISM.md` the version rules and the reference

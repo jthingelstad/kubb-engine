@@ -34,16 +34,16 @@ with their repro commands.
 
 - **Configurations**: thrower x level x surface, by default the computer and the human
   thrower at beginner, club and pro on grass. Each match is both teams of that thrower at
-  that level, raising as the engine raises such a side (since 0.12.0: the computer by its
-  level, pro `par`, club `apart`, beginner `first`; the human thrower `par`). Match `i` of
+  that level, raising as the engine raises such a side (the computer by its level, pro
+  `par`, club `apart`, beginner `first`; the human thrower `par`). Match `i` of
   seed `s` is the same match whichever process plays it; the computer's matches are
   `tools/physmatch.lua`'s to the bit (its game files are identical; it raises by the level
   too), so the computer's column is the one `docs/notes/real-games.md` reports.
 - **The computer** is `core/autothrow` as the game plays it.
 - **The human thrower** (`tools/gym/human.lua`) is a person at the meter. It picks the
   target and stance as the computer does, plans the throw on the person's meter as the
-  session plans a player's (from 0.13 `plan.meter()`: the bars for the distance, the
-  default arc for the distance, no tilt or spin; before 0.13 the level's gauge), draws a
+  session plans a player's (`plan.meter()`: the bars for the distance, the default arc
+  for the distance, no tilt or spin; on an engine before 0.13 the level's gauge), draws a
   swing from the fitted model, and makes the launch as `throw.playerLaunch` does, nerves
   seeded by the swing. So it plays through the same forgiveness and nerves a person gets;
   only the swing is drawn instead of cranked. Its level picks only which fitted part of the
@@ -135,13 +135,14 @@ step, as physfuzz's dump):
 Only `unsettled` and `broken` are hard defects; `--gate` fails on them. The rest are rates:
 some of each is real kubb, and whether a rate is too high is a judgement, never a gate.
 
-## The recorded hand beats club on the current meter (fit 2, 2026-11-22)
+## The recorded hand on the meter (fit 2, 2026-11-22)
 
-On the current meter the people recorded so far throw better than a club player: the
+On engine 0.16's meter the people recorded so far throw better than a club player: the
 recorded hand (fit 2) fells an 8 m base kubb 43% of the time against a real club row of 19
 to 27% (real games, all teams: 32.7%), lands a thrown kubb dead 78% of the time (the club
 computer 56%), and beats the club computer in 86 games of 100 (`gym versus`, 300 seeds both
-ways round).
+ways round). The club computer has since been set to the owner's figure of about 4 in 10
+(see "1.7.0: switched on" and the measurements after it).
 
 The basis is thin: 212 recorded throws (133 batons, 79 thrown kubbs) from 6 matches and 4
 players, one match 35% of them, all on engine 0.13.1 and its wider kubb bars (0.16 narrowed
@@ -183,7 +184,7 @@ normal, as the engine's nerves model them (side mean -0.05, sd 1.03; length 0.07
 tumble 0.06, 0.94), which says the inversion and the choice are right. Choosing the oldest
 for every throw gave the length and tumble draws a mean of 1.5 and -2.8.
 
-Fit 1 (2026-11-20, `tools/gym/human-model-0.7.json` since fit 2): 418 of 420 recorded throws by people (273 batons, 145 drills) from 6
+Fit 1 (2026-11-20, `tools/gym/human-model-0.7.json`): 418 of 420 recorded throws by people (273 batons, 145 drills) from 6
 matches, club 327 and beginner 91, web and iPhone. There is no pro play recorded; pro uses
 club's swings (on pro's tighter gauge). The model keeps, per level and projectile, 21
 quantiles of: the backswing past the power target's centre, the stop past the release
@@ -193,9 +194,9 @@ prints their correlations, which are small (backswing and release -0.16, the res
 0.07).
 
 Fit 2 (2026-11-22, model 2, the default; fit 1 is kept as `tools/gym/human-model-0.7.json`,
-selected with `--model` on any run, `versus` and `tools/meterprobe.lua`). Fit 1 rested on
-throws made before the person's meter (0.13), so it said nothing about how people swing at
-it. The newer records were unreadable or uninvertible, and three things were fixed:
+selected with `--model` on any run, `versus` and `tools/meterprobe.lua`). Fit 1 rests on
+throws made before the person's meter (0.13), so it says nothing about how people swing at
+it. Reading the meter-era records takes three things:
 - **The pitch server's records** (`pitch/<code>/<made>/<n>-<seq>.json.gz`, the signed push
   byte for byte; the web's backend/api/API.md "Pushes"): a `start` carries the first
   snapshot and an `act` its action and the snapshot after it (backend/pitch-server/
@@ -203,12 +204,11 @@ it. The newer records were unreadable or uninvertible, and three things were fix
   before it.
 - **The browser's records** are replayed under wasmoon on the engine they name
   (`tools/gym/wasmreplay.mjs`, the tag's sources loaded as a client loads the bundle):
-  344 of 344 actions give the recorded hash. Under stock Lua a match was judged only until
-  its first last-bit difference, which left 14 of 153 throws.
-- **The inversion** found the shake by proportion to the tilt it makes. From 0.13 the tilt
-  grows with the shake as it counts (`plan.shakeCounts`: a person's steady shake is
-  forgiven), so every meter-era throw came back 1e-3 to 1e-1 off and none was recovered. It
-  now bisects on the tilt. `lua5.4 tools/gym/invert.lua --selftest N [--engine DIR]` throws
+  344 of 344 actions give the recorded hash. Under stock Lua a match can be judged only
+  until its first last-bit difference, which leaves 14 of 153 throws.
+- **The inversion** bisects on the tilt. From 0.13 the tilt grows with the shake as it
+  counts (`plan.shakeCounts`: a person's steady shake is forgiven), so a shake found by
+  proportion to its tilt comes back 1e-3 to 1e-1 off on every meter-era throw. `lua5.4 tools/gym/invert.lua --selftest N [--engine DIR]` throws
   N known swings from the engine's own session, records them as the session does and
   inverts them: 200 of 200 on this checkout and on 0.13.1, 100 of 100 on 0.9.0, the shake
   and pull exact; the flick within 0.05 to 0.1 (it and the length draw make one product,
@@ -219,7 +219,7 @@ What fit 2 rests on: 212 of 212 recorded throws by people (133 batons, 79 thrown
 players named, every one on engine 0.13.1, web, pointer. By kind: batons at base kubbs from 8
 m 48 (closer 3), at field kubbs under 2.5 m 10, 2.5 to 4.5 m 27, 4.5 to 6.5 m 30, 6.5 m and
 out 11, at the king 4, no drives (0.13.1 had none); thrown kubbs under 5 m 58, 5 to 6.5 m 19,
-over 6.5 m 2. A person's throw has no level since 0.13, so there is one cell per projectile
+over 6.5 m 2. A person's throw has no level, so there is one cell per projectile
 (`levels.club`, `use` beginner and pro -> club): what the levels' hands differ by is the
 Gym's hand scale (x2, x1, x0.5), not a fit. The recovered nerve draws are a standard normal
 (side 0.01 sd 0.98, length 0.19 sd 0.83, tumble 0.13 sd 1.02). Against fit 1's club cell
@@ -238,7 +238,7 @@ tails, about 200 throws a cell from 10 or more matches and 5 or more players (no
 fifth of a cell); for thrown kubbs, at about 13 a match, some 15 matches. Nothing of fit 1
 is mixed in: it is a different input (before the meter), kept beside it, not under it. The
 thrown kubbs were thrown on 0.13's wider kubb bars (0.16 narrowed them to a baton's), and the
-errors are kept in degrees, so on main they cost what 0.16's bars charge.
+errors are kept in degrees, so they cost what the current bars charge.
 
 What fit 2 changes (main at 285e9d6, engine 0.16.0; 300 matches, seed 1, grass). The human
 thrower at club, fit 1 against fit 2 (`gym compare`, every row here past 99%): field batons
@@ -314,27 +314,25 @@ gym does not play through the session); the human model (fit again, or pass `--m
 ## Versus
 
 `run` plays one configuration against itself, so it can say a variant clears the field
-more often but not whether it wins. `versus` (2026-11-21) plays two teams that play
+more often but not whether it wins. `versus` plays two teams that play
 differently against each other:
 
     node tools/gym.mjs versus --a "level=pro" --b "level=pro;autothrow.tune.inkast.pro.row=0"
 
-A spec is one team: `level=` (kid, beginner, club, pro; default club), `thrower=` (cpu or
-human; default cpu), `hand=` (the human thrower's recorded misses times k), `throw=` (1.3.0: easy, standard or hard, the person's throw level, the meter the human thrower plans on; default standard), `raise=` (the policy it raises the other team's kubbs with when it
-defends; default, since 0.12.0, what the engine does for such a side: the computer by its
+A spec is one team: `level=` (beginner, club, pro; default club), `thrower=` (cpu or
+human; default cpu), `hand=` (the human thrower's recorded misses times k), `throw=` (easy, standard or hard, the person's throw level, the meter the human thrower plans on; default standard), `raise=` (the policy it raises the other team's kubbs with when it
+defends; default, what the engine does for such a side: the computer by its
 level, pro `par`, club `apart`, beginner `first`, and the human thrower, a person whose
 kubbs the engine raises, `par`; on an engine before 0.12, `apart`) and any number of `path=value` tune settings, the paths `--set`
 takes. Parts are split by `;` or `,`. Options: `--n` (seeds, default 300), `--seed`,
 `--surfaces`, `--maxturns`, `--jobs`, `--json`, `--set` (for both teams), `--probe N`
 (below), `--engine`.
 
-`team=club+club+pro` (0.17.0) makes the team a team of computers at mixed levels: one
+`team=club+club+pro` makes the team a team of computers at mixed levels: one
 player a level, in throwing order, each throwing at its own (the engine's computer players
 in a team, docs/SESSION.md "Computer players"), the team raising at its strongest level
 unless `raise=` names another; it takes the place of `level=` and needs `thrower=cpu`.
-With `--rules kid` every such player throws as the Kid computer, as in the engine's Kid
-match. Such
-a team has as many players as it names, every game; a plain team keeps the sizes that go
+Such a team has as many players as it names, every game; a plain team keeps the sizes that go
 round one to six. The page then reports, for each such team, each level's share of the
 players, of the batons thrown (and its hit rate) and of the inkasts (turns it threw the
 kubbs in).
@@ -355,10 +353,8 @@ games in five and lose to three pro nine in ten, where three pro beat three club
 The batons go by the share of players, as core/order deals them. In a team of two the
 first in order throws the turn's first three batons (the field kubbs, from the advantage
 line when there is one) and the second the last three, so a pro second hits less often than
-a club first (59% and 70%): the order, not the level. Before the kubbs went round a team
-with a computer player (core/order `rotateInk`), the first in order threw every turn's
-kubbs in a team of two or three; beginner+pro then won 10.0% (6.6 to 13.4) against
-club+club, the beginner throwing all of them.
+a club first (59% and 70%): the order, not the level. The kubbs go round the team turn by
+turn (core/order `rotateInk`).
 
 **What a team's spec reaches.** Its level and thrower make its throws (`autothrow.choose`
 or the human thrower at that level, so its target, stance, arc and swing). Its raising
@@ -388,8 +384,7 @@ team's action (none in a match today: the counts print reads outside an action, 
 are 0).
 
 **Raising policies.** The engine's (`tw.raising.policies`: `par`, the pro computer's and
-a person's automatic raising since 0.12.0; `apart`, club's, and every side's before;
-`first`, beginner's; `together`) and two the Gym adds, which keep a row across the pitch
+a person's automatic raising; `apart`, club's; `first`, beginner's; `together`) and two the Gym adds, which keep a row across the pitch
 a row: every kubb with a choice goes up on the same end, `away` on the end away from the
 centre line (deeper in the defender's half), `toward` on the end toward it. A kubb with
 one choice goes where the rules put it.
@@ -533,7 +528,7 @@ attacker's batons, each faces a fence the computer's baton cannot take (Q16: it 
 joins two kubbs standing flank to flank), so it takes two with one baton 14% of the time
 instead of 22%, clears 70% of its fields instead of 77%, throws from an advantage line
 more often and needs two more turns a game. The raising is right (Q7); the attacker is
-what is short, and it is the next item of work (docs/notes/computer-player.md).
+what is short (its plays: "The attacker's plays" below; docs/notes/computer-player.md).
 
 `versus`, 300 seeds each way round (A's score is the paired interval):
 
@@ -633,10 +628,9 @@ The designs tried, in order (pro against pro, seed 1 unless named):
 club computer beat the club without it 59 to 62 games in 100, but moved a little away
 from real play (turns a game 15.5 to 17.8 against 8 to 14, took two 13.1% to 15.6%
 against 8 to 13, turns cleared 73.1% to 70.6%), and a person at club won 10 games in 100
-against it where the owner's new target for club is about 40 (owner-2026-11-21#s6). Club
-is to be retuned as a whole against that target in a later release; until then it plays
-as in 0.11.2 (`cpu.tune.depth.club = 0`): it raises `apart`, lays the row and stands
-straight behind its target. Pro keeps all three plays.
+against it where the owner's target for club is about 40 (owner-2026-11-21#s6). So club
+lays no column until it is retuned as a whole against that target (`cpu.tune.depth.club =
+0`). Pro keeps all three plays.
 
 **The release against 0.11.2.** `node tools/gym.mjs compare v0.11.2 HEAD --throwers
 cpu,human --levels beginner,club,pro --full --seed 1`. The computer's rows beside their
@@ -688,7 +682,8 @@ Club against beginner and the human thrower against club are the held figures ex
 as they should be: neither side throws a new play. The new pro beats the old 79 and 81
 games in 100; its own rows against it (seed 1): took two 22.5% against 14.3%, three or
 more 6.9% against 2.2%, turns cleared 84.2% against 70.2%. A person at club wins about
-16 games in 100, against a target of about 40: club's retuning is the next release.
+16 games in 100 on 0.12.0, against a target of about 40 (club's retuning: "The person's
+meter" below).
 
 **The defence played again** (pro, both teams with the plays; club with `inkast.depth`,
 before club's was switched off):
@@ -770,27 +765,6 @@ The computers, before (0.12.0's tune) and after:
 - The ladder between the computers is steeper than in 0.12.0: club beats the new
   beginner every game, pro beats the new club 94.5 in 100.
 
-### Kid (2026-11-22)
-
-> **Removed in 2.1.1** (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely").
-> Kid mode, its rules, meter and computer are no longer in the engine (docs/notes/kid-mode.md
-> "Removed (2.1.1)"). What follows is kept as the record of what was built and measured.
-
-
-Engine 0.15.0: the Kid rules, the Kid meter and the Kid computer (docs/notes/kid-mode.md).
-`versus`, `match.lua` and `physmatch.lua` take `--rules kid`: every match by the Kid rules,
-and the human thrower plans on the Kid meter (`human.meterName`); `level=kid` is a level a
-spec takes. The child is `thrower=human;hand=3;level=club` (the recorded people's club
-parts, misses tripled), against `level=kid`, grass, 300 seeds each way round, turn limit 40:
-
-| seed | child / Kid computer / limit | the child's score (paired 95%) | turns a match |
-|---|---|---|---|
-| 1 | 431 / 169 / 0 | 71.8 (68.2 to 75.5) | 4.7 |
-| 2 | 464 / 136 / 0 | 77.3 (74.1 to 80.6) | 4.8 |
-
-The Kid computer's `nervesDeg` sets it (200 seeds: 1.6 gave 72.0, 2.0 gave 77.5; shipped
-1.8). Its base kubbs "from 8 m" in the scorecard are from the Kid line, 6 m.
-
 ## Speed
 
 On a 10-core Apple M4 (4 performance, 6 efficiency cores), one core, 12 matches each:
@@ -846,10 +820,10 @@ it stood", where the recorded throws touch and leave the kubb standing more ofte
 against 13.9; and the kubb did not move 7.4 against 3.1). That 23.5% is what those throws
 did on the engines they were played on (0.2 to 0.7, before the bounce, the bite and the
 edge-on-edge contacts), not what kubbs do: no real touched-and-stood rate exists (the scored
-games record no touches). Until 2026-11-22 the notes called it "real", and it was cited
-against lowering kubb-on-kubb friction (docs/notes/throw.md "The force carried into a
-group", physics.md "A blow down a column") and as a cost of the flatter throw (Q16); those
-arguments stand on the other reasons they give, or not at all. The human thrower at pro is club people
+games record no touches). Arguments that cite it against lowering kubb-on-kubb friction
+(docs/notes/throw.md "The force carried into a group", physics.md "A blow down a column")
+or as a cost of the flatter throw (Q16) stand on the other reasons they give, or not at
+all. The human thrower at pro is club people
 on pro's tighter gauge, so it plays worse than club; that column is a what-if, not a level.
 
 Of the 417 room throws, 339 replay to the recorded snapshot under wasmoon on the engine
@@ -950,11 +924,11 @@ club is about four in ten (owner-2026-11-21#s6), so club wants retuning with the
 
 ## The computer's drive (0.18.0)
 
-`field.drive` switched on at club and pro (docs/reference/plays/field.md). Built in 0.16.0
-for a close group only (another standing field kubb within 45 cm of the front one, the
-front one within 5 m); the person's whole default line for every baton beat that, side
-against side with both teams driving, 56.0% (52.7 to 59.3) at club and 55.0% (51.9 to 58.1)
-at pro, so the computer plans every baton but its king shot on a person's line.
+`field.drive` is on at club and pro (docs/reference/plays/field.md). The computer plans
+every baton but its king shot on a person's whole default line. That beats a drive for a
+close group only (another standing field kubb within 45 cm of the front one, the front one
+within 5 m), side against side with both teams driving, 56.0% (52.7 to 59.3) at club and
+55.0% (51.9 to 58.1) at pro.
 
 ## The king shot (0.18.0)
 
@@ -1061,40 +1035,31 @@ unsafe (`k.byKing`), moved by the play (`k.moved`) and with no safe line (`k.uns
 
 ## The strength gate
 
-Since 2.1.1 the gate has two pairs, club over beginner and pro over club: the third, a child
-against the Kid computer, went with Kid mode (docs/notes/kid-mode.md "Removed (2.1.1)"). The
-history below keeps all three.
+`make test` (and CI) pins the order of the computer's levels with `tests/node/strength.mjs`
+(run by `strength.test.mjs`, `strength-pro.test.mjs` and `strength-core.test.mjs`): club
+against beginner and pro against club, each `versus` on grass over seeds 1 to 40 both ways
+round, turn limit 40. The stronger side's paired score must stay at or above its floor: 90%
+and 85%. The gate plays every pair twice, on the faithful pieces with the computer's hand on
+them (the Gym's default, what the web and the iPhone play) and on the core's (`--core`, the
+Playdate's) (docs/notes/computer-player.md "The hand on the real pieces (1.7.0)").
 
-`make test` (and CI) pins the order of the computer's levels with `tests/node/strength.test.mjs`
-(2026-11-28): club against beginner, pro against club, and a child (the human thrower, its
-recorded misses times 3, `hand=3`) against the Kid computer by the Kid rules, each `versus`
-on grass over seeds 1 to 40 both ways round, turn limit 40. The stronger side's paired score
-must stay at or above its floor: 90%, 85% and 65%. Kid is not paired with beginner: the Kid
-computer beats beginner head to head (beginner scored 0.9% over 300 seeds, 16.8% by the Kid
-rules; beginner's swing scale 2.2 makes helicopters, Kid's 1.5 does not), because it is
-tuned to be beaten by a child on the Kid meter, not to sit under beginner; its gate is that
-child (docs/notes/kid-mode.md). Measured on 1.4.1 (desktop Lua, 300 seeds, 600 games a
-pair): club 100.0%, pro 98.8%, the child 83.8%; on the gate's 40 seeds 100.0%, 97.5% and
-87.5%. Measured again on 1.5.0 (field.king at every level, the square arrival at club and
-pro, Choose's own stream; the same 300 seeds): club 100.0% (600 of 600: beginner now faces a
-club that throws square), pro 98.7% (97.8 to 99.6), the child 85.8% (83.0 to 88.6); on the
-gate's 40 seeds 100.0%, 100.0% and 81.3%. Measured again on 1.7.0 (the computer's tilt
-apart from its shake at every level, "Rare helicopters" below; the same 300 seeds): club
-100.0% (600 of 600), pro 99.5% (98.9 to 100.0), the child 86.0% (83.3 to 88.7); on the
-gate's 40 seeds 100.0%, 100.0% and 85.0%. Since 1.7.0 the gate plays every pair twice, on the
-faithful pieces with the computer's hand on them (the Gym's default, what the web and the
-iPhone play) and on the core's (`--core`, the Playdate's); on the faithful pieces (300 seeds)
-club 100.0% (600 of 600), pro 99.3% (98.7 to 100.0), the child 88.3% (85.7 to 91.0)
-(docs/notes/computer-player.md "The hand on the real pieces (1.7.0)"). The floors stand at 90%, 85% and 65%: each is
-still well under its measurement, and a level that no longer beats the one below scores
-far under it. The seeds are fixed, so on one platform the gate gives the same result every run and
-never fails by chance; the floors leave room for desktop Lua's libm on another platform and
-for ordinary tuning, not for a level that no longer beats the one below. About 10 s alone on a
-14-core Mac. To re-measure (and move a floor only with a reason in the pull request):
+Measured on 1.7.0 (desktop Lua, 300 seeds, 600 games a pair; the computer's tilt apart from
+its shake at every level, "Rare helicopters" below). On the core's pieces: club 100.0% (600
+of 600), pro 99.5% (98.9 to 100.0); on the gate's 40 seeds 100.0% and 100.0%. On the
+faithful pieces: club 100.0% (600 of 600), pro 99.3% (98.7 to 100.0). The floors stand at
+90% and 85%: each is still well under its measurement, and a level that no longer beats the
+one below scores far under it. The seeds are fixed, so on one platform the gate gives the
+same result every run and never fails by chance; the floors leave room for desktop Lua's
+libm on another platform and for ordinary tuning, not for a level that no longer beats the
+one below. About 10 s alone on a 14-core Mac. To re-measure (and move a floor only with a
+reason in the pull request):
 
     node tools/gym.mjs versus --a "level=club" --b "level=beginner" --n 300 --seed 1 --probe 0
     node tools/gym.mjs versus --a "level=pro" --b "level=club" --n 300 --seed 1 --probe 0
-    node tools/gym.mjs versus --a "level=club;thrower=human;hand=3" --b "level=kid" --rules kid --n 300 --seed 1 --probe 0
+
+The child figures in the measurements below (a child against the Kid computer, the gate's
+third pair) are from before Kid mode left the engine in 2.1.1 (docs/notes/kid-mode.md
+"Removed (2.1.1)").
 
 ### 1.11.0: the flat pitch
 
@@ -1154,11 +1119,10 @@ What the change does for a person who swings with the offered aim is measured by
 
 ## Rare helicopters (2026-11-28)
 
-Where it stands: the computer's hand with its tilt apart from its shake was built switched
-off (`autothrow.tune.tiltApart`) and is **switched on at every level in 1.7.0**
-(docs/notes/computer-player.md "Rare helicopters", with the before and after tables; "1.7.0:
-switched on" below). `--set autothrow.tune.tiltApart=0` plays 1.5's hand. For the Gym it
-added:
+The computer's hand throws with its tilt apart from its shake at every level
+(`autothrow.tune.tiltApart`, on since 1.7.0; docs/notes/computer-player.md "Rare
+helicopters", with the before and after tables; "1.7.0: switched on" below).
+`--set autothrow.tune.tiltApart=0` plays 1.5's hand. What the Gym has for it:
 
 - **A row**, `g.kingIllegal`: illegal throws at the king, of the batons thrown at it (a
   baton thrown with the field and the base cleared), beside `g.illegal`. Off, 53.8% of
@@ -1166,13 +1130,13 @@ added:
   1.4% and 0.2%. play-levels.json gives both rows a target at every level (beginner 0 to 3,
   club 0 to 1, pro 0 to 0.5: the owner's "very rare", `owner-2026-11-28#s19`, over the
   scored games' count of none in 5,610 batons).
-- **`--faithful`** on a run, `versus` and `tools/gym/match.lua` (passed to every worker
-  and to each repro command): the faithful pieces and the plan's values for them
-  (tune/faithful.lua, tune/faithfulplan.lua), applied once before any world, as
-  `tools/aimprobe.lua --faithful` does. The scorecard's header says so. A run with it is
-  several times slower where pieces touch (the islands' substeps). **Since 1.7.0 this is
-  the default** (the web and the iPhone play these pieces; `tools/pieces.lua`), and `--core`
-  plays the core's pieces and hand, the Playdate's; `--faithful` is still accepted. An
+- **The faithful pieces**, the default on a run, `versus` and `tools/gym/match.lua`
+  (passed to every worker and to each repro command): the pieces the web and the iPhone
+  play and the plan's values for them (tune/faithful.lua, tune/faithfulplan.lua;
+  `tools/pieces.lua`), applied once before any world, as `tools/aimprobe.lua --faithful`
+  does. The scorecard's header says which pieces a run played. They are several times
+  slower where pieces touch (the islands' substeps). `--core` plays the core's pieces and
+  hand, the Playdate's; `--faithful` is still accepted. An
   engine whose `tune/pointer.lua` does not apply the set (`--engine`, `gym compare` of a
   ref before 1.7.0) plays the core's pieces, as its web did.
 - **`tools/heliprobe.lua`**: the computer's batons at a lone king, base kubb or field kubb,
@@ -1197,7 +1161,7 @@ takes its target and stance from `autothrow.choose` thrown clean, which with the
 draws `autothrow.handTilt`'s three numbers too: every later swing of the person's then comes
 from other draws. Same law, other samples: the recorded people against club scored 44.5%
 (40.6 to 48.4) that way against 41.5% with the person's own draws. A person in the game never
-throws through `autothrow`, so since 1.7.0 the Gym's person makes that clean choice with the
+throws through `autothrow`, so the Gym's person makes that clean choice with the
 switch off, and its draws are the same whichever hand the computer throws with (the paired
 comparisons below compare the computer's hand alone).
 
@@ -1212,7 +1176,7 @@ person's score paired by seed, 95%):
 
 Club is where the owner set it: inside 37 to 43, so nothing was adjusted. The child is where
 it was. **The newcomer against beginner is an open product question.** It measures 62 in
-100 on 1.7.0 (and 64.6 on 1.5's hand, live today), not the 52 of the 0.13 note. A beginner
+100 on 1.7.0 (and 64.6 on 1.5's hand), not the 52 of the 0.13 note. A beginner
 that a newcomer beats about half the time exists: swing scale 2.35, kingScale 1.1 and its own
 nerves (`autothrow.tune.apart.swingScale.beginner=2.35`, `apart.kingScale.beginner=1.1`,
 `apart.nerves.beginner=1`) give the newcomer 50.7% (46.9 to 54.4, 300 seeds), but beginner

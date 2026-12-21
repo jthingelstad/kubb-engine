@@ -1,7 +1,7 @@
 # Real games
 
-Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
-`AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
+How far the game is from real play, and the measurements behind the computer's throw. The
+hard rules are in `AGENTS.md`; this file keeps the detail. Paths are from the repo root.
 
 ## Real games
 
@@ -28,24 +28,24 @@ the reader moved, 2026-11-21).
   So that is essentially the best kubb there is"; some of the recorded players ranked high
   at the world championship and one team won it. All tournament games, often the final
   rounds of a bracket. They are the mark for the pro level; club and beginner sit below
-  them on every figure. (2026-11-16 read them as club to high club; superseded.) The
-  figures below before 2026-11-17 compare them with the computer at club.
+  them on every figure. The figures below dated before 2026-11-17 compare them with the
+  computer at club.
 - **The computer's levels** (2026-11-17). A level's gauge forgiveness (`powerHalf`,
   `releaseHalf`, `inGain`, `shakeGain`, `overGain`) helps a player's crank; the computer's
   swing made the same mistakes at every level, so the wider targets forgave it more and
   club and beginner out-threw pro (150 matches seed 2, beginner / club / pro: the king
-  97 / 97 / 83%, field kubbs missed 31 / 18 / 25%). Now `autothrow.cpuLevel(name)` throws
+  97 / 97 / 83%, field kubbs missed 31 / 18 / 25%). So `autothrow.cpuLevel(name)` throws
   on pro's gauge at every level with that level's nerves and `tumbleSd`, and the swing's
-  mistakes are multiplied by `autothrow.tune.swingScale` (beginner 1.6, club 1.3, pro 1; beginner 2.2 from 0.13.0).
-  Pro's throws are unchanged. `make realgames` per level (150 matches seed 2; real / beginner
+  mistakes are multiplied by `autothrow.tune.swingScale` (here beginner 1.6, club 1.3,
+  pro 1; today's numbers: docs/notes/computer-player.md "Rare helicopters" and "The hand
+  on the real pieces (1.7.0)"). `make realgames` per level (150 matches seed 2; real / beginner
   / club / pro): turns a game 8.9 / 25.2 / 20.5 / 17.8; a baton at field kubbs missed 24.7
   / 53.4 / 39.4 / 24.8%, took two 16.0 / 2.3 / 3.7 / 5.7%, three or more 10.0 / 0.1 / 0.1
   / 0.3%; a base kubb from 8 m 32.7 / 6.6 / 16.9 / 33.5%, from an advantage line 51.7 /
   31.1 / 41.6 / 57.8%; the king 83.8 / 58.3 / 73.5 / 82.8%; illegal 0 / 7.7 / 1.6 / 1.1%;
   resigned at the turn limit 0 / 30 / 14 / 19. Swing scale 2 at beginner (and 1.4 at
   club) was tried: 27% helicopters at beginner. The Playdate opponent is club
-  (`autothrow.tune.level`), so it is weaker than before (it hit the king 97% and missed
-  field kubbs 18%). Pro's single throws match the tournament games; what stays off at
+  (`autothrow.tune.level`). Pro's single throws match the tournament games; what stays off at
   pro is the multi-kubb batons (two 5.7% against 16%, three or more 0.3% against 10%),
   so pro games run twice as long.
 - **How it counts.** A baton is "at field kubbs" when a field kubb stood when it was thrown
@@ -85,8 +85,8 @@ the reader moved, 2026-11-21).
     computer 2.5% (its drills rest 0.29 m from the basket on average, so its kubbs stand a
     kubb or two apart). So the first place to look is how tight the game's groups are, the
     computer's and a player's, before the baton or the physics.
-- **Latest figures**: "Tuned toward the real games", the last bullet ("Into the group",
-  2026-11-16), with seeds 2, 3 and 4.
+- **Later figures**: each change in "Tuned toward the real games" and the sections after
+  it is measured the same way ("Into the group" with seeds 2, 3 and 4).
 
 - **Single throws against real video** (2026-11-16): `docs/reference/REALCLIPS.md` and
   `realclips.json` (in `throwingwood-playdate`), 220 events measured frame by frame from public video beside the
@@ -163,12 +163,9 @@ play date versions, deploy as needed." The first pass changes only how the compu
   of the lane with the most kubbs standing in it (within 7 cm across and 60 cm behind),
   across the middle of the lane; the nearest front on a tie, so a lone kubb is thrown at
   as before.
-- **Mistakes by range and for a drill.** A baton's mistakes are multiplied by its range
-  over `rangeRef` 7 m (never under `rangeMin` 0.45 or over `rangeMax` 1.2): a 3 m throw at
-  a field kubb is not as wild as an 8 m one. A drilled kubb's are multiplied by
-  `drillScale` 0.2: tournament players drill to a hand's width. (Replaced by the shared
-  nerves on 2026-11-16, below: `rangeRef`, `rangeMin` and `rangeMax` are gone;
-  `drillScale` stays.)
+- **Mistakes for a drill.** A drilled kubb's mistakes are multiplied by `drillScale` 0.2:
+  tournament players drill to a hand's width. (The range scaling first tried here for a
+  baton gave way to the shared nerves: "Nerves" below.)
 - **Measured** (150 real games; 150 physics matches seed 2; real / before / after): turns a
   game 8.9 / 21.9 / 14.6; a baton at field kubbs missed 25% / 37% / 21%, took one 49% /
   56% / 57%, took two 16% / 7% / 18%, three or more 10% / 0.4% / 3.4%; cleared the field
@@ -183,8 +180,6 @@ play date versions, deploy as needed." The first pass changes only how the compu
   bold); it hits a base kubb from 8 m more often than tournament players. The engine
   raises kubbs apart, as real defenders do (Jamie, 2026-11-16). `tools/clusters.lua --set name=value` sets any `autothrow.tune` number for
   a sweep.
-- The desktop dumps are not bit-identical with the ones before: the Playdate's throws in
-  a match changed on purpose.
 - **Since the drill runs on (2026-11-16, "Drilling").** The same 150 physics matches
   (seed 2; real / before / after): turns a game 8.9 / 14.6 / 22.7; a baton at field kubbs
   missed 25% / 21% / 24%, took one 49% / 57% / 68%, took two 16% / 18% / 7.5%, three or
@@ -208,7 +203,7 @@ play date versions, deploy as needed." The first pass changes only how the compu
   only 39% of later drills reached a lying kubb (70% of the rest went past beside it), and
   31% of those that did came down on top of it. The wood is fine: a drill that runs into
   a kubb at under 1 m/s ends touching it 75 to 89% of the time; one that arrives over
-  2 m/s bounces off (20%), as it should. So `autothrow.spot` now aims a later kubb of the
+  2 m/s bounces off (20%), as it should. So `autothrow.spot` aims a later kubb of the
   turn into the group first (`intoSpot`, `tune.into` 1, `intoShort` 0.03): just short of
   the near face of a lying field kubb near the basket (`intoShort` short of it; the face
   is the kubb's half length or half width along the throw by how it lies), where the
@@ -305,10 +300,10 @@ play date versions, deploy as needed." The first pass changes only how the compu
 
 ### Nerves
 
-Added 2026-11-16. Before it nothing but the swing's shake put a throw left or right. So a
-clean swing was a perfect throw at any range, for the player and the computer alike.
-The computer's misses came from a synthetic swing whose mistakes autothrow scaled by
-range. Now one model in `core/throwplan` serves both throwers.
+Added 2026-11-16. Without nerves nothing but the swing's shake puts a throw left or right,
+so a clean swing is a perfect throw at any range. One model in `core/throwplan` gives a
+throw its nerves, in place of the range scaling autothrow once applied to the computer's
+synthetic swing.
 
 - **The model.** `plan.launch(sol, r, opts, out)` with `opts.nerves` makes two draws, each
   a unit normal:
@@ -365,7 +360,7 @@ range. Now one model in `core/throwplan` serves both throwers.
     1.42 degrees right and 0.5% long: ON ON STEADY PULLED RIGHT, and a miss (since the
     clean throw is aimed through the kubb at half its height, "Aimed through the piece",
     the draws fall differently: 0.46 degrees right and 3% short before, which clipped b3).
-- **The aim fan** was tried and dropped. `plan.spread(sol, range, level)` and
+- **The aim fan** was tried and dropped as a drawing. `plan.spread(sol, range, level)` and
   `plan.fan(sol, px, py, tx, ty, level, out)` give the spread and its two edges at the
   target. Drawn as two dotted ground lines from the thrower's feet, it read as a narrow
   lane: at club level 1 sd at 8 m is about 10 cm, inside the target circle. The geometry
@@ -418,11 +413,10 @@ range. Now one model in `core/throwplan` serves both throwers.
 
 ### The baton's tumble
 
-Changed 2026-11-16 (physics audit item 5). Before it the end-over-end rate was a line in
-the launch speed alone (`tumbleV1`..`tumbleAt2`: 4.5 rad/s at 4 m/s to 7 at 9.2, clamped 3
-to 9). Neither the swing nor the nerves moved it, so a given distance and arc always
-landed the baton at the same angle. Real batons vary most in how much they turn, and that
-decides an end-first landing or a flat one.
+Physics audit item 5 (2026-11-16). The end-over-end rate follows the flight, the release
+and the nerves, not the launch speed alone: with a rate fixed by the speed, a given
+distance and arc always lands the baton at the same angle. Real batons vary most in how
+much they turn, and that decides an end-first landing or a flat one.
 
 - **Where the numbers come from.** No published measurement of kubb baton spin was found
   (a web search on 2026-11-16 found only the rules: the baton is held by one end, thrown
@@ -484,7 +478,7 @@ so it met the kubb low, often landed short of it on an end, bounced and went ove
 
 - **The aim** (Jamie's call): with the circle on a standing kubb or the king (within the
   scene's `snapRadius`, or the computer's target), the clean throw aims the baton's centre
-  through the piece at `plan.aimZFor(kind)`, `aimHeightShare` (0.5 until 0.9, now 0.3: "Aim lower, at the body" below) of its height: a kubb
+  through the piece at `plan.aimZFor(kind)`, `aimHeightShare` (0.3: "Aim lower, at the body" below) of its height: a kubb
   0.075 m, the king 0.15 m. `plan.solve` takes `q.aimZ` and carries to
   `flight.tune.handHeight - aimZ` (no extra carries a frame); `sol.aimZ`, `sol.flightT`
   (to that height) and `sol.tumble` follow it. At the same loft a higher aim needs a little
@@ -582,7 +576,7 @@ so it met the kubb low, often landed short of it on an end, bounced and went ove
   (0.8.0, `flight.tune.nearM`) is the computer's too: `tools/pointblank.lua --cpu 300`,
   toppled at 0.25 / 0.5 / 1 / 1.5 / 2 m: beginner 94 / 90 / 88 / 67 / 52%, club 99 / 97 /
   97 / 84 / 67%, pro 99 / 98 / 98 / 92 / 77% (the levels keep their order at every range).
-  `autothrow.launch` (the headless matches) now throws from the hand the plan was solved
+  `autothrow.launch` (the headless matches) throws from the hand the plan was solved
   for, as the session does: without it a plan under 2 m left from the upright hand and
   field hits fell to 13% (20 matches). Hash-neutral where the plan is 2 m and over.
   `make realgames` (real / before / after): turns a game 8.9 / 19.3 / 15.6; ended on the
@@ -593,31 +587,26 @@ so it met the kubb low, often landed short of it on an end, bounced and went ove
 
 ### What scatters a drilled kubb
 
-Since 2026-11-16 (Jamie's words in "Drilling") a drill turns in the air and runs on, so
-the first two findings below are history: they are what made the computer's lines too
-perfect. Now (`tools/drillscatter.lua`, the same runs): with no mistakes it lands 5 cm
-(sd) long or short and 2.5 across, runs on 31 cm (sd 32) and 17 across, and rests 27 cm
-from its mark, 25% over 30 cm (textured grass); at the game's drill (x0.2) 28.5 cm and 29%;
-at a baton's full mistakes 50 cm and 57%. In 40 matches (3780 drills) 47% go at the basket
-itself and 53% at a spot beside the group; 66% touch nothing and rest 25 cm from the mark
-(23% over 30), 34% touch a piece and rest 31 cm away (35% over 30); a touched piece moves
-4 cm on average (12% over 10 cm). Since the computer drills into the group (2026-11-16,
-"Tuned toward the real games"), 3535 drills: 21% at the basket, 79% at a spot by the group
-(into it or beside it); 57% touch nothing and rest 24 cm from the mark (19% over 30), 43%
-touch a piece and rest 19 cm away (17% over 30: the mark is now where the kubb it runs
-into stops it); a touched piece moves 5 cm on average (16% over 10 cm). Parts 1 and 3 are
-unchanged (the clean drill and the physics are). Part 4 (`--only 4`) follows the drills
-thrown while a kubb lies in the far half: whether they reach a lying kubb or land on one,
-their speed when they touch it and how often each speed ends touching, the gap at rest,
-how far the struck kubb moves, and for those that never reach one whether they stopped
-short, beside or past (figures in "Into the group"). Part 3 (`--only 3`, new) throws the plan's clean drill
-onto 12 markers x 24 grounds and reports its attitude at release and at the touch, the
-run on (mean, sd, p10, p50, p90, max, dead stops), the rest's pose and yaw, and the time
-from touch to rest, and the mean rest along the throw from the mark; the figures are in
-"Drilling". Part 5 (`--only 5`, only when asked) measures the aim allowance,
-`drill.tune.slide` ("The aim allowance"), and prints it as the table takes it.
-`--set name=value` sets a `drill.tune` number (`auto.name` an `autothrow.tune` one),
-`--surface` and `--grounds` narrow parts 3 and 5.
+A drill turns in the air and runs on (Jamie's words in "Drilling").
+`tools/drillscatter.lua`: with no mistakes it lands 5 cm (sd) long or short and 2.5
+across, runs on 31 cm (sd 32) and 17 across, and rests 27 cm from its mark, 25% over 30 cm
+(textured grass); at the game's drill (x0.2) 28.5 cm and 29%; at a baton's full mistakes
+50 cm and 57%. With the computer drilling into the group ("Tuned toward the real games"),
+in 40 matches, 3535 drills: 21% at the basket, 79% at a spot by the group (into it or
+beside it); 57% touch nothing and rest 24 cm from the mark (19% over 30), 43% touch a
+piece and rest 19 cm away (17% over 30: the mark is now where the kubb it runs into stops
+it); a touched piece moves 5 cm on average (16% over 10 cm). Part 4 (`--only 4`) follows
+the drills thrown while a kubb lies in the far half: whether they reach a lying kubb or
+land on one, their speed when they touch it and how often each speed ends touching, the
+gap at rest, how far the struck kubb moves, and for those that never reach one whether
+they stopped short, beside or past (figures in "Into the group"). Part 3 (`--only 3`)
+throws the plan's clean drill onto 12 markers x 24 grounds and reports its attitude at
+release and at the touch, the run on (mean, sd, p10, p50, p90, max, dead stops), the
+rest's pose and yaw, and the time from touch to rest, and the mean rest along the throw
+from the mark; the figures are in "Drilling". Part 5 (`--only 5`, only when asked)
+measures the aim allowance, `drill.tune.slide` ("The aim allowance"), and prints it as the
+table takes it. `--set name=value` sets a `drill.tune` number (`auto.name` an
+`autothrow.tune` one), `--surface` and `--grounds` narrow parts 3 and 5.
 
 `lua5.4 tools/drillscatter.lua [--n 300] [--matches 40] [--seed 2]` (Jamie approved the
 measuring, 2026-11-16; no game changes). Part 1 throws the computer's drill at the basket
@@ -625,24 +614,6 @@ in an empty half and splits its miss into the air (where it first touches the gr
 against its mark) and the ground (from there to rest), with the swing's mistakes scaled
 and the ground flat or textured. Part 2 follows every drill of 40 physics matches.
 
-- **The ground does not scatter a clean drill** (until 2026-11-16). With no mistakes it rests 0.4 cm from its
-  mark on every one of 300 grounds (sd 0.1 cm): a drill plugs where it lands (it travels
-  8 cm back from its first touch, the same every time). The patches change nothing a
-  watcher could see.
-- **The swing scatters it along the throw, not across.** At the game's drill (`drillScale`
-  0.2) it lands 8.7 cm (sd) long or short and 1.1 cm left or right, and rests 4.4 cm from
-  the mark on average, 1% over 30 cm. At a baton's full mistakes: 31 cm along, 5 across,
-  27 cm from the mark, 27% over 30 cm. Distance is the backswing and the flick; the only
-  sideways mistake is the shake.
-- **The rest is wood.** In matches 29% of drills touch a piece on the way (1127 lying
-  kubbs, 35 standing in 2485 drills): those rest 20 cm from their mark on average and 20%
-  of them over 30 cm, against 5 cm and 1% for the 71% that touch nothing. A touched kubb
-  is moved 8 cm on average, 29% of them over 10 cm. The spots are a kubb's length and a
-  centimetre apart along the throw and the drill is 8.7 cm long or short, so it clips its
-  neighbour about as often as that predicts.
-- 24% of drills go at the basket itself (the first of a group), 76% at a spot beside it.
-- So what loosens the game's groups now is, in order: drills clipping the kubbs already
-  down, then the power error along the line. Not the ground, and not sideways aim.
 - Flat ground (no texture) is not tighter: with no grass to hold it, the rare shaky drill
   rolls on (across sd 15 cm at the game's drill against 4 textured).
 - Jamie (2026-11-16): "Real defenders raise kubbs away from combos." The engine's
@@ -676,7 +647,7 @@ intervals, and by tier. A measuring tool only; it changes nothing in the engine.
   first baton from the first batons' own outcomes, then the chain over the later batons.
   A base kubb is batons at base kubbs over the base kubbs they toppled (no real baton took
   two, so it is 1 / hit rate); the king is shots over kings. Counting as "How it counts"
-  above, through `tools/sheets.mjs`, which `realtiers.mjs` now shares: field kubbs standing
+  above, through `tools/sheets.mjs`, which `realtiers.mjs` shares: field kubbs standing
   at a baton are the turn's `startField` less what earlier batons took, a baton is at base
   kubbs once none stands, the advantage line is kubb.js's `advantage` and holds for the
   whole turn but the king. A `Z` is a spent baton that took nothing. A baton that takes its

@@ -14,7 +14,8 @@ Each release opens with three lines:
 - **For clients**: what a client must do, or nothing; docs/CLIENTS.md has the detail.
 
 The notes under them are the release notes as they were written at the time. The date is
-the tagged commit's.
+the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
+release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
 ## 3.3.2 (not yet tagged)
 
