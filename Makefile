@@ -6,7 +6,7 @@ NODE ?= node
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
-.PHONY: names names-check slices slices-all slicebench test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-core-check golden-core golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
+.PHONY: names names-check slices slices-all slicebench tools-smoke test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-core-check golden-core golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
 
 test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
 
@@ -86,6 +86,11 @@ slices:
 
 slices-all:
 	"$(NODE)" tests/slices/equivalence.mjs --all
+
+# Every tool docs/AGENT-REFERENCE.md names, once at its smallest input, side by side
+# (tests/ci/tools-smoke.mjs; CI's `tools` job): proves each still runs, measures nothing.
+tools-smoke:
+	LUA="$(LUA)" "$(NODE)" tests/ci/tools-smoke.mjs
 
 # The sliced path's cost under wasmoon (tools/slicebench.mjs): the longest slice at 2, 4
 # and 8 ms, the time to complete against the throw's own length, the bookkeeping.

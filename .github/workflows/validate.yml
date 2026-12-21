@@ -211,6 +211,23 @@ jobs:
       - run: node tools/terrainrest.mjs 1038 A beach
       - run: make slices NODE=node
 
+  # Every tool docs/AGENT-REFERENCE.md names, once at its smallest input, side by side on
+  # the runner's cores (tests/ci/tools-smoke.mjs): a tool no test loads cannot rot unseen.
+  tools:
+    name: tools
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make tools-smoke LUA=lua5.4 NODE=node
+
   # The fuzz gate's six runs and the headless games' six folders, side by side.
   fuzz-games:
     name: fuzz gate and headless games
@@ -232,7 +249,7 @@ jobs:
   # skipped for that reason. A failed, cancelled or otherwise skipped job fails it.
   validate:
     name: validate
-    needs: [changes, lua, session, wasm, golden, slices-rest, fuzz-games]
+    needs: [changes, lua, session, wasm, golden, slices-rest, fuzz-games, tools]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

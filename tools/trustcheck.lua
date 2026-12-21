@@ -2,6 +2,7 @@
 -- you do not have to trust"). A measuring tool: nothing in the engine changes.
 --
 --   lua5.4 tools/trustcheck.lua [--parts golden,hand] [--matches 4] [--hands 2,1,0.5] [--seed 1]
+--     [--golden n] (the golden part plays only the corpus's first n simulated matches)
 --
 --   golden  every match of the golden corpus (tests/golden/drive.lua) played natively, each
 --           throw and baton to go held to check.throw / check.togo just before it is applied
@@ -174,7 +175,7 @@ local function line(name, st)
 end
 
 local function main()
-	local parts, matches, hands, seed = { golden = true, hand = true }, 4, { 2, 1, 0.5 }, 1
+	local parts, matches, hands, seed, goldenN = { golden = true, hand = true }, 4, { 2, 1, 0.5 }, 1, math.huge
 	local i = 1
 	while i <= #arg do
 		local a, v = arg[i], arg[i + 1]
@@ -188,6 +189,7 @@ local function main()
 			for p in v:gmatch("[^,]+") do hands[#hands + 1] = tonumber(p) end
 			i = i + 1
 		elseif a == "--seed" then seed = tonumber(v); i = i + 1
+		elseif a == "--golden" then goldenN = tonumber(v); i = i + 1
 		else error("unknown argument " .. a) end
 		i = i + 1
 	end
@@ -202,8 +204,9 @@ local function main()
 			if not r.ok then refused[#refused + 1] = kind .. " " .. tostring(a.seq or a.side) .. ": " .. tostring(r.why) end
 		end)
 		local t0 = clock()
+		local played = 0
 		for _, m in ipairs(tw.golden.matches()) do
-			if not m.record then tw.golden.play(m) end
+			if not m.record and played < goldenN then tw.golden.play(m); played = played + 1 end
 		end
 		tc.uninstall()
 		print(string.format("golden corpus, natively (%.0f s with the checks)", clock() - t0))
