@@ -106,4 +106,9 @@ return tw.modes.define {
 		return { winner = g.winner, how = g.how == "tally" and "Reached the target" or nil, title = "Tally",
 			lines = { "A " .. g.variant.points.A, "B " .. g.variant.points.B } }
 	end,
+	facts = function(s, side)
+		local g = s.m.game
+		if g.phase ~= "over" then return nil end
+		return { points = g.variant.points[side], result = g.winner == side and "won" or "lost" }
+	end,
 }

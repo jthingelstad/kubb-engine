@@ -209,3 +209,24 @@ test("a snapshot no mode here writes is refused", function()
 	with(function(d) d.save.game.variant.wait = "C" end, "waits for no side")
 	with(function(d) d.save.game.variant.phase = "a rude word" end, "names not allowed")
 end)
+
+test("modeFacts plays a finished game again and gives each seat's facts", function()
+	local s = session.new(opts { maxTurns = 3 })
+	local start, log = s:snapshot(), {}
+	for _, x in ipairs(s:cpuPlay().steps) do log[#log + 1] = { a = x.a, h = x.h } end
+	local function facts(a)
+		return json.decode(kubbCall("modeFacts", json.encode(a)))
+	end
+	local r = facts { start = start, log = log }
+	expect.truthy(r.ok, r.why)
+	expect.eq(r.variant, "tally")
+	expect.eq(r.rev, 3)
+	expect.eq(r.seats.A.points, s.m.game.variant.points.A)
+	expect.eq(r.seats.B.result, s.m.game.winner == "B" and "won" or "lost")
+	expect.eq(facts({ start = start, log = log, snap = s:snapshot(), verify = true }).ok, true)
+	expect.eq(facts({ start = start, log = log, snap = start, verify = true }).step, "snap")
+	log[#log] = nil
+	expect.eq(facts({ start = start, log = log }).why, "the match is not over")
+	local k = session.new { mode = "match", cpu = "both", seed = 5, maxTurns = 1 }
+	expect.eq(facts({ start = k:snapshot(), log = {} }).why, "modeFacts: not a game mode's match")
+end)

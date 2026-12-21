@@ -26,14 +26,24 @@ import { DIRS, TOP, root } from './bundle.mjs';
 import { cmpVersion, parseVersion, newestRelease } from '../tests/golden/rule.mjs';
 
 // The engine's calls from a module map (bundle.mjs's bundleLua shape; default this checkout).
-export async function listCalls(sources) {
+async function ask(lua, sources) {
   const e = await createEngine(sources ? { sources } : {});
   try {
-    const text = await e.lua.doString('return tw.web.json.encode(tw.web.api.calls())');
-    return JSON.parse(text).map((c) => (c.namespace ? { name: c.name, namespace: c.namespace } : { name: c.name }));
+    return JSON.parse(await e.lua.doString(`return tw.web.json.encode(${lua})`));
   } finally {
     e.lua.global.close();
   }
+}
+
+export async function listCalls(sources) {
+  const calls = await ask('tw.web.api.calls()', sources);
+  return calls.map((c) => (c.namespace ? { name: c.name, namespace: c.namespace } : { name: c.name }));
+}
+
+// The game modes the bundle carries, by id: { id, rev, preview }.
+export async function listModes() {
+  const modes = await ask('tw.modes.offered()');
+  return Array.isArray(modes) ? modes.map(({ id, rev, preview }) => ({ id, rev, preview })) : [];
 }
 
 function git(args) {
@@ -104,9 +114,16 @@ export async function history(names, current) {
 
 const key = (c) => c.name;
 
+// `release`: the newest release `there` contains. A call it does not answer is newer than it, so
+// a since at or before it is an error on an unreleased base, and may be put right.
+export function tooEarly(c, release) {
+  return !!release && Array.isArray(release.calls) && cmpVersion(c.since, release.version) <= 0
+    && !release.calls.some((x) => key(x) === key(c));
+}
+
 // The rule: problems with `here` ({ version, calls }) against `there` ({ label, version,
 // calls }); [] when it holds or `here` is a higher major.
-export function callsRule(here, there) {
+export function callsRule(here, there, release) {
   if (!there || !Array.isArray(there.calls)) return [];
   if (parseVersion(here.version)[0] > parseVersion(there.version)[0]) return [];
   const have = new Map(here.calls.map((c) => [key(c), c]));
@@ -114,7 +131,7 @@ export function callsRule(here, there) {
   for (const c of there.calls) {
     const h = have.get(key(c));
     if (!h) bad.push(`${c.name} is in ${there.label} (${there.version}) but not here: a call is removed only with a major (docs/VERSIONING.md)`);
-    else if (h.since !== c.since) bad.push(`${c.name}: since ${h.since} here, ${c.since} in ${there.label}; a call's since never changes`);
+    else if (h.since !== c.since && !(tooEarly(c, release) && !tooEarly(h, release))) bad.push(`${c.name}: since ${h.since} here, ${c.since} in ${there.label}; a call's since never changes`);
     else if ((h.namespace ?? null) !== (c.namespace ?? null)) bad.push(`${c.name}: its namespace changed against ${there.label}`);
   }
   return bad;

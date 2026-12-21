@@ -49,6 +49,8 @@
 --                         draws only from rng, so every client makes the same one
 --   view(s)               what need().variant shows (id, rev and name are added)
 --   over(s)               { winner, how, title, lines } in place of a game file
+--   facts(s, side)        what a finished game says of a seat, a flat table for its chips and
+--                         badges (the API's `modeFacts`), or nil before the end
 --
 -- State is one plain table, g.variant = { id, rev, ... }: numbers, texts in `words`, booleans,
 -- lists without holes and tables with text keys (core/save.plain). `g.variant.wait`, "A" or
@@ -63,7 +65,7 @@ local byId, ids = {}, {}
 
 local function fail(msg) error("modes: " .. msg, 3) end
 
-local HOOKS = { "options", "begin", "shape", "firstDecided", "setup", "resolved", "act", "cpu", "view", "over" }
+local HOOKS = { "options", "begin", "shape", "firstDecided", "setup", "resolved", "act", "cpu", "view", "over", "facts" }
 
 function modes.define(def)
 	if type(def) ~= "table" then fail("a definition is a table") end
