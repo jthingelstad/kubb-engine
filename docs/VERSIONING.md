@@ -29,7 +29,9 @@ Since 2026-12-21 the engine has two lines (Jamie: "we will probably do a 3.3 and
 - **`release/3`**, cut from v3.3.2, carries every 3.x: fixes, and 3.4 if there is one. It is
   what the apps ship. Nothing about game modes goes into it.
 - **`main`** is 4.0, which adds game modes ([MODES.md](MODES.md)). Its Kubb plays exactly as the
-  3.x it was last merged from.
+  3.x it was last merged from. `make golden-as REF=v3.3.2` proves it: a snapshot names its
+  engine's major.minor, so 4.0's hashes differ from 3.3's, and this plays the release's corpus
+  under the release's own name. Run it before a 4.0.x tag.
 
 A change for players goes into `release/3` first, by pull request, and is merged forward to
 `main`, never the other way. 3.x tags are cut on `release/3`, 4.x tags on `main`. CI runs on both,

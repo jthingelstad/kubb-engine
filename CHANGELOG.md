@@ -19,7 +19,9 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 
 ## 4.0.0 (2026-12-21)
 
-- **Throws** as 3.3.2: no golden hash moved.
+- **Throws** as 3.3.2. Every hash moved, for one reason: a snapshot names its engine's
+  major.minor. Played under 3.3's name the corpus is 3.3.2's, hash for hash
+  (`make golden-as REF=v3.3.2`).
 - **Shares a match with** 4.0.x. A Kubb match stays on 3.x, whose engine every client carries.
 - **For clients** nothing yet: no app takes 4.0. See [docs/CLIENTS.md](docs/CLIENTS.md#400).
 
@@ -27,7 +29,7 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 played through on Kubb's pitch, throw and physics: a definition with hooks for its options,
 start, throws, own action, computer, view and ending; the match option `variant`; the action
 `{ type = "variant" }`; `need().variant`; and the call `modes`. A match without a `variant` is
-Kubb, with the snapshot and the hashes it always had but for the engine it names.
+Kubb, with the snapshot it always had but for the engine it names.
 
 **Two lines.** `release/3` carries 3.x, what the apps ship; `main` is 4.0
 ([docs/VERSIONING.md](docs/VERSIONING.md#two-lines)).
