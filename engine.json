@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "extractedFrom": {
     "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",
@@ -120,10 +120,10 @@
     "tune/fieldaim.lua": "54c6279454367bc1971eb8f59579bdedbaf4c7c0d6e32d2a99002e14336679ba",
     "tune/pointer.lua": "d67f0524eb31724dc650bfd054df100b065f34e27a5a597162835dfd0abec59f",
     "tune/touch.lua": "b65afc3990efae9bfec373f572bd7b3c843bce394ab7905c8d49e66f964dc3ed",
-    "version.lua": "4b0adafe59f32c32e746e31799b88890ea711595a76c8a6353c6ff3bf6b5e84d"
+    "version.lua": "2d9ec66cbc53790436875809f44cf0a1825d54b362178af24fb208caafbe02b2"
   },
   "bundle": {
-    "sha256": "4d1c59b23750d55b7eb8e42906d5fdabf6bb23e166f74f6481a871a798767578"
+    "sha256": "83be298db2a1e48ade4fbd0f9fee2f84631e857f94375d618098c6b9ab95517a"
   },
   "calls": [
     {

@@ -17,6 +17,21 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.1 (2026-12-21)
+
+- **Throws** as 4.0.0: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** that offer game modes, `game` beside `variant`; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#401).
+
+**Several games in one mode** ([docs/MODES.md](docs/MODES.md#several-games-in-one-mode)): `games` in a
+definition, each with its own fields and hooks over the mode's, and `play`, turns or a race. A match
+names its game in `game` beside `variant`: its options, saved state, view, pitch document and
+`modeFacts`. A mode of one game never has the key.
+
+`docs/MODES.md` also says how a service without the engine reads whose turn it is from a snapshot,
+held to `need()` by a test.
+
 ## 4.0.0 (2026-12-21)
 
 - **Throws** as 3.3.2. Every hash moved, for one reason: a snapshot names its engine's
@@ -35,8 +50,6 @@ Kubb, with the snapshot it always had but for the engine it names.
 `variant`, written once by `setPitch`; the mode's own seats, scenes and options; always invite
 only. START and `mayPlay` refuse, in words, a client without the mode or at another revision;
 `pitch.memberFeatures` is what a client announces.
-
-**Several games in one mode**: `games` in a definition, and the match option `game`.
 
 **A finished game's facts**: the mode's hook `facts`, and the call `modeFacts`, which plays a
 game again, checks it and gives each seat's. `engine.json` lists the bundle's `modes`.
