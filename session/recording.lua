@@ -96,7 +96,7 @@ function recording.make(pb, how, info, launch, landing, result, events, marker)
 	for i = 1, w.n do
 		local bd = w.bodies[i]
 		local r = pb.rec[i]
-		if not bd.static then
+		if not bd.static or bd.held then
 			items0[#items0 + 1] = itemOut(bd.id, bd.kind, r.x, r.y, r.z, r.qw, r.qx, r.qy, r.qz, bd.wasToppled)
 		end
 		if r.start >= 0 then

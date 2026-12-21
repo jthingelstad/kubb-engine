@@ -73,6 +73,7 @@ for _, x in ipairs(list) do
 		d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
 		local lu = lobby.lineup(d, MEMBERS)
 		local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
+		setup.maxTurns = 18   -- nine innings each; a mode with no such end stops here, in CI's time
 		local a = session.newFromSetup(setup)
 		local start = a:snapshot()
 		local b = session.restore(start, nil, { strict = true, names = "check" })

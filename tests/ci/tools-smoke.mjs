@@ -51,6 +51,8 @@ const RUNS = [
   // Playdate repo (its recorder's traces)
   { name: 'spinwall', run: [LUA, 'tools/spinwall.lua', '--quick'] },
   { name: 'replay_traces', run: [LUA, 'tools/replay_traces.lua', 'tests/fixtures/traces/sample.jsonl'] },
+  // measures a mode; cited by its folder's README (modes/power)
+  { name: 'powergames', run: [LUA, 'tools/powergames.lua', '--n', '1', '--level', 'pro'] },
   // with no key it must stop at setup (exit 2) and never reach the network
   { name: 'watch', run: [NODE, 'tools/watch.mjs', 'aaaaaaaaaaa', '--kind', 'lesson'], status: 2,
     env: { GEMINI_API_KEY: '' } },
