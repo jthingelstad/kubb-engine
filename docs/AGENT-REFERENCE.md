@@ -11,7 +11,14 @@ runs `make test`, the terrain rest fixtures and `make games` as parallel jobs: t
 and the Node tests in shards. The strength gate has a runner per level pair. Session files use measured
 times and other Node files round robin (`tests/ci/shard.mjs`, which
 also proves each file is in exactly one shard), the fuzz runs and the games folders under
-`make -j`. The required check is the last job, `validate`, which passes only when every
+`make -j`. The golden matches run in shards by match name (`tests/golden/golden.mjs --check
+--shard i/n`, balanced by `tests/ci/golden-seconds.json`), each match in a fresh Lua state, and
+the version rule once beside them (`--rule`); `make golden-check` plays them all in one state.
+The Gym's quick scorecard runs a job per level and thrower. The budget is five minutes of
+wall clock for a full run: a session file that takes much more than 150 s on Actions is split
+(the kingtrap and log budget files are), and `tests/ci/session-seconds.json` and
+`tests/ci/golden-seconds.json` are refreshed from a run's times when they drift. The required
+check is the last job, `validate`, which passes only when every
 job did. A pull request that changes only Markdown outside `docs/reference/` and the code
 folders skips the jobs and `validate` passes at once.
 

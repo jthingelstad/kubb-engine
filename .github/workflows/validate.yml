@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,19 +147,27 @@ jobs:
         env:
           LUA: lua5.4
 
-  # One wasmoon state plays every golden match in order, as the corpus was written: left
-  # whole. Full history and tags: on a pull request HEAD^1 is the base branch's tip, the base
-  # the golden check holds the version rule against, and the rule needs the newest v* tag
-  # that base contains (tests/golden/rule.mjs). A shallow checkout reaches no tag and the
-  # check falls back to the stricter rule.
+  # The golden matches under wasmoon in shards by match name (tests/golden/golden.mjs
+  # --shard, balanced by tests/ci/golden-seconds.json), each match in a fresh state: so the
+  # shards also show that no match depends on the ones before it (tests/node/golden-order.test.mjs
+  # plays some out of order in one state; `make golden-check` locally plays them all in one
+  # state, in order). Every shard checks the driver's match list against the corpus. The
+  # version rule runs once, in shard 1. Full history and tags: on a pull request HEAD^1 is
+  # the base branch's tip, the base the rule is held against, and the rule needs the newest
+  # v* tag that base contains (tests/golden/rule.mjs). A shallow checkout reaches no tag and
+  # the check falls back to the stricter rule.
   golden:
-    name: golden hashes
+    name: golden hashes ${{ matrix.shard }}
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,9 +175,11 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: ./.github/actions/setup
-      - run: make golden-check NODE=node
+      - if: matrix.shard == 1
+        run: node tests/golden/golden.mjs --rule
         env:
           GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - run: node tests/golden/golden.mjs --check --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   slices-rest:
     name: sliced playback and natural rest
@@ -229,10 +239,10 @@ jobs:
   # rates. It fails only when the tool fails or a throw shows a hard defect (a body
   # still moving at the time limit, or a state that is not a number); the scorecard's
   # JSON is kept as an artifact. No real games and no recorded matches here. One job a
-  # level: a configuration's matches are seeded by their number, whatever the batching, so
-  # each level's rows are the ones the whole run gives; `gym` passes when all three do.
+  # level and thrower: a configuration's matches are seeded by their number, whatever the
+  # batching, so each job's rows are the ones the whole run gives; `gym` passes when all six do.
   gym-level:
-    name: gym ${{ matrix.level }}
+    name: gym ${{ matrix.level }} ${{ matrix.thrower }}
     needs: changes
     if: needs.changes.outputs.gym == 'true'
     runs-on: ubuntu-latest
@@ -243,18 +253,19 @@ jobs:
       fail-fast: false
       matrix:
         level: [beginner, club, pro]
+        thrower: [cpu, human]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: quick scorecard
-        run: node tools/gym.mjs --quick --gate --real none --levels ${{ matrix.level }} --json build/gym-quick-${{ matrix.level }}.json
+        run: node tools/gym.mjs --quick --gate --real none --levels ${{ matrix.level }} --throwers ${{ matrix.thrower }} --json build/gym-quick-${{ matrix.level }}-${{ matrix.thrower }}.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: gym-quick-${{ matrix.level }}
-          path: build/gym-quick-${{ matrix.level }}.json
+          name: gym-quick-${{ matrix.level }}-${{ matrix.thrower }}
+          path: build/gym-quick-${{ matrix.level }}-${{ matrix.thrower }}.json
           if-no-files-found: warn
 
   gym:

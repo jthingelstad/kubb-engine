@@ -10,8 +10,6 @@
   "tests/lua/session/test_togo.lua": 17,
   "tests/lua/session/test_neighbours.lua": 126,
   "tests/lua/session/test_trust.lua": 18,
-  "tests/lua/session/test_kingtrap_demanding.lua": 183,
-  "tests/lua/session/test_kingtrap_unreal.lua": 185,
   "tests/lua/session/test_cpulevel.lua": 43,
   "tests/lua/session/test_check.lua": 71,
   "tests/lua/session/test_cputarget.lua": 76,
@@ -25,6 +23,13 @@
   "tests/lua/session/test_replay.lua": 68,
   "tests/lua/session/test_square.lua": 10,
   "tests/lua/session/test_settled.lua": 83,
-  "tests/lua/session/test_kingtrap_everyday.lua": 203,
-  "tests/lua/session/test_logsize.lua": 193
+  "tests/lua/session/test_kingtrap_everyday_1.lua": 104,
+  "tests/lua/session/test_kingtrap_everyday_2.lua": 98,
+  "tests/lua/session/test_kingtrap_unreal_1.lua": 105,
+  "tests/lua/session/test_kingtrap_unreal_2.lua": 113,
+  "tests/lua/session/test_kingtrap_demanding_1.lua": 109,
+  "tests/lua/session/test_kingtrap_demanding_2.lua": 115,
+  "tests/lua/session/test_logsize.lua": 50,
+  "tests/lua/session/test_logsize_under.lua": 68,
+  "tests/lua/session/test_logsize_crossing.lua": 70
 }
