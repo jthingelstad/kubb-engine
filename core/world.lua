@@ -822,7 +822,10 @@ local BOUNCE = {}   -- the records a bounce pass solves, 1 .. nBounce (reused)
 
 -- Per body, filled each step: position, bounding radius, awake, speed bound.
 local BX, BY, BZ, BR, AW, SPD, NXT = {}, {}, {}, {}, {}, {}, {}
-local DRAG = { ends = {}, first = {}, last = {} }   -- end share and span of loaded ground records
+-- The chunk's table for what no longer fits its 200 locals: helpers, the step's stages
+-- (DRAG.stage*, run's parts) and scratch (ends, first, last: end share and span of loaded
+-- ground records)
+local DRAG = { ends = {}, first = {}, last = {} }
 -- Per awake body, its velocity before this step's forces (world.step stage 1),
 -- for the trapezoid move of a body with no contact (stage 5)
 local OVX, OVY, OVZ = {}, {}, {}
@@ -2441,20 +2444,25 @@ function DRAG.loadTurf(h, stiffness, rs, dt, pitch)
 	end
 end
 
--- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
--- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
-local function run(w, t, dt, stamp, P, cut)
-	local invDt = 1 / dt
-	local surf = w.surface
-	local stiffness = t.supportPatch > 0 and (surf.impactStiffness or 0) or 0
-	local biteFade = 1 - dt / (surf.biteTime or 1)
-	local PITCH, PATCHES = w.pitch, w.patches   -- (tune.ground) the pitch, and the view of its material or false
-	local bodies, nb = w.bodies, w.n
-	local pc, pt
-	if P then pc = P.clock; pt = pc() end
-	local g = w.law and w.law.g or t.g
+-- The step's stages, in order (run below calls them): each takes what it reads of the
+-- step and returns what a later stage reads. One call a stage a step: nothing here is
+-- called per body or per contact. They are on DRAG, not locals: the chunk is at Lua's
+-- limit of 200 locals. run keeps the profile's clock (P, tools/impactbench.lua --prof)
+-- between them. The numbers are the comments' inside them:
+--   stageForces       1. forces: gravity, the air on a throw in flight, the gyroscopic term
+--   stagePairs        2. contacts between pieces, and the sleepers a woken piece wakes
+--   stageGround          the ground's contacts
+--   stagePrepare      3. one record per contact with an awake body; warm starts
+--   stageSolve        4. solve with the push bias
+--   stageIntegrate    5. integrate positions
+--   stageRelax        6. relax: remove the push-apart speed
+--   stageRestitution  7. the bounce
+--   stageStore        the gyroscopic term out of the contacts' momentum; 8. store ground
+--                     impulses and touches
+--   stageSettle       rolling resistance and dig, then sleep and bookkeeping
 
-	-- 1. forces
+-- 1. forces
+function DRAG.stageForces(w, t, dt, stamp, bodies, cut, g, nb, surf)
 	local awakeCount = 0
 	local useGyro = t.gyro
 	local inAir = not w.firstContact
@@ -2548,8 +2556,11 @@ local function run(w, t, dt, stamp, P, cut)
 	end
 	w.awakeCount = awakeCount
 
-	if P then local now = pc(); P.forces = P.forces + now - pt; pt = now end
-	-- 2. contacts: pairs, then the ground
+	return inAir, proj, useGyro
+end
+
+-- 2. contacts: pairs, then the ground
+function DRAG.stagePairs(t, dt, stamp, P, bodies, cut, g, nb)
 	C.n = 0
 	-- per body: position, radius, awake and the speed bound of any of its
 	-- points (for the speculative margin)
@@ -2736,7 +2747,10 @@ local function run(w, t, dt, stamp, P, cut)
 			q = q + 1
 		end
 	end
-	if P then local now = pc(); P.pairs = P.pairs + now - pt; pt = now end
+	return anyRim, tmargin
+end
+
+function DRAG.stageGround(t, dt, stamp, PATCHES, bodies, nb, stiffness, surf, tmargin)
 	local nPair = C.n
 	for i = 1, nb do
 		local b = bodies[i]
@@ -2764,7 +2778,10 @@ local function run(w, t, dt, stamp, P, cut)
 			if b.shape == 1 then groundBox(b, margin) else groundCapsule(b, margin, true) end
 		end
 	end
-	if P then local now = pc(); P.ground = P.ground + now - pt; pt = now end
+	return nPair
+end
+
+function DRAG.stagePrepare(w, t, dt, stamp, PATCHES, PITCH, anyRim, biteFade, invDt, nPair, surf)
 	local n = C.n
 	w.contacts = n
 
@@ -3266,8 +3283,11 @@ local function run(w, t, dt, stamp, P, cut)
 		end
 	end
 
-	if P then local now = pc(); P.prepare = P.prepare + now - pt; pt = now end
-	-- 4. solve with the push bias
+	return m, pressure, slop
+end
+
+-- 4. solve with the push bias
+function DRAG.stageSolve(t, stamp, m, pressure)
 	local groupCount = t.contactIterations > 0 and m > 0 and contactGroups.prepare(m)
 	if groupCount and t.iterations > 0 then
 		contactGroups.solve(K_BIAS, groupCount, t.iterations, t)
@@ -3286,15 +3306,18 @@ local function run(w, t, dt, stamp, P, cut)
 		end
 	end
 
-	if P then local now = pc(); P.solve = P.solve + now - pt; pt = now end
-	-- 5. integrate positions (quaternion step, normalize, rotation matrix and
-	-- world inverse inertia: quat.integrate and body.updateDerived written out).
-	-- A body with no contact this step moves by the mean of its velocity
-	-- before and after the forces (the trapezoid: exact for gravity, and what
-	-- flight.carry's midpoint steps do), so a throw flies as far as the aim
-	-- says; the semi-implicit move (the velocity after) dropped g dt t / 2 and
-	-- came down 2 to 3 cm short. A body in contact moves by its solved
-	-- velocity, so a piece at rest stays put.
+	return groupCount
+end
+
+-- 5. integrate positions (quaternion step, normalize, rotation matrix and
+-- world inverse inertia: quat.integrate and body.updateDerived written out).
+-- A body with no contact this step moves by the mean of its velocity
+-- before and after the forces (the trapezoid: exact for gravity, and what
+-- flight.carry's midpoint steps do), so a throw flies as far as the aim
+-- says; the semi-implicit move (the velocity after) dropped g dt t / 2 and
+-- came down 2 to 3 cm short. A body in contact moves by its solved
+-- velocity, so a piece at rest stays put.
+function DRAG.stageIntegrate(w, t, dt, stamp, bodies, inAir, nb, proj, useGyro)
 	local h = 0.5 * dt
 	for i = 1, nb do
 		local b = bodies[i]
@@ -3350,43 +3373,47 @@ local function run(w, t, dt, stamp, P, cut)
 		end
 	end
 
-	if P then local now = pc(); P.integrate = P.integrate + now - pt; pt = now end
-	-- 6. relax: remove the push-apart speed
+end
+
+-- 6. relax: remove the push-apart speed
+function DRAG.stageRelax(t, groupCount, m)
 	if groupCount and t.relaxIterations > 0 then
 		contactGroups.solve(K_RELAX, groupCount, t.relaxIterations, t)
 	else
 		for _ = 1, t.relaxIterations do solve(K_RELAX, REC, m) end
 	end
 
-	if P then local now = pc(); P.relax = P.relax + now - pt; pt = now end
-	-- 7. restitution, the bounce of each contact that arrived faster than
-	-- restitutionSpeed and pressed this step: the target is -e times its
-	-- approach speed before the solve (v0). (Several passes: a box landing
-	-- flat has four corners, and one pass in order over them tips it and
-	-- overshoots the bounce.) A bounce between two pieces is solved together
-	-- with every other contact of those pieces that pressed this step (their
-	-- footing on the ground, a neighbour), held to the target they had in the
-	-- relax pass: applied alone, a baton's bounce off a standing kubb drove
-	-- the kubb into the ground and the ground threw it up the next step.
-	-- Friction is solved in these passes too, capped at mu times the
-	-- contact's whole normal impulse (the push, the relax and the bounce):
-	-- in the bias passes a speculative contact's impulse only takes the
-	-- approach speed past the gap still to close, so a landing kept 0.6 to
-	-- 0.9 of its ground speed, and how much depended on where the step fell
-	-- (docs/notes/physics.md, "Physics", "Friction in the bounce").
-	-- The bounce reaches the whole group of awake pieces pressed together,
-	-- not only the pieces that bounce: a baton striking the front of a row
-	-- of touching kubbs strikes the row, and with the bounce cut off at the
-	-- front kubb's own contacts the second kubb was free in these passes, so
-	-- the front two took the blow as a light pair, met the third a step later
-	-- and stopped (docs/notes/physics.md, "Physics", "The bounce reaches the row"). When
-	-- it reaches past the pieces that bounce (a row), the passes run until
-	-- the impulses settle (restitutionTol), up to restitutionMaxIterations:
-	-- each pass carries the push one kubb further, and four left it short
-	-- of the far kubbs. Any other bounce keeps restitutionIterations: run to
-	-- the limit there, a sliding contact's friction and its push fed each
-	-- other pass after pass (a spinning baton's corner swung between all of
-	-- its bounce and none), and the fuzz's energy rises went from 5 to 24.
+end
+
+-- 7. restitution, the bounce of each contact that arrived faster than
+-- restitutionSpeed and pressed this step: the target is -e times its
+-- approach speed before the solve (v0). (Several passes: a box landing
+-- flat has four corners, and one pass in order over them tips it and
+-- overshoots the bounce.) A bounce between two pieces is solved together
+-- with every other contact of those pieces that pressed this step (their
+-- footing on the ground, a neighbour), held to the target they had in the
+-- relax pass: applied alone, a baton's bounce off a standing kubb drove
+-- the kubb into the ground and the ground threw it up the next step.
+-- Friction is solved in these passes too, capped at mu times the
+-- contact's whole normal impulse (the push, the relax and the bounce):
+-- in the bias passes a speculative contact's impulse only takes the
+-- approach speed past the gap still to close, so a landing kept 0.6 to
+-- 0.9 of its ground speed, and how much depended on where the step fell
+-- (docs/notes/physics.md, "Physics", "Friction in the bounce").
+-- The bounce reaches the whole group of awake pieces pressed together,
+-- not only the pieces that bounce: a baton striking the front of a row
+-- of touching kubbs strikes the row, and with the bounce cut off at the
+-- front kubb's own contacts the second kubb was free in these passes, so
+-- the front two took the blow as a light pair, met the third a step later
+-- and stopped (docs/notes/physics.md, "Physics", "The bounce reaches the row"). When
+-- it reaches past the pieces that bounce (a row), the passes run until
+-- the impulses settle (restitutionTol), up to restitutionMaxIterations:
+-- each pass carries the push one kubb further, and four left it short
+-- of the far kubbs. Any other bounce keeps restitutionIterations: run to
+-- the limit there, a sliding contact's friction and its push fed each
+-- other pass after pass (a spinning baton's corner swung between all of
+-- its bounce and none), and the fuzz's energy rises went from 5 to 24.
+function DRAG.stageRestitution(w, t, dt, stamp, PITCH, m, pressure, stiffness)
 	local rs = t.restitutionSpeed
 	if ISL and WARMP then
 		for i = 1, m do
@@ -3568,12 +3595,14 @@ local function run(w, t, dt, stamp, P, cut)
 		w.bouncePasses = w.bouncePasses + passes
 	end
 
-	if P then local now = pc(); P.restitution = P.restitution + now - pt; pt = now end
-	-- Impulses up to and including rebound were computed at the old pose.
-	-- For equal transverse inertias, I_old = Ix Id + (Iz-Ix) u u^T where
-	-- u was the long axis. The gyro prediction is a change in velocity
-	-- caused by rotating the inertia, not an external impulse. Remove it
-	-- before converting the contact solution into world angular momentum.
+end
+
+-- Impulses up to and including rebound were computed at the old pose.
+-- For equal transverse inertias, I_old = Ix Id + (Iz-Ix) u u^T where
+-- u was the long axis. The gyro prediction is a change in velocity
+-- caused by rotating the inertia, not an external impulse. Remove it
+-- before converting the contact solution into world angular momentum.
+function DRAG.stageStore(w, t, stamp, bodies, m, nPair, nb, pressure, useGyro)
 	if t.contactMomentum > 0 and useGyro and m > 0 then
 		for i = 1, nb do
 			local b = bodies[i]
@@ -3711,8 +3740,10 @@ local function run(w, t, dt, stamp, P, cut)
 			end
 		end
 	end
-	if P then local now = pc(); P.store = P.store + now - pt; pt = now end
-	-- rolling resistance and dig, then sleep and bookkeeping
+end
+
+-- rolling resistance and dig, then sleep and bookkeeping
+function DRAG.stageSettle(w, t, dt, stamp, PATCHES, PITCH, bodies, g, nPair, nb, pressure, slop, surf)
 	w.time = w.time + dt
 	if not ISL then w.steps = stamp + 1 end
 	local sinTopple = sin(rad(t.toppleDeg))
@@ -3975,6 +4006,39 @@ local function run(w, t, dt, stamp, P, cut)
 			end
 		end
 	end
+end
+
+-- One run of the step's stages over the bodies SEL takes, for dt, stamped `stamp`
+-- (world.step: the whole step, or with tune.islands a substep of the island or the rest).
+local function run(w, t, dt, stamp, P, cut)
+	local invDt = 1 / dt
+	local surf = w.surface
+	local stiffness = t.supportPatch > 0 and (surf.impactStiffness or 0) or 0
+	local biteFade = 1 - dt / (surf.biteTime or 1)
+	local PITCH, PATCHES = w.pitch, w.patches   -- (tune.ground) the pitch, and the view of its material or false
+	local bodies, nb = w.bodies, w.n
+	local pc, pt
+	if P then pc = P.clock; pt = pc() end
+	local g = w.law and w.law.g or t.g
+	local inAir, proj, useGyro = DRAG.stageForces(w, t, dt, stamp, bodies, cut, g, nb, surf)
+	if P then local now = pc(); P.forces = P.forces + now - pt; pt = now end
+	local anyRim, tmargin = DRAG.stagePairs(t, dt, stamp, P, bodies, cut, g, nb)
+	if P then local now = pc(); P.pairs = P.pairs + now - pt; pt = now end
+	local nPair = DRAG.stageGround(t, dt, stamp, PATCHES, bodies, nb, stiffness, surf, tmargin)
+	if P then local now = pc(); P.ground = P.ground + now - pt; pt = now end
+	local m, pressure, slop = DRAG.stagePrepare(w, t, dt, stamp, PATCHES, PITCH, anyRim, biteFade, invDt, nPair, surf)
+	if P then local now = pc(); P.prepare = P.prepare + now - pt; pt = now end
+	local groupCount = DRAG.stageSolve(t, stamp, m, pressure)
+	if P then local now = pc(); P.solve = P.solve + now - pt; pt = now end
+	DRAG.stageIntegrate(w, t, dt, stamp, bodies, inAir, nb, proj, useGyro)
+	if P then local now = pc(); P.integrate = P.integrate + now - pt; pt = now end
+	DRAG.stageRelax(t, groupCount, m)
+	if P then local now = pc(); P.relax = P.relax + now - pt; pt = now end
+	DRAG.stageRestitution(w, t, dt, stamp, PITCH, m, pressure, stiffness)
+	if P then local now = pc(); P.restitution = P.restitution + now - pt; pt = now end
+	DRAG.stageStore(w, t, stamp, bodies, m, nPair, nb, pressure, useGyro)
+	if P then local now = pc(); P.store = P.store + now - pt; pt = now end
+	DRAG.stageSettle(w, t, dt, stamp, PATCHES, PITCH, bodies, g, nPair, nb, pressure, slop, surf)
 	if P then local now = pc(); P.tail = P.tail + now - pt end
 end
 

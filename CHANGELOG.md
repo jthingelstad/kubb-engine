@@ -16,6 +16,23 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.3.2 (not yet tagged)
+
+- **Throws** as 3.3.1: no golden hash moved.
+- **Shares a match with** 3.3.x.
+- **For clients** nothing to change; see [docs/CLIENTS.md](docs/CLIENTS.md#332).
+
+Maintenance, no change to play. The physics step's `run` (`core/world.lua`, about 1,540
+lines) is now a short driver over named stages, `DRAG.stageForces` through
+`DRAG.stageSettle`, one per phase it already had (forces, pairs, ground, prepare, solve,
+integrate, relax, restitution, store, settle). Each takes what it reads of the step and
+returns what a later stage reads; the code inside each is the old phase moved, not changed.
+`tools/physdump.lua` is bit-identical with the core's defaults and with `--web`, sampled and
+every step, and both golden corpora are unchanged. One call a stage a step costs about 1% of
+a throw under wasmoon by count (234,316 steps in the core corpus, ten calls a step), below
+what interleaved timings can see: the core corpus took 8.317 s before and 8.321 s after,
+averaged over six runs each.
+
 ## 3.3.1 (2026-12-21)
 
 - **Throws** as 3.3.0: no golden hash moved.
