@@ -1,0 +1,110 @@
+-- Every game mode the engine carries (modes/list), and the tests' own, played whole on a shared
+-- pitch (4.0.0): two people's clients, each applying the other's actions as live play does, the
+-- match kept in the document, then replayed, and its facts read. A new mode is covered by being
+-- listed. The people throw on the dial, and act for the mode as its computer does.
+import "session/api"
+import "pitch/api"
+import "tests/lua/session/testmode"
+tw.web.session.useTune("pointer")
+local json, session, trust, lobby = tw.web.json, tw.web.session, tw.web.trust, tw.shared.lobby
+local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
+local ID = { A = "m1", B = "m2" }
+local function member(id, name)
+	return { id = id, me = { name = name, level = "pro", engine = tw.engine.version, features = lobby.features() } }
+end
+local MEMBERS = { member("m1", "Alex"), member("m2", "Sam") }
+
+-- A person's baton on the dial at the plan's power and release (test_trust's `dial`), thrown on
+-- their own client: the action it made and applied there. `short` swings well under the power
+-- asked, so that some throws miss: a mode may let a side throw until it does.
+local function dial(s, short)
+	local sol = s.ts.sol
+	local back = (sol.powerLo + sol.powerHi) / 2 * (short and 0.6 or 1)
+	local arms = { 0, -5 }
+	local function sweep(from, to, dps)
+		local step = (to > from and 1 or -1) * dps / 60
+		local a = from
+		while a ~= to do
+			a = a + step
+			if (step > 0 and a > to) or (step < 0 and a < to) then a = to end
+			arms[#arms + 1] = a
+		end
+	end
+	sweep(-5, -back, 400)
+	sweep(-back, sol.release, 2400)
+	for _ = 1, 8 do arms[#arms + 1] = sol.release end
+	for _, a in ipairs(arms) do
+		local o = s:frame { dt = 1 / 60, arm = a }
+		if o.action or o.held then return assert(o.action, "held") end
+	end
+	error("no release")
+end
+
+for _, variant in ipairs(tw.modes.ids()) do
+	test("two people play a whole match of " .. variant .. " on a shared pitch, and it replays", function()
+		local def = tw.modes.get(variant)
+		local d = lobby.setPitch(nil, { variant = variant })
+		d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
+		local lu = lobby.lineup(d, MEMBERS)
+		local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
+		local a = session.newFromSetup(setup)
+		local start = a:snapshot()
+		local b = session.restore(start, nil, { strict = true, names = "check" })
+		local h0 = a:hash()
+		d = lobby.startMatch(d, { snap = start, hash = h0, players = lu.players, cpu = lu.cpu, host = "m1",
+			setup = setup, members = MEMBERS })
+		expect.eq(d.match.setup.variantRev, def.rev)
+		local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
+		local n, log, acts = 0, {}, 0
+		-- `act` from `side`'s client: applied there already when `thrown`, then by the other's
+		local function send(side, act, thrown)
+			act = json.decode(json.encode(act))
+			local s, o = a, b
+			if side == "B" then s, o = b, a end
+			if not thrown then
+				local r = s:apply(act)
+				expect.truthy(r.ok ~= false, r.why)
+			end
+			local t = trust.apply(o, act, { from = ID[side], ctx = ctx, check = true })
+			expect.truthy(t.ok, t.why)
+			expect.eq(o:hash(), s:hash())
+			n = n + 1
+			log[n] = { a = act, h = s:hash(), from = ID[side] }
+			assert(n < 600, "the match does not end")
+		end
+		while a.phase ~= "over" do
+			local need = a:need()
+			local s = need.side == "B" and b or a
+			if need.kind == "togo" then
+				send(need.side, dial(s), true)
+			elseif need.kind == "raise" then
+				send(need.side, { type = "raise" })
+			elseif need.kind == "punish" then
+				send(need.side, { type = "punish", x = need.cursor.x, y = need.cursor.y })
+			else
+				local act = acts < 20 and s:variantAction() or nil
+				if act then
+					acts = acts + 1
+					expect.eq(tw.shared.seats.actorsFor(json.decode(json.encode(need)), ctx)[1] or ID[need.side], ID[need.side])
+					send(need.side, act)
+				else
+					acts = 0
+					send(need.side, dial(s, n % 5 > 2), true)
+				end
+			end
+		end
+		local over = a:need()
+		expect.eq(over.variant.name, def.name)
+		expect.eq(over.file, nil)
+		local snap = a:snapshot()
+		expect.eq(session.restore(snap, nil, { strict = true, names = "check" }):hash(), a:hash())
+		local r = tw.web.replay.new { setup = setup, h0 = h0, log = log, names = "check", document = true }
+		expect.truthy(not r:finish().differs, "the replay agrees")
+		expect.eq(r:document().variant, variant)
+		local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = snap, verify = true }
+		expect.truthy(f.ok, f.why or f.step)
+		expect.eq(f.winner, a.m.game.winner)
+		if def.facts then expect.truthy(next(f.seats.A) and next(f.seats.B)) end
+		expect.eq(tw.web.badgefacts.of({ setup = setup, log = log, h0 = h0, date = "2026-12-21", where = "pitch" }).ok, false)
+	end)
+end

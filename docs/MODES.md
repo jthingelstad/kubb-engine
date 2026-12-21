@@ -7,6 +7,7 @@ when a mode is added: no snapshot, hash, document or record of it names one.
 Since 4.0.0. The registry and the full list of hooks with their arguments is the header of
 [core/modes.lua](../core/modes.lua); `tests/lua/session/testmode.lua` is a small mode that uses
 every hook, and `test_modes.lua` beside it plays it through the session, a replay and a rebuild.
+`test_mode_shared.lua` plays every listed mode whole between two people on a shared pitch.
 
 ## The rules
 

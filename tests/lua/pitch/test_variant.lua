@@ -1,11 +1,11 @@
 -- A game mode's pitch (4.0.0; pitch/lobby "a game mode's pitch"), with the tests' own mode:
--- the document's `variant`, one a side, its own scenes, who may start, and a whole match
--- between two clients, each applying the other's actions, kept in the document and replayed.
+-- the document's `variant`, one a side, its own scenes and who may start. Whole matches of
+-- every mode on a shared pitch are tests/lua/session/test_mode_shared.lua's.
 import "session/api"
 import "pitch/api"
 import "tests/lua/session/testmode"
 tw.web.session.useTune("pointer")
-local json, session, trust, lobby = tw.web.json, tw.web.session, tw.web.trust, tw.shared.lobby
+local json, lobby = tw.web.json, tw.shared.lobby
 local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
 
 local function me(name, features)
@@ -79,65 +79,4 @@ test("a client without the mode, or with another revision, stops START with word
 	expect.eq(lobby.mayPlay(tw.engine.version, match).why, "variant")
 	match.setup.variantRev = 3
 	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true)
-end)
-
-test("two clients play a whole match on a shared pitch, and it replays", function()
-	local d = lobby.setOptions(pitchDoc("ledger"), { variantOptions = { target = 2 } })
-	local lu = lobby.lineup(d, MEMBERS)
-	local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
-	expect.eq(setup.variant, "tally")
-	expect.eq(setup.scene, "ledger")
-	setup.maxTurns = 12
-	local a = session.newFromSetup(setup)
-	local b = session.restore(a:snapshot(), nil, { strict = true, names = "check" })
-	expect.truthy(session.startCheck(a:snapshot()))
-	d = lobby.startMatch(d, { snap = a:snapshot(), hash = a:hash(), players = lu.players, cpu = lu.cpu, host = "m1",
-		setup = setup, members = MEMBERS })
-	expect.eq(d.match.setup.variantRev, 3)
-	local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
-	local n = 0
-	local function send(from, act)
-		act = json.decode(json.encode(act))
-		local s, o = a, b
-		if from == "m2" then s, o = b, a end
-		expect.truthy(s:apply(act).ok ~= false)
-		expect.truthy(trust.apply(o, act, { from = from, ctx = ctx }).ok ~= false, "taken by the other")
-		expect.eq(o:hash(), s:hash())
-		n = n + 1
-		d = lobby.commitAction(d, { n = d.n, seq = n, snap = s:snapshot(), hash = s:hash(), action = act, over = s.phase == "over" })
-		expect.truthy(d, "committed")
-	end
-	local id = { A = "m1", B = "m2" }
-	while a.phase ~= "over" do
-		local need = a:need()
-		if need.kind == "togo" then
-			local side = need.owe[1]
-			local act = a:togoCpuAction(side)
-			act.cpu = nil
-			send(id[side], act)
-		elseif need.kind == "variant" then
-			expect.eq(tw.shared.seats.actorsFor(json.decode(json.encode(need)), ctx)[1], id[need.side])
-			send(id[need.side], { type = "variant", act = "choose", throw = "first" })
-		elseif need.kind == "raise" then
-			send(id[need.side], { type = "raise" })
-		elseif need.kind == "punish" then
-			send(id[need.side], { type = "punish", x = need.cursor.x, y = need.cursor.y })
-		else
-			local s = need.side == "A" and a or b
-			local ts = s.ts
-			local c = tw.autothrow.choose(s.setup, tw.autothrow.rng(n), 1)
-			tw.web.throw.showAim(ts, c)
-			local L, how = tw.web.throw.cpuLaunch(ts, c)
-			ts.playerX, ts.playerY = c.x, c.y
-			send(id[need.side], s:throwAction(L, how, { back = c.swing.back, stop = c.swing.releaseAngle, verdicts = L }))
-		end
-	end
-	expect.eq(a:need().variant.name, "Tally")
-	local rep = lobby.replayOf(d.match)
-	expect.truthy(lobby.isReplay(rep))
-	local r = tw.web.replay.new { setup = rep.setup, h0 = rep.h0, log = rep.log, names = "check", document = true }
-	local info = r:finish()
-	expect.truthy(not info.differs, "the replay agrees")
-	expect.eq(r:document().variant, "tally")
-	expect.eq(tw.web.badgefacts.of { setup = rep.setup, log = rep.log, h0 = rep.h0, date = "2026-12-21", where = "pitch" }.ok, false)
 end)
