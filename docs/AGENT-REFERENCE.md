@@ -15,7 +15,9 @@ also proves each file is in exactly one shard), the fuzz runs and the games fold
 --shard i/n`, balanced by `tests/ci/golden-seconds.json`), each match in a fresh Lua state, and
 the version rule once beside them (`--rule`), and the core's corpus (`tests/golden/core.mjs`,
 the core's defaults) beside the last shard; `make golden-check` plays them all in one state.
-The Gym's quick scorecard runs a job per level and thrower. The budget is five minutes of
+The Gym's quick scorecard runs a job per level and thrower. The `tools` job (`make tools-smoke`,
+`tests/ci/tools-smoke.mjs`) runs every tool this file names once at its smallest input, side by
+side, and fails when a tool named here has no run (or no line saying which check runs it). The budget is five minutes of
 wall clock for a full run: a session file that takes much more than 150 s on Actions is split
 (the kingtrap and log budget files are), and `tests/ci/session-seconds.json` and
 `tests/ci/golden-seconds.json` are refreshed from a run's times when they drift. The required
@@ -92,7 +94,8 @@ folders skips the jobs and `validate` passes at once.
   Gym side against side, then switched on in its own pull request. What the game is (its
   levels and modes, and when a client takes a new tag) is Jamie's call.
 - **Measuring tools** (`tools/`; each file's header gives its flags, and the note named
-  says what it found). They change nothing in the engine. `meterprobe` (the person's
+  says what it found; a tool named here gets a smoke run in `tests/ci/tools-smoke.mjs`, and a
+  tool that nothing names or runs is deleted, git keeps it). They change nothing in the engine. `meterprobe` (the person's
   meter), `handprobe` (a person's release), `aimprobe` (where batons meet a lone
   kubb), `arrivalprobe` (how batons arrive) and `kingtrap` (a new player's early kings):
   docs/notes/throw.md. `driveprobe` (the drive), `columnprobe` (kubb on kubb, also through
