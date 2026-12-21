@@ -256,7 +256,7 @@ top, right, bottom }` in frame px fits one fixed camera to it and returns `{ cam
 farPx }` (`kind` "side" or "end"; `farPx` the smallest base kubb's height in frame px).
 From then on every call's `camera` is that camera, and what a call gives in Team B's view
 frame (items, aim, minimap, a recording's bursts; also its `landing`,
-`result.landX`/`landY` and `restX`/`restY`, and `timeline.firstContact` and `firstHit`)
+`result.landX`/`landY`, `restX`/`restY`, `blast` and `shieldHit`, a mode's `need.variant`, and `timeline.firstContact` and `firstHit`)
 comes un-turned into the world frame, with `wide` set to the kind. `setWide(null)` turns it off. The setting outlasts `new` and
 `restore`.
 
@@ -1854,6 +1854,7 @@ What a throw did, for the renderer and for a replay:
             restCm, restText, restX, restY,
             verdicts { power, release, steady, side?, powerV, releaseV, sideV? }, back, stop,
             arrival? { att, turn },          // 1.8.0: how a baton met the first piece it touched
+            blast? { t, x, y, r }, shieldHit? { t, x, y, z, id },   // 4.0.0: a game mode's throw
             ruling { text, short, code, n, parts [{ code, n }], winner } },  // matches
   timeline {
     firstContact { t, x, y, z, with }, firstHit { t, x, y, z, with },

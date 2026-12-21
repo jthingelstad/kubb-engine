@@ -57,6 +57,8 @@ of these that holds (`test_mode_shared.lua` keeps it equal to `need().side`):
 - `new { mode = "match", variant = "<id>", variantOptions?, scene?, ... }` starts one. Kubb's
   stacking and wind are dropped, and a scene of another mode, or of Kubb, is refused.
 - `need().variant` is the mode's view, with `id`, `rev` and `name`, on every need of the match.
+  A view with places in it names their `frame`, the items'; the wide view and a view from one
+  side turn them with the rest (`frame.turned`: `x`, `y`, and `x0`, `y0`, `x1`, `y1`).
 - `apply { type = "variant", act = "...", ... }` is a logged action like a throw, taken by the
   side whose throw or choice it is. Refused, `ok` is false with `why` and nothing changed.
 - `frame` and `cpuPlay` may answer the computer's own action (`action.type` is `"variant"`), with
