@@ -289,12 +289,16 @@ function badgefacts.ofMode(d)
 	r:finish()
 	local refused = played(d, verify, r)
 	if refused then return refused end
-	local g = r.s.m.game
-	local hook = tw.modes.hook(g, "facts")
+	-- (4.0.0) a race (docs/notes/races.md) has no game of its own: its definition and result
+	local s = r.s
+	local g = s.m and s.m.game or nil
+	local def = tw.modes.get(s.opts.variant, s.opts.game)
+	local hook = def and def.facts
 	local seats = json.object {}
-	for _, side in ipairs { "A", "B" } do seats[side] = hook and json.object(hook(r.s, side) or {}) or json.object {} end
-	return { ok = true, variant = g.variant.id, game = g.variant.game, rev = g.variant.rev, scene = r.s.opts.scene, winner = g.winner,
-		how = g.how, seats = seats }
+	for _, side in ipairs { "A", "B" } do seats[side] = hook and json.object(hook(s, side) or {}) or json.object {} end
+	local res = g or s.race
+	return { ok = true, variant = def.id, game = s.opts.game, rev = s.opts.variantRev, scene = s.opts.scene,
+		winner = res.winner, how = res.how, seats = seats }
 end
 
 tw.web.badgefacts = badgefacts

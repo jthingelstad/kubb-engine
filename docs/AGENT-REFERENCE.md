@@ -157,7 +157,8 @@ folders skips the jobs and `validate` passes at once.
 
 `docs/notes/` holds the subsystem notes (rules engine, physics, physics fuzz, the
 reference engine, real games, headless games, the throw, the Kubb Gym, the computer
-player, scenes, Kid mode, and the Tournament's neighbouring pitches). Read the note before changing
+player, scenes, Kid mode, the Tournament's neighbouring pitches, and races, the lanes of Speed
+Kubb's games). Read the note before changing
 the part it covers. `docs/SESSION.md` is the session's API, `docs/PITCH.md` the pitch's, `docs/RECORD.md`
 record mode's,
 `docs/VERSIONING.md` and `docs/DETERMINISM.md` the version rules and the reference

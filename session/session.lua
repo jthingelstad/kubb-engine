@@ -617,6 +617,12 @@ function session.new(o)
 	needTune()
 	o = o or {}
 	if o.mode == "kid" then error("new: Kid mode was removed in 2.1.1", 0) end
+	-- (4.0.0) a mode's game played as a race (docs/notes/races.md) is made by its definition
+	local raceDef = o.mode == "match" and o.variant ~= nil and tw.modes.get(o.variant) or nil
+	if raceDef and raceDef.race then
+		local r = raceDef.race.new(o)
+		if r then return r end
+	end
 	if o.variant == nil or o.mode ~= "match" then checkScene(o.scene) end
 	local s = setmetatable({}, Session)
 	s.kind = (o.mode == "match") and "match" or "practice"
@@ -2172,6 +2178,12 @@ end
 function session.restore(text, control, opts)
 	needTune()
 	local d = tw.web.snapshotTransfer.read(text)
+	-- (4.0.0) a race (docs/notes/races.md): its definition restores it, each lane as a match
+	if type(d) == "table" and type(d.race) == "table" then
+		local def = tw.modes.get(d.race.id)
+		if not (def and def.race) then error("restore: " .. tw.modes.refusal(d.race.id, d.race.rev), 0) end
+		return def.race.restore(d, control, opts)
+	end
 	local bad = tw.web.shape.snapshot(d, opts and opts.strict == true)
 	if bad then error("restore: " .. bad, 0) end
 	checkScene(d.opts.scene, d.opts.variant)

@@ -65,6 +65,8 @@ end
 
 for _, x in ipairs(list) do
 	local variant, game = x[1], x[2]
+	-- a race (everyone at once) has its own shared-pitch test: test_mode_speed_race.lua
+	if tw.modes.get(variant, game).play == "race" then goto continue end
 	test("two people play a whole match of " .. variant .. (game and " " .. game or "")
 		.. " on a shared pitch, and it replays", function()
 		local def = tw.modes.get(variant, game)
@@ -144,4 +146,5 @@ for _, x in ipairs(list) do
 		if def.facts then expect.truthy(next(f.seats.A) and next(f.seats.B)) end
 		expect.eq(tw.web.badgefacts.of({ setup = setup, log = log, h0 = h0, date = "2026-12-21", where = "pitch" }).ok, false)
 	end)
+	::continue::
 end

@@ -1,0 +1,461 @@
+-- King Race (Speed Kubb's first game; docs/notes/races.md): two lanes at once through the
+-- session API. Lanes commute (every order of the same lane actions gives one hash), a
+-- refused action is applied again unchanged, near ties go to the earlier king, a player
+-- who leaves or goes quiet, save and restore, rebuild from the log, and seeded races at
+-- every level that always finish.
+import "session/api"
+import "tests/lua/session/helpers"
+tw.web.session.useTune("pointer")
+local session, json, trust, autothrow = tw.web.session, tw.web.json, tw.web.trust, tw.autothrow
+local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
+
+local function race(o)
+	o = o or {}
+	local A = o.A or { name = "Alex", key = "m1" }
+	local B = o.B or { name = "Sam", level = "beginner" }
+	local cpu = {}
+	if o.cpuA then cpu[#cpu + 1] = "A" end
+	if o.cpuB ~= false then cpu[#cpu + 1] = "B" end
+	return session.new { mode = "match", seed = o.seed or 5, start = START, variant = "speed", scene = "speedway",
+		teams = { A = { name = A.name, players = { A } }, B = { name = B.name, players = { B } } }, cpu = cpu }
+end
+
+-- A person's throw in lane L at time t: the computer's choice for the set-up thrown as a
+-- person's action (helpers' scriptedAction), with the race's fields.
+local function personThrow(r, L, t, seed)
+	local s = r.lanes[L]
+	local a = scriptedAction(s, autothrow.rng(seed * 31 + s.throws), 1)
+	a.lane, a.t = L, t
+	return json.decode(json.encode(a))
+end
+
+-- Play a person in lane A against the computer in B: the person throws `gap` ms after each
+-- result is known, the computer at its own pace; the person marks when the race needs it.
+-- Returns the log [{ a, from }].
+local function playPerson(r, gap, seed, leaveAt)
+	local log = {}
+	local function take(a, from)
+		local x = r:apply(a)
+		expect.truthy(x.ok, "taken: " .. tostring(x.why))
+		log[#log + 1] = { a = a, from = from, h = r:hash() }
+	end
+	for _ = 1, 400 do
+		if r.race.phase == "over" then break end
+		local rec = r.race.rec.A
+		local t
+		local laneOpen = rec.finish == nil and rec.out == nil
+		if laneOpen then t = rec.known + gap end
+		if laneOpen and leaveAt and t >= leaveAt then
+			for _, st in ipairs(r:cpuPlay { now = leaveAt }.steps) do log[#log + 1] = { a = st.a, from = "host", h = st.h } end
+			take({ type = "variant", act = "leave", lane = "A", t = math.max(leaveAt, rec.clock) }, "m1")
+			laneOpen = false
+		end
+		local until_ = laneOpen and math.min(t, r.race.limit) or (r.race.limit + 10000)
+		for _, st in ipairs(r:cpuPlay { now = until_ }.steps) do log[#log + 1] = { a = st.a, from = "host", h = st.h } end
+		if r.race.phase == "over" then break end
+		if laneOpen and t <= r.race.limit then
+			if r.race.decided and t > r.race.decided and rec.clock < r.race.decided then
+				take({ type = "variant", act = "mark", lane = "A", t = t }, "m1")
+			else
+				take(personThrow(r, "A", t, seed), "m1")
+			end
+		elseif laneOpen then
+			take({ type = "variant", act = "mark", lane = "A", t = r.race.limit }, "m1")
+		end
+	end
+	return log
+end
+
+local function sameLanes(log)
+	local by = { A = {}, B = {} }
+	for _, e in ipairs(log) do
+		local L = e.a.lane or "x"
+		if by[L] then by[L][#by[L] + 1] = e end
+	end
+	return by
+end
+
+test("King Race is a game of Speed Kubb, and a race is two lanes of its own", function()
+	local r = race()
+	expect.eq(r.kind, "match")
+	expect.eq(#r.race.lanes, 2)
+	local n = r:need()
+	expect.eq(n.variant.id, "speed")
+	expect.eq(n.variant.game, "kingrace")
+	expect.eq(n.variant.limit, 300000)
+	expect.eq(n.variant.phase, "ready")
+	expect.eq(n.variant.lanes.A.left, 5)
+	expect.eq(n.kind, "throw")
+	expect.eq(n.lane, "A")
+	-- each lane has its own pieces: a throw in one leaves the other as it was
+	local bBefore = r.lanes.B:snapshot()
+	local x = r:apply(personThrow(r, "A", 0, 1))
+	expect.truthy(x.ok, x.why)
+	expect.eq(r.lanes.B:snapshot(), bBefore)
+	expect.eq(r.race.rec.A.batons, 1)
+	expect.truthy(r.race.rec.A.known > 0, "its result is known after it lands")
+	-- a Kubb scene is refused, and a race scene for Kubb
+	local ok = pcall(session.new, { mode = "match", variant = "speed", scene = "day", seed = 1, start = START })
+	expect.truthy(not ok, "Park is Kubb's")
+	ok = pcall(session.new, { mode = "match", scene = "speedway", seed = 1, start = START })
+	expect.truthy(not ok, "the Speedway is Speed Kubb's")
+end)
+
+test("a lane's own order: late, too soon, out of step and past the limit are refused", function()
+	local r = race()
+	local a1 = personThrow(r, "A", 1000, 2)
+	expect.truthy(r:apply(a1).ok)
+	local known = r.race.rec.A.known
+	local h = r:hash()
+	local again = r:apply(a1)
+	expect.eq(again.ok, false) -- the same action twice: out of order or out of step, never thrown twice
+	local soon = personThrow(r, "A", known - 1, 2)
+	expect.eq(r:apply(soon).why, "too soon")
+	local late = personThrow(r, "A", 999, 2)
+	late.t = 999
+	expect.eq(r:apply(late).why, "out of order")
+	local past = personThrow(r, "A", 300001, 2)
+	expect.eq(r:apply(past).why, "past the time limit")
+	expect.eq(r:apply({ type = "variant", act = "mark", lane = "Z", t = 5 }).why, "no such lane")
+	expect.eq(r:hash(), h)
+end)
+
+test("seeded races at every level always finish", function()
+	for _, lv in ipairs { "beginner", "club", "pro" } do
+		for seed = 1, 2 do
+			local r = race { seed = seed, A = { name = "Alex", level = lv }, B = { name = "Sam", level = lv }, cpuA = true }
+			r:cpuPlay {}
+			expect.eq(r.race.phase, "over")
+			expect.eq(r:need().kind, "over")
+			expect.truthy(r.race.winner == "A" or r.race.winner == "B", lv .. " has a winner")
+			local w = r.race.rec[r.race.winner]
+			expect.truthy(w.finish or r.race.how == "last" or r.race.how == "time", "won by a king, the last left or the time")
+			expect.truthy(#r:snapshot() < 64 * 1024, "a snapshot the pitch takes")
+		end
+	end
+end)
+
+test("a whole race, a person against the computer", function()
+	local r = race { seed = 11 }
+	local log = playPerson(r, 3000, 11)
+	expect.eq(r.race.phase, "over")
+	local n = r:need()
+	expect.eq(n.kind, "over")
+	expect.truthy(n.title == "King Race" and #n.lines == 2, "the end card")
+	local f = r:facts("A")
+	expect.eq(f.lanes, 2)
+	expect.truthy(f.batons > 0)
+	expect.eq(f.won, r.race.winner == "A")
+	expect.truthy(#log > 10, "a real race")
+end)
+
+test("two lanes' actions in every order give one hash", function()
+	local r0 = race { seed = 21 }
+	local start = r0:snapshot()
+	local log = playPerson(r0, 2500, 21)
+	local want = r0:hash()
+	local by = sameLanes(log)
+	-- random interleavings of the whole race, each lane in its own order
+	local rng = autothrow.rng(99)
+	for _ = 1, 6 do
+		local r = session.restore(start)
+		local i, j = 1, 1
+		while i <= #by.A or j <= #by.B do
+			local takeA = j > #by.B or (i <= #by.A and rng.next() < 0.5)
+			local e = takeA and by.A[i] or by.B[j]
+			if takeA then i = i + 1 else j = j + 1 end
+			local x = r:apply(e.a)
+			expect.truthy(x.ok, "taken in any order: " .. tostring(x.why))
+		end
+		expect.eq(r:hash(), want)
+	end
+	-- every interleaving of each lane's first three
+	local pre = { A = { by.A[1].a, by.A[2].a, by.A[3].a }, B = { by.B[1].a, by.B[2].a, by.B[3].a } }
+	local hashes = {}
+	local function walk(r, i, j)
+		if i > 3 and j > 3 then hashes[r:hash()] = true return end
+		if i <= 3 then local c = session.restore(r:snapshot()); expect.truthy(c:apply(pre.A[i]).ok); walk(c, i + 1, j) end
+		if j <= 3 then local c = session.restore(r:snapshot()); expect.truthy(c:apply(pre.B[j]).ok); walk(c, i, j + 1) end
+	end
+	walk(session.restore(start), 1, 1)
+	local n = 0
+	for _ in pairs(hashes) do n = n + 1 end
+	expect.eq(n, 1)
+end)
+
+test("an action refused for its seq is applied again unchanged, never thrown again", function()
+	local r = race { seed = 31 }
+	-- both lanes throw at once; the pitch logs B's first
+	local head = r:snapshot()
+	local mine = personThrow(r, "A", 2800, 31)
+	local client = session.restore(head)
+	expect.truthy(client:apply(mine).ok)             -- applied at once: its result shows
+	local laneAfter = client.lanes.A:snapshot()
+	local theirs = r:cpuNext("B")
+	theirs.t = 2700
+	theirs = json.decode(json.encode(theirs))
+	-- refused: back to the head, the other action, then its own again, the same action
+	client = session.restore(head)
+	expect.truthy(client:apply(theirs).ok)
+	expect.truthy(client:apply(mine).ok)
+	expect.eq(client.lanes.A:snapshot(), laneAfter)
+	-- every other client applied the log in that order
+	local other = session.restore(head)
+	other:apply(theirs)
+	other:apply(mine)
+	expect.eq(client:hash(), other:hash())
+end)
+
+-- Drive lane L alone as fast as it may, with the computer's throws, to its end; returns
+-- its actions (a person's lane: the scripted throw).
+local function alone(seed, L)
+	local r = race { seed = seed, cpuB = false }
+	local acts = {}
+	for _ = 1, 200 do
+		local rec = r.race.rec[L]
+		if rec.finish or rec.out then break end
+		local a = personThrow(r, L, rec.known, 7)
+		expect.truthy(r:apply(a).ok)
+		acts[#acts + 1] = a
+	end
+	return acts, r.race.rec[L]
+end
+
+test("both kings within a few ms: the earlier wins, either way round", function()
+	-- find a seed whose two lanes both clear the king
+	local seed, A, B, fa, fb
+	for s = 1, 40 do
+		local ra, ea = alone(s, "A")
+		local rb, eb = alone(s, "B")
+		if ea.finish and eb.finish then seed, A, B, fa, fb = s, ra, rb, ea.finish, eb.finish break end
+	end
+	expect.truthy(seed, "a seed where both lanes finish")
+	for _, gapUs in ipairs { 3000, -2000 } do
+		-- shift B's whole lane so its king falls gapUs after A's
+		local shift = (fa + gapUs - fb) // 1000
+		local sa, sb = 0, shift
+		if shift < 0 then sa, sb = -shift, 0 end
+		local log = {}
+		for _, a in ipairs(A) do local c = json.decode(json.encode(a)); c.t = c.t + sa; log[#log + 1] = c end
+		for _, a in ipairs(B) do local c = json.decode(json.encode(a)); c.t = c.t + sb; log[#log + 1] = c end
+		table.sort(log, function(x, y) if x.t ~= y.t then return x.t < y.t end return x.lane < y.lane end)
+		local r = race { seed = seed, cpuB = false }
+		for _, a in ipairs(log) do
+			if r.race.phase ~= "over" then expect.truthy(r:apply(a).ok) end
+		end
+		expect.eq(r.race.phase, "over")
+		local dt = r.race.rec.B.finish - r.race.rec.A.finish
+		expect.truthy(math.abs(dt) < 5000, "a photo finish: " .. dt .. " us apart")
+		expect.eq(r.race.winner, dt > 0 and "A" or "B")
+		expect.eq(r.race.how, "king")
+	end
+end)
+
+test("a player who leaves loses; one who goes quiet is closed out after the wait", function()
+	local r = race { seed = 41 }
+	playPerson(r, 3000, 41, 20000)
+	expect.eq(r.race.phase, "over")
+	expect.eq(r.race.winner, "B")
+	expect.eq(r.race.rec.A.out, "left")
+	expect.eq(r:facts("A").left, true)
+
+	-- quiet: the person never throws; the computer finishes, the race waits, the host closes
+	local q = race { seed = 42, B = { name = "Sam", level = "pro" } }
+	local now = 0
+	while not q.race.rec.B.finish and now < 300000 do now = now + 1000; q:cpuPlay { now = now } end
+	expect.truthy(q.race.rec.B.finish, "the computer finished")
+	expect.eq(q.race.phase, "photo")
+	expect.eq(q:need().variant.phase, "photo")
+	expect.eq(q:need().variant.leader, "B")
+	local T = q.race.decided
+	expect.eq(q:apply({ type = "variant", act = "close", t = T + 1000 }).why, "too soon")
+	local c = q:closeDue(T + q.game.closeWait)
+	expect.truthy(q:apply(c).ok)
+	expect.eq(q.race.phase, "over")
+	expect.eq(q.race.winner, "B")
+end)
+
+-- A baton thrown straight at the king, as a person's (the plan solved for the king, a clean
+-- hand): with the five standing, the king down early.
+local function kingThrow(r, L, t, arc)
+	local throw = tw.web.throw
+	local s = r.lanes[L]
+	local ts, k = s.ts, s.m.game.king.pose
+	local q = { level = autothrow.cpuLevel("pro"), surface = s.setup.surface, law = s.setup.law, projectile = "baton",
+		px = k.x, py = s.setup.lineY, tx = k.x, ty = k.y, release = arc }
+	local sol = autothrow.solve(q)
+	local sw = autothrow.swing(sol, autothrow.rng(1), 0, {})
+	local L0 = autothrow.release(q, sol, sw, { projectile = "baton", tilt = 0, setup = s.setup })
+	local c = { x = q.px, y = q.py, swivel = L0.swivel, loftDeg = L0.loft, speed = L0.speed, tumbleRate = L0.tumble,
+		tilt = L0.tilt, legal = L0.legal, plan = sol, swing = sw, launch = L0, on = "king", tip = L0.tip }
+	throw.showAim(ts, c)
+	local launch, how = throw.cpuLaunch(ts, c)
+	ts.playerX, ts.playerY = c.x, c.y
+	local a = json.decode(json.encode(s:throwAction(launch, how, { back = sw.back, stop = sw.releaseAngle, verdicts = launch })))
+	a.lane, a.t = L, t
+	return a
+end
+
+test("an early king loses at once", function()
+	local r = race { seed = 3 }
+	expect.truthy(r:apply(kingThrow(r, "A", 1200, 38)).ok)
+	expect.eq(r.race.rec.A.out, "early")
+	expect.eq(r.race.decided, 1200)
+	expect.eq(r:need().variant.events[1].kind, "earlyKing")
+	-- B has not shown it got to 1.2 s: a photo until it does
+	expect.eq(r.race.phase, "photo")
+	r:cpuPlay { now = 1300 }
+	expect.eq(r.race.phase, "over")
+	expect.eq(r.race.winner, "B")
+	expect.eq(r.race.how, "last")
+	expect.eq(r:facts("A").earlyKing, true)
+	-- in either order: B's first throw before A's early king, or after
+	local q = race { seed = 3 }
+	local b = q:cpuNext("B")
+	expect.truthy(q:apply(b).ok)
+	expect.truthy(q:apply(kingThrow(q, "A", 1200, 38)).ok)
+	local z = race { seed = 3 }
+	expect.truthy(z:apply(kingThrow(z, "A", 1200, 38)).ok)
+	expect.truthy(z:apply(b).ok)
+	expect.eq(q:hash(), z:hash())
+end)
+
+test("save and restore mid-race, and rebuild from the log", function()
+	local r = race { seed = 51 }
+	local start = r:snapshot()
+	local log = playPerson(r, 2800, 51)
+	expect.eq(r.race.phase, "over")
+	-- a restore of every tenth state carries on to the same end
+	local mid = race { seed = 51 }
+	for i, e in ipairs(log) do
+		expect.truthy(mid:apply(e.a).ok)
+		if i % 10 == 0 then
+			local back = session.restore(mid:snapshot(), nil, { strict = true })
+			expect.eq(back:hash(), mid:hash())
+			mid = back
+		end
+	end
+	expect.eq(mid:hash(), r:hash())
+	-- rebuilt from its start and log under the pitch's checks
+	local entries = {}
+	for i, e in ipairs(log) do entries[i] = { a = e.a, from = e.from, h = e.h } end
+	-- the scripted person throws are not ones a dial makes (helpers), so the dial check is off
+	local s, out = trust.rebuild { start = start, log = entries, ctx = { host = "host" }, check = false }
+	expect.truthy(out.ok, "rebuilt: " .. tostring(out.why) .. " at " .. tostring(out.refusedAt or out.differsAt))
+	expect.eq(out.hash, r:hash())
+	expect.eq(out.over, true)
+	-- someone else's lane is not theirs to throw in
+	local r2 = race { seed = 52 }
+	local a = personThrow(r2, "A", 0, 1)
+	local why = trust.sender(r2, a, "m9", { host = "host" })
+	expect.truthy(why, "a stranger's throw is refused")
+	expect.eq(trust.sender(r2, a, "m1", { host = "host" }), nil)
+	local cpu = r2:cpuNext("B")
+	expect.eq(trust.sender(r2, cpu, "host", { host = "host" }), nil)
+	local forged = json.decode(json.encode(cpu))
+	forged.t = forged.t - 500
+	local fr = trust.apply(r2, forged, { from = "host", ctx = { host = "host" }, check = true })
+	expect.eq(fr.ok, false)
+end)
+
+test("a frame throws in the person's lane and the computer's when they are ready", function()
+	local r = race { seed = 61 }
+	r:setControl { lanes = { "A", "B" }, cpu = true }
+	local out = r:frame { dt = 1 / 60, now = -500 }
+	expect.eq(#out.actions, 0)
+	expect.eq(r:need().variant.phase, "countdown")
+	local sent = {}
+	for f = 0, 60 * 20 do
+		local o = r:frame { dt = 1 / 60, now = f * 1000 / 60 }
+		for _, a in ipairs(o.actions) do sent[#sent + 1] = a end
+	end
+	local lanes = {}
+	for _, a in ipairs(sent) do lanes[a.lane] = true end
+	expect.truthy(lanes.B, "the computer threw by itself")
+	-- every action it sent, applied by another client in that order, gives its hash
+	local other = race { seed = 61 }
+	for _, a in ipairs(sent) do expect.truthy(other:apply(a).ok) end
+	expect.eq(other:hash(), r:hash())
+end)
+
+-- Two people on a shared pitch, each throwing on the dial on their own client at the same time,
+-- each applying the other's actions under the pitch's checks; then the replay and the facts.
+test("two people race on a shared pitch, both throwing at once, and it replays", function()
+	import "pitch/api"
+	local lobby = tw.shared.lobby
+	local function member(id, name)
+		return { id = id, me = { name = name, level = "pro", engine = tw.engine.version, features = lobby.features() } }
+	end
+	local MEMBERS = { member("m1", "Alex"), member("m2", "Sam") }
+	local d = lobby.setPitch(nil, { variant = "speed" })
+	d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
+	local lu = lobby.lineup(d, MEMBERS)
+	local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
+	local a = session.newFromSetup(setup)
+	local start = a:snapshot()
+	local b = session.restore(start, nil, { strict = true, names = "check" })
+	a:setControl { lanes = { "A" }, cpu = true }
+	b:setControl { lanes = { "B" }, cpu = false }
+	local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
+	local clients = { { s = a, id = "m1", L = "A", arms = nil, n = 0 }, { s = b, id = "m2", L = "B", arms = nil, n = 0 } }
+	-- the dial's arm for one throw at the plan's power, short now and then so some miss
+	local function armsFor(s, short)
+		local sol = s.ts.sol
+		local back = (sol.powerLo + sol.powerHi) / 2 * (short and 0.7 or 1)
+		local arms = { 0, -5 }
+		local function sweep(from, to, dps)
+			local step = (to > from and 1 or -1) * dps / 60
+			local x = from
+			while x ~= to do
+				x = x + step
+				if (step > 0 and x > to) or (step < 0 and x < to) then x = to end
+				arms[#arms + 1] = x
+			end
+		end
+		sweep(-5, -back, 400)
+		sweep(-back, sol.release, 2400)
+		for _ = 1, 8 do arms[#arms + 1] = sol.release end
+		return arms
+	end
+	local log = {}
+	local frame = 0
+	while a.race.phase ~= "over" and frame < 60 * 320 do
+		frame = frame + 1
+		local now = math.floor(frame * 1000 / 60)
+		for k, c in ipairs(clients) do
+			local o = c.other or clients[3 - k]
+			local need = c.s:need()
+			local arm
+			if need.kind == "throw" and now >= c.s.race.rec[c.L].known then
+				if not c.arms then c.n = c.n + 1; c.arms, c.at = armsFor(c.s, c.n % 4 == 3), 1 end
+				arm = c.arms[c.at]
+				c.at = math.min(c.at + 1, #c.arms)
+			end
+			local out = c.s:frame { dt = 1 / 60, now = now, arm = arm }
+			for _, act in ipairs(out.actions) do
+				if act.type == "throw" and act.lane == c.L then c.arms = nil end
+				act = json.decode(json.encode(act))
+				local t = trust.apply(o.s, act, { from = c.id, ctx = ctx, check = true })
+				expect.truthy(t.ok, "the other client takes it: " .. tostring(t.why))
+				log[#log + 1] = { a = act, from = c.id }
+			end
+		end
+		expect.eq(a:hash(), b:hash())
+	end
+	expect.eq(a.race.phase, "over")
+	expect.eq(b.race.phase, "over")
+	local over = a:need()
+	expect.eq(over.kind, "over")
+	expect.truthy(a.race.rec.A.batons > 3 and a.race.rec.B.batons > 3, "both threw")
+	-- the pitch's log order replays to the same end, checked, and gives each seat its facts
+	local snap = a:snapshot()
+	local r = tw.web.replay.new { start = start, log = log, names = "check", checkCpu = true, checkThrows = true }
+	local info = r:finish()
+	expect.truthy(info.over and not info.differs and not info.forged and not info.outOfBounds, "the replay agrees")
+	expect.eq(r.s:hash(), a:hash())
+	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = snap, verify = true }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.eq(f.winner, a.race.winner)
+	expect.eq(f.seats.A.won, a.race.winner == "A")
+	expect.truthy(f.seats.B.batons > 0)
+end)
