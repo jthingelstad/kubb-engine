@@ -39,11 +39,12 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.3.1)
+## Taking the newest release (v3.3.2)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.1)
-for source and golden fixtures. From 3.3.0, read [3.3.1](#331): a patch, nothing to change.
-From 3.2.0, read [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.2)
+for source and golden fixtures. From 3.3.0 or 3.3.1, read [3.3.2](#332) and [3.3.1](#331):
+patches, nothing to change beyond the sync (the Playdate may adopt the `handheld` profile).
+From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
 3.2 (the web's docs/ENGINES.md "Engines 3.2 and 3.3 together"). From earlier, the
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
@@ -51,13 +52,13 @@ API changes.
 
 ## 3.3.2
 
-Not yet tagged. A patch: no golden hash moved, so 3.3.2 plays every match as 3.3.1 does.
+A patch: no golden hash moved, so 3.3.2 plays every match as 3.3.1 does.
 `core/world.lua` is reorganised into named stages with the same results. New: tune profiles,
 `core/profile`.
 
 - **Web, Apple, Android:** nothing to do beyond the sync. `core/profile`, `core/carrycache` and
   `core/raisecache` are new files in the bundle; no full client loads them.
-- **Playdate (when it takes the tag):** replace what `source/device/enginetune.lua` writes into
+- **Playdate:** replace what `source/device/enginetune.lua` writes into
   the engine with one call after its imports, `import "core/profile"` then
   `tw.profile.use("handheld")`. That covers `cpu.raising.pro`, `cpu.tune.king.step`,
   `names.max`, the carry cache and the raise cache. Then delete `device/carrycache.lua`,
