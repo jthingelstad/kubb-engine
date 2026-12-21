@@ -39,6 +39,18 @@ text keys. Every fixed text in it, in a `how` and in an `m.text` is listed in th
 `g.variant.wait = "A"` or `"B"` says that side owes an action of the mode before anything is
 thrown: `need()` is then `{ kind = "variant", side, cpu, local, variant }`.
 
+### Whose turn it is, from a snapshot
+
+A service that runs no engine reads the side a match waits on from the snapshot's JSON, the first
+of these that holds (`test_mode_shared.lua` keeps it equal to `need().side`):
+
+1. `save.game.phase` is `"over"`: nobody.
+2. `togo` is there: the one side a person plays with neither `togo[side]` nor `togo.commits[side]`;
+   nobody while both owe. A side in `opts.cpu`, or of computer players only, owes none.
+3. `save.game.phase` is `"raise"` or `"punish"`: `save.game.defender`.
+4. `save.game.variant.wait`, when it is `"A"` or `"B"`.
+5. `save.game.attacker`.
+
 ## What a client does
 
 - `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, games? }`.
