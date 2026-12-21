@@ -59,6 +59,10 @@ docs/VERSIONING.md "Playing together").
   `tools/drillaim.lua`, a tool's table). No engine module loaded it, so nothing calls for it;
   the sync removes the file and the check reads the new manifest. A client that lists the
   engine's files by hand drops it.
+- **Optional, every full client: diff your wrappers against `engine.json`'s `calls`.** Each is
+  `{ name, namespace?, since }`, `name` the method as passed to `kubbCall`. A wrapper the list
+  lacks is a call the engine does not answer; a call the list has and the client lacks is one
+  it may not need. Within a major the list only grows and a call's `since` never changes.
 - **Playdate:** the core's comments only; nothing to do.
 
 ## 3.3.0

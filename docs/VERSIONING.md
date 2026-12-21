@@ -37,6 +37,11 @@ For 3.2, web and Apple carry only 3.2. See the
   `tests/golden/core-hashes.json` (the core's defaults, what the Playdate plays), under
   wasmoon and every hash matches: comments, docs, tools, tests, refactors that give the same numbers.
 
+What clients call is data since 3.3.1: `engine.json`'s `calls`, every method `kubbCall`
+answers with the release it arrived in (`since`; tools/calls.mjs). `make manifest-check` holds
+it: within a major the list only grows and a call's `since` never changes, against the base and
+the newest release it contains. Only a major removes a call.
+
 A served look (docs/SESSION.md "Look", since 1.13.12) is no part of the version: it is data
 a host lays over the engine's paint, it moves no hash, and recolouring a scene or a set from
 the web needs no release. A change to the bundled paint itself (core/palette, core/wood's

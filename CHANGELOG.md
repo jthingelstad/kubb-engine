@@ -20,8 +20,8 @@ the tagged commit's.
 
 - **Throws** as 3.3.0: no golden hash moved.
 - **Shares a match with** 3.3.x.
-- **For clients** nothing to change: the sync drops `tune/drillaim.lua`; see
-  [docs/CLIENTS.md](docs/CLIENTS.md#331).
+- **For clients** nothing to change: the sync drops `tune/drillaim.lua`, and `engine.json`
+  lists every call (`calls`) to diff wrappers against; see [docs/CLIENTS.md](docs/CLIENTS.md#331).
 
 Maintenance, no change to play. `tune/drillaim.lua` leaves the bundle for
 `tools/drillaim.lua`: no engine module had read it since 3.2, whose plan reads
@@ -34,6 +34,16 @@ release rests. The eighteen world switches marked "development" that every full 
 on (`tune/faithful.lua`) are marked as such. `world.tune.islandSpeed`, at 0 in every tune and
 so never acting, is removed (`tools/physdump.lua`, which takes `--web` now for the faithful
 set, is bit-identical before and after, both ways).
+
+**The calls as data.** `engine.json` has `calls`: every method `kubbCall` answers (162: 64 at
+the top, `snapshot` among them, and the pitch's, names', neighbours', record mode's, wood's,
+the look's and badges' namespaces; `room.` is the pitch's old spelling and not listed again),
+each `{ name, namespace?, since }`. `since` was seeded by probing every `v*` tag
+(`tools/calls.mjs history`): the first release of the last unbroken run. `make manifest`
+writes the list from the engine (`tw.web.api.calls`), keeping each call's `since`;
+`make manifest-check` fails when it is not the engine's, and when a call of the base or the
+release it contains is gone, or its `since` changed, within a major. `wood.<name>` dispatches
+from a table now, with the same results and errors.
 
 ## 3.3.0 (2026-12-20)
 
