@@ -316,7 +316,16 @@ test("an early king loses at once", function()
 	expect.truthy(q:apply(kingThrow(q, "A", 1200, 38)).ok)
 	local z = race { seed = 3 }
 	expect.truthy(z:apply(kingThrow(z, "A", 1200, 38)).ok)
+	-- the computer's throw sent before the news is still its own, though it would mark now
+	expect.truthy(b.t > 1200)
+	expect.eq(z:cpuNext("B").act, "mark")
+	expect.truthy(z:raceCheck(b).ok, "checked in its own lane alone")
 	expect.truthy(z:apply(b).ok)
+	local forged = json.decode(json.encode(b))
+	forged.t = forged.t + 1
+	expect.eq(race { seed = 3 }:raceCheck(forged).ok, false)
+	expect.eq(race { seed = 3 }:raceCheck { type = "variant", act = "mark", lane = "B", t = b.t + 1 }.ok, false)
+	expect.truthy(race { seed = 3 }:raceCheck { type = "variant", act = "mark", lane = "B", t = b.t - 1 }.ok)
 	expect.eq(q:hash(), z:hash())
 end)
 
@@ -458,4 +467,74 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 	expect.eq(f.winner, a.race.winner)
 	expect.eq(f.seats.A.won, a.race.winner == "A")
 	expect.truthy(f.seats.B.batons > 0)
+end)
+
+test("a lane that finished is not out: one still racing beside it can still win", function()
+	local r = tw.speedRace.new(tw.modes.get("speed").kingrace, { mode = "match", variant = "speed", scene = "speedway",
+		seed = 9, start = START,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } },
+		variantOptions = { players = { { name = "Alex" }, { name = "Sam" }, { name = "Kim" } } } })
+	local rs = r.race
+	expect.eq(#rs.lanes, 3)
+	rs.rec.A.finish, rs.rec.A.clock = 100000 * 1000, 100000
+	rs.rec.B.out, rs.rec.B.outAt, rs.rec.B.clock = "early", 20000, 20000
+	rs.rec.C.clock = 30000
+	r:_decide()
+	expect.eq(rs.decided, 100000, "A's finish decides, not B's going out")
+	expect.eq(rs.phase, "photo")
+	rs.rec.C.out, rs.rec.C.outAt = "early", 40000
+	r:_decide()
+	expect.eq(rs.phase, "over")
+	expect.eq(rs.winner, "A")
+end)
+
+test("a host who may act for every lane throws in its own", function()
+	local r = race { A = { name = "Alex", key = "m1" }, B = { name = "Sam", key = "m2" }, cpuB = false }
+	r:setControl { sides = { "A", "B" }, cpu = true, me = "m2" }
+	expect.eq(r.mine, "B")
+	r:setControl { sides = { "A", "B" }, cpu = true, lane = "A" }
+	expect.eq(r.mine, "A")
+	r:setControl { sides = { "A", "B" }, cpu = true }
+	expect.eq(r.mine, "A", "no word of its own: the first person's lane")
+end)
+
+test("a sliced throw is recorded when its job finishes", function()
+	local function play(slice)
+		local r = race { seed = 77 }
+		r:setControl { lanes = { "A" }, cpu = true }
+		local other = race { seed = 77 }
+		local arms, at, n, done = nil, 1, 0, 0
+		for f = 1, 60 * 60 do
+			local now = math.floor(f * 1000 / 60)
+			local arm
+			if not r.slicing and r:need().kind == "throw" and now >= r.race.rec.A.known then
+				if not arms then
+					local sol = r.lanes.A.ts.sol
+					local back = (sol.powerLo + sol.powerHi) / 2
+					arms, at = { 0, -5 }, 1
+					for x = -5, -back, -400 / 60 do arms[#arms + 1] = x end
+					for x = -back, sol.release, 2400 / 60 do arms[#arms + 1] = x end
+					for _ = 1, 8 do arms[#arms + 1] = sol.release end
+				end
+				arm = arms[at]; at = math.min(at + 1, #arms)
+			end
+			local out = r:frame { dt = 1 / 60, now = now, arm = arm, slice = slice or nil }
+			for _, a in ipairs(out.actions) do
+				if a.lane == "A" and a.type == "throw" then arms = nil; n = n + 1 end
+				expect.truthy(other:apply(json.decode(json.encode(a))).ok)
+			end
+			if out.later then
+				expect.truthy(r.slicing, "no second throw while the first is in flight")
+				local res = out.later()
+				done = done + 1
+				expect.truthy(res.need and res.recording)
+			end
+			if n >= 3 and not r.slicing then break end
+		end
+		expect.truthy(n >= 3, "threw on the dial")
+		expect.eq(r:hash(), other:hash())
+		if slice then expect.eq(done, n) end
+		return r:hash()
+	end
+	expect.eq(play(true), play(false), "sliced or not, one race")
 end)

@@ -88,7 +88,7 @@
     "modes/power/mode.lua": "990bb745bf2360e785baf9f5c3e24432776e13377542fac1404748df8f1543c4",
     "modes/power/numbers.lua": "47997eb97fd8b78a26b557295675b5fca2b088f20272d54ca238cba3e084eb95",
     "modes/speed/mode.lua": "d020eda09fc611ac958d6f66bceda7eb25873b9d9bdf6c0f5428fbbaed7bd8c8",
-    "modes/speed/race.lua": "b2e0ea22964453756448b29dfbf9af9ec02e67ce2577db0c5446312ec72d290d",
+    "modes/speed/race.lua": "46f5f122d728f615c4c76b92d25dd323612e630fa6b47323c46af0c02cf36420",
     "pitch/api.lua": "1a87153abc6d552c834b4dd4b51e7d587f070f8fcd3311b4f7a32c65626c6070",
     "pitch/engines.lua": "752a5406beff7836096857c664501c4cb21df82f990c72514cb45e8364b9aa27",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -129,7 +129,7 @@
     "version.lua": "9c85e3f9fbdd8f047b9595b2d313730c088876e1a6ded665305a426919dcb1de"
   },
   "bundle": {
-    "sha256": "f07f09834561b7b7791c80aa3705a90eb0a340858c6b090e2543afc3f00c6449"
+    "sha256": "b6bc6641750363bf5f0cff967e47da1bd5f13882c873c4043fe5ea77f46d9a76"
   },
   "calls": [
     {

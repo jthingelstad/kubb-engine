@@ -27,6 +27,11 @@ kubb fell, finishes, who is out, and the result. Lanes are named `A`, `B`, `C`, 
 order: a 1v1 is lanes `A` and `B`, the sides' players. Any number of lanes, first played
 with two.
 
+A client's own lane comes from `setControl`: `lane`, else the seat whose key is `me` (a
+host's control from the pitch lists every side, so a client passes its member id with it),
+else the first person's lane it may act in. A sliced throw (`frame { slice }`) is recorded
+by the race when its `later` runs, and the lane throws nothing more until then.
+
 ## Actions
 
 A lane's action is a lane session's action with two fields more:
