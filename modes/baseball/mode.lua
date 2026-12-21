@@ -155,6 +155,57 @@ function def.over(s)
 	return { winner = won, how = HOWTEXT[g.how], title = title, lines = lines }
 end
 
+-- ---------- what a finished game says of a seat ----------
+
+-- For chips and badges, flat, with session/badgefacts's names where the two games share a
+-- fact. nil until the game is over. `vsBot` is the computer's level, absent against a
+-- person; `behind` the most runs it trailed by, won or lost; `field` and `base` kubbs and the
+-- `most...` with one baton are read from the turn's record, one turn a half.
+function def.facts(s, sd)
+	local g = s.m.game
+	local v = g.variant
+	if g.phase ~= "over" then return nil end
+	local opp, b = other(sd), v.box[sd]
+	local out = { side = sd, away = sd == v.away, result = g.winner == sd and "won" or "lost", how = g.how,
+		resigned = g.how == "resigned" and g.winner ~= sd, innings = v.inning,
+		batons = b.batons, hits = b.hits, runs = b.runs, kings = b.kings, strikeouts = b.strikeouts, left = b.left,
+		against = v.box[opp].runs, walkoff = g.how == "walkoff" and g.winner == sd,
+		throwoff = v.throwoff ~= nil, throwoffRounds = v.throwoff and v.throwoff.round or 0,
+		shutout = g.how ~= "resigned" and g.winner == sd and v.box[opp].runs == 0,
+		biggestInning = 0, scoreless = 0, behind = 0, field = 0, base = 0, mostField = 0, mostBase = 0 }
+	if not tw.match.hasPerson(s.m, opp) then
+		out.vsBot = tw.match.strongestLevel(s.m, opp) or (s.opts and s.opts.computer) or tw.autothrow.tune.level
+	end
+	-- the line, the half a side resigned in with it
+	local line = baseball.view(g, nil).line
+	local mine, theirs = 0, 0
+	for i = 1, baseball.INNINGS do
+		local a, h = line[v.away].innings[i], line[other(v.away)].innings[i]
+		local me, them = sd == v.away and a or h, sd == v.away and h or a
+		if me then
+			out.biggestInning = math.max(out.biggestInning, me)
+			if me == 0 then out.scoreless = out.scoreless + 1 end
+		end
+		-- a deficit is deepest as the other side's half ends: home trails after the top,
+		-- away after the bottom
+		if sd == v.away then mine = mine + (me or 0) end
+		theirs = theirs + (them or 0)
+		out.behind = math.max(out.behind, theirs - mine)
+		if sd ~= v.away then mine = mine + (me or 0) end
+	end
+	for n = 1, math.min(#g.sheet.turns, 2 * baseball.INNINGS) do
+		local t = g.sheet.turns[n]
+		if t.side == sd then
+			for _, x in ipairs(t.batons) do
+				local f, k = tw.notation.batonParts(x.token)
+				out.field, out.base = out.field + f, out.base + k
+				out.mostField, out.mostBase = math.max(out.mostField, f), math.max(out.mostBase, k)
+			end
+		end
+	end
+	return out
+end
+
 -- ---------- a restored game ----------
 
 local PHASES = { choose = true, play = true, throwoff = true, over = true }
