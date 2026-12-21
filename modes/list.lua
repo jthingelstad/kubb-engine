@@ -2,3 +2,4 @@
 -- outside a mode's folder that names it. Each file calls tw.modes.define (core/modes).
 -- Removing a mode is deleting its folder, its tests and its line here.
 import "core/modes"
+import "modes/baseball/mode"

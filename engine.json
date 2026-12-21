@@ -80,7 +80,9 @@
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
     "core/wood.lua": "e374a509ac553568a41f6396f6b19d3efc6d2c77ce9963a16fd7ecb15abef701",
     "core/world.lua": "e24c5d34feb61c632ab84131d26ed28caf86d8eeddf4388509f1313ba3b4c1ba",
-    "modes/list.lua": "b5d39881eeff7dacde792528e3933d485c56cbcc51a1c2f4139bb40914d0bb0b",
+    "modes/baseball/mode.lua": "e2a4602c64352e70a41ecedd18655449e0d19a2ca876cd97b82238029709f19a",
+    "modes/baseball/rules.lua": "86913b3e5effd606d2d8a19cb1cdd5e6c3e487491eb40cdb8577dffdb7c5ceda",
+    "modes/list.lua": "8276178f27a53b18ed3eedb70f836fe619be502edf33cf5740145770ec1c8f7f",
     "pitch/api.lua": "1a87153abc6d552c834b4dd4b51e7d587f070f8fcd3311b4f7a32c65626c6070",
     "pitch/engines.lua": "752a5406beff7836096857c664501c4cb21df82f990c72514cb45e8364b9aa27",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -121,7 +123,7 @@
     "version.lua": "4b0adafe59f32c32e746e31799b88890ea711595a76c8a6353c6ff3bf6b5e84d"
   },
   "bundle": {
-    "sha256": "17bbd3f856f62a3483d8145179bcbec221f2b2b11269eb1c92ce8b3b5b6e5678"
+    "sha256": "202f7dfb75a59cd1b02ae07e29d9eebe85da330687db41f6b19a8b9ec30f3fef"
   },
   "calls": [
     {
@@ -884,5 +886,11 @@
       "since": "1.13.5"
     }
   ],
-  "modes": []
+  "modes": [
+    {
+      "id": "baseball",
+      "rev": 1,
+      "preview": true
+    }
+  ]
 }

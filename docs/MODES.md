@@ -57,6 +57,10 @@ never migrated.
 
 `engine.json`'s `modes` lists each mode in the bundle with its `rev` and `preview`.
 
+Its golden hashes are in `tests/golden/modes/<id>.json`, whole computer matches apart from
+Kubb's corpus. `node tests/golden/modes.mjs --write <id>` records them, and refuses to move one
+until `rev` (or the engine's major.minor) has gone up; `tests/node/golden-modes.test.mjs` checks.
+
 ## A shared pitch
 
 A pitch is one mode's for life, one a side by default, and invite only. A client announces
