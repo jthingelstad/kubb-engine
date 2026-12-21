@@ -111,6 +111,15 @@ test("baseball: the filmed game, baton by baton, gives its line score", function
 	expect.eq(s.box.A.batons + s.box.B.batons, 98)
 	expect.eq(events(g), "strike half final")
 	expect.eq(def.shape(g), nil)
+	-- what it says of each seat
+	local m = { game = g, cpu = {}, lineup = { A = { { level = "pro", cpu = true, id = "x" } }, B = { { id = "y" } } } }
+	local brad, andy = def.facts({ m = m }, "A"), def.facts({ m = m }, "B")
+	expect.eq(brad.result, "lost"); expect.eq(brad.away, true); expect.eq(brad.runs, 11); expect.eq(brad.against, 13)
+	expect.eq(brad.kings, 1); expect.eq(brad.base, 10); expect.eq(brad.biggestInning, 4); expect.eq(brad.behind, 4)
+	expect.eq(andy.result, "won"); expect.eq(andy.biggestInning, 4); expect.eq(andy.behind, 3)
+	expect.eq(andy.base, 12); expect.eq(andy.mostField, 4); expect.eq(andy.mostBase, 1); expect.eq(andy.innings, 9)
+	expect.eq(andy.scoreless, 2); expect.eq(brad.scoreless, 3); expect.eq(andy.walkoff, false); expect.eq(andy.shutout, false)
+	expect.eq(andy.strikeouts, 3); expect.eq(brad.throwoff, false)
 end)
 
 -- ---------- batons ----------
@@ -325,6 +334,7 @@ test("baseball: a walk-off counts the whole throw and stops there", function()
 	inkast(g); clearFields(g)
 	throw(g, "B2")
 	expect.eq(g.phase, "over"); expect.eq(g.how, "walkoff"); expect.eq(g.winner, "B")
+	expect.eq(def.facts({ m = { game = g } }, "B").walkoff, true); expect.eq(def.facts({ m = { game = g } }, "A").walkoff, false)
 	expect.eq(g.variant.box.B.runs, 4); expect.eq(events(g), "run half final"); expect.eq(g.variant.innings.B[9], 2)
 	expect.eq(def.shape(g), nil)
 end)

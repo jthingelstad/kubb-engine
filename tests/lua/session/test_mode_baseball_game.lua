@@ -69,6 +69,9 @@ test("baseball: two computers play a whole game; it restores, replays and rebuil
 	expect.eq(need.kind, "over"); expect.eq(need.file, nil); expect.truthy(need.title); expect.truthy(#need.lines >= 2)
 	expect.eq(need.winner.winner, s.m.game.winner)
 	expect.eq(restored(s):hash(), s:hash())
+	local facts = tw.baseball.def.facts(s, s.m.game.winner)
+	expect.eq(facts.result, "won"); expect.eq(facts.vsBot, "club")
+	expect.eq(json.encode(tw.baseball.def.facts(restored(s), s.m.game.winner)), json.encode(facts))
 	local info = tw.web.replay.new({ setup = session.setupOf(start), log = log, names = "check", checkCpu = true,
 		h0 = session.fnv(start) }):finish()
 	expect.truthy(not info.differs, "the replay agrees")
