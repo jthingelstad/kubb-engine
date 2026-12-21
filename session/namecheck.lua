@@ -557,6 +557,15 @@ local function checkSnapshot(rep, d, from)
 	local session = tw.web.session
 	local ok, expanded = pcall(tw.web.snapshotTransfer.read, d)
 	d = ok and expanded or nil
+	-- (4.0.0) a race (docs/notes/races.md): every name is in its lanes, each a match's
+	-- snapshot, and restoring it holds each seat's names to its lane's
+	if type(d) == "table" and d.v == session.snapshotVersion and type(d.race) == "table" and type(d.lanes) == "table" then
+		local prefix, pids = (from == "" and "" or (from .. ".")), {}
+		for _, L in ipairs(list(d.race.lanes)) do
+			for id in pairs(checkSnapshot(rep, list(d.lanes)[L], prefix .. "lanes." .. tostring(L))) do pids[id] = true end
+		end
+		return pids
+	end
 	if type(d) ~= "table" or d.v ~= session.snapshotVersion or type(d.opts) ~= "table"
 		or type(d.save) ~= "table" or type(d.save.game) ~= "table" then
 		refuse(rep, from, nil, "snapshot", "not a snapshot of this version")

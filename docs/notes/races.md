@@ -1,0 +1,197 @@
+# Races: a lane each, everyone at once
+
+Since 4.0.0 (MODES.md "Races"). Kubb takes turns: one thrower, one pitch, one log. A race
+does not: every player throws at once, each on a pitch of their own, and the first to the
+goal wins. King Race (Speed Kubb's first game, `modes/speed/mode.lua`) is the first race;
+the hall of many pitches (a kubb you knock down stands up on someone else's baseline) is
+what the shape is built for. The race layer is `modes/speed/race.lua`; nothing in it knows
+King Race, and nothing outside `modes/speed/` knows races but the seams below.
+
+## A lane is an inner session
+
+A **lane** is one player's pitch: a whole `Session` (session/session.lua) of a match whose
+rules are the game's lane rules, made with `session.new` and kept, saved and restored as
+any match is. The lane's thrower is always its side `A` and throws at `B`'s baseline; its
+`B` is nobody's. King Race's lane is Kubb with the turn taken out: the six batons come back
+after every baton (`_afterBaton`), so the turn never ends, no kubb is ever thrown back in,
+and every throw is from the baseline. A king down with the five down ends the lane (`king`);
+a king down early ends it too (`king toppled early`). Aim, swing, the dial, the computer's
+throw, a recording and its playback are the lane session's own, unchanged: a client throws
+in its lane with exactly the calls it throws a Kubb baton with.
+
+The **race** is a session-shaped object over its lanes: `{ kind = "match", race, lanes }`. It
+answers the calls a client and the pitch make of a session (`need`, `view`, `apply`,
+`frame`, `snapshot`, `hash`, `setControl`, `cpuPlay`, the aim calls), routes a lane's action
+to its lane, and keeps the race's own state: the clock each lane has shown, when each base
+kubb fell, finishes, who is out, and the result. Lanes are named `A`, `B`, `C`, ... in seat
+order: a 1v1 is lanes `A` and `B`, the sides' players. Any number of lanes, first played
+with two.
+
+## Actions
+
+A lane's action is a lane session's action with two fields more:
+
+    { type = "throw", lane = "A", t = 41250, seq = 7, launch = {...}, ... }   a throw
+    { type = "variant", act = "mark", lane = "B", t = 98000 }                  "I am at t"
+    { type = "variant", act = "leave", lane = "B", t = 51000 }                 out of the race
+    { type = "variant", act = "close", t = 105000 }                            the wait is over
+
+- `t` is whole milliseconds since GO, the lane's own clock. `seq` is the lane's own throw
+  count (the lane session's `throws`), not the pitch's sequence.
+- A lane's actions come in its own order: `t` never goes back, a throw is not before the
+  lane's last result is known (below), and nothing is taken past the limit (5 minutes) or
+  after the lane is done. Each of these is a fact of the lane alone, so it refuses the same
+  whatever the other lanes have done.
+- `mark` says the lane got to `t` without finishing. Its client sends one by itself when
+  another lane's finish or early king needs it (below), and at the limit. `leave` puts the
+  lane out at `t` (a player who quits). `close` is the host's: the race is decided and the
+  wait for the lanes that have not answered is over.
+
+## Lanes commute
+
+Lanes touch only through cross events the game declares (below), so two lanes' actions
+commute: a lane's action changes its lane and the race's record of that lane, and the race's
+result is a function of the lanes' records alone (earliest finish, who is out, kubbs down at
+the limit), never of which message came first. Every interleaving of the same lane actions
+gives the same state and the same hash (`tests/lua/session/test_mode_speed_race.lua` plays
+two lanes' throws in every order).
+
+What follows for a client on the pitch (PROTOCOL.md `act`):
+
+1. It throws in its lane, applies the throw to its race at once (its own result shows with no
+   wait), and sends `act` with the pitch's next `seq` and the hash after.
+2. Another lane's action was logged first: refused `seq`. The client goes back to the head as
+   every client does on any refusal, applies the other action, and applies its own again:
+   **the same action, unchanged**, which gives the same lane state (lanes commute), so it is
+   never thrown again. Only `h` and `snap` are made again, then it sends again with the new
+   `seq`.
+3. The engine takes a lane's action even after the race is over (it changes that lane, never
+   the result), so no order of the log refuses what another order takes. The pitch takes
+   nothing after the action marked `over`: a client whose action it refuses for that drops
+   it; it could not have changed the result.
+
+A race-level `close` does not commute with lane actions and need not: it is the last action
+of a race, after which the pitch takes none.
+
+## Time
+
+- **GO** is the server's stamp on `start` plus the countdown (3 s, `countdown` in the view).
+  Each client reads its offset to the server's clock from the stamps it gets (`pong.ts`, every
+  frame's `ts`) and gives the race its clock (`setClock(ms since GO)`, negative in the
+  countdown). The clock is never in the snapshot: two clients a few ms apart hold the same
+  state.
+- **When a result is known**: a throw's result is known when the baton first touched
+  something, plus half a second to see what fell (`known = t + contact + 500`, at most the
+  throw's whole physics time). The lane's next throw may be released from then on: the
+  thrower never waits for the last wobble, nor for anyone else.
+- **The finish** of a lane is `t` plus the moment the baton struck the king, in microseconds:
+  `t * 1000 + hit`. A photo finish needs no rule of its own: two kings a few ms apart are
+  ordered by that number; the same microsecond is a dead heat (`winner = nil`, `how = "dead
+  heat"`).
+- **Checked against the stamps.** The pitch stamps each `act` with `ts`. A lane action's `t`
+  must not be earlier than its stamp's time since GO less an allowance for the trip (2 s):
+  a client cannot backdate a throw past what its connection explains. This needs the
+  stamps, which are not in the hash, so it is checked where the stamps are, with the log's
+  `ts` beside each action: `race.stampProblem(a, ts, go)` says why an action fails it, for
+  the api's check before chips and for a client that wants to show it. The computer's `t` is not a clock
+  reading at all: it is drawn from the seed (below), so every client checks it exactly.
+
+## When the race is over
+
+The race is **decided** at time `T` when a lane finishes at `T` or goes out at `T` with one
+lane left in it, and at the limit. It is **final** once every other lane that is still racing
+has shown it got to `T` (a throw or a `mark` with `t >= T`): only then can no earlier finish
+still be on its way. Until final the view's phase is `photo`, with the leader. A lane whose
+player has gone sends nothing, so after a wait (5 s of the server's stamps, `closeWait`) the
+host sends `close`, and the lanes that had not answered are taken to have not finished sooner.
+
+- 1v1: the first finish wins; an early king loses at once (the other lane wins at that `t`);
+  at the limit the most kubbs down wins, ties to whoever reached that count first.
+- Any number of lanes: lanes are ranked by finish, then (at the limit) by kubbs down and the
+  time each reached it, then out lanes, later out above earlier.
+
+## The computer races at a human pace
+
+A computer lane throws as soon as it could plus the time it takes to aim and swing, drawn
+from the seed: `t = known + think + swing`, `think` and `swing` from
+`rng(seed, 7, lane, throws)` at the level's pace (`modes/speed/mode.lua`, PACE). It is
+the computer's own throw at its level (`autothrow.choose`, the lane session's `cpuAction`),
+with that `t` on it. A host sends it once its clock reaches `t`; `cpuPlay { now }` plays every
+computer lane up to `now` (a test plays a whole race with `now` past the limit). Since its
+`t` comes from the seed, a computer throw is checked exactly, like Kubb's.
+
+## Snapshots, rebuild and replay
+
+The race's snapshot is one JSON: `{ v, engine, opts, throws, race, lanes = { A = <the lane
+session's snapshot table>, ... } }`. `opts` are the race's `newMatch` options, so
+`session.startCheck`, `setupOf` and `newFromSetup` work on it unchanged; `throws` is every
+lane's throws together (0 at the start). Each lane is restored with `session.restore` and so
+held to the shape a lane writes, and each seat's names must be its lane's. Two lanes of King
+Race are about 10 KB at the end of a race; the pitch takes 64 KB. Rebuild and replay apply the log in order through the race's `apply`, as for Kubb.
+
+## Cross events
+
+A game that lets lanes touch declares `cross(race, lane, action, result)`: after a lane's throw
+it returns events `{ to, at, ... }` for other lanes, to happen at their time `at` (later than
+the throw: the game sets a delay, so the event is in flight while the message is), and
+`deliver(race, lane, event)`, which changes the target lane's match. The target takes its
+events in order of `at`, then source lane, before its first action at or after `at`; the race
+then sets the lane's throw up again from its state alone, as a restore does.
+
+An event can come late: its target already acted past `at`, because the source lane's message
+was logged after the target's. Then the race is made again from its lanes' starts, every lane
+action played in order of time then lane, so every event is in place. For that a game with
+cross events keeps, in its state, each lane's start and every lane action (in order of time,
+whatever order they came in) and the events still to come. Lanes still commute: every order of
+the log ends in the state the time order gives. King Race declares none and keeps none of it.
+`test_mode_speed_cross.lua` races four lanes where a kubb you knock down stands back up on the
+next lane's baseline 1.5 s later, and plays its log in other orders, one with a lane's actions
+late, to the same hash.
+
+For the hall of many pitches this is the shape, not yet the size: a whole history in the state
+grows with the race. The next step there is to keep only what can still be rewound: a lane's
+state at the slowest other lane's clock plus the delay, and its actions since.
+
+## Seams in shared code
+
+The race needs these from `session/` and `pitch/` (engine-modes' lane), each a line or two
+that asks the definition and names no mode:
+
+- `session.new`: a mode with `race` (its definition's `race.new(o)`) makes the race, which
+  makes its lanes with `session.new` again (a lane's options name their lane, and `race.new`
+  returns nil for them, so the second call is a plain match).
+- `session.restore`: a snapshot with `race` is restored by the definition's `race.restore`
+  (before the shape check, which each lane then passes on its own).
+- `trust.sender` and `trust.apply`'s check: a session with `raceSender` / `raceCheck` answers
+  for itself (a lane's person sends that lane's actions, the host a computer lane's and the
+  close; a computer lane's action must be exactly the one it takes, a person's throw is held
+  to the dial in its lane).
+- `trust.rebuild`: the turn guard reads `s.m` only when there is one.
+- Still to do: `api.showAt` passing `a.lane`, so a client plays another lane's throw back
+  (the race's `showAt(t, lane)` takes it), and `pitch/seats.controlFor` giving a race the lanes
+  of this member's seats (a 1v1's lanes are its sides, so `sides` works today).
+
+## The calls a client makes
+
+- `new { mode = "match", variant = "speed", scene = "speedway", teams, cpu, seed, start }`:
+  a 1v1 is the two sides' players; `variantOptions = { players = [...] }` names 3 to 8.
+- `setClock(ms since GO)` as the clock runs, or `now` on each frame.
+- `frame { dt, now, ... }`: the local lane aims and throws as in Kubb; the result has
+  `actions`, every action this frame made (its throw, the computer's lanes' throws on the host,
+  a `mark`, the host's `close`), already applied here: send each, in order.
+- `apply(a)` for every action that comes from the pitch; `need()` is the local lane's throw
+  (`lane` names it), `wait` while its lane is done or not yet allowed, `over` at the end;
+  `need().variant` is the race's view (MODES.md "Speed Kubb", with `lane`, `leader`,
+  `decided`, `countdown`, and each lane's `clock`, `known`, `name` and `cpu`).
+- `view()` is the local lane's view with `lanes`, every other lane's pieces; `showAt(t, lane)`
+  plays a lane's last throw back.
+- `cpuPlay { now }` plays the computer's lanes up to `now` (and the close) where this client
+  throws for the computer.
+
+## What the pitch server needs
+
+Nothing new. Two lanes throwing at once is two players acting at once, which `seq` already
+handles; budgets: a person throws about every 4 s, so two lanes are near 30 actions a
+minute and four lanes near 60, under the pitch's 120; a 5 minute race is well under 3000
+actions; snapshots are far under 64 KB. A race's match runs over in minutes, so a missing
+player is handled by `close`, not the pitch's 10 minute abandonment.
