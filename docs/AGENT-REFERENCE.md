@@ -37,6 +37,12 @@ folders skips the jobs and `validate` passes at once.
   `src/net/lobby.js`, `seats.js` and `sync.js`, which are now wrappers over it, so the Lua
   is the source of truth. Its deliberate differences from the JavaScript the vectors were
   recorded from are listed in docs/PITCH.md; any other difference is a bug.
+- `core/profile` (since 3.3.2): named tune profiles a client chooses once at setup
+  (`tw.profile.use(name)`), so a client never writes into the engine's tables. `handheld` is
+  the Playdate's: three cheaper computer and name settings, and the caches `core/carrycache`
+  and `core/raisecache` in front of `flight.speedForCarry` and raising's checks. No profile is
+  the default and what the goldens play; `tests/lua/test_profile.lua` checks every field a
+  profile names and that each cache gives the engine's own answers.
 - `core/record` and `session/record`: record mode, a real game scored throw by throw
   (Kubb: Pitchside), behind `kubbCall("record.<name>")` (since 1.1.0; docs/RECORD.md). It
   counts as pk-kubb-score's `kubb.js` counts and warns instead of refusing; it is not
