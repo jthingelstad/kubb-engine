@@ -20,6 +20,15 @@ every hook, and `test_modes.lua` beside it plays it through the session, a repla
 - The key is `variant` in code, on the wire and in storage (`mode` already means other
   things). Players see the word "mode" and the definition's `name`.
 
+## Several games in one mode
+
+A mode of several games lists them in `games`, the first the default, each with its own fields and
+hooks over the mode's (`play`, `seats`, `togo`, `Game`, `options`, `facts` and the rest). The mode's
+name, `rev` and scenes are shared. A match names its game in `game` beside `variant`: in the match's
+options, `g.variant.game`, the view (with `gameName`), a pitch's document and `modeFacts`. It is always
+written, so a list may change its order; a mode of one game never has it. On a pitch the host picks it
+between games (`setOptions { game }`), and the picked game starts with its own options.
+
 ## State
 
 `g.variant = { id, rev, ... }` on the rules' game is the mode's whole state. It is in the
@@ -32,7 +41,7 @@ thrown: `need()` is then `{ kind = "variant", side, cpu, local, variant }`.
 
 ## What a client does
 
-- `modes` lists what the engine carries: `{ id, name, rev, preview, seats, scenes }`.
+- `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, games? }`.
 - `new { mode = "match", variant = "<id>", variantOptions?, scene?, ... }` starts one. Kubb's
   stacking and wind are dropped, and a scene of another mode, or of Kubb, is refused.
 - `need().variant` is the mode's view, with `id`, `rev` and `name`, on every need of the match.

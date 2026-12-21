@@ -36,6 +36,8 @@ Kubb, with the snapshot it always had but for the engine it names.
 only. START and `mayPlay` refuse, in words, a client without the mode or at another revision;
 `pitch.memberFeatures` is what a client announces.
 
+**Several games in one mode**: `games` in a definition, and the match option `game`.
+
 **A finished game's facts**: the mode's hook `facts`, and the call `modeFacts`, which plays a
 game again, checks it and gives each seat's. `engine.json` lists the bundle's `modes`.
 

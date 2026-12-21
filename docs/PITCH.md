@@ -85,6 +85,8 @@ or junk as a fresh lobby.
   variant?: "...",            since 4.0.0, a game mode's pitch: the mode's id, written once
                                                 (setPitch); absent: Kubb ("A game mode's pitch")
   variantOptions?: { ... },   since 4.0.0, the mode's own options (setOptions)
+  game?:    "...",            since 4.0.0, which of the mode's games, for a mode of several;
+                                                absent: its first (setOptions)
   series?:  { of, games: [{ n, win }] },   since 1.13.1, only for best of 3, 5 or 7
   again?:   true,             since 1.13.1, between matches: PLAY AGAIN, the host starts
   open:     false | true,     true lists the pitch under Open games; since 3.0 the pitch's
@@ -446,13 +448,14 @@ engine carries. An engine that does not know the key keeps it, as any top-level 
   series, stacking, wind, throw to go option or bots' `computer` option. It is always invite
   only: `open` reads false, and `setAccess` and `openListing` give nothing.
 - **Options.** `setOptions { variantOptions }` takes the mode's own, whole, checked by the
-  mode. Every other option there is ignored. `optionRows(scene)` for a mode's scene has only
+  mode, and `game` one of its games, for a mode of several (its options then start again).
+  Every other option there is ignored. `optionRows(scene)` for a mode's scene has only
   the rows with a choice in them.
 - **Who may start.** Every player must announce `variant:<id>:<rev>` at the revision the
   host's engine plays, besides its major.minor. `startCheck` refuses with `why: "variant"`, a
   `text` to show and the players in `differ`; so does `mayPlay`, for a match whose setup
   names a mode or revision this engine does not have.
-- **The match.** `matchOptions` names `variant`, `variantRev` and `variantOptions`.
+- **The match.** `matchOptions` names `variant`, `variantRev`, `game` and `variantOptions`.
   `startMatch` gives nothing when the setup's mode is not the pitch's. `badges.facts` refuses
   a mode's match, so none counts toward Kubb's badges or records.
 

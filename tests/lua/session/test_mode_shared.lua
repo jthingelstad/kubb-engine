@@ -5,6 +5,7 @@
 import "session/api"
 import "pitch/api"
 import "tests/lua/session/testmode"
+import "tests/lua/session/testgames"
 tw.web.session.useTune("pointer")
 local json, session, trust, lobby = tw.web.json, tw.web.session, tw.web.trust, tw.shared.lobby
 local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
@@ -40,10 +41,18 @@ local function dial(s, short)
 	error("no release")
 end
 
-for _, variant in ipairs(tw.modes.ids()) do
-	test("two people play a whole match of " .. variant .. " on a shared pitch, and it replays", function()
-		local def = tw.modes.get(variant)
+local list = {}
+for _, id in ipairs(tw.modes.ids()) do
+	for _, e in ipairs(tw.modes.get(id).games or { {} }) do list[#list + 1] = { id, e.id } end
+end
+
+for _, x in ipairs(list) do
+	local variant, game = x[1], x[2]
+	test("two people play a whole match of " .. variant .. (game and " " .. game or "")
+		.. " on a shared pitch, and it replays", function()
+		local def = tw.modes.get(variant, game)
 		local d = lobby.setPitch(nil, { variant = variant })
+		if game then d = lobby.setOptions(d, { game = game }) or d end
 		d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
 		local lu = lobby.lineup(d, MEMBERS)
 		local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
@@ -95,14 +104,17 @@ for _, variant in ipairs(tw.modes.ids()) do
 		end
 		local over = a:need()
 		expect.eq(over.variant.name, def.name)
+		expect.eq(over.variant.game, game)
 		expect.eq(over.file, nil)
 		local snap = a:snapshot()
 		expect.eq(session.restore(snap, nil, { strict = true, names = "check" }):hash(), a:hash())
 		local r = tw.web.replay.new { setup = setup, h0 = h0, log = log, names = "check", document = true }
 		expect.truthy(not r:finish().differs, "the replay agrees")
 		expect.eq(r:document().variant, variant)
+		expect.eq(lobby.optionsOf(r:document()).game, game)
 		local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = snap, verify = true }
 		expect.truthy(f.ok, f.why or f.step)
+		expect.eq(f.game, game)
 		expect.eq(f.winner, a.m.game.winner)
 		if def.facts then expect.truthy(next(f.seats.A) and next(f.seats.B)) end
 		expect.eq(tw.web.badgefacts.of({ setup = setup, log = log, h0 = h0, date = "2026-12-21", where = "pitch" }).ok, false)

@@ -276,7 +276,7 @@ function badgefacts.of(d, verify)
 end
 
 -- A finished game of a mode, played again from a replay's inputs (4.0.0; docs/MODES.md):
--- { ok, variant, rev, scene, winner, how, seats = { A, B } }, each seat what the mode's
+-- { ok, variant, game?, rev, scene, winner, how, seats = { A, B } }, each seat what the mode's
 -- `facts` hook says of it, for its chips and badges, or `ok` false with `why` (or, with
 -- `verify`, the `step` that failed, as badges.verify). Kubb's match is refused: its facts
 -- are badges.facts.
@@ -293,7 +293,7 @@ function badgefacts.ofMode(d)
 	local hook = tw.modes.hook(g, "facts")
 	local seats = json.object {}
 	for _, side in ipairs { "A", "B" } do seats[side] = hook and json.object(hook(r.s, side) or {}) or json.object {} end
-	return { ok = true, variant = g.variant.id, rev = g.variant.rev, scene = r.s.opts.scene, winner = g.winner,
+	return { ok = true, variant = g.variant.id, game = g.variant.game, rev = g.variant.rev, scene = r.s.opts.scene, winner = g.winner,
 		how = g.how, seats = seats }
 end
 

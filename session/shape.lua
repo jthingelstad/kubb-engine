@@ -328,13 +328,14 @@ function shape.snapshot(d, strict)
 	local vid, gv = d.opts.variant, tbl(sv.game) and sv.game.variant or nil
 	local def = nil
 	if vid ~= nil or gv ~= nil then
-		if not tbl(gv) or gv.id ~= vid or gv.rev ~= d.opts.variantRev or gv.rev == nil then
+		if not tbl(gv) or gv.id ~= vid or gv.rev ~= d.opts.variantRev or gv.rev == nil or gv.game ~= d.opts.game then
 			return "the options and the game are not of one mode"
 		end
-		why = tw.modes.refusal(vid, gv.rev)
+		why = tw.modes.refusal(vid, gv.rev, gv.game)
 		if why then return why end
-		def = tw.modes.get(vid)
-	elseif d.opts.variantRev ~= nil or d.opts.variantOptions ~= nil then
+		def = tw.modes.get(vid, gv.game)
+		if def.game ~= gv.game then return "the game does not say which of the mode's it is" end
+	elseif d.opts.variantRev ~= nil or d.opts.variantOptions ~= nil or d.opts.game ~= nil then
 		return "a mode's options with no mode"
 	end
 	why = game(sv.game, def)

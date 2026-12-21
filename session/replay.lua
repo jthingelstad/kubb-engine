@@ -288,6 +288,7 @@ function startDoc(r, o)
 	local ids, members, players = o.ids or {}, {}, { A = {}, B = {} }
 	-- (4.0.0) a game mode's pitch, with the match's scene and its own options
 	local doc = opts.variant and lobby.setPitch(nil, { variant = opts.variant, scene = opts.scene }) or nil
+	if opts.game then doc = lobby.setOptions(doc, { game = opts.game }) or doc end
 	if opts.variantOptions then doc = lobby.setOptions(doc, { variantOptions = opts.variantOptions }) or doc end
 	for _, side in ipairs { "A", "B" } do
 		if side ~= cpu then
