@@ -52,10 +52,20 @@ API changes.
 ## 3.3.2
 
 Not yet tagged. A patch: no golden hash moved, so 3.3.2 plays every match as 3.3.1 does.
-`core/world.lua` is reorganised into named stages with the same results; there is no change
-to any call, field or file list.
+`core/world.lua` is reorganised into named stages with the same results. New: tune profiles,
+`core/profile`.
 
-- **Every client, the Playdate among them:** nothing to do beyond the sync.
+- **Web, Apple, Android:** nothing to do beyond the sync. `core/profile`, `core/carrycache` and
+  `core/raisecache` are new files in the bundle; no full client loads them.
+- **Playdate (when it takes the tag):** replace what `source/device/enginetune.lua` writes into
+  the engine with one call after its imports, `import "core/profile"` then
+  `tw.profile.use("handheld")`. That covers `cpu.raising.pro`, `cpu.tune.king.step`,
+  `names.max`, the carry cache and the raise cache. Then delete `device/carrycache.lua`,
+  `device/raisecache.lua` and their tests (the engine's `tests/lua/test_profile.lua` holds
+  them now), and the `enginefield` checks for fields only those touched. Its own
+  `autoRaising` (`apart` for a person's kubbs raised by RAISING: AUTOMATIC) is the game's, not
+  the engine's, and stays. The profile's values are the ones the Playdate sets today, so play
+  is unchanged.
 
 ## 3.3.1
 
