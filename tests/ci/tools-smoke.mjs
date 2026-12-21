@@ -40,6 +40,7 @@ const RUNS = [
   { name: 'releasecost', run: [NODE, 'tools/releasecost.mjs'] },
   { name: 'heliprobe', run: [LUA, 'tools/heliprobe.lua', '--n', '2', '--throws', '2'] },
   { name: 'batonvalue', run: [NODE, 'tools/batonvalue.mjs', 'tests/fixtures/batonvalue'] },
+  { name: 'calls', run: [NODE, 'tools/calls.mjs', 'list'] },
   { name: 'physfuzz', run: [LUA, 'tools/physfuzz.lua', '--n', '2'] },
   { name: 'realtiers', run: [NODE, 'tools/realtiers.mjs', 'tests/fixtures/games'] },
   { name: 'realgames', run: [NODE, 'tools/realgames.mjs', 'tests/fixtures/games', 'tests/fixtures/games'] },
