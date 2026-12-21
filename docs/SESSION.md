@@ -123,7 +123,7 @@ The golden hashes are recorded with `pointer`.
 
 ## The API
 
-Every method below is `kubbCall(name, JSON.stringify(args))` behind a wrapper. Results
+Every method below is `kubbCall(name, JSON.stringify(args))` behind a wrapper. The whole list, with the release each arrived in, is `engine.json`'s `calls` (since 3.3.1; `node tools/calls.mjs list`; docs/VERSIONING.md). Results
 are plain objects. The pitch's calls (`pitch.<name>`, `room.<name>` before 0.13) are in docs/PITCH.md, record mode's (`record.<name>`, since 1.1.0) in docs/RECORD.md. Angles are degrees unless named otherwise; times are seconds.
 
 ### Sessions

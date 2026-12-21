@@ -90,11 +90,17 @@ jobs:
     permissions:
       contents: read
     steps:
+      # full history and tags: the manifest check compares engine.json's calls with the base
+      # (HEAD^1 on a pull request) and the newest v* tag it contains (tools/calls.mjs)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
       - uses: ./.github/actions/setup
       - run: make -j"$(nproc)" --output-sync=target test-lua test-pitch test-node manifest-check refcheck names-check LUA=lua5.4 NODE=node
+        env:
+          GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
   # The session's Lua tests (make test-session), each file a process of its own, the
   # runner's cores at a time; files balanced by measured seconds into the shards (tests/ci/shard.mjs),

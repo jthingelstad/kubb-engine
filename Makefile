@@ -102,8 +102,10 @@ bundle:
 	"$(NODE)" tools/bundle.mjs
 
 # engine.json: a sha256 per engine Lua file and for the bundle, the version (checked
-# against version.lua). `make manifest` rewrites the hashes after an intended change;
-# `make manifest-check` (part of `make test`) fails on a mismatch.
+# against version.lua), and since 3.3.1 every call kubbCall answers with the release it
+# arrived in (tools/calls.mjs). `make manifest` rewrites the hashes and the calls after an
+# intended change; `make manifest-check` (part of `make test`) fails on a mismatch or on a call
+# of the base or its release gone within a major.
 manifest:
 	"$(NODE)" tools/manifest.mjs write
 

@@ -82,9 +82,9 @@
     "pitch/lobby.lua": "27035b09b1db8bf89e29a102f54791027ede9c8b3bf9ced773dfd1cd8f5ef549",
     "pitch/seats.lua": "dd3629e79b005681fe73ee2924b29f0599c7787aee77caf699a952199ea0af37",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
-    "session/api.lua": "02dc885129ae698b6b44a8aa77d708e99ee4a45c5af959914d4297ea4e28c832",
+    "session/api.lua": "37074f862d75ba634c1be65ae74fb13ff5e09e115c5e46e659d1e3dd38043489",
     "session/badgefacts.lua": "05399eeafb1a15d070c6294c696c56422ca98835210845f6e1c98717c4d24f70",
-    "session/badges.lua": "9957c1fadabf84eaad3db56ac9aecdb8d31817d740cdb411a1741d03e1e34181",
+    "session/badges.lua": "828477f2c3b5076bb7febec7e98b24f444a60ba0860d27748b394f01e5a943b9",
     "session/banter.lua": "e85a2cee6b9647d6728122717af90db7331370dfdad9d92363218a0f200a1ac1",
     "session/check.lua": "17824fd25d94d38b52daf9666d57f01b8a9df57045e5fa1111ebe8514c469880",
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
@@ -92,9 +92,9 @@
     "session/look.lua": "aba472941a209ef12dad38ac08ee8389131329d02dbfd6adedfbeb27bf5e4541",
     "session/namecheck.lua": "aef7eccb1b34ba0a4097d032ff67ba49a8e3148ec452992d14115a656135136b",
     "session/names.lua": "867c656a65e04642bc25af6196f419139f63e1b9a5d45a8a7a2cb2c008a07db3",
-    "session/neighbours.lua": "7f44b0369f639569b4eca431602cd2a8e1abec9b2e608d75cc8d35e192b488e2",
+    "session/neighbours.lua": "a42170e0c1897159c2cf8903aec934393fdba7dcb44be320b969a279cdbfd8b4",
     "session/projection.lua": "a591d76fb51a5103b5ddd95486bb1c02123af4e814b2ee71bd2eacf9bd4da278",
-    "session/record.lua": "e79351c336c74ed33f9c0a656a9732062b11566af39bc2007e8f1b329699cb20",
+    "session/record.lua": "550a23b2727d771704fc8aa48dfd57050f843992d3fc3aee6a271975c37db7f6",
     "session/recording.lua": "36e2c29d0e1ee5191bbdd2d997c577a68c14f823f4a7e1328652fbda05dafc10",
     "session/replay.lua": "351d4ef61ddaa4c59840268b35c001abf6c918e6cff27b476a7e253150444a96",
     "session/session.lua": "89ecfdc416334279d1dd31783fe75901453a53df564eff38339cd296c4127c5c",
@@ -116,6 +116,754 @@
     "version.lua": "bd69269d3dc94d426e208a21f7685da35524f849b76aadbe230d1ceab0d89abd"
   },
   "bundle": {
-    "sha256": "ec13047a2f6ef510c935b2576ed9f809f46b8c13015172a1b4c8d4fcf2cea862"
-  }
+    "sha256": "6756b7a38bf21dc819332ca165d6194594b913c9e1dbad75a872fd4b84da66cd"
+  },
+  "calls": [
+    {
+      "name": "advance",
+      "since": "1.7.0"
+    },
+    {
+      "name": "aim",
+      "since": "0.2.0"
+    },
+    {
+      "name": "aimState",
+      "since": "0.2.0"
+    },
+    {
+      "name": "apply",
+      "since": "0.2.0"
+    },
+    {
+      "name": "applyFrom",
+      "since": "1.5.0"
+    },
+    {
+      "name": "badges.adornment",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.count",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.diff",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.facts",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.list",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.season",
+      "namespace": "badges",
+      "since": "2.1.0"
+    },
+    {
+      "name": "badges.verify",
+      "namespace": "badges",
+      "since": "3.0.5"
+    },
+    {
+      "name": "banter",
+      "since": "3.2.1"
+    },
+    {
+      "name": "banterIds",
+      "since": "3.2.1"
+    },
+    {
+      "name": "checkPunish",
+      "since": "0.2.0"
+    },
+    {
+      "name": "checkStart",
+      "since": "0.7.2"
+    },
+    {
+      "name": "checkThrow",
+      "since": "0.7.2"
+    },
+    {
+      "name": "cpuPlay",
+      "since": "1.4.0"
+    },
+    {
+      "name": "engineVersion",
+      "since": "0.2.0"
+    },
+    {
+      "name": "finish",
+      "since": "1.7.0"
+    },
+    {
+      "name": "flight",
+      "since": "1.7.0"
+    },
+    {
+      "name": "frame",
+      "since": "0.2.0"
+    },
+    {
+      "name": "frameView",
+      "since": "0.2.0"
+    },
+    {
+      "name": "freshPlan",
+      "since": "0.2.0"
+    },
+    {
+      "name": "ground",
+      "since": "1.8.0"
+    },
+    {
+      "name": "hash",
+      "since": "0.2.0"
+    },
+    {
+      "name": "look.apply",
+      "namespace": "look",
+      "since": "1.13.12"
+    },
+    {
+      "name": "look.check",
+      "namespace": "look",
+      "since": "1.13.12"
+    },
+    {
+      "name": "look.doc",
+      "namespace": "look",
+      "since": "1.13.12"
+    },
+    {
+      "name": "look.make",
+      "namespace": "look",
+      "since": "1.13.12"
+    },
+    {
+      "name": "names.all",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.bot",
+      "namespace": "names",
+      "since": "2.1.0"
+    },
+    {
+      "name": "names.botName",
+      "namespace": "names",
+      "since": "3.0.3"
+    },
+    {
+      "name": "names.botRules",
+      "namespace": "names",
+      "since": "3.0.3"
+    },
+    {
+      "name": "names.check",
+      "namespace": "names",
+      "since": "0.13.4"
+    },
+    {
+      "name": "names.choices",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.extend",
+      "namespace": "names",
+      "since": "1.13.11"
+    },
+    {
+      "name": "names.fallback",
+      "namespace": "names",
+      "since": "2.1.0"
+    },
+    {
+      "name": "names.make",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.parts",
+      "namespace": "names",
+      "since": "2.1.0"
+    },
+    {
+      "name": "names.roll",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.spin",
+      "namespace": "names",
+      "since": "2.1.0"
+    },
+    {
+      "name": "names.step",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.tag",
+      "namespace": "names",
+      "since": "3.0.2"
+    },
+    {
+      "name": "names.tagRules",
+      "namespace": "names",
+      "since": "3.0.2"
+    },
+    {
+      "name": "names.themes",
+      "namespace": "names",
+      "since": "2.1.0"
+    },
+    {
+      "name": "names.typed",
+      "namespace": "names",
+      "since": "3.0.1"
+    },
+    {
+      "name": "names.typedRules",
+      "namespace": "names",
+      "since": "3.0.1"
+    },
+    {
+      "name": "names.valid",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "names.words",
+      "namespace": "names",
+      "since": "0.13.3"
+    },
+    {
+      "name": "need",
+      "since": "0.2.0"
+    },
+    {
+      "name": "neighbours.advance",
+      "namespace": "neighbours",
+      "since": "0.15.1"
+    },
+    {
+      "name": "neighbours.close",
+      "namespace": "neighbours",
+      "since": "0.15.1"
+    },
+    {
+      "name": "neighbours.open",
+      "namespace": "neighbours",
+      "since": "0.15.1"
+    },
+    {
+      "name": "neighbours.view",
+      "namespace": "neighbours",
+      "since": "0.15.1"
+    },
+    {
+      "name": "new",
+      "since": "0.2.0"
+    },
+    {
+      "name": "nudgeTarget",
+      "since": "0.2.0"
+    },
+    {
+      "name": "pitch.actorsFor",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.addComputer",
+      "namespace": "pitch",
+      "since": "0.17.0"
+    },
+    {
+      "name": "pitch.announce",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.asciiSize",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.backToLobby",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.carried",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.checkName",
+      "namespace": "pitch",
+      "since": "2.1.0"
+    },
+    {
+      "name": "pitch.cleanName",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.cleanOptions",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.commitAction",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.compareEngines",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.constants",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.controlFor",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.decide",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.engineFor",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.features",
+      "namespace": "pitch",
+      "since": "1.5.0"
+    },
+    {
+      "name": "pitch.houseNames",
+      "namespace": "pitch",
+      "since": "2.1.0"
+    },
+    {
+      "name": "pitch.isReplay",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.isSeat",
+      "namespace": "pitch",
+      "since": "0.17.0"
+    },
+    {
+      "name": "pitch.joinTeam",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.lineup",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.lobbyOf",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.matchOptions",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.mayAct",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.mayPlay",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.moveComputer",
+      "namespace": "pitch",
+      "since": "0.17.0"
+    },
+    {
+      "name": "pitch.name",
+      "namespace": "pitch",
+      "since": "2.1.0"
+    },
+    {
+      "name": "pitch.nextHost",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.openListing",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.optionLabel",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.optionRows",
+      "namespace": "pitch",
+      "since": "0.14.0"
+    },
+    {
+      "name": "pitch.optionsOf",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.pitchOf",
+      "namespace": "pitch",
+      "since": "3.0.0"
+    },
+    {
+      "name": "pitch.playingSide",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.pruneTeams",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.removeComputer",
+      "namespace": "pitch",
+      "since": "0.17.0"
+    },
+    {
+      "name": "pitch.replayOf",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.rider",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.sameControl",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.seriesOf",
+      "namespace": "pitch",
+      "since": "1.13.1"
+    },
+    {
+      "name": "pitch.setAccess",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.setComputerLevel",
+      "namespace": "pitch",
+      "since": "0.17.0"
+    },
+    {
+      "name": "pitch.setOptions",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.setPitch",
+      "namespace": "pitch",
+      "since": "3.0.0"
+    },
+    {
+      "name": "pitch.shownActor",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.sideOf",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.speakAs",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.startCheck",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.startMatch",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "pitch.teamIds",
+      "namespace": "pitch",
+      "since": "0.13.0"
+    },
+    {
+      "name": "reasons",
+      "since": "1.5.0"
+    },
+    {
+      "name": "rebuild",
+      "since": "1.5.0"
+    },
+    {
+      "name": "record.add",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.build",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.events",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.new",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.options",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.rebuild",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.undo",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "record.view",
+      "namespace": "record",
+      "since": "1.1.0"
+    },
+    {
+      "name": "recording",
+      "since": "0.2.0"
+    },
+    {
+      "name": "renameStart",
+      "since": "0.7.2"
+    },
+    {
+      "name": "replayBack",
+      "since": "0.2.0"
+    },
+    {
+      "name": "replayDocument",
+      "since": "0.7.2"
+    },
+    {
+      "name": "replayEnd",
+      "since": "0.2.0"
+    },
+    {
+      "name": "replayFinish",
+      "since": "0.7.2"
+    },
+    {
+      "name": "replayInfo",
+      "since": "0.2.0"
+    },
+    {
+      "name": "replayLoad",
+      "since": "0.2.0"
+    },
+    {
+      "name": "replayRewind",
+      "since": "0.2.0"
+    },
+    {
+      "name": "replayStep",
+      "since": "0.2.0"
+    },
+    {
+      "name": "reportThrow",
+      "since": "0.5.0"
+    },
+    {
+      "name": "reset",
+      "since": "0.2.0"
+    },
+    {
+      "name": "restore",
+      "since": "0.2.0"
+    },
+    {
+      "name": "restorePractice",
+      "since": "0.5.1"
+    },
+    {
+      "name": "scenes",
+      "since": "0.14.0"
+    },
+    {
+      "name": "setArc",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setClient",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setControl",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setDrill",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setImpacts",
+      "since": "0.14.0"
+    },
+    {
+      "name": "setLevel",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setSpin",
+      "since": "0.9.0"
+    },
+    {
+      "name": "setStance",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setSurface",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setTarget",
+      "since": "0.2.0"
+    },
+    {
+      "name": "setTilt",
+      "since": "0.9.0"
+    },
+    {
+      "name": "setView",
+      "since": "1.4.0"
+    },
+    {
+      "name": "setWide",
+      "since": "0.2.0"
+    },
+    {
+      "name": "sheet",
+      "since": "0.2.0"
+    },
+    {
+      "name": "showAim",
+      "since": "0.2.0"
+    },
+    {
+      "name": "showAt",
+      "since": "0.2.0"
+    },
+    {
+      "name": "snapshot",
+      "since": "0.2.0"
+    },
+    {
+      "name": "snapshotExpand",
+      "since": "1.9.0"
+    },
+    {
+      "name": "snapshotTransfer",
+      "since": "1.9.0"
+    },
+    {
+      "name": "snapshotWithHash",
+      "since": "3.0.4"
+    },
+    {
+      "name": "stepArc",
+      "since": "0.2.0"
+    },
+    {
+      "name": "stepSide",
+      "since": "0.2.0"
+    },
+    {
+      "name": "togoSeal",
+      "since": "1.5.0"
+    },
+    {
+      "name": "useTune",
+      "since": "0.2.0"
+    },
+    {
+      "name": "view",
+      "since": "0.2.0"
+    },
+    {
+      "name": "wood.field",
+      "namespace": "wood",
+      "since": "1.13.8"
+    },
+    {
+      "name": "wood.geometry",
+      "namespace": "wood",
+      "since": "3.2.0"
+    },
+    {
+      "name": "wood.palette",
+      "namespace": "wood",
+      "since": "1.13.7"
+    },
+    {
+      "name": "wood.piece",
+      "namespace": "wood",
+      "since": "1.13.5"
+    },
+    {
+      "name": "wood.sets",
+      "namespace": "wood",
+      "since": "1.13.5"
+    }
+  ]
 }

@@ -101,6 +101,10 @@ folders skips the jobs and `validate` passes at once.
   (the computer's helicopters): docs/notes/computer-player.md. `batonvalue` (`make
   batonvalue`, the batons a position costs): docs/notes/real-games.md. `trustcheck` (the
   live check over the corpus) and `slicebench` (`make slicebench`): docs/SESSION.md.
+- **The calls** (`tools/calls.mjs`, since 3.3.1): `list` prints every call `kubbCall`
+  answers; `make manifest` writes them into `engine.json`'s `calls` with the release each
+  arrived in, and `make manifest-check` holds that they only grow within a major
+  (docs/VERSIONING.md). `history` probes every `v*` tag (how `since` was seeded).
 - **The pieces a tool measures** (`tools/pieces.lua`): every tool that loads the core by
   itself applies `tune/faithful.lua` and `tune/faithfulplan.lua` first, so it measures what
   the web and the iPhone play; `--core` measures the core's defaults (what the Playdate
