@@ -11,7 +11,8 @@ name: validate
 # passes on the `changes` job alone.
 on:
   push:
-    branches: [main]
+    # release/*: a patch to an older minor (docs/VERSIONING.md "A patch to an older minor")
+    branches: [main, 'release/**']
   pull_request:
   workflow_dispatch:
   schedule:
