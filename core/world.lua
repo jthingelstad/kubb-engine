@@ -75,27 +75,31 @@ world.tune = {
 	iterations = 4,        -- velocity passes per step with the position bias (guess: enough for
 	                       -- a kubb on its edge and three-kubb dominoes at 240 Hz)
 	relaxIterations = 1,   -- passes without the bias
-	contactIterations = 0, -- development: converge each connected set, max passes per stage
+	-- A switch marked (faithful) is off here, the core's default, which the Playdate plays (it
+	-- vendors core/ alone), and on in tune/faithful.lua, which every full client applies (the
+	-- web, the Apple apps, Android and desktop, through tune/pointer.lua or tune/touch.lua).
+	-- tests/lua/test_realpieces.lua holds both sides.
+	contactIterations = 0, -- (faithful) converge each connected set, max passes per stage
 	slop = 0.0005,         -- m of overlap left alone (stops resting contacts flickering)
 	pushRate = 0.2,        -- fraction of the overlap beyond slop removed per step
 	maxPush = 0.5,         -- m/s cap on the push-apart speed
 	margin = 0.002,        -- m; contacts are made this far before touching, plus the distance
 	                       -- the pieces can close in one step (speculative contacts)
-	releaseDig = 0,       -- development: leave the turf plug behind upon detachment
-	pairDisk = 0,         -- development: solve wood friction in the full contact plane
-	contactMomentum = 0,  -- development: carry solved world angular momentum across a pose change
-	contactFrame = 0,     -- development: freeze all contact arms and inertia through rebound
-	supportGraph = 0,     -- development: follow pressure through a stack before sleeping
-	supportPatch = 0,     -- development: solve simultaneous supports of a rounded block together
-	supportDrag = 0,      -- development: share a ground load continuously between side and end
-	blockPatch = 0,       -- development: simultaneous rounded block contacts share the load
-	blockSplit = 0,       -- development: approach moving rounded blocks before solving impact
-	groundSplit = 0,      -- development: separate distinct fast ground arrivals within a substep
-	coupledDig = 0,       -- development: solve a rounded block's dig with its ground reaction
-	groundDisk = 0,       -- development: solve a block's two ground tangents together
-	groundSub = 0,        -- development: use the island step for ground approaches too
-	warmClosing = 0,      -- development: discard the last impulse if already separating
-	contactOnPressure = 0, -- development: keep free flight and fresh turf until an impulse
+	releaseDig = 0,       -- (faithful) leave the turf plug behind upon detachment
+	pairDisk = 0,         -- (faithful) solve wood friction in the full contact plane
+	contactMomentum = 0,  -- (faithful) carry solved world angular momentum across a pose change
+	contactFrame = 0,     -- (faithful) freeze all contact arms and inertia through rebound
+	supportGraph = 0,     -- (faithful) follow pressure through a stack before sleeping
+	supportPatch = 0,     -- (faithful) solve simultaneous supports of a rounded block together
+	supportDrag = 0,      -- (faithful) share a ground load continuously between side and end
+	blockPatch = 0,       -- (faithful) simultaneous rounded block contacts share the load
+	blockSplit = 0,       -- (faithful) approach moving rounded blocks before solving impact
+	groundSplit = 0,      -- (faithful) separate distinct fast ground arrivals within a substep
+	coupledDig = 0,       -- (faithful) solve a rounded block's dig with its ground reaction
+	groundDisk = 0,       -- (faithful) solve a block's two ground tangents together
+	groundSub = 0,        -- (faithful) use the island step for ground approaches too
+	warmClosing = 0,      -- (faithful) discard the last impulse if already separating
+	contactOnPressure = 0, -- (faithful) keep free flight and fresh turf until an impulse
 	restitutionSpeed = 0.4,-- m/s; slower impacts do not bounce
 	batonTurnHold = 1,     -- share of the ground's rolling resistance (surf.roll) that also holds a
 	                       -- baton's end-over-end turn on the ground (all of it holds its roll
@@ -122,7 +126,7 @@ world.tune = {
 	warm = 0.9,            -- fraction of last step's ground impulses applied up front
 	gyro = true,           -- gyroscopic term (torque-free precession; implicit, stable)
 	freeTurn = 0,          -- exact symmetric-top motion between contacts, absent air torque
-	airSplit = 0,          -- development: symmetric air kicks around this many exact free turns,
+	airSplit = 0,          -- (faithful) symmetric air kicks around this many exact free turns,
 	                       -- or 0 for the original flightTurns integrator
 	flightTurns = 4,       -- a drilled kubb's turn in flight (the air's turn, the gyroscopic term
 	                       -- and its attitude) is stepped this many times a step: a drill spinning
@@ -142,15 +146,12 @@ world.tune = {
 	outMargin = 0.04,      -- m beyond a pitch line before a center counts as out (base kubbs
 	                       -- stand centered on the baselines)
 	maxTime = 12,          -- s before an unfinished throw reaches its deadline
-	gravityClock = 0,     -- development: allow equal free-fall times on low-gravity pitches
+	gravityClock = 0,     -- (faithful) allow equal free-fall times on low-gravity pitches
 	islands = 0,           -- n > 0 (built switched off; tune/faithful.lua): the island, every awake piece within
 	                       -- reach of another piece, is stepped in n substeps of dt / n, its pair contacts
 	                       -- warm started substep to substep and step to step; the rest once (world.step,
 	                       -- docs/notes/physics.md "The real pieces"). 0: one step for all, as before
 	islandWarm = 1,        -- (with islands) 0: the pair contacts start each substep at zero, as without
-	islandSpeed = 0,       -- (with islands) m/s: an island whose every piece is slower than this (its
-	                       -- speed and its turn at its radius) is stepped once, warm started, not in
-	                       -- substeps (a pile settling); 0: always in substeps (the faithful set's)
 	islandSub = 0,         -- (with islands) m/s: the island takes as many substeps as its fastest piece
 	                       -- needs to move no more than this much a step's worth in each (its speed over
 	                       -- this, rounded up), at most islands and at least one; 0: always islands
@@ -4213,7 +4214,6 @@ local function islandStep(w, t, P)
 	ISL, DEADOK = true, true
 	if island then
 		local n = t.islands
-		if fast < t.islandSpeed then n = 1 end
 		local sub = t.islandSub
 		if sub > 0 then
 			local m = ceil(fast / sub)

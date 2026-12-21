@@ -16,6 +16,25 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.3.1 (2026-12-21)
+
+- **Throws** as 3.3.0: no golden hash moved.
+- **Shares a match with** 3.3.x.
+- **For clients** nothing to change: the sync drops `tune/drillaim.lua`; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#331).
+
+Maintenance, no change to play. `tune/drillaim.lua` leaves the bundle for
+`tools/drillaim.lua`: no engine module had read it since 3.2, whose plan reads
+`tune/fieldaim.lua`; its tools (`tools/courtaim.lua`, which had stopped loading it, and
+`tools/check-drill-aim.lua`) read it there. A generated table's header names the engine
+minor it was generated at, the command and the seeds, and the golden check warns when
+hashes move at a later minor (`tests/golden/rule.mjs` `staleTables`); `tune/fieldaim.lua`
+(3.2) needed no regenerating for 3.3.0, which changed where a drill is aimed, not where a
+release rests. The eighteen world switches marked "development" that every full client turns
+on (`tune/faithful.lua`) are marked as such. `world.tune.islandSpeed`, at 0 in every tune and
+so never acting, is removed (`tools/physdump.lua`, which takes `--web` now for the faithful
+set, is bit-identical before and after, both ways).
+
 ## 3.3.0 (2026-12-20)
 
 - **Throws** change for drills: a drill's circle is where the kubb lands (below), so a

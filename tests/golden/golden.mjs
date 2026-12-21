@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEngine } from '../node/wasm.mjs';
-import { readBase, diffCorpus, resultDifference, writeDecision, baseError, corpusVersionError } from './rule.mjs';
+import { readBase, diffCorpus, resultDifference, writeDecision, baseError, corpusVersionError, generatedTables, staleTables } from './rule.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpusPath = path.join(here, 'hashes.json');
@@ -102,8 +102,11 @@ function checkRule(want, version) {
   if (base.missing) console.log(`golden: notice: ${base.missing}, so the version rule against the base was not checked`);
   else if (!base.corpus) console.log(`golden: notice: ${base.label} has no golden corpus; the version rule against it was not checked`);
   else {
-    const err = baseError({ engine: version, base, diff: diffCorpus(base.corpus, want) });
+    const diff = diffCorpus(base.corpus, want);
+    const err = baseError({ engine: version, base, diff });
     if (err) { console.error(err); process.exit(1); }
+    const stale = staleTables({ engine: version, moved: diff.moved, tables: generatedTables(repo) });
+    if (stale) console.log(stale);
     console.log(`golden: the version rule holds against ${base.label} (engine ${base.version} there, ${version} here)`);
   }
 }
@@ -198,13 +201,16 @@ async function main() {
     const base = readBase(repo);
     if (base.error) { console.error(base.error); process.exit(1); }
     if (base.missing) console.log(`golden: notice: ${base.missing}; the corpus's own version (${want.version}) stands for the base`);
-    const d = writeDecision({ engine: corpus.version, corpusVersion: want.version, base: base.version ? base : null, diff: diffCorpus(want, corpus) });
+    const diff = diffCorpus(want, corpus);
+    const d = writeDecision({ engine: corpus.version, corpusVersion: want.version, base: base.version ? base : null, diff });
     if (!d.write) {
       if (d.refused) { console.error(d.message); process.exit(1); }
       console.log(d.message);
       return;
     }
     if (d.message) console.log(d.message);
+    const stale = staleTables({ engine: corpus.version, moved: diff.moved, tables: generatedTables(repo) });
+    if (stale) console.log(stale);
     if (d.keepVersion) corpus.version = want.version;
     fs.writeFileSync(corpusPath, format(corpus));
     console.log(`golden: wrote ${corpus.matches.length} matches, ${total} actions, version ${corpus.version} (${secs} s)`);
