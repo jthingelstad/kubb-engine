@@ -48,3 +48,12 @@ A mode under `preview` changes often. Its definition has a whole number `rev`; a
 change raises it, not the engine's minor. A match is pinned to its `rev` (`opts.variantRev`,
 `g.variant.rev`), and a saved or shared game of another is refused in words a player can read,
 never migrated.
+
+## A shared pitch
+
+A pitch is one mode's for life, one a side by default, and invite only. A client announces
+the modes it plays, with their revisions, in `me.features` (`pitch.memberFeatures`), and START
+is refused in words while a player's differs. docs/PITCH.md "A game mode's pitch" has the rules.
+
+`pitch/lobby` loads the modes without a session, so a mode's files import only
+`core/` at the top; what they use of the session they reach through `s` or `tw.web` when called.

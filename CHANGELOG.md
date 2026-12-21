@@ -31,6 +31,11 @@ start, throws, own action, computer, view and ending; the match option `variant`
 `{ type = "variant" }`; `need().variant`; and the call `modes`. A match without a `variant` is
 Kubb, with the snapshot it always had but for the engine it names.
 
+**A game mode's pitch** ([docs/PITCH.md](docs/PITCH.md#a-game-modes-pitch)). The document's
+`variant`, written once by `setPitch`; the mode's own seats, scenes and options; always invite
+only. START and `mayPlay` refuse, in words, a client without the mode or at another revision;
+`pitch.memberFeatures` is what a client announces.
+
 **Two lines.** `release/3` carries 3.x, what the apps ship; `main` is 4.0
 ([docs/VERSIONING.md](docs/VERSIONING.md#two-lines)).
 

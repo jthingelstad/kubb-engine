@@ -47,6 +47,7 @@ import "core/pitchnames"
 import "core/typednames"
 import "core/tags"
 import "core/botnames"
+import "modes/list"
 
 local json, js, scenes, namegen, plan = tw.web.json, tw.shared.js, tw.scenes, tw.namegen, tw.plan
 local NULL, object = json.null, json.object
@@ -169,6 +170,41 @@ for _, row in ipairs(lobby.MATCH_OPTIONS) do
 	OPTION_VALUES[row[1]] = vs
 end
 
+-- ---------- a game mode's pitch (4.0.0; core/modes, docs/MODES.md) ----------
+--
+-- A pitch is one mode's for life: the document's top-level `variant`, the mode's id, written
+-- once when the pitch is made (setPitch) and kept as it stands after, by an engine that does
+-- not know it too. Absent: Kubb. The mode decides what the pitch may hold: its own scenes,
+-- its players a side, and nothing of Kubb's options. It is always invite only. The mode's own
+-- options are the host's (setOptions' `variantOptions`), kept beside it.
+lobby.VARIANT_KEY = "variant"
+
+local function variantOf(doc)
+	local v = get(doc, "variant")
+	return type(v) == "string" and #v >= 1 and #v <= 24 and v or nil
+end
+local function modeOf(doc)
+	local v = variantOf(doc)
+	return v and tw.modes.get(v) or nil
+end
+local function teamMax(doc)
+	local def = modeOf(doc)
+	return def and def.seats or lobby.TEAM_MAX
+end
+
+-- What a member announces to say it plays mode `def` at the revision this engine does
+-- (lobby.announces): two clients of one engine minor may hold different revisions of a
+-- mode under preview.
+local function modeFeature(def) return "variant:" .. def.id .. ":" .. def.rev end
+
+-- What this engine announces: lobby.FEATURES and each mode it carries.
+function lobby.features()
+	local out = {}
+	for i, f in ipairs(lobby.FEATURES) do out[i] = f end
+	for _, id in ipairs(tw.modes.ids()) do out[#out + 1] = modeFeature(tw.modes.get(id)) end
+	return out
+end
+
 -- ---------- the engine's version ----------
 
 -- "major.minor" of a version string ("0.3.1", "0.3", "0.3.1+web"), or nil.
@@ -196,7 +232,15 @@ function lobby.mayPlay(engine, match, lenient)
 	elseif not mine or not theirs or mine ~= theirs then
 		why = "differs"
 	end
-	return object { ok = why == nil, why = why or NULL, engine = mine or NULL, match = theirs or NULL }
+	local out = object { ok = why == nil, why = why or NULL, engine = mine or NULL, match = theirs or NULL }
+	-- (4.0.0) a game mode this engine lacks, or plays at another revision: `text` says so
+	local setup = get(match, "setup")
+	local variant = truthy(setup) and get(setup, "variant") or nil
+	if why == nil and variant ~= nil then
+		local text = tw.modes.refusal(variant, get(setup, "variantRev") or 0)
+		if text then out.ok, out.why, out.text = false, "variant", text end
+	end
+	return out
 end
 
 -- The lobby-level rule for START: every player but the host (who runs this engine) must
@@ -231,14 +275,33 @@ function lobby.startCheck(players, members, host, lenient, doc)
 			end
 		end
 	end
+	local def = modeOf(doc)
+	if def then
+		-- (4.0.0) every player's client must play the mode as this engine does
+		for _, s in ipairs(lobby.SIDES) do
+			for _, p in ipairs(js.isTable(get(players, s)) and get(players, s) or {}) do
+				local id = get(p, "id")
+				if get(p, "cpu") ~= true and not lobby.isSeat(id) and not same(id, host)
+					and not includes(differ, id) and not includes(unknown, id)
+					and not lobby.announces(get(byId[id], "me"), modeFeature(def)) then
+					differ[#differ + 1] = id
+				end
+			end
+		end
+	end
 	local out = object { ok = #differ == 0 and (lenient and true or #unknown == 0), engine = lobby.ENGINE,
 		differ = differ, unknown = unknown }
 	-- the lineup itself (since 0.17), as the session would take it: refused with `why` and
 	-- `text`, which a client can show; fields there only on such a refusal
-	local why, text = lobby.lineupProblem(players)
+	local why, text = lobby.lineupProblem(players, teamMax(doc))
 	if why then out.ok, out.why, out.text = false, why, text end
 	local unavailable = scenes.unavailable(get(get(doc, "settings"), "scene"))
 	if unavailable then out.ok, out.why, out.text = false, "scene", unavailable end
+	if variantOf(doc) then
+		local refusal = tw.modes.refusal(variantOf(doc))
+			or (#differ > 0 and "a player's app has another version of " .. def.name .. ": update it, then start")
+		if refusal then out.ok, out.why, out.text = false, "variant", refusal end
+	end
 	return out
 end
 
@@ -248,13 +311,15 @@ end
 --   "person"  no person plays: a match needs at least one (a team of computers only is
 --             fine, with people on the other team)
 -- and the sentence to show.
-function lobby.lineupProblem(players)
+-- `most`: the players a team may have (TEAM_MAX; a game mode's own number).
+function lobby.lineupProblem(players, most)
 	local people = 0
+	most = most or lobby.TEAM_MAX
 	for _, s in ipairs(lobby.SIDES) do
 		local list = get(players, s)
 		if js.isTable(list) then
-			if #list > lobby.TEAM_MAX then
-				return "size", "Team " .. s .. " has more than " .. lobby.TEAM_MAX .. " players."
+			if #list > most then
+				return "size", "Team " .. s .. " has more than " .. most .. (most == 1 and " player." or " players.")
 			end
 			for _, p in ipairs(list) do
 				if get(p, "cpu") == true then
@@ -373,7 +438,7 @@ end
 -- ---------- the document ----------
 
 local KNOWN = { v = true, teams = true, options = true, open = true, started = true, n = true, match = true,
-	settings = true, computers = true, series = true, again = true, stacking = true }
+	settings = true, computers = true, series = true, again = true, stacking = true, variant = true, variantOptions = true }
 
 -- ---------- best of and play again (since 1.13.1) ----------
 --
@@ -490,6 +555,12 @@ function lobby.lobbyOf(doc)
 	l.match = (truthy(m) and js.isTable(m)) and m or NULL
 	l.series = cleanSeries(get(d, "series"))
 	l.again = (not l.started and get(d, "again") == true) or nil
+	l.variant = variantOf(d)
+	if l.variant then
+		local vo = get(d, "variantOptions")
+		l.variantOptions = js.isObject(vo) and vo or nil
+		l.open = false
+	end
 	return l
 end
 
@@ -558,7 +629,7 @@ function lobby.joinTeam(doc, id, side)
 	if not js.isNull(side) and not includes(lobby.SIDES, side) then return nil end
 	local on = truthy(side)
 	if on and includes(l.teams[side], id) then return nil end
-	if on and #l.teams[side] >= lobby.TEAM_MAX then return nil end
+	if on and #l.teams[side] >= teamMax(l) then return nil end
 	local was = includes(l.teams.A, id) or includes(l.teams.B, id)
 	if not on and not was then return nil end
 	for _, s in ipairs(lobby.SIDES) do l.teams[s] = without(l.teams[s], id) end
@@ -571,6 +642,18 @@ end
 function lobby.setOptions(doc, options)
 	local l = lobby.lobbyOf(doc)
 	if l.started then return nil end
+	if l.variant then
+		-- (4.0.0) a game mode's pitch takes the mode's own options, whole, and none of Kubb's
+		local def = modeOf(l)
+		local vo = truthy(options) and get(options, "variantOptions") or nil
+		if not def or not def.options or not js.isObject(vo) then return nil end
+		local ok, clean = pcall(def.options, json.decode(json.encode(vo)))
+		if not ok or type(clean) ~= "table" then return nil end
+		if next(clean) == nil then clean = nil end
+		if json.encode(clean or NULL) == json.encode(l.variantOptions or NULL) then return nil end
+		l.variantOptions = clean and object(clean) or nil
+		return l
+	end
 	local next, changed = object {}, false
 	for _, k in ipairs(OPTION_KEYS) do
 		local v = get(options, k)
@@ -631,6 +714,7 @@ function lobby.optionsOf(doc)
 		out.scene, out.surface, out.set = scenes.resolve(st.scene, out.surface, out.set)
 	end
 	if scenes.get(st.scene).still then out.wind = "off" end
+	if l.variant then out.variant, out.variantOptions, out.wind = l.variant, l.variantOptions, "off" end
 	out.stacking = l.stacking or "off"
 	-- (1.13.1) the series' length, as the Games row says it: "1", "3", "5" or "7"
 	out.games = l.series and tostring(l.series.of) or "1"
@@ -645,6 +729,19 @@ end
 -- which ends with the Games row (one game at a time, or best of 3, 5 or 7).
 function lobby.optionRows(scene, pitch)
 	local e = scenes.get(scene)
+	if e.mode then
+		-- (4.0.0) a game mode's scene: the scenes, surfaces and sets that are the mode's, each
+		-- only where there is a choice, and none of Kubb's rows
+		local rows, list = {}, {}
+		for i, x in ipairs(tw.modes.get(e.mode).scenes) do list[i] = { x.id, x.name } end
+		if #list > 1 then rows[1] = { "scene", "Scene", list } end
+		for _, r in ipairs { { "surface", "Surface", e.surfaces, scenes.surfaceName }, { "set", "Kubbs", e.sets, scenes.setName } } do
+			local choices = {}
+			for i, k in ipairs(r[3]) do choices[i] = { k, r[4][k] or (k:sub(1, 1):upper() .. k:sub(2)) } end
+			if #choices > 1 then rows[#rows + 1] = { r[1], r[2], choices } end
+		end
+		return object { scene = e.id, rows = rows, defaults = object { surface = e.surface, set = e.set } }
+	end
 	local allowed = { surface = e.surfaces, set = e.sets, wind = e.still and { "off" } or nil }
 	local rows = {}
 	for _, row in ipairs(lobby.MATCH_OPTIONS) do
@@ -678,6 +775,7 @@ end
 -- takes a 2.0 host's switch (engine 1.13's setAccess) until 2.0 is gone.
 function lobby.setAccess(doc, open)
 	local l = lobby.lobbyOf(doc)
+	if l.variant then return nil end -- (4.0.0) a game mode's pitch is invite only
 	if truthy(doc) and l.open == truthy(open) then return nil end
 	l.open = truthy(open)
 	return l
@@ -728,7 +826,8 @@ function lobby.pitchOf(doc)
 	local name = l[lobby.PITCH_NAME_KEY]
 	local level = get(l.house, "level")
 	return object {
-		scene = scene ~= nil and scene or "day",
+		variant = l.variant,
+		scene = scene ~= nil and scene or (modeOf(l) and modeOf(l).scenes[1] or scenes.byId.day).id,
 		open = l.open,
 		name = pitchName(name) and name or NULL,
 		tag = tw.tags.check(l[lobby.PITCH_TAG_KEY]) or NULL,
@@ -748,8 +847,15 @@ end
 function lobby.setPitch(doc, pitch)
 	local l = lobby.lobbyOf(doc)
 	local changed = false
+	-- (4.0.0) the game mode, once, before anything is played: only one this engine carries
+	local variant = get(pitch, "variant")
+	if l.variant == nil and tw.modes.refusal(variant) == nil and l.n == 0 and not l.started
+		and #l.teams.A <= tw.modes.get(variant).seats and #l.teams.B <= tw.modes.get(variant).seats then
+		l.variant, l.open, l.series, changed = variant, false, nil, true
+		if not scenes.known(get(l.settings, "scene"), variant) then l.settings = nil end
+	end
 	local scene = get(pitch, "scene")
-	if scenes.known(scene) and not scenes.unavailable(scene) then
+	if scenes.known(scene, l.variant) and not scenes.unavailable(scene) then
 		if get(l.settings, "scene") ~= scene then
 			local st = object {}
 			for k, v in pairs(l.settings or {}) do st[k] = v end
@@ -764,7 +870,7 @@ function lobby.setPitch(doc, pitch)
 		end
 	end
 	local open = get(pitch, "open")
-	if type(open) == "boolean" and open ~= l.open then l.open, changed = open, true end
+	if type(open) == "boolean" and open ~= l.open and not l.variant then l.open, changed = open, true end
 	local name = get(pitch, "name")
 	if pitchName(name) and l[lobby.PITCH_NAME_KEY] ~= name then
 		l[lobby.PITCH_NAME_KEY], changed = name, true
@@ -834,7 +940,7 @@ function lobby.addComputer(doc, side, level, seed, name)
 	local l = lobby.lobbyOf(doc)
 	if l.started then return nil end
 	if not includes(lobby.SIDES, side) or not includes(lobby.SEAT_LEVELS, level) then return nil end
-	if #l.teams[side] >= lobby.TEAM_MAX then return nil end
+	if #l.teams[side] >= teamMax(l) then return nil end
 	if not (type(name) == "string" and namegen.valid("player", name)) then name = nil end
 	local id
 	for k = 1, lobby.SEAT_MAX do
@@ -868,7 +974,7 @@ function lobby.moveComputer(doc, id, side, index)
 	for _, s in ipairs(lobby.SIDES) do
 		for i, x in ipairs(l.teams[s]) do if x == id then from, at = s, i end end
 	end
-	if from ~= side and #l.teams[side] >= lobby.TEAM_MAX then return nil end
+	if from ~= side and #l.teams[side] >= teamMax(l) then return nil end
 	table.remove(l.teams[from], at)
 	local list = l.teams[side]
 	local pos = #list + 1
@@ -1083,6 +1189,16 @@ function lobby.matchOptions(doc, lu, seed, start)
 	local st = settingsOf(l.settings)
 	for _, k in ipairs(OWN_KEYS) do o[k] = st and st[k] or nil end
 	o.stacking = l.stacking
+	if l.variant then
+		-- (4.0.0) a game mode's match: its own options and scene, at the revision this engine plays
+		local why = tw.modes.refusal(l.variant)
+		if why then error(why, 0) end
+		o.variant, o.variantRev, o.variantOptions = l.variant, tw.modes.get(l.variant).rev, l.variantOptions
+		o.stacking, o.togo, o.computer, o.wind = nil, nil, nil, "off"
+		o.opening, o.raising = l.options.opening, l.options.raising
+		local first = tw.modes.get(l.variant).scenes[1]
+		if first and not scenes.known(o.scene, l.variant) then o.scene = first.id elseif not first then o.scene = nil end
+	end
 	-- a scene named decides (0.14): the match starts on the scene's surface and set
 	if o.scene ~= nil then o.scene, o.surface, o.set = scenes.resolve(o.scene, o.surface, o.set) end
 	if scenes.get(o.scene).still then o.wind = "off" end
@@ -1096,6 +1212,8 @@ function lobby.startMatch(doc, a)
 	local l = lobby.lobbyOf(doc)
 	if l.started then return nil end
 	if scenes.unavailable(get(a.setup, "scene")) then return nil end
+	-- (4.0.0) the match is the pitch's mode, or Kubb on a pitch of none
+	if truthy(a.setup) and not same(get(a.setup, "variant"), l.variant) then return nil end
 	if not lobby.startCheck(a.players, a.members, a.host, a.lenient, l).ok then return nil end
 	local n = l.n + 1
 	l.started = true

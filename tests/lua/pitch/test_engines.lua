@@ -59,7 +59,7 @@ end)
 
 test("announce: the pitch's engine marked, the list newest first", function()
 	-- features (3.0.3): what this engine takes beyond its engines
-	local F = { "botNames" }
+	local F = tw.shared.lobby.features()
 	same(pitch("announce", { carries = { "0.7.4", "0.8.1" }, engine = "0.7" }),
 		{ engine = "0.7+engines", engines = { "0.8", "0.7" }, features = F })
 	-- no pitch engine yet, or one it does not carry: its newest

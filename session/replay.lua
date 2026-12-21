@@ -286,7 +286,9 @@ function startDoc(r, o)
 	if #opts.cpu > 1 then return nil, "a match of the computer against itself has no room" end
 	local cpu = opts.cpu[1]
 	local ids, members, players = o.ids or {}, {}, { A = {}, B = {} }
-	local doc = nil
+	-- (4.0.0) a game mode's pitch, with the match's scene and its own options
+	local doc = opts.variant and lobby.setPitch(nil, { variant = opts.variant, scene = opts.scene }) or nil
+	if opts.variantOptions then doc = lobby.setOptions(doc, { variantOptions = opts.variantOptions }) or doc end
 	for _, side in ipairs { "A", "B" } do
 		if side ~= cpu then
 			for i, p in ipairs(opts.teams[side].players) do
@@ -308,7 +310,8 @@ function startDoc(r, o)
 				else
 					local id = (ids[side] and ids[side][i]) or p.key or (side .. i)
 					if type(id) ~= "string" then return nil, "a member id is a string" end
-					members[#members + 1] = { id = id, me = { name = p.name, level = p.level, engine = tw.engine.version } }
+					members[#members + 1] = { id = id, me = { name = p.name, level = p.level, engine = tw.engine.version,
+						features = opts.variant and lobby.features() or nil } }
 					players[side][i] = { id = id, name = p.name }
 					doc = lobby.joinTeam(doc, id, side)
 					if not doc then return nil, "member " .. id .. " cannot join side " .. side end

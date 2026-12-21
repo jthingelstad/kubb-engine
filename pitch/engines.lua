@@ -101,8 +101,7 @@ function E.announce(carries, engine)
 	for _, x in ipairs(list) do
 		if x == mm then pick = x end
 	end
-	local features = {}
-	for i, f in ipairs(lobby.FEATURES) do features[i] = f end
+	local features = lobby.features()
 	local own = tw.engine.version
 	local named = (lobby.majorMinor(own) == pick) and own or pick
 	return object { engine = named .. E.MARK, engines = list, features = features }

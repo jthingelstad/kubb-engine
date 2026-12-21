@@ -1097,6 +1097,9 @@ the action, only the fields the engine reads and of the type it writes them (`in
 the match.
 `check.same` and `checkThrow` leave `at` aside.
 
+A game mode adds one more action, `{ type: "variant", act, ... }`, and one more need kind,
+`"variant"`; the call `modes` lists the modes the engine carries (docs/MODES.md).
+
 ### The throw to go
 
 Who throws first, thrown for before turn 1 (core/togo; docs/notes/rules-engine.md "The
