@@ -56,6 +56,7 @@ Lua file and the bundle's, so a client can check its copy.
 - [docs/CLIENTS.md](docs/CLIENTS.md): what each client does to take the newest release, and
   release by release.
 - [docs/VERSIONING.md](docs/VERSIONING.md): the version rules.
+- [docs/MODES.md](docs/MODES.md): game modes, and how one is added.
 - [docs/DETERMINISM.md](docs/DETERMINISM.md): why the reference results are wasm's.
 - [docs/SECURITY.md](docs/SECURITY.md): who the engine trusts in a shared match, what it
   checks, what it cannot, and how to report a problem.

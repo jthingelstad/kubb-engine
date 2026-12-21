@@ -48,7 +48,9 @@ end
 
 function rules.new(opts)
 	opts = opts or {}
-	local g = setmetatable({}, Game)
+	-- (4.0.0) a game mode's definition (core/modes): its own Game, which inherits this one
+	local def = opts.def
+	local g = setmetatable({}, def and def.Game or Game)
 	g.teams = {}
 	for _, side in ipairs { "A", "B" } do
 		local t = (opts.teams or {})[side] or {}
@@ -87,6 +89,10 @@ function rules.new(opts)
 	g.sheet = notation.sheet()
 	g.turn = 0
 	g.winner, g.how = nil, nil
+	if def then
+		g.variant = { id = def.id, rev = def.rev }
+		if def.begin then def.begin(g, opts.variantOptions or {}) end
+	end
 	g:_startTurn()
 	return g
 end

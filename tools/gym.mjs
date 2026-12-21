@@ -91,7 +91,7 @@ function engineInfo(dir) {
   const out = { version: v ? v[1] : null };
   if (dir === root) {
     out.commit = git(['rev-parse', 'HEAD']);
-    const dirty = git(['status', '--porcelain', '--', 'core', 'session', 'tune', 'pitch', 'room', 'version.lua']);
+    const dirty = git(['status', '--porcelain', '--', 'core', 'session', 'tune', 'pitch', 'room', 'modes', 'version.lua']);
     out.dirty = !!dirty;
   }
   return out;

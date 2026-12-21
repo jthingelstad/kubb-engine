@@ -17,6 +17,21 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.0 (2026-12-21)
+
+- **Throws** as 3.3.2: no golden hash moved.
+- **Shares a match with** 4.0.x. A Kubb match stays on 3.x, whose engine every client carries.
+- **For clients** nothing yet: no app takes 4.0. See [docs/CLIENTS.md](docs/CLIENTS.md#400).
+
+**Game modes** (`core/modes`, [docs/MODES.md](docs/MODES.md)). The boundary another game can be
+played through on Kubb's pitch, throw and physics: a definition with hooks for its options,
+start, throws, own action, computer, view and ending; the match option `variant`; the action
+`{ type = "variant" }`; `need().variant`; and the call `modes`. A match without a `variant` is
+Kubb, with the snapshot and the hashes it always had but for the engine it names.
+
+**Two lines.** `release/3` carries 3.x, what the apps ship; `main` is 4.0
+([docs/VERSIONING.md](docs/VERSIONING.md#two-lines)).
+
 ## 3.3.2 (2026-12-21)
 
 - **Throws** as 3.3.1: no golden hash moved.

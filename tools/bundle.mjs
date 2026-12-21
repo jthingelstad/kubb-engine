@@ -16,15 +16,20 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 // The engine's Lua: these folders' *.lua files and version.lua. Module names are
 // the paths without ".lua", as `import` takes them.
-export const DIRS = ['core', 'pitch', 'session', 'tune'];
+// modes/ holds list.lua and one folder a game mode (modes/<id>/*.lua), so it is walked deep.
+export const DIRS = ['core', 'modes', 'pitch', 'session', 'tune'];
 export const TOP = ['version.lua'];
 
 // Every engine Lua file as a path from the repository root, sorted.
 export function engineFiles() {
   const files = [...TOP];
-  for (const dir of DIRS) {
-    for (const f of fs.readdirSync(path.join(root, dir))) if (f.endsWith('.lua')) files.push(`${dir}/${f}`);
-  }
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      if (e.isDirectory() && dir.split('/')[0] === 'modes') walk(`${dir}/${e.name}`);
+      else if (e.name.endsWith('.lua')) files.push(`${dir}/${e.name}`);
+    }
+  };
+  for (const dir of DIRS) walk(dir);
   return files.sort();
 }
 

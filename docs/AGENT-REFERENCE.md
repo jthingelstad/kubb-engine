@@ -36,6 +36,8 @@ folders skips the jobs and `validate` passes at once.
   the core. The web's `src/net/lobby.js`, `seats.js` and `sync.js` are wrappers over it, so
   the Lua is the source of truth. Its deliberate differences from the JavaScript the vectors were
   recorded from are listed in docs/PITCH.md; any other difference is a bug.
+- `core/modes`, `modes/` (since 4.0.0): the registry of game modes and the modes themselves,
+  one folder each, listed in `modes/list.lua` (docs/MODES.md). The Playdate never carries `modes/`.
 - `core/profile` (since 3.3.2): named tune profiles a client chooses once at setup
   (`tw.profile.use(name)`), so a client never writes into the engine's tables. `handheld` is
   the Playdate's: three cheaper computer and name settings, and the caches `core/carrycache`

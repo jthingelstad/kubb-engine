@@ -2,7 +2,7 @@
 
 The engine has one version, `major.minor.patch`, in `version.lua` (`tw.engine.version`,
 the API's `engineVersion` call) and in `engine.json`; `make test` fails when they differ.
-It names the whole engine: `core/`, `pitch/`, `session/`, `tune/` and `version.lua`.
+It names the whole engine: `core/`, `modes/`, `pitch/`, `session/`, `tune/` and `version.lua`.
 
 ## Versions follow the release
 
@@ -20,6 +20,23 @@ and 3.2 side by side, and a match runs on the engine it was made with (Jamie, 20
 "bundle the 3.2 engine as well as the 3.3 engine in all these releases"). Dropping an engine
 is Jamie's call. See the [adoption steps](CLIENTS.md#330) and
 [compatibility rules](#carrying-several-engines).
+
+## Two lines
+
+Since 2026-12-21 the engine has two lines (Jamie: "we will probably do a 3.3 and maybe even a
+3.4 release on the current Apple apps and the Android preview", with game modes on 4.0):
+
+- **`release/3`**, cut from v3.3.2, carries every 3.x: fixes, and 3.4 if there is one. It is
+  what the apps ship. Nothing about game modes goes into it.
+- **`main`** is 4.0, which adds game modes ([MODES.md](MODES.md)). Its Kubb plays exactly as the
+  3.x it was last merged from.
+
+A change for players goes into `release/3` first, by pull request, and is merged forward to
+`main`, never the other way. 3.x tags are cut on `release/3`, 4.x tags on `main`. CI runs on both,
+and on a pull request into either the version rule compares with that branch. For the local
+check on a 3.x change name the base: `GOLDEN_BASE=origin/release/3 make golden-check`. If a 3.4 moves
+hashes, the forward merge makes `main` 4.1.0. A game mode's own rules are pinned by its `rev`
+([MODES.md](MODES.md#preview-revisions)), not by the minor.
 
 ## What each part means
 
