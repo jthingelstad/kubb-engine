@@ -50,6 +50,13 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.1
+
+For a client that offers game modes. A mode in `modes` may list `games`; name one in `game` beside
+`variant` when making a match (absent, its first), and on a pitch let the host pick it with
+`pitch.setOptions { game }`. The view and `modeFacts` carry it. Nothing to do for a mode without
+`games`.
+
 ## 4.0.0
 
 For a client that offers game modes; every other client stays on 3.x
