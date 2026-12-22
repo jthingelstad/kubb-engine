@@ -39,13 +39,25 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.2.1)
+## Taking the newest release (v3.2.2)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.1)
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.2.2)
 for source and golden fixtures. The adoption decision below supersedes the
 overlap instructions in the tagged guide and older release sections.
 Clients coming from before 3.1.1 should also read the intervening API changes. A client on
-3.2.0 takes 3.2.1 as a patch (sync without `--keep`); see 3.2.1 below.
+3.2.0 takes 3.2.2 as a patch (sync without `--keep`); see 3.2.2 and 3.2.1 below.
+
+## 3.2.2
+
+A patch: no golden hash moved, so 3.2.2 shares a match with every 3.2. A kubb thrown beside a
+baseline kubb can no longer be left where it cannot be raised, which stopped the match.
+
+- **Web, Apple, Android:** nothing to do beyond the sync. On a pitch where only one side has
+  3.2.2, such a throw (and a resignation from a match already stuck) gives the two different
+  hashes, so the match is out of step where both would have been stuck. Every other throw is
+  the same on both.
+- **Playdate:** nothing changes; the core's defaults do not move a kubb clear of a put-back
+  (`raising.tune.clearPlacements` is 0).
 
 ## 3.2.1
 

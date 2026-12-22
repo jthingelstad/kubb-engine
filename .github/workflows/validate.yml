@@ -11,7 +11,8 @@ name: validate
 # passes on the `changes` job alone.
 on:
   push:
-    branches: [main]
+    # release/*: this line's patches (docs/VERSIONING.md)
+    branches: [main, 'release/**']
   pull_request:
   workflow_dispatch:
   schedule:
