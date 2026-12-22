@@ -119,7 +119,7 @@ local function raceOf(game)
 end
 local KR_RACE = raceOf(KR)
 
--- (4.0.7) the second game: modes/speed/many.lua, on King Race's lane
+-- (4.0.8) the second game: modes/speed/many.lua, on King Race's lane
 local MANY = tw.speedMany
 for _, k in ipairs { "progress", "open", "left", "standingIds", "downIds", "downList", "pace", "clockText",
 	"countdown", "closeWait", "knownGrace", "kubbs" } do
@@ -150,7 +150,7 @@ local def = tw.modes.define {
 			for _, L in ipairs(race.LETTERS) do if o.lane == L then ok = true end end
 			if not ok then error("newMatch: no lane " .. tostring(o.lane), 0) end
 			out.lane = o.lane
-			-- (4.0.7) a lane set up fresh plays its next round (modes/speed/many.lua)
+			-- (4.0.8) a lane set up fresh plays its next round (modes/speed/many.lua)
 			if o.round ~= nil then
 				if math.tointeger(o.round) == nil or o.round < 1 or o.round > 999 then
 					error("newMatch: no round " .. tostring(o.round), 0)
