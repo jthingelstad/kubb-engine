@@ -1078,7 +1078,10 @@ The actions:
 - `{ type: "punish", x, y }`: the spot in the defender's view frame. Refused spots come
   back `{ ok: false, why, label }` (label e.g. "TOO NEAR THE KING") and change nothing.
 - `{ type: "resign", side, at? }`: waits for that side's own turn (the rules allow it
-  only then), as on the Playdate. `side` is `"A"`, `"B"` or absent (the side throwing);
+  only then), as on the Playdate. It ends the match at once, for either side, when a kubb
+  waiting to be raised has no end that can stand in bounds: that turn would never come. No
+  throw leaves a kubb so; a match saved before the release that fixed it may hold one.
+  `side` is `"A"`, `"B"` or absent (the side throwing);
   anything else is refused, `{ ok: false, why: "no such side" }`.
 - `{ type: "thrower", id }`: who throws next for the side to throw (`need.candidates`).
 
