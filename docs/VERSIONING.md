@@ -40,6 +40,12 @@ is Jamie's call. See the [adoption steps](CLIENTS.md#330) and
   `tests/golden/core-hashes.json` (the core's defaults, what the Playdate plays), under
   wasmoon and every hash matches: comments, docs, tools, tests, refactors that give the same numbers.
 
+The aim a person is offered (the first target, the stance behind it) is not something a match
+does: the person throws, and the action carries the target and the stance they threw with. An
+offer may change in a patch when nothing of it reaches the snapshot except through an action,
+and `tests/node/patch-pair.test.mjs` shows it, playing one match between this engine and a
+released patch (3.3.3).
+
 What clients call is data since 3.3.1: `engine.json`'s `calls`, every method `kubbCall`
 answers with the release it arrived in (`since`; tools/calls.mjs). `make manifest-check` holds
 it: within a major the list only grows and a call's `since` never changes, against the base and

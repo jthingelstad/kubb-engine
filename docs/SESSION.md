@@ -516,6 +516,27 @@ practice is not guarded, and a circle or stance a person sets is never moved.
   keep the king out of it: from the stance as walked when it is set, else from some spot on
   the line. Only when no field kubb can is it the nearest, and then
   `need.setup.kingInLine` is true.
+- **The baseline from one end** (3.3.3). A person's baton at the baseline's kubbs in a match
+  is offered them from one end across, as players take them, not the nearest first (the middle
+  one, from the middle of the line).
+  - The first baton of a turn at the baseline, whether it opens the turn or follows the last
+    field kubb, starts on the leftmost or the rightmost standing kubb. Which is one flip a
+    turn, `mix(seed, 7, turn)`, so every client watching offers the same, and it holds for the
+    turn, whoever on the team throws.
+  - After a hit, the next standing kubb the same way. After a miss, the same kubb (and a circle
+    moved by hand stays where it was put, as ever). When another kubb than the one aimed at
+    fell, the circle stays too.
+  - A player may put the circle on any kubb. The order goes on from there the same way, and
+    past the last kubb it comes back for the nearest one left.
+  - A circle moved by hand within `throw.tune.besideMax` (0.5 m) across of a kubb still
+    standing is on that kubb; after a hit any other moves on.
+  - The stance is as it was: straight behind the circle until walked, then where it was walked
+    to. A base kubb's line is not held to the king's reach (above).
+  - Practice, drills, the computer's throws and the throw to go have no order.
+  - It is an offer only (`ts.lineOrder`, from the seed and the score sheet): nothing of it is
+    in the snapshot or the hash, which hold the target of a throw made, from its action. So a
+    client on an earlier 3.3 plays the same match with its own offer.
+    `throw.tune.endFirst` false gives the earlier offer, for measuring.
 - **Fallen wood on a retry** (3.2.0). On the next human baton of the same
   turn, `aim.marker.blocker` may give `{ id, x, y, z }` in the current view.
   The previous legal miss hit this already fallen kubb first. The marker

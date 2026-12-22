@@ -17,6 +17,28 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 3.3.3 (2026-12-22)
+
+- **Throws** as 3.3.2: no golden hash moved.
+- **Shares a match with** 3.3.x.
+- **For clients** nothing to change beyond the sync; a client's own test that takes the first
+  target of a match to be the middle kubb needs a look; see [docs/CLIENTS.md](docs/CLIENTS.md#333).
+
+**The baseline from one end.** A person's circle used to start a turn on the middle baseline
+kubb and then take the nearest left, so it went from the middle out. Nobody plays Kubb that
+way. The first baton of a turn at the baseline is now offered the leftmost or the rightmost
+standing kubb, one flip a turn, and each hit moves the circle to the next one across. A miss
+leaves it. A player still picks any kubb, and the order carries on from there, then comes back
+for the ones left. Field kubbs, the king, the kubbs thrown in, the throw to go, drills and
+practice are offered as they were, and the computer, which already took the baseline from one
+end, is untouched. docs/SESSION.md "The baseline from one end" has the rules.
+
+No hash moves because an offer is not part of a match: the aim in a snapshot is the one the
+last throw's action carried, and the flip is worked out from the seed and the turn. A 3.3.2
+client and a 3.3.3 client play one match hash for hash, each offering its own people their
+first target (`tests/node/patch-pair.test.mjs`, both ways round). The golden corpus's people
+still aim at the kubb nearest them, as recorded, and a new match, m37, plays the order.
+
 ## 3.3.2 (2026-12-21)
 
 - **Throws** as 3.3.1: no golden hash moved.

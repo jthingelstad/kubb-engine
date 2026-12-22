@@ -66,6 +66,10 @@ the count there, not here, so this page never falls behind. Match numbers are st
 - 30–34 cover Court, Mars, Camping and two Beach matches.
 - 35–36 cover Kubb Stacking (3.3.0): the computer on both sides, and a person raising by hand
   against it, whose raise stands the kubbs touching it on top.
+- 37 is a person who throws at the baseline kubb they are offered, from one end across
+  (3.3.3). In every other match the driver's person aims at the kubb nearest them
+  (`throw.tune.endFirst` false): a target is the person's choice, carried by the action, so
+  what the engine offers is no part of what a hash proves.
 
 The core's corpus (since 3.3.1), `tests/golden/core-hashes.json`, holds the other path: the
 core's defaults with no tune applied, what the Playdate plays (it vendors `core/` alone), which
