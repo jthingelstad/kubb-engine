@@ -50,6 +50,11 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.5
+
+Nothing to change. `modeFacts` gives `result`, `how`, `resigned` and `vsBot` on every seat of every
+mode.
+
 ## 4.0.4
 
 For a client that renames a race of three or more players (one made with `variantOptions.players`):
