@@ -135,6 +135,14 @@ function MANY.actProblem(r, L, a)
 	local got = int(a.got)
 	if got == nil or got < rec.got or got > rec.got + 1000 then return "kubbs taken" end
 	if a.to ~= nil and (not r.race.rec[a.to] or a.to == L) then return "no such rival" end
+	-- no rival only when none is still in: a lane out stays out, and the sender knew at most
+	-- what the log before this throw says, so a lane in now was in for it too (a `to` naming
+	-- a lane whose going out it had not heard of yet is fine)
+	if a.to == nil then
+		for _, K in ipairs(r.race.lanes) do
+			if K ~= L and not isDone(r.race.rec[K]) then return "no rival named" end
+		end
+	end
 	return nil
 end
 

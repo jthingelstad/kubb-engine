@@ -217,6 +217,7 @@ test("a throw's to and got are held to their bounds; a refused one changes nothi
 	bad(function(b) b.got = 1.5 end, "half a kubb")
 	bad(function(b) b.to = a.lane end, "to its own lane")
 	bad(function(b) b.to = "Q" end, "to no lane")
+	bad(function(b) b.to = nil end, "no rival named while rivals are in")
 	expect.truthy(x:apply(a).ok, "the real one is taken")
 end)
 
