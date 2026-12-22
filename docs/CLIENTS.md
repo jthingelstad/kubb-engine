@@ -50,6 +50,12 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.14
+
+Nothing for a client. A service that plays a finished game again passes `oneDevice: true` to
+`modeFacts` and `replayLoad` for a game one device played and kept (Home), never for a pitch's.
+An earlier 4.0 engine ignores it.
+
 ## 4.0.13
 
 [3.3.4](#334) merged forward, a patch: nothing to do beyond the sync, in Kubb and in every mode.

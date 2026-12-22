@@ -310,6 +310,20 @@ An honest slow line needs two things:
 - Its news is never more than 20 s behind. A client further behind should hold its throws
   until it has caught up.
 
+**One device's own log (4.0.14).** A game at Home is kept by the one device that played every
+lane, so nothing was ever news to it. `oneDevice: true` on `modeFacts` or `replayLoad` says so, and
+a replay then holds each throw closer:
+- its `t` is no more than `RULES.settle` (5 s) before the latest time already in the log. A frame
+  applies its throws in order, and a computer's waits at most `race.AHEAD.hold` (1 s) for its
+  world, and the computers' that are due go before the person's throw or mark, however many a long pause left; a
+  page that held the computers for its person's swing was up to 2.4 s out of order;
+- a person's `got` counts every kubb due 5 s before it, in place of 20;
+- a computer's `to` is the rival the seed gives. The person's throw is in the log from its release
+  and in the race only once its world is worked out, so a person who is out may be counted as in.
+
+Never pass it for a pitch: its log is in the order the pitch had the throws, and a slow line or
+a host back from a pause is honestly behind.
+
 Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 540 measured games; 4.0.8's
 were 36 KB):
 - a lane's score sheet keeps no batons (a race writes no notation);
