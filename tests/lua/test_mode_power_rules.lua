@@ -273,6 +273,33 @@ test("power: healing the last kubb of a round judges the kubbs already thrown", 
 	expect.eq(tw.modes.get("power").shape(g), nil)
 end)
 
+test("power: a round judged by a heal leaves no kubb in the air", function()
+	local match = tw.match
+	local m = match.new { variant = "power", names = { A = "One", B = "Two" }, seed = 3 }
+	local g = m.game
+	g:throwBaton { toppled = { "b1", "b2", "b3" } }
+	miss(g)
+	match.setup(m)
+	-- the first lies out of bounds, the second on it and in; the third is healed
+	local under = g.current
+	g:toss { rest = { x = 2.8, y = 2, standing = false, angle = 0 } }
+	local upper = g.current
+	g:toss { rest = { x = 2.4, y = 2, standing = false, angle = 0, onTop = under } }
+	m.debris.exact[upper] = { x = 2.4, y = 2, z = 0.105, ex = 2.4, ey = 2, qw = math.sqrt(0.5), qx = math.sqrt(0.5), qy = 0, qz = 0,
+		standing = false, seatAnchor = false }
+	m.debris.settle = nil
+	give(g, "B", 600)
+	expect.eq(tw.modes.get("power").act({ m = m }, { act = "buy", move = "heal", kubb = g.current }), true)
+	expect.eq(g.kubbs[under].where, "out")
+	expect.eq(g.kubbs[upper].where, "pitch")
+	expect.eq(g.kubbs[upper].pose.onTop, nil)
+	expect.eq(m.debris.exact[upper], nil, "its height is forgotten")
+	expect.eq(m.debris.settle, true)
+	for _, p in ipairs(match.setup(m).pieces) do
+		if p.id == upper then expect.truthy((p.z or 0) < 0.05, "on the ground: " .. tostring(p.z)) end
+	end
+end)
+
 test("power: healing the last kubb to throw in goes straight on to the batons", function()
 	local g = game()
 	g:throwBaton { toppled = { "b2" } }
