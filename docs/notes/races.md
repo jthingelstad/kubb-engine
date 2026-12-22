@@ -193,9 +193,33 @@ A sender who saw a lane go out late may still send to it (those kubbs are lost).
 whose news came late lands those kubbs on a later baton. Neither breaks agreement, because
 the log decides both.
 
-Whether every `got` was honest (never more than had been sent by then) is a function of the
-whole log, `MANY.gotProblem`, for the end check. A client never refuses on it: its news can
-be late.
+A `got` is held to no more than had been sent to its lane by its time, counting only the
+senders' actions before it in the log (`MANY.checkProblem`, through `Race:raceCheck`: a live
+peer's trust check, a replay's and `badgefacts` verify). An honest `got` always passes, because
+a client counts only kubbs whose sender's action it has, and the log has that action earlier.
+A throw that names no rival while another lane is still in is refused the same way.
+
+**A known limit: `got` has no lower bound.** A sender can claim not to have heard of kubbs
+that were sent to it, and they then land on a later baton or never, if the lane clears or goes
+out first. Nothing checks it, because a slow line is honest: news can arrive late, and the
+engine cannot tell a late line from one that hides kubbs.
+
+The lower bound to add at the end check (replay and `badgefacts` verify, never a live
+refusal):
+- A throw at t counts every kubb due at or before t − LAG whose sender's action is before it
+  in the log.
+- LAG would be about 10 s, the pitch's own idea of a line too slow to play on.
+- A throw short of that would mark the replay `outOfBounds` (no badges), never change the
+  game.
+
+An honest slow line needs two things:
+- Its client applies every action the pitch has sent it before it stamps a throw, as the web
+  does since its fix for sliced throws.
+- Its news is never more than LAG behind. A client further behind than that should hold its
+  throws until it has caught up.
+
+The open question is LAG, which needs the pitch server's lag figures. It is left for the next
+version.
 
 Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 34 KB in 210
 measured games):
