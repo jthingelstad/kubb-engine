@@ -50,10 +50,11 @@ local KR = {
 	countdown = 3000,    -- GO is the start's stamp plus this
 	closeWait = 5000,    -- the host closes a decided race nobody else answers after this
 	knownGrace = 500,    -- a result is known this long after the baton first touches
+	kubbs = 5,           -- the baseline kubbs a lane knocks down before its king
 	title = "King Race",
 }
 function KR.laneVariant(vo, L) return { game = (vo and vo.game) or "kingrace", lane = L } end
-function KR.progress(s) return 5 - #s.m.game:baseKubbs("B") end
+function KR.progress(s) return KR.kubbs - #s.m.game:baseKubbs("B") end
 function KR.open(s) return s.m.game:allDown("B") end
 function KR.left(s) return #s.m.game:baseKubbs("B") end
 function KR.standingIds(s) return baseIds(s) end
@@ -107,6 +108,9 @@ end
 local def = tw.modes.define {
 	id = "speed", name = "Speed Kubb", preview = true, rev = 1,
 	games = { { id = "kingrace", name = "King Race", play = "race" } },
+	-- one throw level for everybody, so a race is the same for both (Jamie, 12-21); the
+	-- computer keeps its three skills
+	throwLevels = { "standard" },
 	words = { kingrace = true, C = true, D = true, E = true, F = true, G = true, H = true },
 	scenes = { { id = "speedway", name = "The Speedway", surfaces = { "grass" }, sets = { "classic" },
 		ground = { patch = 0 } } },

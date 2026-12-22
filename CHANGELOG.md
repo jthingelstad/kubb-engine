@@ -17,6 +17,23 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.3 (2026-12-21)
+
+- **Throws** as 4.0.2: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** that offer a game played as a race, the race's calls and view; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#403).
+
+**Races** ([docs/MODES.md](docs/MODES.md#races), [docs/notes/races.md](docs/notes/races.md)): a game
+whose `play` is `"race"` has every player throw at once, each on a lane of their own, a match of the
+mode's own inside the race. Lane actions carry `lane` and `t` (ms since GO) and commute, so every
+order of the pitch's log gives one hash; an action refused for its `seq` is sent again unchanged;
+the race is won on `t`, any number of lanes, and a game may declare events that cross from one lane
+to another. A computer lane throws at a pace drawn from the seed. A restore holds the race's own
+table to exact keys, types and words, its result to its records and its records to its lanes.
+A definition's `throwLevels` lists the throw levels a mode takes; everyone else is held to the first.
+`showAt` takes `lane`. Mode goldens gain a race.
+
 ## 4.0.2 (2026-12-21)
 
 - **Throws** as 4.0.1: no golden hash moved, Kubb's or a mode's.

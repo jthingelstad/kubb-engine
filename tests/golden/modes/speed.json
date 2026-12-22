@@ -1,0 +1,115 @@
+{
+ "id": "speed",
+ "rev": 1,
+ "engine": "4.0",
+ "matches": [
+  {
+   "name": "beginner and pro",
+   "opts": {
+    "seed": 17,
+    "start": {
+     "year": 2026,
+     "month": 12,
+     "day": 21,
+     "hour": 12,
+     "min": 0
+    },
+    "teams": {
+     "A": {
+      "name": "Alex",
+      "players": [
+       {
+        "name": "Alex",
+        "level": "beginner"
+       }
+      ]
+     },
+     "B": {
+      "name": "Sam",
+      "players": [
+       {
+        "name": "Sam",
+        "level": "pro"
+       }
+      ]
+     }
+    }
+   },
+   "start": "e65c1723",
+   "over": "King Race",
+   "actions": [
+    "throw 9f4cd1e7",
+    "throw c394f307",
+    "throw 3dabf3b2",
+    "throw 84e70720",
+    "throw dac1bb99",
+    "throw 6d6815a3",
+    "throw 0296823b",
+    "throw 185a49a0",
+    "throw 73552002",
+    "throw bfc0dd6a",
+    "variant d0715583"
+   ]
+  },
+  {
+   "name": "club and club",
+   "opts": {
+    "seed": 29,
+    "start": {
+     "year": 2026,
+     "month": 12,
+     "day": 21,
+     "hour": 12,
+     "min": 0
+    },
+    "teams": {
+     "A": {
+      "name": "Alex",
+      "players": [
+       {
+        "name": "Alex",
+        "level": "club"
+       }
+      ]
+     },
+     "B": {
+      "name": "Sam",
+      "players": [
+       {
+        "name": "Sam",
+        "level": "club"
+       }
+      ]
+     }
+    }
+   },
+   "start": "fb0d3d3e",
+   "over": "King Race",
+   "actions": [
+    "throw 5043927d",
+    "throw 5455aa01",
+    "throw 67cb323d",
+    "throw 84b66afa",
+    "throw 0ad08fdf",
+    "throw 309b67bd",
+    "throw ccedc59f",
+    "throw 5739eee7",
+    "throw eb264ee9",
+    "throw 15dee109",
+    "throw 7b9de32f",
+    "throw 3efbf96a",
+    "throw 6fb1a159",
+    "throw 31133fcb",
+    "throw c9c61e22",
+    "throw 549c1d3a",
+    "throw 557c04a9",
+    "throw af3e609d",
+    "throw cf364bfc",
+    "throw 1bee9746",
+    "throw 9f484b58",
+    "throw 8588cd08",
+    "variant ea843f81"
+   ]
+  }
+ ]
+}

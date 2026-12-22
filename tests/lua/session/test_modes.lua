@@ -261,6 +261,6 @@ test("a mode of several games plays the one named, or its first", function()
 		if m.id == "duo" then
 			expect.eq(m.games[2].id, "few")
 			expect.eq(m.games[2].play, "turns")
-		else expect.eq(m.games, nil) end
+		else expect.eq(m.games ~= nil, tw.modes.get(m.id).games ~= nil, m.id .. ": games listed when it has them") end
 	end
 end)

@@ -273,6 +273,7 @@ test("a player who leaves loses; one who goes quiet is closed out after the wait
 	expect.truthy(q:apply(c).ok)
 	expect.eq(q.race.phase, "over")
 	expect.eq(q.race.winner, "B")
+	expect.eq(session.restore(q:snapshot(), nil, { strict = true }):hash(), q:hash(), "a closed race restores")
 end)
 
 -- A baton thrown straight at the king, as a person's (the plan solved for the king, a clean
@@ -537,4 +538,85 @@ test("a sliced throw is recorded when its job finishes", function()
 		return r:hash()
 	end
 	expect.eq(play(true), play(false), "sliced or not, one race")
+end)
+
+test("everyone races on the Standard throw, whatever their own level", function()
+	local r = race { A = { name = "Alex", key = "m1", throw = "hard" }, B = { name = "Sam", key = "m2", throw = "easy" }, cpuB = false }
+	for _, L in ipairs { "A", "B" } do
+		expect.eq(r.lanes[L].opts.teams.A.players[1].throw, nil, L .. " throws on Standard")
+	end
+	expect.eq(r:hash(), race { A = { name = "Alex", key = "m1" }, B = { name = "Sam", key = "m2" }, cpuB = false }:hash())
+	expect.eq(tw.modes.get("speed", "kingrace").throwLevels[1], "standard")
+end)
+
+-- A snapshot can come from anyone: the race's own table is held to exact keys, types and
+-- words, its result to its records and its records to its lanes; a start must be one a
+-- new race makes; and only a lane's own player, or the host for the computer and the close,
+-- may act.
+test("a forged race is refused: its snapshot, its start and its senders", function()
+	local r = race { seed = 31, A = { name = "Alex", key = "m1" }, B = { name = "Sam", key = "m2" }, cpuB = false }
+	local start = r:snapshot()
+	expect.truthy(session.startCheck(start))
+	r:setControl { lanes = { "A", "B" }, cpu = true }
+	r:apply(personThrow(r, "A", 2000, 1))
+	r:apply(personThrow(r, "B", 2100, 2))
+	local mid = r:snapshot()
+	expect.eq(session.restore(mid, nil, { strict = true, names = "check" }):hash(), r:hash())
+	local function refused(fn, words)
+		local d = json.decode(mid)
+		fn(d)
+		local ok, err = pcall(session.restore, json.encode(d), nil, { strict = true })
+		expect.eq(ok, false, words)
+		expect.truthy(tostring(err):find(words, 1, true), tostring(err))
+	end
+	refused(function(d) d.note = "hi" end, "unknown field")
+	refused(function(d) d.race.note = "hi" end, "unknown field")
+	refused(function(d) d.race.rec.A.coach = "Alex" end, "unknown field")
+	refused(function(d) d.race.winner = "Alex" end, "winner")
+	refused(function(d) d.race.how = "Alex" end, "how")
+	refused(function(d) d.race.phase, d.race.winner, d.race.how = "over", "A", "king" end, "result is not its records'")
+	refused(function(d) d.race.rec.A.finish, d.race.rec.A.time = 2000000, 2000 end, "result is not its records'")
+	refused(function(d) d.race.rec.B.batons = 0 end, "not its lane's")
+	refused(function(d) d.race.rec.B.down = 5 end, "not its lane's")
+	refused(function(d) d.race.limit = 9000000 end, "time limit")
+	refused(function(d) d.race.rec.A.clock = "soon" end, "is not a int")
+	refused(function(d) d.throws = 9 end, "throws")
+	refused(function(d) d.opts.game = "other" end, "")
+	-- a forged start: a finished race given as a start
+	local d = json.decode(start)
+	d.race.rec.A.finish, d.race.rec.A.time = 1000, 1
+	local ok = session.startCheck(json.encode(d))
+	expect.eq(ok, false, "a start is what a new race makes")
+	local okR, errR = pcall(trust.rebuild, { start = json.encode(d), log = {}, ctx = { host = "m1" }, check = true })
+	expect.eq(okR, false, "rebuild refuses the forged start")
+	expect.truthy(tostring(errR):find("not a start", 1, true))
+	-- senders
+	local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2", "w9" } }
+	local b = session.restore(mid, nil, { strict = true })
+	b:setControl { lanes = { "B" }, cpu = false }
+	local function sends(a, from) return trust.apply(b, json.decode(json.encode(a)), { from = from, ctx = ctx, check = false }) end
+	local aNext = personThrow(b, "A", 4000, 3)
+	expect.eq(sends(aNext, "w9").ok, false, "a watcher")
+	expect.eq(sends(aNext, "m2").ok, false, "another member's lane")
+	expect.eq(sends({ type = "variant", act = "close", t = 6000 }, "m2").ok, false, "the close is the host's")
+	expect.truthy(sends(aNext, "m1").ok, "its own player")
+end)
+
+test("the view a client draws from: counts, pace and each lane's last throw", function()
+	local r = race { seed = 12 }
+	local v = r:need().variant
+	expect.eq(v.kubbs, 5)
+	expect.eq(v.known, 500)
+	expect.eq(v.countdown, 3000)
+	local due = v.lanes.B.nextAt
+	expect.truthy(due and due > 0, "the computer's next throw is due")
+	expect.eq(r:cpuNext("B").t, due)
+	local steps = r:cpuPlay { now = due }.steps
+	expect.eq(#steps, 1)
+	v = r:need().variant
+	expect.eq(v.lanes.B.last.t, due)
+	expect.truthy(type(v.lanes.B.last.down) == "table")
+	expect.truthy(v.lanes.B.nextAt > due)
+	local res = race { seed = 12 }:apply(steps[1].a)
+	expect.eq(res.lane, "B", "another lane's result says whose it is")
 end)

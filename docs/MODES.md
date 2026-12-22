@@ -44,12 +44,29 @@ thrown: `need()` is then `{ kind = "variant", side, cpu, local, variant }`.
 A service that runs no engine reads the side a match waits on from the snapshot's JSON, the first
 of these that holds (`test_mode_shared.lua` keeps it equal to `need().side`):
 
+0. The snapshot has `race` (a game played as a race, below): nobody. Everyone throws at once; the
+   race is over when `race.phase` is `"over"`, with `race.winner` (a lane, absent in a dead heat)
+   and `race.how`.
 1. `save.game.phase` is `"over"`: nobody.
 2. `togo` is there: the one side a person plays with neither `togo[side]` nor `togo.commits[side]`;
    nobody while both owe. A side in `opts.cpu`, or of computer players only, owes none.
 3. `save.game.phase` is `"raise"` or `"punish"`: `save.game.defender`.
 4. `save.game.variant.wait`, when it is `"A"` or `"B"`.
 5. `save.game.attacker`.
+
+## Races
+
+A game whose `play` is `"race"` has everyone throw at once, each player on a lane of their own:
+the definition's `race = { new, restore }` makes it, and each lane is a match of the mode's own
+(an inner session). The race answers every call a session does; its snapshot is
+`{ v, engine, opts, throws, race, lanes }` with no `save`. Lane actions carry `lane` and `t`
+(ms since GO) and commute, so every order of the log gives one hash; a computer lane's pace
+is drawn from the seed. A restore holds the race's own table to exact keys, types and words,
+its result to its records and its records to its lanes. The design, the actions and the view
+are [docs/notes/races.md](notes/races.md).
+
+A definition's `throwLevels` lists the throw levels it takes, the first the one everyone else is
+held to (absent: all); a race of one level is the same for every player.
 
 ## What a client does
 

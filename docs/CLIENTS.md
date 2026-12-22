@@ -50,6 +50,30 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.3
+
+For a client that offers a game whose `play` is `"race"` (in `modes`, or a mode's `games`). The
+session `new` returns is a race; it answers the same calls, plus:
+
+- `setControl { lanes = { "A" }, cpu, me }`: the lanes this client acts in (a 1v1's `sides` work,
+  so `pitch.controlFor`'s answer does) and `me`, the member id, so a host that may act for every
+  side throws in its own lane. `need().lane` is the client's lane.
+- `frame { dt, now, arm, ... }`: `now` is ms since GO (GO is the start's server stamp plus
+  `need().variant.countdown`). It returns the client's lane's dial, camera and aim, and `actions`:
+  every action it made and applied (its own throw, a mark, the computer's throws where it is the
+  host, the host's close). Send each one. `frame { slice }` works; the race records the throw
+  when `later` runs.
+- `apply` takes any lane's action in any order; its answer carries `lane`, so a client plays back
+  only its own lane's recording. `showAt { t, lane }` draws another lane's last throw.
+- `need().variant`: `phase` (`ready`, `countdown`, `race`, `photo`, `over`), `countdown`, `limit`,
+  `kubbs`, `known` (ms after first contact a result is known), `decided`, `leader`, `winner`, `how`
+  (`king`, `out`, `last`, `time` or `dead heat`, with no winner), `order`, `events`, and `lanes[L]`
+  with `down`, `left`, `kingOpen`, `batons`, `splits`, `time`, `out`, `clock`, `known`, `cpu`,
+  `name`, `last { t, down }` and, for a computer lane, `nextAt`.
+- A mode's `throwLevels`: a person's own throw level is held to the first the mode takes.
+
+A snapshot with `race` waits on nobody (docs/MODES.md "Whose turn it is, from a snapshot").
+
 ## 4.0.2
 
 For a client that offers game modes. Where `need().variant` has a `frame`, its places are in that
