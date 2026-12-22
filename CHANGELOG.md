@@ -48,6 +48,25 @@ keeps no batons, and the exact pose of a piece that never moved is dropped.
 The race has new optional hooks for a game (`record`, `stamp`, `actProblem`, `initRec`,
 `recFields`, `recProblem`, `liveKey`). King Race declares none of them.
 
+**Late throws, reported** (both race games): `modeFacts { verify, lateness = true }` refuses
+no throw for being late. For each lane it gives `late` = { most, over, last }: the ms its
+stamps were after its own `t` at worst, how many were over 2 s, and its last throw's.
+`sameWinner` says whether the winner holds once each finish is moved back by its last throw's
+lateness past 2 s. The limits are the check's. Without `lateness`, a throw over 2 s is
+refused as before.
+
+**Kubb 99: `got` has a lower bound at the end.** A replay (and so `modeFacts` with verify)
+holds a throw's `got` to every kubb due 20 s before it (`RULES.lag`) whose sender's throw
+is earlier in the log. A live peer never asks it, so a slow line is never refused while it
+plays.
+
+**Only computers left**: the race view says `computersOnly` once every person's lane is done
+and computers are still racing. The host may then play the rest at once with `cpuPlay`, in
+slices or in one call. Every computer action comes out the same, in the same order.
+
+A new test plays both race games at 2, 4 and 8 lanes in mixes of their lanes, with no hash
+per action, to one snapshot byte for byte (`tests/lua/session/test_mode_speed_shuffle.lua`).
+
 ## 4.0.7 (2026-12-22)
 
 - **Throws** as 4.0.6 in Kubb, Power Kubb and Speed Kubb: none of their golden hashes moved.

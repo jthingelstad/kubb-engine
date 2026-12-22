@@ -493,6 +493,59 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
 	expect.eq(f.ok, false)
 	expect.eq(f.step, "stamps")
+	-- (4.0.8) with lateness: reported, not refused; the check holds its own limits
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started,
+		lateness = true }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.eq(f.stamped, nil, "not proven: a throw over the allowance")
+	local L2 = log[2].a.lane
+	expect.eq(f.late[L2].most, 9000)
+	expect.eq(f.late[L2].over, 1)
+	local other = L2 == "A" and "B" or "A"
+	expect.eq(f.late[other].most, 150)
+	expect.eq(f.late[other].over, 0)
+	-- the scripted race is a dead heat: A's last throw a minute late, the heat no longer holds
+	expect.eq(a.race.how, "dead heat")
+	local lastA
+	for i, e in ipairs(log) do if e.a.lane == "A" and e.a.type == "throw" then lastA = i end end
+	for i, e in ipairs(log) do stampedLog[i] = { a = e.a, from = e.from, ts = go + (e.a.t or 0) + 150 } end
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started,
+		lateness = true }
+	expect.eq(f.sameWinner, true, "nothing late, the same result")
+	expect.eq(f.stamped, true)
+	stampedLog[lastA].ts = go + log[lastA].a.t + 60000
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started,
+		lateness = true }
+	expect.truthy(f.ok)
+	expect.eq(f.late.A.last, 60000)
+	expect.eq(f.sameWinner, false, "a minute late: the heat was not dead")
+	-- without lateness the same log is refused, as before
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
+	expect.eq(f.step, "stamps")
+end)
+
+test("the winner with each finish moved back by its last throw's lateness past 2 s", function()
+	local r = tw.speedRace.new(tw.modes.get("speed").kingrace, { mode = "match", variant = "speed", scene = "speedway",
+		seed = 9, start = START,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } },
+		variantOptions = { players = { { name = "Alex" }, { name = "Sam" }, { name = "Kim" } } } })
+	local rs = r.race
+	rs.rec.A.finish, rs.rec.A.clock = 100000 * 1000, 100000
+	rs.rec.B.finish, rs.rec.B.clock = 104000 * 1000, 104000
+	rs.rec.C.out, rs.rec.C.outAt, rs.rec.C.clock = "early", 20000, 20000
+	r:_decide()
+	expect.eq(rs.winner, "A")
+	expect.eq(r:sameWinnerLate({}), true, "nothing late")
+	expect.eq(r:sameWinnerLate({ A = { last = 5000 } }), true, "3 s added: 103 s still beats 104 s")
+	expect.eq(r:sameWinnerLate({ A = { last = 6000 } }), false, "4 s added: 104 s against 104 s")
+	expect.eq(r:sameWinnerLate({ A = { last = 9000 }, B = { last = 7000 } }), true, "both moved: 107 s against 109 s")
+	expect.eq(r:sameWinnerLate({ C = { last = 60000 } }), true, "an out lane's lateness moves nothing")
+	-- a rival still racing when it was decided could have finished in the time added
+	rs.rec.B.finish, rs.rec.B.clock = nil, 101000
+	r:_decide()
+	expect.eq(rs.winner, "A")
+	expect.eq(r:sameWinnerLate({ A = { last = 2500 } }), true, "0.5 s added: B had played past 100.5 s")
+	expect.eq(r:sameWinnerLate({ A = { last = 4000 } }), false, "2 s added: B was still racing at 101 s")
 end)
 
 test("a lane that finished is not out: one still racing beside it can still win", function()

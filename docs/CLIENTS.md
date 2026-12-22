@@ -74,6 +74,25 @@ nothing):
 - `out` may be "cracked".
 - After a clear, the lane's pitch is a fresh match (its `round`): draw it from the view as usual.
 
+When every person is out (either race game), the race view has `computersOnly = true`.
+A client that throws for the computer (at Home, or the host) may then play the rest at once,
+instead of waiting on the clock:
+
+- Call `setClock(now)` and `cpuPlay { now = now }` with `now` going up in slices, for
+  example 10 s of race per animation frame, until `need().kind` is "over". Send each step's
+  action as usual. One call with `now = limit + closeWait` works too.
+- Every computer action is the one it would have been live, in the same order, so the result
+  is the same. Only the close's `t` is the clock it went at, as a live host's is.
+
+For the check (`modeFacts` of a race with `verify` and `started`):
+
+- `lateness = true` reports late throws and refuses none for lateness: `late[lane]` = {
+  `most`, `over`, `last` } in ms (a person's lanes only), and `sameWinner`.
+- `stamped` is true only when every stamp is there and none is over 2 s.
+- Without `lateness`, a throw over 2 s is refused (`step = "stamps"`), as before.
+- In Kubb 99 a replay also holds each `got` to the kubbs due 20 s before the throw (a forged or
+  out-of-bounds replay otherwise).
+
 ## 4.0.7
 
 Nothing to change. `showAim` with an aim it cannot draw now answers `{}` and changes nothing, where it used to answer an error and leave
