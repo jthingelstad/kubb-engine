@@ -36,9 +36,9 @@ function def.cpu(s)
 	if s.m.game.variant.phase == "choose" then return { act = "choose", bat = "last" } end
 end
 
--- An early king costs a run and a king and the half, so the computer keeps its lines further
+-- An early king costs a run and a king and the half, so the computer may keep its lines further
 -- from the king than in Kubb (core/cpu's field.king, at every level): the reach across that
--- counts a king as in the way is baseball.tune.kingFear times Kubb's.
+-- counts a king as in the way is baseball.tune.kingFear times Kubb's. Switched off (1) for now.
 local fear, fearOf
 function def.setup(_, setup)
 	if setup.kind ~= "baton" or setup.kingShot then return end
