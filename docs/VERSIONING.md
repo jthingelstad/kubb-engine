@@ -29,7 +29,7 @@ Since 2026-12-21 the engine has two lines (Jamie: "we will probably do a 3.3 and
 - **`release/3`**, cut from v3.3.2, carries every 3.x: fixes, and 3.4 if there is one. It is
   what the apps ship. Nothing about game modes goes into it.
 - **`main`** is 4.0, which adds game modes ([MODES.md](MODES.md)). Its Kubb plays exactly as the
-  3.x it was last merged from. `make golden-as REF=v3.3.2` proves it: a snapshot names its
+  3.x it was last merged from. `make golden-as REF=v3.3.3` proves it: a snapshot names its
   engine's major.minor, so 4.0's hashes differ from 3.3's, and this plays the release's corpus
   under the release's own name. Run it before a 4.0.x tag.
 
@@ -58,6 +58,12 @@ hashes, the forward merge makes `main` 4.1.0. A game mode's own rules are pinned
   replays the golden corpus, `tests/golden/hashes.json`, and the core's,
   `tests/golden/core-hashes.json` (the core's defaults, what the Playdate plays), under
   wasmoon and every hash matches: comments, docs, tools, tests, refactors that give the same numbers.
+
+The aim a person is offered (the first target, the stance behind it) is not something a match
+does: the person throws, and the action carries the target and the stance they threw with. An
+offer may change in a patch when nothing of it reaches the snapshot except through an action,
+and `tests/node/patch-pair.test.mjs` shows it, playing one match between this engine and a
+released patch (3.3.3).
 
 What clients call is data since 3.3.1: `engine.json`'s `calls`, every method `kubbCall`
 answers with the release it arrived in (`since`; tools/calls.mjs). `make manifest-check` holds
