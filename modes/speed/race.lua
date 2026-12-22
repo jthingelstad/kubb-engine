@@ -1223,24 +1223,28 @@ function Race:sameWinnerLate(late)
 		local x = late and late[L]
 		return x and x.last and max(0, x.last - race.ALLOWANCE) or 0
 	end
-	local moved = false
-	for _, L in ipairs(rs.lanes) do if excess(L) > 0 then moved = true end end
-	if not moved then return true end
-	local W = rs.winner
-	if not W then return false end -- a dead heat with a finish moved is no longer one
-	local w = rs.rec[W]
-	if not w.finish then return true end -- won by being in last, or by kubbs at the limit
-	-- in microseconds, as finishes are ranked (a photo finish inside one ms holds)
-	local Fw = w.finish + excess(W) * 1000
+	-- in microseconds, as finishes are ranked (a photo finish inside one ms holds); only a
+	-- finish moves (a lane out or still racing has none to move)
+	local F, moved, oldMin = {}, false, nil
 	for _, L in ipairs(rs.lanes) do
 		local rec = rs.rec[L]
-		if L ~= W then
-			if rec.finish then
-				if rec.finish + excess(L) * 1000 <= Fw then return false end
-			elseif not rec.out and rec.clock * 1000 < Fw then
-				return false
-			end
+		if rec.finish then
+			F[L] = rec.finish + excess(L) * 1000
+			if excess(L) > 0 then moved = true end
+			if not oldMin or rec.finish < oldMin then oldMin = rec.finish end
 		end
+	end
+	if not moved then return true end
+	local newMin
+	for _, x in pairs(F) do if not newMin or x < newMin then newMin = x end end
+	-- the lanes in front, before and after: the winner, or the lanes of a dead heat
+	for _, L in ipairs(rs.lanes) do
+		local rec = rs.rec[L]
+		local wasFirst = rs.winner == L or (rs.winner == nil and rec.finish ~= nil and rec.finish == oldMin)
+		local isFirst = F[L] ~= nil and F[L] == newMin
+		if wasFirst ~= isFirst then return false end
+		-- a lane still racing when it was decided could have finished in the time added
+		if not rec.finish and not rec.out and rec.clock * 1000 < newMin then return false end
 	end
 	return true
 end

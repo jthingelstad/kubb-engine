@@ -554,6 +554,13 @@ test("the winner with each finish moved back by its last throw's lateness past 2
 	expect.eq(rs.winner, "A")
 	expect.eq(r:sameWinnerLate({}), true, "nothing late")
 	expect.eq(r:sameWinnerLate({ A = { last = 2000 }, B = { last = 2000 } }), true, "late, but none past 2 s")
+	-- a dead heat moved together stays one; an out lane's lateness moves no finish
+	rs.rec.B.finish = rs.rec.A.finish
+	r:_decide()
+	expect.eq(rs.winner, nil, "a dead heat")
+	expect.eq(r:sameWinnerLate({ A = { last = 5000 }, B = { last = 5000 } }), true, "both 3 s: still a dead heat")
+	expect.eq(r:sameWinnerLate({ C = { last = 60000 } }), true, "only the out lane was late")
+	expect.eq(r:sameWinnerLate({ A = { last = 5000 } }), false, "one of them 3 s: no longer a heat")
 	rs.rec.B.finish, rs.rec.B.clock = 104000 * 1000, 104000
 	r:_decide()
 	-- a rival still racing when it was decided could have finished in the time added
