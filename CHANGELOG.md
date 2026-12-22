@@ -77,7 +77,7 @@ still in) and `got` (the kubbs it has seen arrive). With those, what lands on a 
 function of its own actions: every order of the log gives one hash, and no history is kept.
 The race fills both fields in `frame` and for the computer.
 
-An eight-lane game's snapshot stays under 48 KB (the pitch allows 64 KB). A lane's score sheet
+An eight-lane game's snapshot stays near 34 KB in measured games (the pitch allows 64 KB). A lane's score sheet
 keeps no batons, and the exact pose of a piece that never moved is dropped.
 
 The race has new optional hooks for a game (`record`, `stamp`, `actProblem`, `initRec`,
