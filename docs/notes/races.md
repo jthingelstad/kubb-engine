@@ -1,6 +1,6 @@
 # Races: a lane each, everyone at once
 
-Since 4.0.0 (MODES.md "Races"). Kubb takes turns: one thrower, one pitch, one log. A race
+Since 4.0.3 (MODES.md "Races"). Kubb takes turns: one thrower, one pitch, one log. A race
 does not: every player throws at once, each on a pitch of their own, and the first to the
 goal wins. King Race (Speed Kubb's first game, `modes/speed/mode.lua`) is the first race;
 the hall of many pitches (a kubb you knock down stands up on someone else's baseline) is
@@ -48,8 +48,10 @@ A lane's action is a lane session's action with two fields more:
   after the lane is done. Each of these is a fact of the lane alone, so it refuses the same
   whatever the other lanes have done.
 - `mark` says the lane got to `t` without finishing. Its client sends one by itself when
-  another lane's finish or early king needs it (below), and at the limit. `leave` puts the
-  lane out at `t` (a player who quits). `close` is the host's: the race is decided and the
+  another lane's finish or early king needs it (below), and at the limit; a mark that does
+  not move the lane's clock is refused, so nobody can fill the log with them. `leave` puts the
+  lane out at `t` (a player who quits); a `resign` names its lane in `side`, never "mine", so
+  every client puts the same lane out. `close` is the host's: the race is decided and the
   wait for the lanes that have not answered is over.
 
 ## Lanes commute
@@ -70,13 +72,14 @@ What follows for a client on the pitch (PROTOCOL.md `act`):
    **the same action, unchanged**, which gives the same lane state (lanes commute), so it is
    never thrown again. Only `h` and `snap` are made again, then it sends again with the new
    `seq`.
-3. The engine takes a lane's action even after the race is over (it changes that lane, never
-   the result), so no order of the log refuses what another order takes. The pitch takes
-   nothing after the action marked `over`: a client whose action it refuses for that drops
-   it; it could not have changed the result.
+3. The engine takes a lane's action even after the race is over by every lane's answer (it
+   changes that lane, never the result), so no order of the log refuses what another order
+   takes. The pitch takes nothing after the action marked `over`: a client whose action it
+   refuses for that drops it; it could not have changed the result.
 
 A race-level `close` does not commute with lane actions and need not: it is the last action
-of a race, after which the pitch takes none.
+of a race. The engine refuses every action after it, so a replay or a rebuild of a log with
+lane actions after the close cannot change the winner the close settled.
 
 ## Time
 
@@ -98,7 +101,9 @@ of a race, after which the pitch takes none.
   a client cannot backdate a throw past what its connection explains. This needs the
   stamps, which are not in the hash, so it is checked where the stamps are, with the log's
   `ts` beside each action: `race.stampProblem(a, ts, go)` says why an action fails it, for
-  the api's check before chips and for a client that wants to show it. The computer's `t` is not a clock
+  the api's check before chips and for a client that wants to show it. A `close` is also held
+  the other way: no later than its stamp's time since GO plus the allowance, so the host
+  (who is a player too) cannot close at once and cut off a finish still on its way. The computer's `t` is not a clock
   reading at all: it is drawn from the seed (below), so every client checks it exactly.
 
 ## When the race is over

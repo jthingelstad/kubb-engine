@@ -1,4 +1,4 @@
--- Races (4.0.0; docs/notes/races.md): everyone throws at once, each on a lane of their own.
+-- Races (4.0.3; docs/notes/races.md): everyone throws at once, each on a lane of their own.
 -- A lane is a whole inner session (session/session) of a match whose rules are the game's
 -- lane rules; the race is a session-shaped object over its lanes. Nothing here knows King
 -- Race: a game hands it a description (King Race's: modes/speed/mode.lua):
@@ -230,12 +230,22 @@ function race.restore(game, d, control, opts)
 		if not p or p.name ~= A.players[1].name or (p.team or p.name) ~= A.name then bad("lane " .. L .. " is not its seat's") end
 	end
 	if #r.seats ~= #rs.lanes then bad("a lane a seat") end
+	-- the race's options are what a new race makes of them, and each lane's what the race
+	-- makes for its seat
+	if json.encode(session.matchOptions(copy(d.opts))) ~= json.encode(d.opts) then bad("the race's options are not a race's") end
+	for i, L in ipairs(rs.lanes) do
+		local want = session.matchOptions(laneOptions(game, r.opts, r.seats, i))
+		if json.encode(want) ~= json.encode(r.lanes[L].opts) then bad("lane " .. L .. "'s options are not its seat's") end
+	end
 	-- the records agree with the lanes, and the result with the records
 	local throws = 0
 	for _, L in ipairs(rs.lanes) do
 		local rec, s = rs.rec[L], r.lanes[L]
 		throws = throws + s.throws
 		if rec.batons ~= s.throws or rec.down ~= laneState(r, L).progress then bad("lane " .. L .. "'s record is not its lane's") end
+		local res = game.result(s)
+		if (res == "finish") ~= (rec.finish ~= nil) then bad("lane " .. L .. "'s finish is not its lane's") end
+		if (res == "out") ~= (rec.out == "early") then bad("lane " .. L .. "'s early king is not its lane's") end
 	end
 	if int(d.throws) ~= throws then bad("the race's throws") end
 	local said = json.encode { rs.phase, rs.decided or false, rs.winner or false, rs.how or false, rs.order or false }
@@ -471,7 +481,10 @@ function Race:_laneProblem(a)
 	if not t or t < 0 then return "no time" end
 	if t > self.race.limit then return "past the time limit" end
 	if done(rec) then return "that lane is done" end
+	-- a close is the race's last action: nothing after it changes the result
+	if self.race.closed then return "the race is closed" end
 	if t < rec.clock then return "out of order" end
+	if a.type == "variant" and a.act == "mark" and t <= rec.clock then return "a mark moves the clock" end
 	if a.type == "throw" then
 		if t < rec.known then return "too soon" end
 		if int(a.seq) ~= self.lanes[L].throws then return "out of step" end
@@ -603,7 +616,9 @@ function Race:apply(a)
 	if type(a) ~= "table" then return no(self, "not an action") end
 	local rs = self.race
 	if a.type == "resign" then
-		local L = a.side or self.mine
+		-- the lane comes from the action alone, so every client puts the same lane out
+		local L = a.side
+		if L == nil then return no(self, "a resign names its lane") end
 		local rec = rs.rec[L]
 		if not rec then return no(self, "no such lane") end
 		a = { type = "variant", act = "leave", lane = L, t = int(a.t) or max(0, rec.clock) }
@@ -653,6 +668,7 @@ end
 function Race:_cpuNext(L, free)
 	local rs, rec, s = self.race, self.race.rec[L], self.lanes[L]
 	if done(rec) or s.phase ~= "throw" then return nil end
+	if rs.closed and not free then return nil end
 	local idx = 0
 	for i, x in ipairs(rs.lanes) do if x == L then idx = i end end
 	local rng = autothrow.rng(session.mix(self.seed, race.PACE_PURPOSE, idx * 4096 + rec.batons))
@@ -711,7 +727,7 @@ end
 -- A mark lane L owes now: the race is decided at T and the lane has not got there.
 function Race:markDue(L, now)
 	local rs, rec = self.race, self.race.rec[L]
-	if done(rec) or not now then return nil end
+	if done(rec) or not now or rs.closed then return nil end
 	local T = rs.decided or rs.limit
 	if rs.phase == "race" and now < rs.limit then return nil end
 	if rec.clock >= T or now < T then return nil end
@@ -755,7 +771,8 @@ function Race:frame(inp)
 	end
 	if L and now and now >= 0 and now <= self.race.limit then
 		local rec = self.race.rec[L]
-		if not self.slicing and not done(rec) and now >= rec.known and self.lanes[L].phase == "throw" then
+		if not self.slicing and self.race.phase ~= "over" and not self.race.closed and not done(rec)
+			and now >= rec.known and self.lanes[L].phase == "throw" then
 			local before = self:_beforeThrow(L)
 			local fi = copy(inp)
 			fi.now = nil
@@ -770,7 +787,6 @@ function Race:frame(inp)
 				end
 				local function finish()
 					local ev = self:_record(L, a.t, before)
-					if self.race.hist then local h = self.race.hist[L].acts; h[#h + 1] = { a = copy(a) } end
 					if self:_decide() then ev[#ev + 1] = { kind = "final", winner = self.race.winner } end
 					self.events = ev
 				end
@@ -901,8 +917,9 @@ function Race:raceSender(a, from, ctx, hosts)
 		if hosts[from] then return nil end
 		return "the close is the host's"
 	end
-	local L = a.type == "resign" and (a.side or "") or a.lane
-	local s = self.lanes[L]
+	if a.type == "resign" and a.side == nil then return "a resign names its lane" end
+	local L = a.type == "resign" and a.side or a.lane
+	local s = L ~= nil and self.lanes[L] or nil
 	if not s then return nil end -- the engine refuses it
 	if self:laneCpu(L) then
 		if hosts[from] then return nil end
@@ -956,6 +973,9 @@ function race.stampProblem(a, ts, go)
 	if not t then return "no time" end
 	if type(ts) ~= "number" or type(go) ~= "number" then return nil end
 	if t < (ts - go) - race.ALLOWANCE then return "a throw older than its message" end
+	-- the host closes no sooner than its own clock says: a close from the future would cut
+	-- off a finish still on its way
+	if a.act == "close" and t > (ts - go) + race.ALLOWANCE then return "a close later than its message" end
 	return nil
 end
 
