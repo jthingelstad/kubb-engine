@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.4 (2026-12-21)
+
+- **Throws** as 4.0.3: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** that rename a race of three or more players, names by lane; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#404).
+
+**Renaming a race that lists its players**: `renameStart` of a race made from `variantOptions.players`
+takes names by lane (`{ C = "<name>" }`) and renames that racer, through the definition's
+`race.rename`. A race made from the two sides renames as a match does.
+
 ## 4.0.3 (2026-12-21)
 
 - **Throws** as 4.0.2: no golden hash moved, Kubb's or a mode's.

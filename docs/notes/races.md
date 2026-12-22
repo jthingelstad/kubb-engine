@@ -92,8 +92,9 @@ lane actions after the close cannot change the winner the close settled.
   something, plus half a second to see what fell (`known = t + contact + 500`, at most the
   throw's whole physics time). The lane's next throw may be released from then on: the
   thrower never waits for the last wobble, nor for anyone else.
-- **The finish** of a lane is `t` plus the moment the baton struck the king, in microseconds:
-  `t * 1000 + hit`. A photo finish needs no rule of its own: two kings a few ms apart are
+- **The finish** of a lane is `t` plus the moment the king was first struck, by the baton or
+  by a piece it sent flying (the king's own first touch, not the baton's first hit, which may
+  be on debris), in microseconds: `t * 1000 + hit`. A photo finish needs no rule of its own: two kings a few ms apart are
   ordered by that number; the same microsecond is a dead heat (`winner = nil`, `how = "dead
   heat"`).
 - **Checked against the stamps.** The pitch stamps each `act` with `ts`. A lane action's `t`

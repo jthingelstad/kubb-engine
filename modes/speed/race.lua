@@ -136,6 +136,23 @@ function race.new(game, o)
 	return r
 end
 
+-- A race's start options with its racers renamed, when the race lists them itself
+-- (variantOptions.players): names by lane, { C = "<name>" } (or { name } / { players = { n } }).
+-- nil for a race made from the two sides, which renames as a match does.
+function race.renameOptions(o, names)
+	local vo = o.variantOptions
+	if type(vo) ~= "table" or type(vo.players) ~= "table" or #vo.players == 0 then return nil end
+	for k, n in pairs(names) do
+		local idx
+		for i, L in ipairs(race.LETTERS) do if L == k then idx = i end end
+		assert(idx and vo.players[idx], "renameStart: no racer in lane " .. tostring(k))
+		if type(n) == "table" then n = n.name or (type(n.players) == "table" and n.players[1]) end
+		assert(type(n) == "string" and #n >= 1, "renameStart: a name for lane " .. k)
+		vo.players[idx].name = n
+	end
+	return o
+end
+
 -- Why a snapshot's race table is not one a race writes, or nil: exact keys and types, every
 -- text one of the race's own words or lane letters (a snapshot can come from anyone, and no
 -- player's name belongs in it). The records' meaning is checked after the lanes are restored.

@@ -845,3 +845,21 @@ test("a finish is timed when the king is struck, not when the baton first hits d
 	expect.eq(r.race.rec.A.finish, 10000 * 1000 + 610000)
 	expect.eq(r.race.rec.A.time, 10610)
 end)
+
+test("a race that lists its racers renames them by lane", function()
+	local q = session.new { mode = "match", variant = "speed", seed = 3, start = START,
+		variantOptions = { players = { { name = "Alex", key = "m1" }, { name = "Sam", key = "m2" }, { name = "Kim", key = "m3" } } } }
+	local start = q:snapshot()
+	local renamed = session.renameStart(start, { C = "Robin" })
+	local r = session.restore(renamed, nil, { strict = true, names = "check" })
+	expect.eq(r.lanes.C.opts.teams.A.players[1].name, "Robin")
+	expect.eq(r.lanes.A.opts.teams.A.players[1].name, "Alex", "the others keep theirs")
+	local ids = session.renameIds(start, renamed)
+	local n = 0
+	for _ in pairs(ids) do n = n + 1 end
+	expect.truthy(n >= 3)
+	expect.eq(pcall(session.renameStart, start, { E = "Nobody" }), false, "no racer in lane E")
+	-- a race from the two sides renames as a match does
+	local two = race { seed = 4, A = { name = "Alex", key = "m1" } }
+	expect.eq(session.restore(session.renameStart(two:snapshot(), { A = "Robin" })).lanes.A.opts.teams.A.name, "Robin")
+end)
