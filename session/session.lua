@@ -817,6 +817,9 @@ end
 -- no baton of this turn was thrown at the baseline yet. fell: the last one took a kubb.
 -- Worked out from the seed and the score sheet, so every client and a restore hold the same,
 -- and nothing of it is in the snapshot: only the target of a throw made is.
+-- (4.0.11) bare: the sheet has no baton of this turn. In Kubb it is the turn's first; a lane of
+-- Kubb 99 keeps no batons (modes/speed/many RULES.sheetKeep), and session/throw's retarget then
+-- goes by the last throw's circle.
 local function lineOrder(s, setup)
 	if setup.projectile ~= "baton" or setup.kingShot then return nil end
 	local turn = s.m.game.turn
@@ -829,6 +832,7 @@ local function lineOrder(s, setup)
 		-- the last of them (an F on the sheet) is the last before the baseline's first
 		first = token == nil or token:find("F", 1, true) ~= nil,
 		fell = token ~= nil and token:find("B", 1, true) ~= nil,
+		bare = token == nil or nil,
 	}
 end
 

@@ -533,6 +533,8 @@ practice is not guarded, and a circle or stance a person sets is never moved.
     standing is on that kubb; after a hit any other moves on.
   - The stance is as it was: straight behind the circle until walked, then where it was walked
     to. A base kubb's line is not held to the king's reach (above).
+  - A lane of Kubb 99 keeps no batons on its sheet (4.0.11): there the last throw's circle says
+    the baseline was thrown at, and no standing kubb at that circle says one fell.
   - Practice, drills, the computer's throws and the throw to go have no order.
   - It is an offer only (`ts.lineOrder`, from the seed and the score sheet): nothing of it is
     in the snapshot or the hash, which hold the target of a throw made, from its action. So a

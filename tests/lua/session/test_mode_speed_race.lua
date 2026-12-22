@@ -441,7 +441,8 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 			local need = c.s:need()
 			local arm
 			if need.kind == "throw" and now >= c.s.race.rec[c.L].known then
-				if not c.arms then c.n = c.n + 1; c.arms, c.at = armsFor(c.s, c.n % 4 == 3), 1 end
+				-- not the third: that one is at the middle kubb, where short is the king
+				if not c.arms then c.n = c.n + 1; c.arms, c.at = armsFor(c.s, c.n % 4 == 2), 1 end
 				arm = c.arms[c.at]
 				c.at = math.min(c.at + 1, #c.arms)
 			end

@@ -3,6 +3,7 @@
 -- whose set-ups all count themselves the first of the turn.
 import "session/session"
 import "core/match"
+import "tests/lua/session/helpers"
 tw.web.session.useTune("pointer")
 local session, cmatch = tw.web.session, tw.match
 
@@ -39,6 +40,32 @@ test("a race's lane: from an end across, and on from a kubb picked by hand", fun
 		throwIt(s, { s.ts.markerOnId })
 		expect.eq(s.ts.markerX, 2 * dir)
 		throwIt(s, { s.ts.markerOnId })
+		expect.eq(s.ts.markerX, 0, "back for the nearest left")
+	end
+end)
+
+test("a lane of Kubb 99, whose sheet keeps no baton, goes on as a race's does, restored or not", function()
+	-- as the race does after a throw: the lane's sheet without its batons (modes/speed/many)
+	local function bare(s, toppled)
+		cmatch.resolve(s.m, { toppled = toppled, kingToppled = false, touched = {}, bodies = {} }, false)
+		s.m.game.sheet.current.batons = {}
+		s:advance()
+		local r = session.restore(s:snapshot(), nil, nil)
+		expect.eq(r.ts.markerX, s.ts.markerX, "a restore offers the same")
+		return r
+	end
+	for seed = 1, 6 do
+		local s = manyRace({ { name = "Mighty Maple" }, { name = "Quiet Juniper" } }, seed).lanes.A
+		local dir = s.ts.lineOrder.dir
+		expect.eq(s.ts.markerX, -2 * dir)
+		s = bare(s, { s.ts.markerOnId })
+		expect.eq(s.ts.markerX, -dir)
+		s:setTarget(dir, 8, true)
+		s = bare(s, {})
+		expect.eq(s.ts.markerX, dir, "a miss stays")
+		s = bare(s, { s.ts.markerOnId })
+		expect.eq(s.ts.markerX, 2 * dir)
+		s = bare(s, { s.ts.markerOnId })
 		expect.eq(s.ts.markerX, 0, "back for the nearest left")
 	end
 end)

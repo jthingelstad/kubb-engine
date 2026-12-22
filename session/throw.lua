@@ -847,6 +847,15 @@ local function retarget(s, keep, follows)
 	-- a person's baton at the baseline's kubbs: the first of the turn starts at an end,
 	-- wherever the circle was; a later one carries on from there
 	local line = atLine(s)
+	if line and s.lineOrder.bare and follows and abs(s.markerY - s.targets[1].y) <= throw.tune.keepNear then
+		-- no sheet to say: the last circle was at the baseline, and a kubb no longer
+		-- standing where it was is one that fell
+		local fell = true
+		for i = 1, #s.targets do
+			if abs(s.targets[i].x - s.markerX) <= throw.tune.besideMax then fell = false end
+		end
+		s.lineOrder.first, s.lineOrder.fell = false, fell
+	end
 	if line then keep = follows and not s.lineOrder.first end
 	if keep and s.markerSet then
 		local sn, r = s.snaps, throw.tune.keepNear
