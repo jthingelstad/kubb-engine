@@ -609,6 +609,7 @@ test("too close to call: the finishes, who went out last, and the limit", functi
 	-- the one still in at the end wins with no kubb down: one who went out is behind them, however slow the lines
 	A.splits, A.down = {}, 0
 	B.splits, B.down, B.out, B.outAt = {}, 0, "early", 5000
+	r.race.closed = true
 	r:_decide()
 	expect.eq(r.race.how, "time")
 	expect.eq(r.race.winner, "A")
