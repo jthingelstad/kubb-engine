@@ -139,7 +139,9 @@ local def = tw.modes.define {
 		{ id = "many", name = MANY.name, play = "race", race = raceOf(MANY),
 			-- (4.0.9) its lanes have a field: kubbs beside a pitch's ten
 			spareKubbs = MANY.spareKubbs,
-			begin = function(g, opts) begin(g, opts); MANY.addSpares(g) end } },
+			-- and its rules a number of their own (docs/notes/races.md "Kubb 99")
+			rules = MANY.rules,
+			begin = function(g, opts) begin(g, opts); g.variant.rules = MANY.rules; MANY.addSpares(g) end } },
 	-- one throw level for everybody, so a race is the same for both (Jamie, 12-21); the
 	-- computer keeps its three skills
 	throwLevels = { "standard" },

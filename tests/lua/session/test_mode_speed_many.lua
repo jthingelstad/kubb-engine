@@ -1,8 +1,8 @@
 -- Speed Kubb's second game, `many` (modes/speed/many.lua; docs/notes/races.md "Kubb 99"): up
 -- to eight lanes, and the kubbs a lane knocks down land on its rivals. A whole game of
 -- eight computers; every order of its log gives one hash; the snapshot stays well inside
--- the pitch's 64 KB; a throw's `to` and `got` are held to their bounds; two people and the
--- computer on a shared pitch; a forged record is refused; King Race is as it was.
+-- the pitch's 64 KB; a throw's `to` and `got` are held to their bounds; a forged record is refused; King Race is as it was.
+-- Two people on a shared pitch, and the names, are in test_mode_speed_many_pitch.
 import "session/api"
 import "tests/lua/session/helpers"
 tw.web.session.useTune("pointer")
@@ -10,19 +10,7 @@ local session, json, trust = tw.web.session, tw.web.json, tw.web.trust
 local START = { year = 2026, month = 12, day = 21, hour = 12, min = 0 }
 local MANY = tw.speedMany
 
-local function bots(n, level)
-	local out = {}
-	for i = 1, n do out[i] = { name = "Bot " .. string.char(64 + i), level = level or "beginner", cpu = true } end
-	return out
-end
-
-local function many(players, seed)
-	return session.new { mode = "match", variant = "speed", scene = "speedway", seed = seed or 3, start = START,
-		game = "many",
-		teams = { A = { name = players[1].name, players = { { name = players[1].name } } },
-			B = { name = players[2].name, players = { { name = players[2].name } } } },
-		variantOptions = { players = players } }
-end
+local bots, many = manyBots, manyRace -- helpers.lua
 
 -- One whole game of eight computers, kept for the tests below (a few seconds of physics).
 local GAME
@@ -193,6 +181,22 @@ test("a full field cracks and is swept; the last crack leaves it standing; never
 	expect.eq(r:need().variant.lanes.A.ko, 1)
 end)
 
+test("a field that lists a kubb twice is refused on restore", function()
+	local r = sentTo(2)
+	throwB(r)
+	local d = json.decode(r:snapshot())
+	local rec = d.race.rec.B
+	expect.eq(#rec.field, 6)
+	expect.truthy(session.restore(json.encode(d)))
+	-- one kubb stands, twice in the list, with the arrival numbers still in order
+	d.lanes.B.save.game.kubbs[rec.field[4]].where = "hand"
+	d.lanes.B.save.game.kubbs[rec.field[4]].pose = nil
+	rec.field[4] = rec.field[1]
+	local ok, why = pcall(session.restore, json.encode(d))
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("lane B: field", 1, true), tostring(why))
+end)
+
 test("a lane still in has a place: fewest cracks, then fewest standing, level lanes level", function()
 	local r = many(bots(4))
 	local rec = r.race.rec
@@ -207,21 +211,67 @@ test("a lane still in has a place: fewest cracks, then fewest standing, level la
 	expect.eq(places(), "1 1 3 4")
 end)
 
-test("a game of the first rules is refused in words, and King Race has no number", function()
+-- tests/fixtures/speed-4.0.8: the first six throws of a two-computer game of each race game,
+-- played on v4.0.8: { start, h0, log, snap, hash }
+test("a Kubb 99 game of 4.0.8 is refused, in words and with a code; King Race's goes on", function()
+	local f = assert(io.open("tests/fixtures/speed-4.0.8/games.json"))
+	local old = json.decode(f:read("a"))
+	f:close()
+	local function refusedAs(ok, e, what)
+		expect.eq(ok, false, what)
+		expect.eq(tw.modes.codeOf(e), "rules", what)
+		expect.truthy(tostring(e):find("another version of " .. MANY.name, 1, true), tostring(e))
+	end
+	refusedAs(pcall(session.restore, old.many.snap))
+	refusedAs(pcall(session.restore, old.many.start))
+	-- through the api, as a client meets it
+	local r = json.decode(kubbCall("restore", json.encode { snap = old.many.snap }))
+	expect.eq(r.code, "rules")
+	expect.truthy(r.error:find("start a new one", 1, true))
+	-- its replay
+	local facts = tw.web.badgefacts.ofMode { start = old.many.start, h0 = old.many.h0, log = old.many.log }
+	expect.eq(facts.ok, false)
+	expect.eq(facts.code, "rules")
+	-- a lane of it, and the lane's save
+	local lane = json.decode(old.many.snap).lanes.A
+	local ok, why = pcall(session.restore, json.encode(lane))
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("another version of " .. MANY.name, 1, true), tostring(why))
+	local m, no = tw.save.unpack(lane.save)
+	expect.eq(m, nil)
+	expect.truthy(no:find("another version of " .. MANY.name, 1, true), no)
+	-- King Race: the same snapshot, the same hash
+	local kr = session.restore(old.kingrace.snap)
+	expect.eq(kr:hash(), old.kingrace.hash)
+	expect.eq(session.restore(old.kingrace.start):hash(), old.kingrace.h0)
+	expect.eq(kr.opts.variantOptions.rules, nil)
+	expect.eq(#kr.lanes.A.m.game.ids, 10, "King Race's lanes have a pitch's ten kubbs")
+end)
+
+test("the rules have one number: in modes, the race and its lanes; another is refused", function()
+	for _, m in ipairs(tw.modes.offered()) do
+		for _, g in ipairs(m.games or {}) do
+			expect.eq(g.rules, (m.id == "speed" and g.id == "many") and MANY.rules or nil, g.id)
+		end
+	end
 	local r = many(bots(2))
 	expect.eq(r.opts.variantOptions.rules, MANY.rules)
 	expect.eq(r.lanes.A.opts.variantOptions.rules, MANY.rules)
+	expect.eq(r.lanes.A.m.game.variant.rules, MANY.rules)
 	for _, n in ipairs { false, 1, 3 } do
 		local d = json.decode(r:snapshot())
 		d.opts.variantOptions.rules = n or nil
-		local ok, why = pcall(session.restore, json.encode(d))
+		local ok, e = pcall(session.restore, json.encode(d))
 		expect.eq(ok, false)
-		expect.truthy(why:find("another version of " .. MANY.name, 1, true), why)
+		expect.eq(tw.modes.codeOf(e), "rules")
 	end
-	local kr = session.new { mode = "match", variant = "speed", seed = 3, start = START,
-		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } } }
-	expect.eq(kr.opts.variantOptions.rules, nil)
-	expect.eq(#kr.lanes.A.m.game.ids, 10, "King Race's lanes have a pitch's ten kubbs")
+	local o = { mode = "match", variant = "speed", game = "many", scene = "speedway", seed = 3, start = START, teams = r.opts.teams,
+		variantOptions = { players = bots(2), rules = 1 } }
+	local ok, e = pcall(session.new, o)
+	expect.eq(ok, false)
+	expect.eq(tw.modes.codeOf(e), "rules")
+	o.variantOptions.rules = MANY.rules
+	expect.eq(session.new(o).opts.variantOptions.rules, MANY.rules)
 end)
 
 test("eight computers play a whole game: the last one in wins, by the rules", function()
@@ -425,78 +475,6 @@ test("a forged record is refused on restore", function()
 	expect.truthy(pcall(session.restore, json.encode(d)), "the real one restores")
 end)
 
-test("two people and two computers share a pitch, throwing at once, and it replays", function()
-	local players = { { name = "Alex", key = "m1" }, { name = "Sam", key = "m2" },
-		{ name = "Beginner Bot", level = "beginner", cpu = true }, { name = "Club Bot", level = "club", cpu = true } }
-	local a = many(players, 11)
-	local start = a:snapshot()
-	local b = session.restore(start, nil, { strict = true })
-	a:setControl { lanes = { "A", "C", "D" }, cpu = true, me = "m1" }
-	b:setControl { lanes = { "B" }, cpu = false, me = "m2" }
-	expect.eq(a.mine, "A")
-	expect.eq(b.mine, "B")
-	local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
-	local clients = { { s = a, id = "m1", L = "A", n = 0 }, { s = b, id = "m2", L = "B", n = 0 } }
-	local function armsFor(s, short)
-		local sol = s.ts.sol
-		local back = (sol.powerLo + sol.powerHi) / 2 * (short and 0.7 or 1)
-		local arms = { 0, -5 }
-		local function sweep(from, to, dps)
-			local step = (to > from and 1 or -1) * dps / 60
-			local x = from
-			while x ~= to do
-				x = x + step
-				if (step > 0 and x > to) or (step < 0 and x < to) then x = to end
-				arms[#arms + 1] = x
-			end
-		end
-		sweep(-5, -back, 400)
-		sweep(-back, sol.release, 2400)
-		for _ = 1, 8 do arms[#arms + 1] = sol.release end
-		return arms
-	end
-	local log, carried = {}, 0
-	local frame = 0
-	while a.race.phase ~= "over" and frame < 60 * 600 do
-		frame = frame + 1
-		local now = math.floor(frame * 1000 / 60)
-		for k, c in ipairs(clients) do
-			local o = clients[3 - k]
-			local need = c.s:need()
-			local arm
-			if need.kind == "throw" and now >= c.s.race.rec[c.L].known then
-				if not c.arms then c.n = c.n + 1; c.arms, c.at = armsFor(c.s, c.n % 3 == 2), 1 end
-				arm = c.arms[c.at]
-				c.at = math.min(c.at + 1, #c.arms)
-			end
-			local out = c.s:frame { dt = 1 / 60, now = now, arm = arm }
-			for _, act in ipairs(out.actions) do
-				if act.type == "throw" and act.lane == c.L then
-					c.arms = nil
-					expect.truthy(act.got ~= nil, "a person's throw carries got")
-					if act.to then carried = carried + 1 end
-				end
-				act = json.decode(json.encode(act))
-				local t = trust.apply(o.s, act, { from = c.id, ctx = ctx, check = true })
-				expect.truthy(t.ok, "the other client takes it: " .. tostring(t.why))
-				log[#log + 1] = { a = act, from = c.id }
-			end
-		end
-		expect.eq(a:hash(), b:hash())
-		if a:hash() ~= b:hash() then break end
-	end
-	expect.eq(a.race.phase, "over")
-	expect.truthy(carried > 0, "the people's throws name a rival")
-	local r = tw.web.replay.new { start = start, log = log, checkCpu = true, checkThrows = true }
-	local info = r:finish()
-	expect.truthy(info.over and not info.differs and not info.forged and not info.outOfBounds, "the replay agrees")
-	expect.eq(r.s:hash(), a:hash())
-	expect.eq(MANY.gotProblem(r.s), nil)
-	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = a:snapshot(), verify = true }
-	expect.truthy(f.ok, tostring(f.why or f.step))
-	expect.eq(f.winner, a.race.winner)
-end)
-
 test("a got more than was sent by then passes live bounds but fails the replay's check", function()
 	local g = game()
 	-- the first computer throw after some kubbs were sent to its lane: claim five more
@@ -630,31 +608,5 @@ test("once every person is out the rest plays at once, in slices or not, to one 
 			x2:apply(b)
 		end
 		expect.eq(x1:hash(), x2:hash(), game .. ": one final hash")
-	end
-end)
-
-test("a person and seven computers named by botnames: the names check takes them; facts say cpu", function()
-	local B = tw.botnames
-	local p = { { name = "Alex" } }
-	for i = 1, 7 do p[#p + 1] = { name = B.name("beginner", i), level = "beginner", cpu = true } end
-	expect.eq(p[8].name, "Beginner Bot 7")
-	local r = session.new { mode = "match", variant = "speed", scene = "speedway", seed = 5, start = START,
-		game = "many",
-		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = p[2].name, players = { { name = p[2].name } } } },
-		variantOptions = { players = p } }
-	r:setControl { lanes = { "A" }, cpu = true }
-	local start = r:snapshot()
-	local log = {}
-	for _, st in ipairs(r:cpuPlay { now = 1000 }.steps) do log[#log + 1] = { a = st.a, from = "host" } end
-	local leave = { type = "variant", act = "leave", lane = "A", t = 1000 }
-	expect.truthy(r:apply(leave).ok)
-	log[#log + 1] = { a = leave, from = "host" }
-	for _, st in ipairs(r:cpuPlay {}.steps) do log[#log + 1] = { a = st.a, from = "host" } end
-	expect.eq(r.race.phase, "over")
-	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = r:snapshot(), verify = true }
-	expect.truthy(f.ok, tostring(f.why or f.step))
-	expect.eq(f.seats.A.cpu, nil, "the person's lane")
-	for _, L in ipairs(r.race.lanes) do
-		if L ~= "A" then expect.eq(f.seats[L].cpu, true, L) end
 	end
 end)

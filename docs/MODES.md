@@ -70,7 +70,8 @@ held to (absent: all); a race of one level is the same for every player.
 
 ## What a client does
 
-- `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, games? }`.
+- `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, games? }`. An entry of
+  `games` has `rules` when its rules carry a number of their own (docs/notes/races.md "Kubb 99").
 - `new { mode = "match", variant = "<id>", variantOptions?, scene?, ... }` starts one. Kubb's
   stacking and wind are dropped, and a scene of another mode, or of Kubb, is refused.
 - `need().variant` is the mode's view, with `id`, `rev` and `name`, on every need of the match.

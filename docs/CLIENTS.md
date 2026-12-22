@@ -55,11 +55,14 @@ API changes.
 For a client that offers Kubb 99 (King Race and Kubb need nothing). Its rules changed: a kubb
 sent to a lane now lands in that lane's field, and the field goes down before the five.
 
-- **Every member of the pitch needs 4.0.9.** 4.0.8 plays other rules under the same
+- **Every member of a shared pitch needs 4.0.9.** 4.0.8 plays other rules under the same
   `game = "many"`. Check the members' announced engine version, as for 4.0.8.
-- **A game kept from 4.0.8 is refused** on restore, in words for the player ("this game was started
-  on another version of Kubb 99, which is still changing: start a new one"). Drop it. Do not
-  check a 4.0.8 game's result with this engine: its log does not replay.
+- **A game kept from 4.0.8 is refused** on restore: the call answers `{ error, code: "rules" }`.
+  Test `code`, never the words; `error` ends in words for the player ("this game was started on another
+  version of Kubb 99, which is still changing: start a new one"). Drop the game.
+  `modeFacts` of one, given its `start`, answers `{ ok: false, why, code: "rules" }`.
+- `modes` gives the game's rules number in its entry of `games`: `rules` (2; 4.0.8's game had
+  none, and a game without a number of its own has none).
 - The race's `variantOptions` has a new field, `rules`, which the engine writes. Send the
   options on as they are; leave `rules` out of a new game's.
 - **Draw `a6` to `a10`**: a lane's pitch may hold ten kubbs of `b` and `a` in play, five base

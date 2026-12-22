@@ -35,6 +35,8 @@
 --   batons    the most batons a turn may hold (6), for the snapshot's shape
 --   spareKubbs  kubbs its game has beside the ten, ids a6, a7, ... (none), for the snapshot's
 --             shape; its begin adds them to g.kubbs and g.ids
+--   rules     a game's own rules number (in its `games` entry; none), when its rules change
+--             apart from the mode's rev: `modes` reports it, and its state and options keep it
 --   words     a set of every fixed string the mode writes into the saved game (its state's
 --             values, a `how`, a ruling m.text): session/namecheck allows these and no others
 --   Game      a table of rules.Game methods the mode overrides (it inherits the rest)
@@ -171,6 +173,22 @@ function modes.refusal(id, rev, game)
 	return nil
 end
 
+-- (4.0.9) A game's own rules number (the `rules` of its entry in `games`), for a game whose
+-- rules change apart from its mode's: the mode's `rev` would refuse every game of it. Why a
+-- game made under rules `n` is not one `def` plays, or nil.
+function modes.rulesRefusal(def, n)
+	if def == nil or n == def.rules then return nil end
+	return "this game was started on another version of " .. (def.gameName or def.name)
+		.. ", which is still changing: start a new one"
+end
+
+-- An error with a code a client can test beside the words a player reads: the api's answer
+-- carries both ({ error, code }). "rules": a game of other rules (rulesRefusal).
+local Refused = {}
+Refused.__tostring = function(e) return e.text end
+function modes.refuse(text, code) error(setmetatable({ text = text, code = code }, Refused), 0) end
+function modes.codeOf(e) return getmetatable(e) == Refused and e.code or nil end
+
 function modes.of(g)
 	local v = g and g.variant
 	return v and modes.get(v.id, v.game) or nil
@@ -209,7 +227,7 @@ function modes.offered()
 			own = {}
 			for j, e in ipairs(d.games) do
 				local x = games[id][e.id]
-				own[j] = { id = e.id, name = e.name, play = x.play, seats = x.seats }
+				own[j] = { id = e.id, name = e.name, play = x.play, seats = x.seats, rules = x.rules }
 			end
 		end
 		out[i] = { id = id, name = d.name, rev = d.rev, preview = d.preview, play = modes.get(id).play,

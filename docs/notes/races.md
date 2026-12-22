@@ -215,8 +215,9 @@ stays a function of its own actions.
 
 **The rules have a number of their own** (`MANY.rules`, 2). `rev` is the whole mode's, and
 raising it would refuse King Race's games. A race and its lanes keep the number in
-`variantOptions.rules`; `race.restore` refuses another ("this game was started on another
-version of Kubb 99 ..."), and a 4.0.8 engine refuses a snapshot of these rules, whose options are
+`variantOptions.rules`, and `modes` reports it in the game's entry. `race.restore` refuses another
+with the code "rules" beside the words (`modes.refuse`), as `modeFacts` does of an old replay's
+start; and a 4.0.8 engine refuses a snapshot of these rules, whose options are
 not its own. Raise it with any change that a game under way could meet.
 
 The numbers behind `RULES` (2026-12-22; eight lanes, the computer's hand throwing every lane, medians):
