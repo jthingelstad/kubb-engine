@@ -54,7 +54,6 @@ local function hostOnly(ctx)
 	return truthy(h) and { h } or {}
 end
 
--- The members who may act for `need` now (a list; empty for nobody).
 -- (4.0.3) The side that owns a need: a race's need names its lane, whose player owns it;
 -- its `side` is the lane's own inner side (always A), for the physics and the projection.
 local function ownerSide(need)
@@ -63,6 +62,7 @@ local function ownerSide(need)
 	return get(need, "side")
 end
 
+-- The members who may act for `need` now (a list; empty for nobody).
 function seats.actorsFor(need, ctx)
 	if not truthy(need) or same(get(need, "kind"), "over") or truthy(get(need, "practice")) then return {} end
 	local side, kind = get(need, "side"), get(need, "kind")

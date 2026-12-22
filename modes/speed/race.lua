@@ -835,6 +835,14 @@ function Race:showAt(t, L)
 	return r
 end
 
+-- Could `a` be lane a.lane's next throw (the api's checkThrow)? { ok, why }.
+function Race:checkThrow(a)
+	if type(a) ~= "table" or a.type ~= "throw" then return { ok = false, why = "not a throw" } end
+	local why = self:_laneProblem(a)
+	if why then return { ok = false, why = why } end
+	return self:raceCheck(a)
+end
+
 -- The session that draws lane L's throws (session/projection fits its camera to them).
 function Race:laneSession(L) return self.lanes[L] end
 

@@ -810,3 +810,19 @@ test("drawing another lane's throw from the far end fits the camera to that lane
 	expect.eq(out.lane, "B")
 	expect.truthy(out.camera, "a camera fitted to lane B's throw")
 end)
+
+test("the api checks a race's throw in its lane and renames a race's start", function()
+	local api = tw.web.api
+	local r = race { seed = 14, A = { name = "Alex", key = "m1" } }
+	local a = personThrow(r, "A", 1000, 2)
+	expect.truthy(r:checkThrow(a).why ~= "no throw set up")
+	local late = json.decode(json.encode(a)); late.seq = 5
+	expect.eq(r:checkThrow(late).why, "out of step")
+	local start = r:snapshot()
+	local renamed = session.renameStart(start, { A = "Robin" })
+	local ids = session.renameIds(start, renamed)
+	local n = 0
+	for _ in pairs(ids) do n = n + 1 end
+	expect.truthy(n >= 1, "the lanes' players are mapped")
+	expect.eq(session.restore(renamed).lanes.A.opts.teams.A.name, "Robin")
+end)
