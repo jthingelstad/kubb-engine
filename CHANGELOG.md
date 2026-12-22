@@ -17,7 +17,7 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
-## 4.0.8 (unreleased)
+## 4.0.8 (2026-12-22)
 
 - **Throws** as 4.0.7: no golden hash moved, Kubb's or a mode's. King Race plays as it did.
 - **Shares a match with** 4.0.x. Speed Kubb's new game needs 4.0.8 on every client in it: an
@@ -36,6 +36,9 @@ once, each on King Race's lane, and the kubbs a lane knocks down land on its riv
 - Three cracks, or an early king, and the lane is out. A clear (the five, then the king) sends
   two more, heals a crack and sets the pitch up fresh. The last lane in wins.
 - Every number is in `RULES` in `modes/speed/many.lua`, and the name is in one place, `MANY.name`.
+- The view gives each lane its cracks, kubbs incoming and in flight, clears, kubbs sent, the
+  lanes it put out (`ko`) and who put it out (`by`), when it went out (`outAt`) and its place
+  (docs/CLIENTS.md "4.0.8").
 
 A throw action carries `to` (the rival, drawn from the seed among the lanes its sender saw
 still in) and `got` (the kubbs it has seen arrive). With those, what lands on a lane is a
