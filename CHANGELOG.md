@@ -24,6 +24,11 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 - **For clients** that rename a race of three or more players, names by lane; see
   [docs/CLIENTS.md](docs/CLIENTS.md#404).
 
+**A computer lane's actions after JavaScript**: 4.0.3 compared a computer lane's action with its
+own by their JSON text, so an action that had been through JavaScript (which writes 22.0 as 22)
+was refused: by modeFacts with verify, by a replay's check and by another browser's live check.
+They are now compared as numbers. Races only; Kubb's computer check was already by value.
+
 **Renaming a race that lists its players**: `renameStart` of a race made from `variantOptions.players`
 takes names by lane (`{ C = "<name>" }`) and renames that racer, through the definition's
 `race.rename`. A race made from the two sides renames as a match does.

@@ -863,3 +863,38 @@ test("a race that lists its racers renames them by lane", function()
 	local two = race { seed = 4, A = { name = "Alex", key = "m1" } }
 	expect.eq(session.restore(session.renameStart(two:snapshot(), { A = "Robin" })).lanes.A.opts.teams.A.name, "Robin")
 end)
+
+-- JSON as a browser writes it back: a whole float is an integer (22.0 becomes 22).
+local function viaJs(v)
+	if type(v) == "number" then return math.tointeger(v) or v end
+	if type(v) ~= "table" or json.isNull(v) then return v end
+	local out = {}
+	for k, x in pairs(v) do out[k] = viaJs(x) end
+	return setmetatable(out, getmetatable(v))
+end
+
+test("a computer lane's actions pass after a trip through JavaScript (22.0 comes back as 22)", function()
+	local r = race { seed = 4, cpuA = true, A = { level = "club" }, B = { level = "beginner" } }
+	local start = r:snapshot()
+	local log = {}
+	local steps = r:cpuPlay {}.steps
+	for _, st in ipairs(steps) do log[#log + 1] = { a = viaJs(json.decode(json.encode(st.a))), from = "m1" } end
+	expect.eq(r.race.phase, "over")
+	local whole = false
+	for i, e in ipairs(log) do
+		if json.encode(e.a) ~= json.encode(steps[i].a) then whole = true end
+	end
+	-- the live check, another browser taking the host's computer throws
+	local other = session.restore(start)
+	other:setControl { lanes = {}, cpu = false }
+	local ctx = { host = "m1", teams = { A = {}, B = {} }, connected = { "m1", "m2" } }
+	for i, e in ipairs(log) do
+		local x = trust.apply(other, e.a, { from = "m1", ctx = ctx, check = true })
+		expect.truthy(x.ok, "action " .. i .. ": " .. tostring(x.why))
+	end
+	expect.eq(other:hash(), r:hash())
+	-- the replay's check and modeFacts with verify
+	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = r:snapshot(), verify = true }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.truthy(whole, "some action carried a whole float, or this test proves nothing")
+end)
