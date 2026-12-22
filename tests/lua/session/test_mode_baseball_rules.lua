@@ -41,7 +41,9 @@ local function ids(list, n)
 end
 
 -- One baton by the film's codes: M miss, P a base down too early, F<n> field kubbs, B<n>
--- base kubbs, FB the last field kubb and a base, K king; E the king early, H a helicopter.
+-- base kubbs, FB the last field kubb and a base (the baton struck the field kubb first), K
+-- king; E the king early, H a helicopter. And BF: the last field kubb and a base, the baton
+-- striking the base first; R everything left and then the king, on the rebound.
 local function throw(g, code)
 	local d = g.defender
 	local field, base = g:fieldKubbs(d), g:baseKubbs(d)
@@ -50,7 +52,16 @@ local function throw(g, code)
 	elseif code == "K" then expect.truthy(g:need().kingShot, "the king is due") o.kingToppled = true
 	elseif code == "E" then o.kingToppled = true
 	elseif code == "H" then o.illegal, o.toppled = true, (#field > 0 or #base > 0) and ids(#field > 0 and field or base, 1) or {}
-	elseif code == "FB" then expect.eq(#field, 1) o.toppled = { field[1].id, base[1].id }
+	elseif code == "FB" or code == "BF" then
+		expect.eq(#field, 1)
+		local f, b = field[1].id, base[1].id
+		o.toppled = { f, b }
+		o.batonT = { [f] = code == "FB" and 0.1 or 0.2, [b] = code == "FB" and 0.2 or 0.1 }
+	elseif code == "R" then
+		o.toppled, o.touchT, o.kingToppled = {}, { king = 2 }, true
+		for i, k in ipairs(field) do o.toppled[#o.toppled + 1], o.touchT[k.id] = k.id, 0.1 * i end
+		for i, k in ipairs(base) do o.toppled[#o.toppled + 1], o.touchT[k.id] = k.id, 0.5 + 0.1 * i end
+		if #field > 0 then o.batonT = { [field[1].id] = 0.1 } end
 	elseif code ~= "M" then
 		local what, n = code:match("^([FB])(%d*)$")
 		n = tonumber(n) or 1
@@ -83,7 +94,16 @@ local FILM = {
 	{ "T9", 6, "F2 F2 M F FB M B M", 2, 0, 11, 13 },
 }
 
-test("baseball: the filmed game, baton by baton, gives its line score", function()
+-- The film is of a game of nine innings: the rules read baseball.INNINGS as they play.
+local function innings(n, fn)
+	local was = baseball.INNINGS
+	baseball.INNINGS = n
+	local ok, err = pcall(fn)
+	baseball.INNINGS = was
+	if not ok then error(err, 0) end
+end
+
+test("baseball: the filmed game, baton by baton, gives its line score", function() innings(9, function()
 	local g = newGame()
 	local batons = 0
 	for _, h in ipairs(FILM) do
@@ -102,8 +122,9 @@ test("baseball: the filmed game, baton by baton, gives its line score", function
 		for _ in h[3]:gmatch("%S+") do batons = batons + 1 end
 	end
 	expect.eq(batons, 98)
-	expect.eq(g.phase, "over"); expect.eq(g.winner, "B"); expect.eq(g.how, "nine")
+	expect.eq(g.phase, "over"); expect.eq(g.winner, "B"); expect.eq(g.how, "innings")
 	local s = view(g)
+	expect.eq(s.innings, 9); expect.eq(s.last, true)
 	expect.eq(table.concat(s.line.A.innings, " "), "0 4 1 1 1 2 0 0 2")
 	expect.eq(table.concat(s.line.B.innings, " "), "1 2 0 4 2 2 2 0")
 	expect.eq(s.line.A.R, 11); expect.eq(s.line.B.R, 13)
@@ -119,8 +140,9 @@ test("baseball: the filmed game, baton by baton, gives its line score", function
 	expect.eq(andy.result, "won"); expect.eq(andy.biggestInning, 4); expect.eq(andy.behind, 3)
 	expect.eq(andy.base, 12); expect.eq(andy.mostField, 4); expect.eq(andy.mostBase, 1); expect.eq(andy.innings, 9)
 	expect.eq(andy.scoreless, 2); expect.eq(brad.scoreless, 3); expect.eq(andy.walkoff, false); expect.eq(andy.shutout, false)
-	expect.eq(andy.strikeouts, 3); expect.eq(brad.throwoff, false)
-end)
+	expect.eq(andy.strikeouts, 3); expect.eq(brad.throwoff, false); expect.eq(brad.earlyKings, 0)
+	expect.eq(def.over({ m = { game = g } }).how, "after nine innings")
+end) end)
 
 -- ---------- batons ----------
 
@@ -147,6 +169,7 @@ test("baseball: a base down with a field kubb standing goes back: a strike alone
 	inkast(g)
 	throw(g, "P")
 	expect.eq(events(g), "returned strike"); expect.eq(g.variant.events[2].why, "base")
+	expect.eq(g.variant.events[1].why, "field")
 	expect.eq(#g:baseKubbs("A"), 5); expect.eq(g.variant.strikes, 1)
 	local f = g:fieldKubbs("A")
 	g:throwBaton { toppled = { f[1].id, "a3" } }
@@ -162,20 +185,95 @@ test("baseball: a helicopter puts everything back and is a strike", function()
 	expect.eq(#g:baseKubbs("B"), 5); expect.eq(g.kubbs.b2.pose.x, -1)
 end)
 
-test("baseball: a king before its turn voids the throw and is a strike, off the last base too", function()
+test("baseball: an early king in the top gives home a run and a king in its own cell, and ends the half", function()
 	local g = newGame()
-	play(g, "B4")
-	g:throwBaton { toppled = { "b5" }, kingToppled = true }
-	expect.eq(g.variant.events[1].why, "early"); expect.eq(g.phase, "batons")
-	expect.eq(#g:baseKubbs("B"), 1); expect.eq(g.variant.box.A.runs, 4); expect.eq(g.variant.box.A.kings, 0)
-	local was = baseball.rulings.earlyKing
-	baseball.rulings.earlyKing = "half"
-	local ok, err = pcall(function()
-		g:throwBaton { kingToppled = true }
-		expect.eq(events(g), "strike half"); expect.eq(g.variant.events[2].why, "king"); expect.eq(g.attacker, "B")
-	end)
-	baseball.rulings.earlyKing = was
-	if not ok then error(err, 0) end
+	play(g, "B2 M")
+	g:throwBaton { toppled = { "b3" }, kingToppled = true }
+	expect.eq(events(g), "early half"); expect.eq(g.variant.events[2].why, "early")
+	expect.eq(g.variant.events[1].side, "A"); expect.eq(g.variant.events[1].to, "B")
+	local v = g.variant
+	expect.eq(v.box.A.runs, 2, "the throw counts for nothing"); expect.eq(v.box.A.early, 1); expect.eq(v.box.A.batons, 3)
+	expect.eq(v.box.A.strikeouts, 0); expect.eq(v.innings.A[1], 2)
+	expect.eq(v.box.B.runs, 1); expect.eq(v.box.B.kings, 1); expect.eq(v.halfRuns, 1)
+	expect.eq(g.attacker, "B"); expect.eq(v.half, "bottom"); expect.eq(v.strikes, 0)
+	expect.eq(#g:baseKubbs("A"), 5); expect.eq(#g:baseKubbs("B"), 5, "the pitch set up fresh"); expect.eq(#g.hand.B, 0)
+	expect.eq(g:need().kind, "baton", "nothing to throw in")
+	expect.eq(view(g).line.B.innings[1], 1); expect.eq(def.shape(g), nil)
+	play(g, "B M M M")
+	expect.eq(v.innings.B[1], 2, "the gift and the run in one cell"); expect.eq(v.box.B.runs, 2)
+	expect.eq(def.shape(g), nil)
+end)
+
+test("baseball: an early king in the bottom puts the run in away's cell for that inning", function()
+	local g = newGame()
+	play(g, "B M M M")
+	play(g, "M")
+	throw(g, "E")
+	expect.eq(events(g), "early half")
+	expect.eq(g.variant.innings.A[1], 2); expect.eq(g.variant.innings.B[1], 0)
+	expect.eq(g.variant.box.A.runs, 2); expect.eq(g.variant.box.A.kings, 1); expect.eq(g.variant.box.B.early, 1)
+	expect.eq(g.variant.inning, 2); expect.eq(g.attacker, "A"); expect.eq(def.shape(g), nil)
+end)
+
+test("baseball: everything left and then the king, on the rebound, counts", function()
+	local g = newGame()
+	play(g, "B3")
+	throw(g, "R")
+	expect.eq(events(g), "run king"); expect.eq(g.variant.events[2].rebound, true)
+	expect.eq(g.variant.box.A.runs, 6); expect.eq(g.variant.box.A.kings, 1); expect.eq(g.variant.box.A.hits, 2)
+	expect.eq(g.variant.strikes, 0); expect.eq(#g:baseKubbs("B"), 5, "set up again"); expect.eq(g.batonsLeft, 4)
+	-- with field kubbs out too: the baton struck a field kubb first
+	local h = newGame()
+	play(h, "B2 M M M")
+	inkast(h)
+	throw(h, "R")
+	expect.eq(events(h), "field run king"); expect.eq(h.variant.box.B.runs, 6)
+end)
+
+test("baseball: a king struck before the last kubb, or with a kubb standing, is early", function()
+	local g = newGame()
+	play(g, "B3")
+	g:throwBaton { toppled = { "b4", "b5" }, kingToppled = true, touchT = { b4 = 0.1, b5 = 0.4, king = 0.3 } }
+	expect.eq(events(g), "early half"); expect.eq(g.variant.box.A.runs, 3); expect.eq(g.variant.box.B.kings, 1)
+	local h = newGame()
+	play(h, "B3")
+	h:throwBaton { toppled = { "b4" }, kingToppled = true, touchT = { b4 = 0.1, king = 0.3 } }
+	expect.eq(events(h), "early half")
+	local k = newGame()
+	play(k, "B3")
+	k:throwBaton { toppled = { "b4", "b5" }, kingToppled = true }
+	expect.eq(events(k), "early half", "no times: not proved")
+end)
+
+test("baseball: the last field kubb and a base count only when the baton struck the field kubb first", function()
+	local g = newGame()
+	play(g, "B2 M M M")
+	inkast(g)
+	local f = g:fieldKubbs("A")
+	throw(g, "F" .. (#f - 1))
+	throw(g, "BF")
+	expect.eq(events(g), "returned field"); expect.eq(g.variant.strikes, 0); expect.eq(g.variant.events[1].why, "order")
+	expect.eq(#g:fieldKubbs("A"), 0); expect.eq(#g:baseKubbs("A"), 5); expect.eq(g.variant.box.B.runs, 0)
+	expect.eq(def.shape(g), nil)
+	local h = newGame()
+	play(h, "B2 M M M")
+	inkast(h)
+	throw(h, "F" .. (#h:fieldKubbs("A") - 1))
+	throw(h, "FB")
+	expect.eq(events(h), "field run"); expect.eq(h.variant.box.B.runs, 1)
+	-- the baton struck only the field kubb; that kubb took the base: it counts
+	local k = newGame()
+	play(k, "B M M M")
+	inkast(k)
+	local fk = k:fieldKubbs("A")[1].id
+	k:throwBaton { toppled = { fk, "a2" }, batonT = { [fk] = 0.2 } }
+	expect.eq(events(k), "field run")
+	-- and no times at all: not proved, stood up again
+	local n = newGame()
+	play(n, "B M M M")
+	inkast(n)
+	n:throwBaton { toppled = { n:fieldKubbs("A")[1].id, "a2" } }
+	expect.eq(events(n), "returned field")
 end)
 
 test("baseball: a king scores one, sets the pitch up again and keeps the strikes and the batons", function()
@@ -263,10 +361,10 @@ test("baseball: all ten kubbs fit on one baseline and never touch", function()
 	end
 end)
 
--- ---------- the ninth and the finish ----------
+-- ---------- the last inning and the finish ----------
 
--- To the top of the ninth with these runs: away's all in the first, home's too.
-local function toNinth(away, home)
+-- To the top of the last inning with these runs: away's all in the first, home's too.
+local function toLast(away, home)
 	local g = newGame()
 	local function half(n)
 		inkast(g)
@@ -281,7 +379,8 @@ local function toNinth(away, home)
 		while g.turn == turn do throw(g, "M") end
 	end
 	half(away) half(home)
-	while g.variant.inning < 9 do half(0) end
+	while g.variant.inning < baseball.INNINGS do half(0) end
+	expect.eq(g.variant.inning, 6); expect.eq(view(g).last, true); expect.eq(view(g).innings, 6)
 	expect.eq(g.variant.box.A.runs, away); expect.eq(g.variant.box.B.runs, home)
 	inkast(g)
 	return g
@@ -292,8 +391,16 @@ local function clearFields(g)
 	if n > 0 then throw(g, "F" .. n) end
 end
 
-test("baseball: the ninth hands six batons back until three strikes", function()
-	local g = toNinth(0, 0)
+test("baseball: six innings, and the view says which is the last", function()
+	local g = newGame()
+	inkast(g)
+	local v = view(g)
+	expect.eq(v.innings, 6); expect.eq(v.last, false); expect.eq(v.line.A.innings[1], 0, "the half being played")
+	expect.eq(baseball.view(g, false).line.B.innings[6], false); expect.eq(baseball.view(g, false).line.B.innings[7], nil)
+end)
+
+test("baseball: the last inning hands six batons back until three strikes", function()
+	local g = toLast(0, 0)
 	expect.truthy(view(g).unlimited)
 	throw(g, "M"); throw(g, "M")
 	clearFields(g)
@@ -304,52 +411,91 @@ test("baseball: the ninth hands six batons back until three strikes", function()
 	throw(g, "M")
 	expect.eq(g.attacker, "B"); expect.eq(g.variant.half, "bottom")
 	-- a third strike on the sixth baton: no batons back
-	local h = toNinth(0, 0)
+	local h = toLast(0, 0)
 	throw(h, "M"); throw(h, "M"); clearFields(h)
 	while h.batonsLeft > 1 do throw(h, #h:baseKubbs("B") > 0 and "B" or "K") end
 	throw(h, "M")
 	expect.eq(events(h):sub(1, 11), "strike half")
 end)
 
-test("baseball: two kings in one ninth keep both", function()
-	local g = toNinth(0, 0)
+test("baseball: two kings in one last inning keep both", function()
+	local g = toLast(0, 0)
 	clearFields(g)
 	for _ = 1, 2 do throw(g, "B" .. #g:baseKubbs("B")) throw(g, "K") end
 	expect.eq(g.variant.box.A.kings, 2); expect.truthy(g.variant.box.A.runs >= 7)
-	expect.eq(#g.variant.innings.A, 8)
+	expect.eq(#g.variant.innings.A, 5)
 end)
 
-test("baseball: home ahead after the top does not bat; its ninth stays blank", function()
-	local g = toNinth(1, 2)
+test("baseball: home ahead after the top does not bat; its last inning stays blank", function()
+	local g = toLast(1, 2)
 	throw(g, "M"); throw(g, "M"); throw(g, "M")
-	expect.eq(g.winner, "B"); expect.eq(g.how, "nine"); expect.eq(#g.variant.innings.B, 8)
-	expect.eq(view(g).line.B.innings[9], nil)
-	expect.eq(def.over({ m = { game = g } }).title, "Andy wins, 2 to 1")
+	expect.eq(g.winner, "B"); expect.eq(g.how, "innings"); expect.eq(#g.variant.innings.B, 5)
+	expect.eq(view(g).line.B.innings[6], nil)
+	local over = def.over({ m = { game = g } })
+	expect.eq(over.title, "Andy wins, 2 to 1"); expect.eq(over.how, "after six innings")
+end)
+
+test("baseball: an early king that puts home ahead in the top of the last ends the game", function()
+	local g = toLast(2, 2)
+	throw(g, "M"); throw(g, "E")
+	expect.eq(g.phase, "over"); expect.eq(g.winner, "B"); expect.eq(g.how, "innings")
+	expect.eq(events(g), "early half final")
+	expect.eq(g.variant.innings.B[6], 1, "home's cell has the run though it did not bat")
+	expect.eq(g.variant.box.B.runs, 3); expect.eq(g.variant.box.B.kings, 1); expect.eq(def.shape(g), nil)
+	expect.eq(view(g).line.B.innings[6], 1)
+	-- tied by it instead: home bats
+	local h = toLast(3, 2)
+	throw(h, "E")
+	expect.eq(h.phase, "batons"); expect.eq(h.variant.half, "bottom"); expect.eq(h.variant.halfRuns, 1)
+	expect.eq(view(h).line.B.innings[6], 1); expect.eq(def.shape(h), nil)
+end)
+
+test("baseball: an early king in the bottom of the last gives away the run and the game", function()
+	local g = toLast(2, 2)
+	throw(g, "M"); throw(g, "M"); throw(g, "M")
+	inkast(g)
+	throw(g, "E")
+	expect.eq(g.phase, "over"); expect.eq(g.winner, "A"); expect.eq(g.how, "innings")
+	expect.eq(g.variant.innings.A[6], 1); expect.eq(g.variant.box.A.runs, 3); expect.eq(def.shape(g), nil)
+end)
+
+test("baseball: tied after the last inning, more kings wins", function()
+	local g = toLast(5, 6)            -- away five bases, home five and a king
+	expect.eq(g.variant.box.A.kings, 0); expect.eq(g.variant.box.B.kings, 1)
+	clearFields(g)
+	throw(g, "B"); throw(g, "M"); throw(g, "M"); throw(g, "M")
+	expect.eq(g.variant.half, "bottom")
+	inkast(g)
+	for _ = 1, 3 do throw(g, "M") end
+	expect.eq(g.phase, "over"); expect.eq(g.winner, "B"); expect.eq(g.how, "kings")
+	expect.eq(g.variant.box.A.runs, 6); expect.eq(g.variant.box.B.runs, 6)
+	local over = def.over({ m = { game = g } })
+	expect.eq(over.title, "Andy wins on kings, 1 to 0"); expect.eq(over.how, "more kings")
+	expect.eq(def.facts({ m = { game = g } }, "B").onKings, true); expect.eq(def.shape(g), nil)
 end)
 
 test("baseball: a walk-off counts the whole throw and stops there", function()
-	local g = toNinth(2, 2)
+	local g = toLast(2, 2)
 	throw(g, "M"); throw(g, "M"); throw(g, "M")
 	expect.eq(g.variant.half, "bottom", "tied: home bats")
 	inkast(g); clearFields(g)
 	throw(g, "B2")
 	expect.eq(g.phase, "over"); expect.eq(g.how, "walkoff"); expect.eq(g.winner, "B")
 	expect.eq(def.facts({ m = { game = g } }, "B").walkoff, true); expect.eq(def.facts({ m = { game = g } }, "A").walkoff, false)
-	expect.eq(g.variant.box.B.runs, 4); expect.eq(events(g), "run half final"); expect.eq(g.variant.innings.B[9], 2)
+	expect.eq(g.variant.box.B.runs, 4); expect.eq(events(g), "run half final"); expect.eq(g.variant.innings.B[6], 2)
 	expect.eq(def.shape(g), nil)
 end)
 
-test("baseball: away ahead after nine wins when home strikes out", function()
-	local g = toNinth(3, 2)
+test("baseball: away ahead after the last inning wins when home strikes out", function()
+	local g = toLast(3, 2)
 	for _ = 1, 2 do inkast(g) throw(g, "M") throw(g, "M") throw(g, "M") end
-	expect.eq(g.winner, "A"); expect.eq(g.how, "nine")
+	expect.eq(g.winner, "A"); expect.eq(g.how, "innings")
 end)
 
 -- ---------- the throw-off ----------
 
 local function toThrowoff()
-	local g = toNinth(6, 6)        -- a king each way or not, only the runs count
-	g.variant.box.A.kings = 0
+	local g = toLast(6, 6)        -- a king each: level on kings too
 	for _ = 1, 2 do inkast(g) throw(g, "M") throw(g, "M") throw(g, "M") end
 	expect.eq(g.variant.phase, "throwoff"); expect.eq(g.phase, "batons")
 	return g
@@ -367,6 +513,7 @@ test("baseball: a tie goes to one baton each, away first, home always replying, 
 	expect.eq(g.variant.throwoff.round, 3, "a king down is a miss")
 	throw(g, "H"); throw(g, "B")
 	expect.eq(g.winner, "B"); expect.eq(g.how, "throwoff"); expect.eq(events(g), "throwoff final")
+	expect.eq(def.over({ m = { game = g } }).lines[1], "Tied 6 to 6, kings level, after six innings; round 3")
 	expect.eq(g.variant.box.A.runs, 6); expect.eq(g.variant.box.B.runs, 6)
 	expect.eq(def.shape(g), nil)
 	local h = toThrowoff()
@@ -451,7 +598,8 @@ test("baseball: saved and restored after every action, any game plays on to the 
 		return back.game
 	end
 	local all, hows = {}, {}
-	for seed = 1, 60 do
+	-- (90 seeds: since kings break a tie, seed 70's is the one throw-off in the first 150)
+	for seed = 1, 90 do
 		local a = game(seed)
 		local b, seen = game(seed, through)
 		expect.eq(a.winner, b.winner); expect.eq(a.how, b.how)
@@ -464,7 +612,7 @@ test("baseball: saved and restored after every action, any game plays on to the 
 	for _, k in ipairs { "choose/batons", "play/toss", "play/rethrow", "play/raise", "play/punish", "play/batons", "throwoff/batons" } do
 		expect.truthy(all[k], "saved in " .. k)
 	end
-	for _, k in ipairs { "nine", "walkoff", "throwoff" } do expect.truthy(hows[k], "a game ended by " .. k) end
+	for _, k in ipairs { "innings", "walkoff", "throwoff" } do expect.truthy(hows[k], "a game ended by " .. k) end
 end)
 
 test("baseball: a game that does not add up is not one of ours", function()
