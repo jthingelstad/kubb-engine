@@ -147,6 +147,12 @@ local function standUp(s, n, home)
 		local id = g.hand.B[1]
 		if not id or g.phase == "over" then break end
 		table.remove(g.hand.B, 1)
+		-- it no longer lies on the pitch: out of the debris, its lying pose with it
+		local d = s.m.debris
+		if d then
+			for i = #d.list, 1, -1 do if d.list[i].id == id then table.remove(d.list, i) end end
+			if d.exact then d.exact[id] = nil end
+		end
 		local k = g.kubbs[id]
 		local p = home[id]
 		k.where = "pitch"

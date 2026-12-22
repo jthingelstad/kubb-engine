@@ -85,11 +85,25 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 		-- (events of each action, by replaying them in order)
 	end
 	local x = session.restore(g.start)
+	local shown, throws = 0, 0
 	for _, a in ipairs(g.log) do
 		local res = x:apply(json.decode(json.encode(a)))
 		expect.truthy(res.ok, "taken: " .. tostring(res.why))
 		for _, e in ipairs(x.events or {}) do seen[e.kind] = (seen[e.kind] or 0) + 1 end
+		if a.type == "throw" then
+			throws = throws + 1
+			-- the throw just made still plays back, whatever the race did to its lane after
+			if x:showAt(0.2, a.lane) then shown = shown + 1 end
+			-- a kubb standing is never also lying in the debris
+			local s = x.lanes[a.lane]
+			local lying = {}
+			for _, e in ipairs(s.m.debris.list) do lying[e.id] = true end
+			for _, k in ipairs(s.m.game:baseKubbs("B")) do
+				expect.truthy(not lying[k.id], a.lane .. ": " .. k.id .. " stands and lies")
+			end
+		end
 	end
+	expect.eq(shown, throws, "every throw plays back")
 	for _, k in ipairs { "attack", "land", "cancel", "cracked" } do
 		expect.truthy((seen[k] or 0) > 0, "a " .. k .. " event")
 	end

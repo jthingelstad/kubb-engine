@@ -624,9 +624,15 @@ function Race:_deliver(L, t)
 end
 
 -- (4.0.7) Lane L's session is `s` from now on (a game set its pitch up again): under this
--- client's control as the old one was.
+-- client's control as the old one was, and still showing the throw the old one just made
+-- (its playback and recording are a client's, never saved).
 function Race:_setLane(L, s)
 	self._cpu = nil
+	local old = self.lanes[L]
+	if old and old ~= s then
+		s.ts.last = old.ts.last
+		for k in pairs(LANE_FIELDS) do s[k] = old[k] end
+	end
 	self.lanes[L] = s
 	s:setControl({ sides = L == self.mine and { "A" } or {}, cpu = self.control.cpu and self:laneCpu(L) })
 	if L == self.mine then self.ts = s.ts end
