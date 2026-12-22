@@ -384,8 +384,8 @@ end
 
 local function matchOptions(o)
 	local out = {}
+	local def
 	if o.variant ~= nil then
-		local def
 		o, def = modeOptions(o)
 		out.variant, out.variantRev, out.game = def.id, def.rev, def.game
 		if def.options then
@@ -483,12 +483,18 @@ local function matchOptions(o)
 				-- a person's throw level (1.3.0): the meter they throw on, easy, standard or
 				-- hard (plan.THROW_LEVELS). Kept only when given and not standard, the
 				-- default, so a match without it has the start a match always had
-				if p.throw ~= nil and p.throw ~= plan.THROW_DEFAULT then
-					if not plan.isThrowLevel(p.throw) then
-						error("newMatch: Team " .. side .. "'s player " .. i .. "'s throw level is easy, standard or hard", 0)
-					end
-					players[#players].throw = p.throw
+				local tl = p.throw
+				if tl ~= nil and not plan.isThrowLevel(tl) then
+					error("newMatch: Team " .. side .. "'s player " .. i .. "'s throw level is easy, standard or hard", 0)
 				end
+				-- (4.0.3) a mode that takes some throw levels only (its definition's
+				-- throwLevels) holds everyone else to its first, whatever they asked for
+				if def and def.throwLevels then
+					local ok = false
+					for _, x in ipairs(def.throwLevels) do if x == (tl or plan.THROW_DEFAULT) then ok = true end end
+					if not ok then tl = def.throwLevels[1] end
+				end
+				if tl ~= nil and tl ~= plan.THROW_DEFAULT then players[#players].throw = tl end
 			end
 			if players[#players].name then taken[players[#players].name] = true end
 		end

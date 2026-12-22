@@ -276,7 +276,8 @@ function M.showAt(a)
 		-- rebuild's): nothing to draw yet
 		return { pending = true, provisional = true, held = true, done = false, t = 0, computed = 0 }
 	end
-	return s:showAt(a and a.t or 0) or json.object()
+	-- (4.0.3) a race draws any lane's last throw: `lane` (absent: the client's own)
+	return s:showAt(a and a.t or 0, a and a.lane) or json.object()
 end
 function M.setTarget(a) return need():setTarget(a.x, a.y, a.snap) end
 function M.nudgeTarget(a) return need():nudgeTarget(a.dx, a.dy) end

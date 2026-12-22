@@ -73,9 +73,8 @@ test("four lanes with cross events: one hash in every order of the log", functio
 		by[L][#by[L] + 1] = a
 	end
 	local function play(order)
-		local x = session.restore(start)
-		-- the restored race has no cross game: give it this test's
-		x.game = Relay
+		-- restored as this test's game (a race restores only as the game that wrote it)
+		local x = race.restore(Relay, json.decode(start), nil, {})
 		for _, a in ipairs(order) do
 			local res = x:apply(a)
 			expect.truthy(res.ok, "taken: " .. tostring(res.why))

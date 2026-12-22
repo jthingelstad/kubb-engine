@@ -63,7 +63,7 @@ local function seatsOf(opts)
 	local out = {}
 	if type(vo.players) == "table" and #vo.players > 0 then
 		for i, p in ipairs(vo.players) do
-			out[i] = { name = p.name, level = p.level, key = p.key, cpu = p.cpu == true or nil }
+			out[i] = { name = p.name, level = p.level, key = p.key, cpu = p.cpu == true or nil, throw = p.throw }
 		end
 		return out
 	end
@@ -71,7 +71,7 @@ local function seatsOf(opts)
 		local t = opts.teams[side]
 		local p = t.players[1]
 		out[i] = { name = p.name, level = p.level, key = p.key, cpu = (cpuSide[side] or p.cpu == true) or nil,
-			team = t.name }
+			team = t.name, throw = p.throw }
 	end
 	return out
 end
@@ -84,7 +84,9 @@ local function laneOptions(game, opts, seats, i)
 	local p, q = seats[i], seats[i % #seats + 1]
 	o.mode = "match"
 	o.teams = {
-		A = { name = p.team or p.name, players = { { name = p.name, level = p.level, key = p.key, cpu = p.cpu } } },
+		-- the player's own throw level goes to the lane, which holds it to the mode's throwLevels
+		A = { name = p.team or p.name, players = { { name = p.name, level = p.level, key = p.key, cpu = p.cpu,
+			throw = p.throw } } },
 		B = { name = q.team or q.name, players = { { name = q.name } } },
 	}
 	o.cpu = p.cpu and { "A" } or {}
@@ -129,6 +131,71 @@ function race.new(game, o)
 	return r
 end
 
+-- Why a snapshot's race table is not one a race writes, or nil: exact keys and types, every
+-- text one of the race's own words or lane letters (a snapshot can come from anyone, and no
+-- player's name belongs in it). The records' meaning is checked after the lanes are restored.
+local laneState -- below
+local PHASES = { race = true, photo = true, over = true }
+local HOWS = { king = true, out = true, last = true, time = true, ["dead heat"] = true }
+local OUTS = { early = true, left = true }
+local TOP = { v = true, engine = true, opts = true, throws = true, race = true, lanes = true }
+local RS = { id = "string", rev = "int", game = "string", lanes = "table", limit = "int", phase = "string",
+	rec = "table", decided = "int", leader = "string", winner = "string", how = "string", order = "table",
+	closed = "int", pending = "table", hist = "table" }
+local REC = { clock = "int", known = "int", batons = "int", down = "int", splits = "table", open = "boolean",
+	finish = "int", time = "int", out = "string", outAt = "int" }
+local function typed(v, want)
+	if want == "int" then return int(v) ~= nil end
+	return type(v) == want
+end
+function race.shapeProblem(d, game)
+	for k in pairs(d) do if not TOP[k] then return "an unknown field " .. tostring(k) end end
+	local rs = d.race
+	for k, v in pairs(rs) do
+		if not RS[k] then return "the race has an unknown field " .. tostring(k) end
+		if not typed(v, RS[k]) then return "the race's " .. k .. " is not a " .. RS[k] end
+	end
+	for _, k in ipairs { "id", "rev", "game", "lanes", "limit", "phase", "rec" } do
+		if rs[k] == nil then return "the race has no " .. k end
+	end
+	if (rs.pending ~= nil or rs.hist ~= nil) ~= (game.cross ~= nil) then return "cross events in a game without them" end
+	if not PHASES[rs.phase] then return "the race's phase" end
+	if rs.how ~= nil and not HOWS[rs.how] then return "the race's how" end
+	if rs.limit ~= game.limit then return "the race's time limit" end
+	local isLane = {}
+	for i, L in ipairs(rs.lanes) do
+		if L ~= race.LETTERS[i] then return "lane " .. tostring(L) end
+		isLane[L] = true
+	end
+	if #rs.lanes < 2 or #rs.lanes > race.MAX_LANES then return "a race has 2 to " .. race.MAX_LANES .. " lanes" end
+	for L in pairs(rs.rec) do if not isLane[L] then return "a record of no lane" end end
+	for L in pairs(d.lanes) do if not isLane[L] then return "a lane the race does not list" end end
+	for _, k in ipairs { "leader", "winner" } do
+		if rs[k] ~= nil and not isLane[rs[k]] then return "the race's " .. k end
+	end
+	if rs.order then
+		for i, L in pairs(rs.order) do
+			if int(i) == nil or not isLane[L] then return "the race's order" end
+		end
+	end
+	for _, L in ipairs(rs.lanes) do
+		local rec = rs.rec[L]
+		if type(rec) ~= "table" then return "lane " .. L .. " has no record" end
+		for k, v in pairs(rec) do
+			if not REC[k] then return "lane " .. L .. "'s record has an unknown field " .. tostring(k) end
+			if not typed(v, REC[k]) then return "lane " .. L .. "'s " .. k .. " is not a " .. REC[k] end
+		end
+		for _, k in ipairs { "clock", "known", "batons", "down", "splits", "open" } do
+			if rec[k] == nil then return "lane " .. L .. "'s record has no " .. k end
+		end
+		if rec.out ~= nil and not OUTS[rec.out] then return "lane " .. L .. "'s out" end
+		if (rec.out == nil) ~= (rec.outAt == nil) then return "lane " .. L .. "'s out" end
+		if (rec.finish == nil) ~= (rec.time == nil) then return "lane " .. L .. "'s finish" end
+		for i, t in pairs(rec.splits) do if int(i) == nil or int(t) == nil then return "lane " .. L .. "'s splits" end end
+	end
+	return nil
+end
+
 function race.restore(game, d, control, opts)
 	session = tw.web.session
 	local function bad(why) error("restore: " .. why, 0) end
@@ -144,6 +211,11 @@ function race.restore(game, d, control, opts)
 	local why = tw.modes.refusal(rs.id, rs.rev)
 	if why then bad(why) end
 	if rs.game ~= game.id or type(d.opts) ~= "table" then bad("not a race of this game") end
+	if type(d.opts) ~= "table" or d.opts.variant ~= rs.id or d.opts.game ~= rs.game or d.opts.variantRev ~= rs.rev then
+		bad("the race's options are not its own")
+	end
+	local shape = race.shapeProblem(d, game)
+	if shape then bad(shape) end
 	local r = setmetatable({ kind = "match", game = game, opts = d.opts, seed = int(d.opts.seed) }, Race)
 	r.race = copy(rs)
 	r.lanes = {}
@@ -158,9 +230,22 @@ function race.restore(game, d, control, opts)
 		if not p or p.name ~= A.players[1].name or (p.team or p.name) ~= A.name then bad("lane " .. L .. " is not its seat's") end
 	end
 	if #r.seats ~= #rs.lanes then bad("a lane a seat") end
+	-- the records agree with the lanes, and the result with the records
+	local throws = 0
+	for _, L in ipairs(rs.lanes) do
+		local rec, s = rs.rec[L], r.lanes[L]
+		throws = throws + s.throws
+		if rec.batons ~= s.throws or rec.down ~= laneState(r, L).progress then bad("lane " .. L .. "'s record is not its lane's") end
+	end
+	if int(d.throws) ~= throws then bad("the race's throws") end
+	local said = json.encode { rs.phase, rs.decided or false, rs.winner or false, rs.how or false, rs.order or false }
 	r.events = {}
 	r:setControl(control)
 	r:_decide()
+	local rr = r.race
+	if json.encode { rr.phase, rr.decided or false, rr.winner or false, rr.how or false, rr.order or false } ~= said then
+		bad("the race's result is not its records'")
+	end
 	return r
 end
 
@@ -217,7 +302,7 @@ end
 
 -- ---------- the record of a lane and the result ----------
 
-local function laneState(self, L)
+function laneState(self, L)
 	local s = self.lanes[L]
 	return { done = s.phase == "over", progress = self.game.progress(s), open = self.game.open(s) }
 end
@@ -232,10 +317,14 @@ function Race:_record(L, t, before)
 	local contact = last.contact or last.time or 0
 	rec.known = t + min(roundMs(last.time or contact), roundMs(contact) + self.game.knownGrace)
 	local now = laneState(self, L)
+	local downNow = self.game.downIds(s, before.ids)
+	-- the lane's last throw, for a client drawing it beside its own (not saved)
+	self.last = self.last or {}
+	self.last[L] = { t = t, down = downNow }
 	if now.progress > before.progress then
 		for _ = before.progress + 1, now.progress do rec.splits[#rec.splits + 1] = t end
 		rec.down = now.progress
-		ev[#ev + 1] = { kind = "base", lane = L, t = t, ids = self.game.downIds(s, before.ids), left = self.game.left(s) }
+		ev[#ev + 1] = { kind = "base", lane = L, t = t, ids = downNow, left = self.game.left(s) }
 	end
 	if now.open and not rec.open then
 		rec.open = true
@@ -538,7 +627,8 @@ function Race:apply(a)
 	local ev = res.events or {}
 	if self:_decide() then ev[#ev + 1] = { kind = "final", winner = rs.winner } end
 	self.events = ev
-	return { ok = true, recording = res.recording, need = self:need(), over = before ~= "over" and rs.phase == "over" }
+	return { ok = true, lane = a.lane, recording = res.recording, need = self:need(),
+		over = before ~= "over" and rs.phase == "over" }
 end
 
 -- ---------- the computer ----------
@@ -724,6 +814,7 @@ end
 function Race:raceView()
 	local rs = self.race
 	local v = { game = rs.game, phase = rs.phase, limit = rs.limit, countdown = self.game.countdown,
+		kubbs = self.game.kubbs, known = self.game.knownGrace,
 		decided = rs.decided, leader = rs.leader, winner = rs.winner, how = rs.how, order = rs.order,
 		lane = self.mine, lanes = {}, events = self.events or {} }
 	if self.clock and self.clock < 0 and rs.phase == "race" then v.phase = "countdown" end
@@ -736,7 +827,13 @@ function Race:raceView()
 		local rec, s = rs.rec[L], self.lanes[L]
 		v.lanes[L] = { down = self.game.downList(s), left = self.game.left(s), kingOpen = rec.open,
 			batons = rec.batons, splits = copy(rec.splits), time = rec.time, out = rec.out, clock = rec.clock,
-			known = rec.known, cpu = self:laneCpu(L), name = s.opts.teams.A.players[1].name }
+			known = rec.known, cpu = self:laneCpu(L), name = s.opts.teams.A.players[1].name,
+			last = self.last and self.last[L] and copy(self.last[L]) or nil }
+		if v.lanes[L].cpu then
+			-- when the computer's next throw is due (ms since GO), from its seeded pace
+			local nx = self:cpuNext(L)
+			v.lanes[L].nextAt = nx and nx.type == "throw" and nx.t or nil
+		end
 	end
 	if self.game.view then self.game.view(self, v) end
 	v.id, v.rev, v.name = rs.id, rs.rev, tw.modes.get(rs.id).name
