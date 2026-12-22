@@ -21,8 +21,8 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 
 - **Throws** as 4.0.1: no golden hash moved, Kubb's or a mode's.
 - **Shares a match with** 4.0.x.
-- **For clients** that offer game modes, two more fields on a recording and a view that may name
-  its frame; see [docs/CLIENTS.md](docs/CLIENTS.md#402).
+- **For clients** that offer game modes, more fields on a recording and a view that may name its
+  frame; see [docs/CLIENTS.md](docs/CLIENTS.md#402).
 
 **One throw out of the ordinary** (`world.new`'s `opts.special`, off unless a mode's `setup` hook
 puts it on the throw): its own gravity and air, more fixtures on the pitch, a longer baton, a kubb
@@ -30,8 +30,9 @@ that nothing moves and that stops the baton dead, and a push outward from where 
 rest. The computer's Choose goes round such a box (`cpu.tune.round`). Without it a world is what it
 was: `tools/physdump.lua` is bit-identical both ways.
 
-A mode may have boxes of its own standing on the pitch (the `boxes` hook): what leans on one is held
-up while the pieces settle between throws. A recording's `result` has `blast` and `shieldHit`, and a mode's view may name the `frame` its
+A mode may have boxes of its own standing on the pitch (the `boxes` hook): what leans on one is
+held up while the pieces settle between throws. A recording's `result` has `blast` and `shieldHit`,
+a longer baton has `long` wherever it is drawn from, and a mode's view may name the `frame` its
 places are in, turned with the items ([docs/MODES.md](docs/MODES.md)).
 
 ## 4.0.1 (2026-12-21)

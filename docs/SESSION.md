@@ -223,7 +223,8 @@ Every match need also carries `card` (informational: `{ kind: "settle" | "handof
 `standing`, `last { text, short }` (the last ruling) and `resignPending`.
 
 **items** are the pieces as the renderer draws them: `{ id, kind, team, x, y, z, qw, qx,
-qy, qz, toppled }`, kinds `kubb`, `king`, `baton`, `stake`. **camera** is core/camera's
+qy, qz, toppled, long? }`, kinds `kubb`, `king`, `baton`, `stake` (`long`, 4.0.2: a game mode's
+baton, that many times a baton's length; absent otherwise). **camera** is core/camera's
 table: position `px py pz`, unit `f*` forward, `r*` right and `u*` up, `lx ly lz` the
 point looked at, focal length `f` with principal point `cx cy` for the Playdate's 400 x
 240 screen (scale `f` by the canvas width over 400). **aim** is `{ marker { x, y, r, on,
@@ -1845,9 +1846,9 @@ What a throw did, for the renderer and for a replay:
 ```
 {
   frameDt, frames, duration, poseScale, seq,
-  projectile { id, kind, how },          // how: "baton" | "drill" | "lob"
+  projectile { id, kind, how, long? },   // how: "baton" | "drill" | "lob"; long: see items
   items   [{ id, kind, team, x, y, z, qw, qx, qy, qz, toppled }],   // the pitch at the release
-  bodies  [{ id, kind, team, start, frames, poses, touchT, toppleT, thrown }],
+  bodies  [{ id, kind, team, start, frames, poses, touchT, toppleT, thrown, long? }],
   launch  { x, y, speed, loft, swivel, tilt, tumble, legal },
   landing { x, y, T },
   result  { flag, legal, down, toppled [ids], hit, distance, landX, landY,

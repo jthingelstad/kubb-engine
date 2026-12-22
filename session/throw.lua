@@ -1580,7 +1580,7 @@ local function copyCam(c)
 end
 
 local scaledInt, teamOf = recording.scaledInt, recording.teamOf
-local itemOut, stakeItems = recording.itemOut, recording.stakeItems
+local itemOut, bodyOut, stakeItems = recording.itemOut, recording.bodyOut, recording.stakeItems
 throw.teamOf, throw.itemOut, throw.burstsOf = teamOf, itemOut, recording.burstsOf
 
 -- The pitch as it stands, for the renderer (aiming).
@@ -1922,7 +1922,7 @@ local function shownAt(L, sl, t, dur)
 		if not bd.static or bd.held then
 			local x, y, z, qw, qx, qy, qz = playback.poseAt(pb, i, t)
 			local toppled = bd.wasToppled or (bd.toppleT ~= nil and bd.toppleT <= t)
-			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, toppled)
+			items[#items + 1] = bodyOut(bd, x, y, z, qw, qx, qy, qz, toppled)
 		end
 	end
 	stakeItems(items)
@@ -2134,7 +2134,7 @@ function throw.togoShowAt(lasts, side, kingFrom, t)
 		local bd = L.w.bodies[e.i]
 		local x, y, z, qw, qx, qy, qz = turned(e.side ~= side, playback.poseAt(L.pb, e.i, t))
 		local toppled = bd.wasToppled or (bd.toppleT ~= nil and bd.toppleT <= t)
-		items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, toppled)
+		items[#items + 1] = bodyOut(bd, x, y, z, qw, qx, qy, qz, toppled)
 		if bd.kind ~= "baton" then seen[bd.id] = true end
 	end
 	-- the pieces that did not move, from the shown side's own throw (or the other's, turned)
@@ -2144,7 +2144,7 @@ function throw.togoShowAt(lasts, side, kingFrom, t)
 		local bd = own.w.bodies[i]
 		if (not bd.static or bd.held) and bd.kind ~= "baton" and not seen[bd.id] then
 			local x, y, z, qw, qx, qy, qz = turned(turn, playback.poseAt(own.pb, i, 0))
-			items[#items + 1] = itemOut(bd.id, bd.kind, x, y, z, qw, qx, qy, qz, bd.wasToppled)
+			items[#items + 1] = bodyOut(bd, x, y, z, qw, qx, qy, qz, bd.wasToppled)
 		end
 	end
 	stakeItems(items)

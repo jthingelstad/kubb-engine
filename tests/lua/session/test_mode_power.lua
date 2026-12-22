@@ -163,6 +163,16 @@ test("power: every move, bought and played, with a boulder standing and a move a
 	expect.eq(s.ts.special.baton, 2)
 	local rec = throwOne(s)
 	expect.eq(rec.recording.result.blast, nil)
+	-- who draws it, on any screen, is told its length: in the recording and while it plays
+	local function longs(list) local n = 0 for _, it in ipairs(list) do if it.long then expect.eq(it.id, rec.recording.projectile.id); n = n + it.long end end return n end
+	for _, r in ipairs { json.decode(json.encode(rec.recording)), tw.web.wide.recording("B", rec.recording) } do
+		expect.eq(r.projectile.long, 2)
+		expect.eq(longs(r.items), 2)
+		expect.eq(longs(r.bodies), 2)
+	end
+	expect.eq(longs(s:showAt(0.2).items), 2)
+	expect.eq(longs(s:showAt(99).items), 2)
+	expect.eq(longs(s:view().items), 0, "picked up")
 	for _, it in ipairs(s.m.debris.list) do expect.truthy(it.id ~= "baton3", "picked up") end
 	give(s, "A", 600)
 	buy(s, "bandit")
