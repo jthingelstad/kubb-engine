@@ -1011,10 +1011,6 @@ function Race:facts(L)
 		left = rec.out == "left" or nil, resigned = rec.out == "left", vsBot = vsBot, how = rs.how }
 end
 
--- Every logged action held to its stamp (race.stampProblem): log = [{ a, ts }], started =
--- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
--- nil and stamped = true when every action had its stamp and passed (a missing stamp is
--- never a pass).
 -- The seats a finished race has facts for: every lane (modeFacts).
 function Race:factSides() return copy(self.race.lanes) end
 
@@ -1023,6 +1019,10 @@ function Race:copyView()
 	return json.decode(json.encode(self:view()))
 end
 
+-- Every logged action held to its stamp (race.stampProblem): log = [{ a, ts }], started =
+-- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
+-- nil and stamped = true when every action had its stamp and passed (a missing stamp is
+-- never a pass).
 function Race:stampsProblem(log, started)
 	if type(started) ~= "number" then return nil, false end
 	local go = started + self.game.countdown

@@ -766,12 +766,23 @@ test("the pitch lets a lane's own player throw, every lane turns with the view, 
 	local ctx = { host = "m1", cpu = "A", teams = { A = {}, B = { "m2" } }, connected = { "m1", "m2" } }
 	expect.eq(table.concat(seats.actorsFor(need, ctx), ","), "m2")
 	expect.truthy(seats.mayAct(need, ctx, "m2"))
+	expect.eq(seats.shownActor(need, ctx), "m2", "shown as the member's, not the computer's")
 	-- the other lanes' pieces turn with the local lane's
 	local v = r:view()
 	local other = v.lanes.A.items
 	local turned = wide.toSide(json.decode(json.encode(v)), "B", "A", "A", nil)
 	expect.eq(json.encode(turned.lanes.A.items), json.encode(wide.items("B", other)))
 	expect.truthy(json.encode(turned.lanes.A.items) ~= json.encode(other))
+	-- the view it was given is left as it was (the api hands one view to several calls)
+	local kept = json.decode(json.encode(v))
+	local before = json.encode(kept.lanes)
+	for _ = 1, 3 do
+		local top = {}
+		for k, x in pairs(kept) do top[k] = x end
+		local t2 = wide.toSide(top, "B", "A", "A", nil)
+		expect.eq(json.encode(t2.lanes.A.items), json.encode(wide.items("B", other)))
+	end
+	expect.eq(json.encode(kept.lanes), before)
 	-- a name the race's own options carry and no lane has is refused by a checked restore
 	local q = session.new { mode = "match", variant = "speed", seed = 3, start = START,
 		variantOptions = { players = { { name = "Alex", key = "m1" }, { name = "Sam", key = "m2" }, { name = "Kim", key = "m3" } } } }
