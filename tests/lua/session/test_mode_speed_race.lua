@@ -606,6 +606,14 @@ test("too close to call: the finishes, who went out last, and the limit", functi
 	expect.eq(r.race.winner, "A")
 	expect.eq(is(40, 0), false)
 	expect.eq(is(60, 0), true)
+	-- the one still in at the end wins with no kubb down: one who went out is behind them, however slow the lines
+	A.splits, A.down = {}, 0
+	B.splits, B.down, B.out, B.outAt = {}, 0, "early", 5000
+	r:_decide()
+	expect.eq(r.race.how, "time")
+	expect.eq(r.race.winner, "A")
+	expect.eq(is(0, 0), false)
+	expect.eq(is(900, 0), false)
 end)
 
 test("the winner with each finish moved back by its last throw's lateness past 2 s", function()
