@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.5 (2026-12-21)
+
+- **Throws** as 4.0.4: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** nothing to change; see [docs/CLIENTS.md](docs/CLIENTS.md#405).
+
+**What a finished game says of a seat** ([docs/MODES.md](docs/MODES.md#what-a-client-does)). `modeFacts`
+fills in `result`, `how`, `resigned` and `vsBot` itself for every game of turns, so a service reads
+any mode the same way. `vsBot` is the level the other side throws at, wherever the match's options
+say it: a side the computer plays whole, with its level on the player and no `computer` option, was
+named at the default level. A race gives the same four itself.
+
 ## 4.0.4 (2026-12-21)
 
 - **Throws** as 4.0.3: no golden hash moved, Kubb's or a mode's.
