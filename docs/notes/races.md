@@ -185,8 +185,9 @@ Since 4.0.9 it lands in the lane's field:
 
 - **Landing.** After every baton up to two waiting kubbs land, and one more for each step of
   the pressure, one after another. Each stands in the field, at a spot drawn from the seed
-  (`RULES.spot`): 0.7 to 3 m past the middle line, clear of the king, of every standing kubb
-  and of what lies there.
+  (`RULES.spot`): an area 1.2 m square, 1 m past the middle line. It only never overlaps or touches
+  what is there. Kubbs are not spread out and not lined up on purpose: those that happen to
+  line up let one baton take two or three, which is how a lane catches up. (4.0.11; 4.0.9 kept them 0.35 m apart in the whole field.)
 - **Field first.** This is Kubb's own rule, by Kubb's own code: a base kubb struck while a
   field kubb stands is stood up again where it was and is worth nothing (II.B.4a, the `early`
   event). When the last field kubb and a base kubb fall to one baton, both count. The king is
@@ -194,7 +195,9 @@ Since 4.0.9 it lands in the lane's field:
 - **What a kubb is worth.** One, field or base, times the pressure (x1, x2 from 45 s and one
   more every 30 s). That first cancels the kubbs waiting for the lane, oldest first; the rest
   go to one rival, landing 1.5 s later. A kubb that has landed is not cancelled: it is knocked
-  down.
+  down. Two or more with one baton is a `multi` event, and each kubb counts; there is no bonus
+  on top (one more for each kubb after the first, over 30 games a level, changed neither the length nor how often a
+  lane recovered).
 - **A full field.** The field holds five. One more and the lane cracks, and the crack sweeps
   the field; the kubb that cracked it does not stand. The crack that puts a lane out leaves the
   field as it stood. In the first 20 s a kubb over a full field is lost, and nothing cracks.
@@ -204,7 +207,9 @@ Since 4.0.9 it lands in the lane's field:
 - Three cracks, or an early king, and the lane is out. The last lane in wins; at the limit the
   fewest cracks, then the fewest standing, field and base, which is also a lane's `place` while
   it is in.
-- **The computer** is Kubb's, unchanged: it goes for the field, then the five, then the king.
+- **The computer** is Kubb's, unchanged: it goes for the field, then the five, then the king. At
+  every level it throws at the lane with the most kubbs in line (field.roles), and Pro also
+  moves along the baseline to find one (field.line).
 
 The kubbs sent are the lane's own spares, `a6` to `a10` (`MANY.addSpares`, the definition's
 `spareKubbs`), used again once knocked down, so a lane never has a kubb it did not start
@@ -213,7 +218,7 @@ number among all that were cancelled or landed). Whose a kubb was is read from e
 `hits` by that number when the view or an event wants it, and is never kept: a lane's state
 stays a function of its own actions.
 
-**The rules have a number of their own** (`MANY.rules`, 2). `rev` is the whole mode's, and
+**The rules have a number of their own** (`MANY.rules`, 3 since 4.0.11). `rev` is the whole mode's, and
 raising it would refuse King Race's games. A race and its lanes keep the number in
 `variantOptions.rules`, and `modes` reports it in the game's entry. `race.restore` refuses another
 with the code "rules" beside the words (`modes.refuse`), as `modeFacts` does of an old replay's
@@ -224,18 +229,33 @@ The numbers behind `RULES` (2026-12-22; eight lanes, the computer's hand throwin
 
 | Lanes | Games | Length (10th to 90th) | First lane out | First full field | Fields filled a game |
 |---|---|---|---|---|---|
-| 8 Beginner | 160 | 275 s (242 to 320) | 156 s | 93 s | 13 |
-| 8 Club | 60 | 275 s (240 to 326) | 160 s | 85 s | 16 |
-| 8 Pro | 60 | 303 s (262 to 363) | 172 s | 87 s | 17 |
-| 3 Beginner "people", 5 Club | 30 | 264 s (229 to 325) | 139 s | 93 s | 15 |
-| 3 Club "people", 5 Beginner | 30 | 251 s (227 to 300) | 133 s | 79 s | 14 |
+| 8 Beginner (in 300, 3 are "people") | 360 | 267 s (230 to 305) | 149 s | 94 s | 13 |
+| 8 Club | 60 | 265 s (233 to 306) | 157 s | 90 s | 16 |
+| 8 Pro | 60 | 316 s (265 to 352) | 162 s | 94 s | 17 |
+| 3 Beginner "people", 5 Club | 30 | 255 s (214 to 306) | 132 s | 80 s | 14 |
+| 3 Club "people", 5 Beginner | 30 | 255 s (219 to 280) | 139 s | 78 s | 14 |
 
-No game reached the 10-minute limit. In 100 of the Beginner games three lanes counted as
-people (the target rule and the seats a person's, the throws the computer's hand): one of the
-three won 40%, against an even 38%. At a level apart they won 3% among Club computers and 93% as
-Club among Beginners, so computers fill lanes at the people's level. With 4.0.8's pressure
-(x2 from 90 s, one more every minute) and never more than two landing, most games ran to the
-limit, because the pressure strengthens the shield as well.
+No game reached the 10-minute limit. A "person" is a lane with a person's seat and the target rule,
+thrown by the computer's hand. In 300 games of three Beginner people among Beginner computers one
+of the three won 33%, against an even 38%; at a level apart, none of 30 against Club and 29 of
+30 as Club, so computers fill lanes at the people's level. With 4.0.8's pressure (x2 from 90 s, one
+more every minute) and never more than two landing, most games ran to the limit, because the
+pressure strengthens the shield as well.
+
+**Doubles and triples** (the same games). The area's size decides how often kubbs line up, never
+the physics:
+
+| Lanes | With two or more in the field, a baton takes two or more | A game, all lanes | Three or more taken |
+|---|---|---|---|
+| 8 Beginner | 12% | 9 | 0.4% of batons at a field |
+| 8 Club | 21% | 18 | 0.9% |
+| 8 Pro | 23% | 21 | 1.1% |
+
+Over the whole field (4 m by 2.3 m) it was 3%, 6% and 7%, so the area came down to 1.2 m
+square. A narrower one still (0.8 m to 1 m across) gave 13% to 15% at Beginner. A lane with three
+or more kubbs on it (standing in its field or waiting) got back to one or none before it
+cracked 60% of the time at Beginner, 79% at Club and 80% at Pro; over the whole field, 51%, 71% and
+76%.
 
 It needs no cross events, though the lanes plainly touch. A throw carries what its sender
 knew:
@@ -268,7 +288,7 @@ An honest slow line needs two things:
 - Its news is never more than 20 s behind. A client further behind should hold its throws
   until it has caught up.
 
-Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 340 measured games; 4.0.8's
+Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 540 measured games; 4.0.8's
 were 36 KB):
 - a lane's score sheet keeps no batons (a race writes no notation);
 - a lane's attacks are one flat list;
