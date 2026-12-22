@@ -59,6 +59,9 @@ function seats.actorsFor(need, ctx)
 	if not truthy(need) or same(get(need, "kind"), "over") or truthy(get(need, "practice")) then return {} end
 	local side, kind = get(need, "side"), get(need, "kind")
 	if same(kind, "throw") then
+		-- (4.0.3) a race's need names its lane, whose player owns it; `side` is the lane's own
+		-- inner side (always A), for the physics and the projection
+		if truthy(get(need, "lane")) then side = get(need, "lane") end
 		if truthy(get(need, "cpu")) or same(side, get(ctx, "cpu")) then return hostOnly(ctx) end
 		local owner = get(get(get(need, "setup"), "thrower"), "key")
 		if isConnected(ctx, owner) then return { owner } end
