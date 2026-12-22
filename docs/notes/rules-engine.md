@@ -144,6 +144,13 @@ by where every kubb lies once they are all thrown, and they come last.
   lies by then (it stays on the pitch until then, a piece later kubbs can hit). A thrown kubb
   lying in the thrower's own half at the end without having touched anything is simply out
   (not in bounds). Moving a kubb thrown this turn is never II.C.4b, wherever it lies.
+- **A kubb judged in can be raised.** The baseline kubbs a round knocked are stood up again
+  after the judgment, and a thrown kubb lying in one's place is moved clear of it, to the
+  nearest clear spot (core/match `clearPutBack`). When that is the last judgment of the
+  inkast and the spot leaves neither end in bounds, it goes to the nearest clear spot that
+  does; with none in reach it stays where it was judged, touching the baseline kubb, and is
+  stood up from there. With a rethrow to come it takes the nearest clear spot either way,
+  and the next judgment rules on it there.
 - **A rescue is judged at the end too:** an established kubb knocked out and knocked back in
   before the round ends stays where it lies, no `Q`.
 

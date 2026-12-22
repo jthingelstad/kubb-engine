@@ -39,16 +39,20 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.3.3)
+## Taking the newest release (v3.3.4)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.3)
-for source and golden fixtures. From any 3.3, read [3.3.3](#333), [3.3.2](#332) and [3.3.1](#331):
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.4)
+for source and golden fixtures. From any 3.3, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332) and [3.3.1](#331):
 patches, nothing to change beyond the sync (the Playdate may adopt the `handheld` profile).
-From 3.2.0, read [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
+From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
 3.2 (the web's docs/ENGINES.md "Engines 3.2 and 3.3 together"). From earlier, the
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.0.13
+
+[3.3.4](#334) merged forward, a patch: nothing to do beyond the sync, in Kubb and in every mode.
 
 ## 4.0.12
 
@@ -311,6 +315,18 @@ For a client that offers game modes; every other client stays on 3.x
   for a client of several engines); without it START is refused on a mode's pitch
   ([PITCH.md](PITCH.md#a-game-modes-pitch)).
 
+## 3.3.4
+
+A patch: no golden hash moved, so 3.3.4 shares a match with every 3.3. A kubb thrown beside a
+baseline kubb can no longer be left where it cannot be raised, which stopped the match.
+
+- **Web, Apple, Android:** nothing to do beyond the sync. On a pitch where only one side has
+  3.3.4, such a throw (and a resignation from a match already stuck) gives the two different
+  hashes, so the match is out of step where both would have been stuck. Every other throw is
+  the same on both.
+- **Playdate:** nothing changes; the core's defaults do not move a kubb clear of a put-back
+  (`raising.tune.clearPlacements` is 0).
+
 ## 3.3.3
 
 A patch: no golden hash moved, so 3.3.3 shares a match with every 3.3. A person's circle starts
@@ -399,6 +415,18 @@ carries only 3.2 plays a 3.2 game (`pitch.engineFor`), without Kubb Stacking.
   nothing of where the kubb will rest.
 - **Should, the drill's circle:** a client that clamps the circle itself (the Playdate) takes
   `drill.clampMarker(x, y, kubb)`, which lets a drill's circle come to 1.0 m (`drill.nearFor`).
+## 3.2.2
+
+A patch: no golden hash moved, so 3.2.2 shares a match with every 3.2. A kubb thrown beside a
+baseline kubb can no longer be left where it cannot be raised, which stopped the match.
+
+- **Web, Apple, Android:** nothing to do beyond the sync. On a pitch where only one side has
+  3.2.2, such a throw (and a resignation from a match already stuck) gives the two different
+  hashes, so the match is out of step where both would have been stuck. Every other throw is
+  the same on both.
+- **Playdate:** nothing changes; the core's defaults do not move a kubb clear of a put-back
+  (`raising.tune.clearPlacements` is 0).
+
 ## 3.2.1
 
 - **Web, Apple and Android: the bots emote** (docs/SESSION.md "Banter"). After each
