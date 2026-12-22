@@ -794,3 +794,19 @@ test("the pitch lets a lane's own player throw, every lane turns with the view, 
 	expect.eq(ok, false)
 	expect.truthy(tostring(err):find("opts.teams.A.name", 1, true), tostring(err))
 end)
+
+test("drawing another lane's throw from the far end fits the camera to that lane", function()
+	local projection = tw.web.projection
+	local r = race { seed = 6 }
+	r:setControl { lanes = { "A" }, cpu = true }
+	local due = r:need().variant.lanes.B.nextAt
+	r:cpuPlay { now = due }
+	expect.eq(r.lanes.A.recording, nil, "the local player has not thrown")
+	expect.truthy(r.lanes.B.recording, "the computer has")
+	projection.setView { side = "B" }
+	local ok, out = pcall(function() return projection.out(r, nil, "showAt", r:showAt(400, "B")) end)
+	projection.setView {}
+	expect.truthy(ok, tostring(out))
+	expect.eq(out.lane, "B")
+	expect.truthy(out.camera, "a camera fitted to lane B's throw")
+end)
