@@ -17,6 +17,16 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.11 (2026-12-22)
+
+- **Throws** as 4.0.10: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.3.
+- **Shares a match with** 4.0.x.
+- **For clients** nothing to change beyond the sync; see [docs/CLIENTS.md](docs/CLIENTS.md#4011).
+
+[3.3.3](#333-2026-12-22) merged forward: a person's circle starts the baseline's kubbs at one end
+and works across, in Kubb and in every mode thrown at Kubb's baseline (Power Kubb, Baseball
+Kubb and the lanes of Speed Kubb).
+
 ## 4.0.10 (2026-12-22)
 
 - **Throws** as 4.0.9: no golden hash moved, Kubb's or a mode's. Baseball Kubb's `rev` stays 2, and
@@ -305,6 +315,28 @@ game again, checks it and gives each seat's. `engine.json` lists the bundle's `m
 
 **Two lines.** `release/3` carries 3.x, what the apps ship; `main` is 4.0
 ([docs/VERSIONING.md](docs/VERSIONING.md#two-lines)).
+
+## 3.3.3 (2026-12-22)
+
+- **Throws** as 3.3.2: no golden hash moved.
+- **Shares a match with** 3.3.x.
+- **For clients** nothing to change beyond the sync; a client's own test that takes the first
+  target of a match to be the middle kubb needs a look; see [docs/CLIENTS.md](docs/CLIENTS.md#333).
+
+**The baseline from one end.** A person's circle used to start a turn on the middle baseline
+kubb and then take the nearest left, so it went from the middle out. Nobody plays Kubb that
+way. The first baton of a turn at the baseline is now offered the leftmost or the rightmost
+standing kubb, one flip a turn, and each hit moves the circle to the next one across. A miss
+leaves it. A player still picks any kubb, and the order carries on from there, then comes back
+for the ones left. Field kubbs, the king, the kubbs thrown in, the throw to go, drills and
+practice are offered as they were, and the computer, which already took the baseline from one
+end, is untouched. docs/SESSION.md "The baseline from one end" has the rules.
+
+No hash moves because an offer is not part of a match: the aim in a snapshot is the one the
+last throw's action carried, and the flip is worked out from the seed and the turn. A 3.3.2
+client and a 3.3.3 client play one match hash for hash, each offering its own people their
+first target (`tests/node/patch-pair.test.mjs`, both ways round). The golden corpus's people
+still aim at the kubb nearest them, as recorded, and a new match, m37, plays the order.
 
 ## 3.3.2 (2026-12-21)
 

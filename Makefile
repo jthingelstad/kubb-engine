@@ -68,7 +68,7 @@ golden-check: golden-core-check
 	"$(NODE)" tests/golden/golden.mjs --check
 
 # Does Kubb here play exactly as release REF (docs/VERSIONING.md "Two lines")? Run before a 4.0.x tag.
-REF ?= v3.3.2
+REF ?= v3.3.3
 .PHONY: golden-as
 golden-as:
 	"$(NODE)" tests/golden/golden.mjs --as $(REF)
