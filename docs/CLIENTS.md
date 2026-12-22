@@ -71,6 +71,10 @@ session `new` returns is a race; it answers the same calls, plus:
   with `down`, `left`, `kingOpen`, `batons`, `splits`, `time`, `out`, `clock`, `known`, `cpu`,
   `name`, `last { t, down }` and, for a computer lane, `nextAt`.
 - A mode's `throwLevels`: a person's own throw level is held to the first the mode takes.
+- `modeFacts` of a race: each seat has `result` (`won`, `lost`, `tied` in a dead heat), `resigned`
+  and `vsBot` with the race's own facts. With `verify`, give each log entry its pitch stamp `ts` and
+  the start frame's stamp as `started`: an action out of keeping with its stamp is `{ ok = false,
+  step = "stamps" }`, and `stamped = true` says every action had its stamp and passed.
 
 A snapshot with `race` waits on nobody (docs/MODES.md "Whose turn it is, from a snapshot").
 
