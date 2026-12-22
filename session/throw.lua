@@ -833,11 +833,13 @@ local function atLine(s)
 	return true
 end
 
-local function retarget(s, keep)
+-- follows: the last throw was this side's baton too (keep asks more: not the first of a turn's
+-- count, which a mode may start again within a turn)
+local function retarget(s, keep, follows)
 	-- a person's baton at the baseline's kubbs: the first of the turn starts at an end,
 	-- wherever the circle was; a later one carries on from there
 	local line = atLine(s)
-	if line and s.lineOrder.first then keep = false end
+	if line then keep = follows and not s.lineOrder.first end
 	if keep and s.markerSet then
 		local sn, r = s.snaps, throw.tune.keepNear
 		-- a kubb of the line fell: a circle moved by hand stays only when it is on another
@@ -1065,8 +1067,8 @@ function throw.prepare(s, setup)
 	if s.stanceSide ~= setup.side then clearLast(s) end
 	-- Stay put (Jamie, 2026-11-14): a team's batons after its first of a
 	-- turn keep the stance walked to, held to where this one may stand.
-	local keep = setup.projectile == "baton" and (setup.n or 1) > 1
-		and s.stanceSide == setup.side and s.stanceKind == "baton"
+	local follows = setup.projectile == "baton" and s.stanceSide == setup.side and s.stanceKind == "baton"
+	local keep = follows and (setup.n or 1) > 1
 	local t = throw.tune
 	if keep and s.stanceSet then
 		s.playerX = max(-t.halfWidth, min(t.halfWidth, s.playerX))
@@ -1097,7 +1099,7 @@ function throw.prepare(s, setup)
 	else
 		s.drill = false
 		s.keptSpin = nil
-		retarget(s, keep)
+		retarget(s, keep, follows)
 	end
 	s.thisDrill = false
 	s.mode = "aim"

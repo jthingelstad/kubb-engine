@@ -521,7 +521,7 @@ practice is not guarded, and a circle or stance a person sets is never moved.
   one, from the middle of the line).
   - The first baton of a turn at the baseline, whether it opens the turn or follows the last
     field kubb, starts on the leftmost or the rightmost standing kubb. Which is one flip a
-    turn, `mix(seed, 7, turn)`, so every client watching offers the same, and it holds for the
+    turn, `mix(seed, 22, turn)`, so every client watching offers the same, and it holds for the
     turn, whoever on the team throws.
   - After a hit, the next standing kubb the same way. After a miss, the same kubb (and a circle
     moved by hand stays where it was put, as ever). When another kubb than the one aimed at
