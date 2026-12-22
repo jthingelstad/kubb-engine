@@ -90,6 +90,8 @@ What physics must report for one baton, after everything is at rest:
 | `kingToppled` | true if the king was toppled (same as `"king"` in `toppled`) |
 | `moved` | `{ [id] = pose }`: rest pose of every piece that moved, toppled or not (the king too) |
 | `ownHalfHit` | ids of field kubbs in the thrower's own half that the baton touched, even if they did not move (II.B.11) |
+| `touchT` | (4.0.7) `{ [id] = s }`: when each kubb and the king was first struck by anything, seconds from the release; absent if never. Kubb's rules do not read it |
+| `batonT` | (4.0.7) the same, struck by the baton itself (the world's `batonT`). Baseball Kubb reads both: a base counts in the throw that clears the field only when the baton struck a field kubb first, and a king on the rebound only when it was struck after the last kubb |
 
 The engine also treats any toppled or moved field kubb in the attacker's half as II.B.11.
 What it does with them: illegal or II.B.11 throws put everything back and write `Z`; a king

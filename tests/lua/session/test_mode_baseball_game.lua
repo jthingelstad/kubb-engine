@@ -33,13 +33,14 @@ local PHASE = { lag = true, choose = true, play = true, throwoff = true, over = 
 local function checkView(s)
 	-- as a client reads it: through JSON
 	local v = json.decode(json.encode(s:need()), true).variant
-	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 1)
+	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 2)
 	expect.truthy(PHASE[v.phase], v.phase)
 	expect.truthy(v.away == "A" or v.away == "B")
-	expect.truthy(v.inning >= 1 and v.inning <= 9 and v.strikes >= 0 and v.strikes <= 3)
+	expect.truthy(v.inning >= 1 and v.inning <= 6 and v.strikes >= 0 and v.strikes <= 3)
+	expect.eq(v.innings, 6); expect.eq(v.last, v.inning == 6)
 	expect.eq(type(v.unlimited), "boolean"); expect.eq(type(v.batonsLeft), "number")
 	for _, side in ipairs { "A", "B" } do
-		expect.eq(#v.line[side].innings, 9)
+		expect.eq(#v.line[side].innings, 6)
 		local sum = 0
 		for _, n in ipairs(v.line[side].innings) do if n ~= json.null then sum = sum + n end end
 		expect.eq(sum, v.line[side].R)

@@ -19,9 +19,33 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 
 ## 4.0.7 (unreleased)
 
-- **Throws** as 4.0.6: no golden hash moved, Kubb's or a mode's.
-- **Shares a match with** 4.0.x.
-- **For clients**: nothing to change; see [docs/CLIENTS.md](docs/CLIENTS.md#407).
+- **Throws** as 4.0.6 in Kubb, Power Kubb and Speed Kubb: none of their golden hashes moved.
+  Baseball Kubb's rules changed: its `rev` is 2 and its golden hashes moved.
+- **Shares a match with** 4.0.x. A Baseball Kubb match is shared only at the same `rev`.
+- **For clients** that show Baseball Kubb: six innings, a new ending and new events; the rest
+  need nothing. See [docs/CLIENTS.md](docs/CLIENTS.md#407).
+
+**Baseball Kubb, rev 2: the rules changed.** Six innings (`tw.baseball.INNINGS`, read as the game is
+played); what the ninth had is the last inning's: the unlimited batons to three strikes, home not
+batting when ahead, the walk-off.
+
+- *An early king* (the king down while a kubb of the defender's stands) is no longer a strike: the
+  throw counts for nothing, the other side gets a run and a king in its own cell for that inning,
+  the pitch is set up fresh and the half is over. If it puts home ahead in the top of the last
+  inning, home does not bat; in the bottom of the last it gives away the game.
+- *A king on the rebound* counts: when one throw knocks down everything the defender had left and
+  then the king, struck after the last of those kubbs, the bases score, then a run and a king.
+- *The last field kubb and a base in one throw*: the base counts only when the baton struck a field
+  kubb before it struck any base; otherwise it is stood up again, the field kubb stays down, and it
+  is not a strike.
+- *Tied after the last inning*: more kings wins (`how` "kings"), then the throw-off as before.
+- The computer keeps its lines further from the king (the mode's `kingFear`, through the
+  setup's `kingTune`, which core/cpu's field.king reads in place of its own margins).
+
+**The world records the baton's own first touches**: each body's `batonT` (world.result), the first
+moment the thrown piece itself struck it, beside `touchT`; the baton outcome carries both as maps
+(`touchT`, `batonT`; docs/notes/rules-engine.md "Baton outcome"). Kubb's rules do not read them, and
+`tools/physdump.lua`'s output is bit-identical.
 
 - `showAim` ignores an aim it could not draw (no finite `x` and `y`, or another number that is
   not finite, or a `phase` or `on` that is not text) and answers `{}` with nothing changed.

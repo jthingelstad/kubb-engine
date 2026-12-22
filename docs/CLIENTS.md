@@ -57,6 +57,26 @@ the session unable to draw a frame until a whole aim came. A client that caught 
 needs no change. A recording's `landing` may be absent (a launch whose landing cannot be predicted);
 draw no landing then. A throw's `how` must be the one set up (every client's own throws already are).
 
+For a client that shows Baseball Kubb (rev 2; a match of rev 1 is refused in words, as any other
+rev's):
+
+- The view says how long the game is: `innings` (6) and `last` (true in the last inning). Count
+  nothing yourself; `line[side].innings` has `innings` entries.
+- `how` is "innings" (decided on runs after the last inning, or home ahead after its top) where
+  rev 1 said "nine", and "kings" is new: tied on runs, more kings wins. "walkoff", "throwoff" and
+  "resigned" are as before.
+- An early king is the event `early { side, to }` (`side` threw it, `to` gets the run and the
+  king), then `half` with `why` "early"; the pitch is set up fresh. A strike's `why` is never
+  "early" now. The run is in `to`'s cell for that inning: in the top it is home's cell, which then
+  starts at 1 (and stays 1 when home does not bat).
+- `king` has `rebound: true` for a king on the rebound (after the bases' `run`).
+- `returned` also comes with a `field` hit and no strike: the baton struck a base before the last
+  field kubb, so the base is stood up again. Its `why` says which: "order" for that, "field"
+  when a base went down while a field kubb still stood (as in rev 1).
+- `box[side].early` counts the early kings a side threw; `box[side].kings` counts the kings it was
+  given too. The ruling codes add `kingEarly` and `kingRebound`.
+- `modeFacts` adds `onKings` and `earlyKings` for a seat.
+
 ## 4.0.6
 
 For a client that plays a race:
