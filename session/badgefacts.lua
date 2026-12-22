@@ -303,7 +303,9 @@ function badgefacts.ofMode(d)
 	local def = tw.modes.get(s.opts.variant, s.opts.game)
 	local hook = def and def.facts
 	local seats = json.object {}
-	for _, side in ipairs { "A", "B" } do seats[side] = hook and json.object(hook(s, side) or {}) or json.object {} end
+	-- a game's seats are its sides; a race's are all its lanes (it says which)
+	local sides = s.factSides and s:factSides() or { "A", "B" }
+	for _, side in ipairs(sides) do seats[side] = hook and json.object(hook(s, side) or {}) or json.object {} end
 	local res = g or s.race
 	return { ok = true, variant = def.id, game = s.opts.game, rev = s.opts.variantRev, scene = s.opts.scene,
 		winner = res.winner, how = res.how, seats = seats, stamped = stamped }
