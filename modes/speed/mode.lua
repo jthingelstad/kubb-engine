@@ -153,6 +153,11 @@ local def = tw.modes.define {
 		local game = o.game or "kingrace"
 		if not GAMES[game] then error("newMatch: Speed Kubb has no game " .. tostring(game), 0) end
 		local out = { game = game }
+		-- (4.0.9) the number of the game's own rules: the race writes it, and refuses another's
+		if o.rules ~= nil then
+			if math.tointeger(o.rules) == nil then error("newMatch: no rules " .. tostring(o.rules), 0) end
+			out.rules = math.tointeger(o.rules)
+		end
 		if o.lane ~= nil then
 			local ok = false
 			for _, L in ipairs(race.LETTERS) do if o.lane == L then ok = true end end
@@ -190,7 +195,7 @@ local def = tw.modes.define {
 		local king = m.game.king and res.bodies and res.bodies[m.game.king.id]
 		m.raceLast = { contact = fc and fc.t, hit = fh and fh.t, king = king and king.touchT, time = res.time }
 		-- (4.0.9) the base kubbs struck too early and stood up again (II.B.4a)
-		if not o.illegal then
+		if not (o and o.illegal) then
 			for _, id in ipairs(res.toppled or {}) do
 				local k = m.game.kubbs[id]
 				if k and k.kind == "base" and k.half == "B" and k.where == "pitch" then

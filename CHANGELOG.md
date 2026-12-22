@@ -17,6 +17,35 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.9 (2026-12-22)
+
+- **Throws** as 4.0.8: no golden hash moved, Kubb's or a mode's. King Race plays as it did.
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.9 on every client in the game.
+- **For clients**: nothing, unless a client offers Kubb 99; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#409).
+
+**Kubb 99: a kubb sent to a lane lands in its field.** In 4.0.8 it stood one of the lane's own base
+kubbs back up, so nobody could tell what had been sent, and there was never a reason to aim
+anywhere but the baseline.
+
+- A kubb lands standing between the middle line and the far baseline, at a spot drawn from the
+  seed, clear of everything there. No base kubb a lane has knocked down stands up again before
+  a clear.
+- The field goes first, by Kubb's own rule: a base kubb struck while a field kubb stands is stood
+  up again and worth nothing. The king is open when all are down.
+- A field kubb is worth what a base kubb is. The pressure (now x2 from 45 s, one more every
+  30 s) multiplies what a throw cancels and sends, and one more kubb may land on a baton with
+  each step.
+- A field holds five. One more cracks the lane and sweeps the field. Three cracks or an early
+  king is out, as before.
+- The view gives every kubb sent its sender, where and when it lands, what waits, and each
+  lane's place while it is still in; events for landing, crack and out say who did it.
+- A game of 4.0.8's rules is refused on restore, in words. Kubb 99's rules have their own number
+  (`variantOptions.rules`), so King Race's games under way are untouched.
+
+A mode's definition may have `spareKubbs`, kubbs beside the ten. The race has a new optional
+hook, `laneProblem`.
+
 ## 4.0.8 (2026-12-22)
 
 - **Throws** as 4.0.7: no golden hash moved, Kubb's or a mode's. King Race plays as it did.
