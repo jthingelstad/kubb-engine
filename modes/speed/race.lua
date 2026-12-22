@@ -1164,7 +1164,9 @@ function Race:facts(L)
 	end
 	return { result = result, won = rs.winner == L, place = place, lanes = #rs.lanes, finished = rec.finish ~= nil,
 		time = rec.time, batons = rec.batons, down = rec.down, earlyKing = rec.out == "early" or nil,
-		left = rec.out == "left" or nil, resigned = rec.out == "left", vsBot = vsBot, how = rs.how }
+		left = rec.out == "left" or nil, resigned = rec.out == "left", vsBot = vsBot, how = rs.how,
+		-- (4.0.8) the computer plays this lane, by the race's own seating (absent on a person's)
+		cpu = self:laneCpu(L) or nil }
 end
 
 -- The seats a finished race has facts for: every lane (modeFacts).

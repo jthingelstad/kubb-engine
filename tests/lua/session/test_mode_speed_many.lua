@@ -465,3 +465,29 @@ test("once every person is out the rest plays at once, in slices or not, to one 
 		expect.eq(x1:hash(), x2:hash(), game .. ": one final hash")
 	end
 end)
+
+test("a person and seven computers named by botnames: the names check takes them; facts say cpu", function()
+	local B = tw.botnames
+	local p = { { name = "Alex" } }
+	for i = 1, 7 do p[#p + 1] = { name = B.name("beginner", i), level = "beginner", cpu = true } end
+	expect.eq(p[8].name, "Beginner Bot 7")
+	local r = session.new { mode = "match", variant = "speed", scene = "speedway", seed = 5, start = START,
+		game = "many",
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = p[2].name, players = { { name = p[2].name } } } },
+		variantOptions = { players = p } }
+	r:setControl { lanes = { "A" }, cpu = true }
+	local start = r:snapshot()
+	local log = {}
+	for _, st in ipairs(r:cpuPlay { now = 1000 }.steps) do log[#log + 1] = { a = st.a, from = "host" } end
+	local leave = { type = "variant", act = "leave", lane = "A", t = 1000 }
+	expect.truthy(r:apply(leave).ok)
+	log[#log + 1] = { a = leave, from = "host" }
+	for _, st in ipairs(r:cpuPlay {}.steps) do log[#log + 1] = { a = st.a, from = "host" } end
+	expect.eq(r.race.phase, "over")
+	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = r:snapshot(), verify = true }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.eq(f.seats.A.cpu, nil, "the person's lane")
+	for _, L in ipairs(r.race.lanes) do
+		if L ~= "A" then expect.eq(f.seats[L].cpu, true, L) end
+	end
+end)
