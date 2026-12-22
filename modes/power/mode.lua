@@ -22,6 +22,12 @@ for _, w in ipairs { "earn", "buy", "effect", "blast", "ended", "baton", "field"
 	words[w] = true
 end
 
+-- The boulder, while it stands: what leans on it is held up between throws too.
+local function boxes(m)
+	local box = power.boulderBox(m.game)
+	return box and { box } or nil
+end
+
 -- What the throw about to be made is out of the ordinary by (core/world.new's `special`).
 local function setup(m, s)
 	local g, by = m.game, power.byId
@@ -33,8 +39,7 @@ local function setup(m, s)
 		special.law = s.law
 	elseif v.armed == "giant" then special.baton = by.giant.length
 	elseif v.armed == "bomb" then special.blast = { r = by.bomb.r, push = by.bomb.push } end
-	local box = power.boulderBox(g)
-	if box then special.boxes = { box } end
+	special.boxes = boxes(m)
 	if s.kind == "baton" then special.shield = power.shielded(g) end
 	s.special = next(special) and special or nil
 end
@@ -187,6 +192,7 @@ tw.modes.define {
 	resolved = resolved,
 	act = act,
 	cpu = cpu,
+	boxes = boxes,
 	facts = facts,
 	over = over,
 	view = function(s) return power.view(s.m.game, s.frameSide) end,

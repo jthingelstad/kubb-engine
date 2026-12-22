@@ -30,7 +30,8 @@ that nothing moves and that stops the baton dead, and a push outward from where 
 rest. The computer's Choose goes round such a box (`cpu.tune.round`). Without it a world is what it
 was: `tools/physdump.lua` is bit-identical both ways.
 
-A recording's `result` has `blast` and `shieldHit`, and a mode's view may name the `frame` its
+A mode may have boxes of its own standing on the pitch (the `boxes` hook): what leans on one is held
+up while the pieces settle between throws. A recording's `result` has `blast` and `shieldHit`, and a mode's view may name the `frame` its
 places are in, turned with the items ([docs/MODES.md](docs/MODES.md)).
 
 ## 4.0.1 (2026-12-21)
