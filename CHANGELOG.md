@@ -28,7 +28,8 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 catching up after a tab was away, a computer's throw and a mark together), so a client that hashed
 after the frame sent the last hash with each. `frame` now returns `hashes`, beside `actions`: the
 race's hash just after each action (false for a sliced throw, whose hash comes with the `later`
-result as `hash`).
+result as `hash`). The host's close never goes in a frame that starts a sliced throw; it comes on a
+later frame, so every hash is one a peer reaches.
 
 **A watcher is no racer**: `setControl { me }` with a `me` that owns no seat left this client
 throwing for the first person's lane in its sides; it now throws for nobody. Without `me` or

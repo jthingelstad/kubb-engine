@@ -528,6 +528,12 @@ test("a sliced throw is recorded when its job finishes", function()
 	local function play(slice)
 		local r = race { seed = 77 }
 		r:setControl { lanes = { "A" }, cpu = true }
+		-- (4.0.6) no close is even looked for while a sliced throw is in flight
+		local closeDue = r.closeDue
+		r.closeDue = function(self, now)
+			expect.truthy(not self.slicing, "a close looked for during a sliced throw")
+			return closeDue(self, now)
+		end
 		local other = race { seed = 77 }
 		local arms, at, n, done = nil, 1, 0, 0
 		for f = 1, 60 * 60 do
