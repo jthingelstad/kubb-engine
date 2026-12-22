@@ -898,3 +898,58 @@ test("a computer lane's actions pass after a trip through JavaScript (22.0 comes
 	expect.truthy(f.ok, tostring(f.why or f.step))
 	expect.truthy(whole, "some action carried a whole float, or this test proves nothing")
 end)
+
+-- (4.0.4) A race against a bot: lane A's rival (its side B) carries the bot's name with nothing
+-- in lane A saying it is a computer. The names check judges it as the bot's own lane does.
+test("a race against a bot by name passes the names check, by side and by seat", function()
+	local bots = {
+		side = { cpu = { "B" }, B = { name = "Beginner Bot", players = { { name = "Beginner Bot", level = "beginner" } } } },
+		seat = { cpu = {}, B = { name = "Club Bot", players = { { name = "Club Bot", level = "club", cpu = true, key = "cpu:1" } } } },
+	}
+	for how, b in pairs(bots) do
+		local r = session.new { mode = "match", seed = 6, start = START, variant = "speed", scene = "speedway", cpu = b.cpu,
+			teams = { A = { name = "Swift Oak", players = { { name = "Swift Oak", key = "m1" } } }, B = b.B } }
+		local start = r:snapshot()
+		expect.truthy(r:laneCpu("B"), how .. ": lane B is the computer's")
+		local q = session.restore(start, nil, { strict = true, names = "check" })
+		expect.eq(q:hash(), r:hash(), how)
+		-- a whole race: the computer plays a while, then the person leaves
+		local log = {}
+		for _, st in ipairs(r:cpuPlay { now = 20000 }.steps) do log[#log + 1] = { a = st.a, from = "m1" } end
+		local leave = { type = "variant", act = "leave", lane = "A", t = 20000 }
+		expect.truthy(r:apply(leave).ok)
+		log[#log + 1] = { a = leave, from = "m1" }
+		for _, st in ipairs(r:cpuPlay { now = 20001 }.steps) do log[#log + 1] = { a = st.a, from = "m1" } end
+		expect.eq(r.race.phase, "over", how)
+		expect.eq(r.race.winner, "B", how)
+		local snap = r:snapshot()
+		expect.eq(session.restore(snap, nil, { strict = true, names = "check" }):hash(), r:hash(), how)
+		local rp = tw.web.replay.new { start = start, log = log, names = "check", checkCpu = true, checkThrows = true }
+		local info = rp:finish()
+		expect.truthy(info.over and not info.differs and not info.forged, how .. ": the replay agrees")
+		local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = snap, verify = true }
+		expect.truthy(f.ok, how .. ": " .. tostring(f.step) .. " " .. tostring(f.why))
+		expect.eq(f.seats.A.resigned, true)
+	end
+end)
+
+test("a person named as a bot, or a lane whose rival is not the next racer, is refused", function()
+	local r = session.new { mode = "match", seed = 6, start = START, variant = "speed", scene = "speedway", cpu = { "B" },
+		teams = { A = { name = "Club Bot", players = { { name = "Club Bot", key = "m1" } } },
+			B = { name = "Beginner Bot", players = { { name = "Beginner Bot", level = "beginner" } } } } }
+	local ok, why = pcall(session.restore, r:snapshot(), nil, { strict = true, names = "check" })
+	expect.eq(ok, false, "a person may not take a bot's name")
+	expect.truthy(tostring(why):find("?.A.opts.teams.A.name", 1, true), tostring(why))
+	-- lane A's rival renamed to a bot's name while lane B's racer is a person
+	local p = race { seed = 7, A = { name = "Swift Oak", key = "m1" }, B = { name = "Calm Elm", key = "m2" }, cpuB = false }
+	local d = json.decode(p:snapshot())
+	d.lanes.A.opts.teams.B.name = "Beginner Bot"
+	ok, why = pcall(session.restore, json.encode(d), nil, { strict = true, names = "check" })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("?.A.opts.teams.B.name", 1, true), tostring(why))
+	d = json.decode(p:snapshot())
+	d.lanes.B.save.game.teams.B.players[1].name = "Calm Elm"
+	ok, why = pcall(session.restore, json.encode(d), nil, { strict = true, names = "check" })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("?.B.save.game.teams.B.players[0].name", 1, true), tostring(why))
+end)
