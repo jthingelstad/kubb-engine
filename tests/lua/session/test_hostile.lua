@@ -336,3 +336,42 @@ test("hostile: a computer player's name when no roll makes one is the seat's def
 	expect.truthy(ok, "the match is made: " .. tostring(s))
 	expect.eq(s.m.game.teams.B.players[2].name, "Player 2", "the default")
 end)
+
+-- ---------- another player's aim (4.0.7) ----------
+
+test("hostile: an aim this engine could not draw is ignored; the frame and view still answer", function()
+	call("new", { mode = "match", seed = 7, start = START, teams = { A = { name = "Team A" }, B = { name = "Team B" } } })
+	local good = call("aimState", {})
+	local h0 = call("hash", {}).hash
+	local view0 = kubbCall("view", "")
+	for _, bad in ipairs({ "{}", "[1,2,3]", '{"x":"a","y":1}', '{"x":1}', '{"x":1,"y":1e999}',
+		'{"x":1,"y":2,"tilt":"left"}', '{"x":1,"y":2,"spin":[]}', '{"x":1,"y":2,"phase":5}', '{"x":1,"y":2,"on":{}}',
+		'{"x":1,"y":2,"tx":-1e999}' }) do
+		local r = kubbCall("showAim", bad)
+		expect.truthy(not r:find('"error"'), "answered: " .. bad .. " -> " .. r:sub(1, 120))
+		expect.eq(kubbCall("view", ""), view0, "the view as it was after " .. bad)
+		expect.truthy(not kubbCall("frame", '{"now":1}'):find('"error"'), "a frame after " .. bad)
+		expect.eq(call("hash", {}).hash, h0, "the hash as it was after " .. bad)
+	end
+	-- a whole aim still shows
+	local r = call("showAim", good)
+	expect.truthy(r.aim ~= nil and r.camera ~= nil, "a whole aim is drawn")
+end)
+
+test("hostile: every aim a match writes is one showAim draws", function()
+	local s = newMatch({ cpu = "both", teams = { A = { name = "Team A", players = { { name = "Team A", level = "club", cpu = true } } },
+		B = { name = "Team B", players = { { name = "Team B", level = "pro", cpu = true } } } } })
+	local n, drawn = 0, 0
+	for _ = 1, 600 do
+		if s.phase == "over" then break end
+		if s.phase == "throw" then
+			n = n + 1
+			if session.Session.aimDrawable(json.decode(json.encode(s:aimState()))) then drawn = drawn + 1 end
+		end
+		local ok, a = pcall(s.cpuAction, s)
+		if not ok or not a then break end
+		expect.truthy(s:apply(json.decode(json.encode(a))).ok, "the computer's action")
+	end
+	expect.truthy(n > 20, "aims seen: " .. n)
+	expect.eq(drawn, n, "every aim drawable")
+end)
