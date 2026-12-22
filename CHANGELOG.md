@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.15 (2026-12-22)
+
+- **Throws** as 4.0.14: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.11 or later on every client in the game.
+- **For clients** nothing to change beyond the sync; a service that checks races on a pitch, see
+  [docs/CLIENTS.md](docs/CLIENTS.md#4015).
+
+**A race the line alone decided has no winner.** `modeFacts` with `lateness` judges a race between people
+by their own times and again by when their last throws reached the pitch. When the two differ it says
+`tooClose: true`, and every seat is tied, `how: "too-close"`.
+
 ## 4.0.14 (2026-12-22)
 
 - **Throws** as 4.0.13: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.

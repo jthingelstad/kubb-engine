@@ -531,6 +531,81 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 	-- without lateness the same log is refused, as before
 	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
 	expect.eq(f.step, "stamps")
+
+	-- (4.0.15) the same race with B's throws 200 ms later: A wins it, unless A's line was that much slower
+	local x = session.restore(start)
+	local close = {}
+	for i, e in ipairs(log) do
+		local act = json.decode(json.encode(e.a))
+		if act.lane == "B" and act.t then act.t = act.t + 200 end
+		expect.truthy(x:apply(act).ok)
+		close[i] = { a = act, from = e.from }
+	end
+	expect.eq(x.race.winner, "A")
+	local function judged(lineA, lineB)
+		for _, e in ipairs(close) do e.ts = go + (e.a.t or 0) + (e.a.lane == "A" and lineA or lineB) end
+		return tw.web.badgefacts.ofMode { start = start, log = close, snap = x:snapshot(), verify = true, started = started,
+			lateness = true }
+	end
+	for _, line in ipairs { { 0, 0 }, { 150, 0 }, { 850, 800 }, { 0, 850 } } do
+		f = judged(line[1], line[2])
+		expect.truthy(f.ok, tostring(f.why or f.step))
+		expect.eq(f.tooClose, false)
+		expect.eq(f.winner, "A")
+		expect.eq(f.seats.A.result, "won")
+	end
+	f = judged(250, 0)
+	expect.eq(f.tooClose, true)
+	expect.eq(f.winner, nil)
+	expect.eq(f.how, "too-close")
+	for _, L in ipairs { "A", "B" } do
+		expect.eq(f.seats[L].result, "tied")
+		expect.eq(f.seats[L].won, false)
+		expect.eq(f.seats[L].how, "too-close")
+	end
+end)
+
+test("too close to call: the finishes, who went out last, and the limit", function()
+	local r = tw.speedRace.new(tw.modes.get("speed").kingrace, { mode = "match", variant = "speed", scene = "speedway",
+		seed = 9, start = START,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } } })
+	local A, B = r.race.rec.A, r.race.rec.B
+	local function is(a, b) return r:tooCloseLate({ A = a and { last = a }, B = b and { last = b } }) end
+	A.finish, A.clock, B.finish, B.clock = 20000000, 20000, 20100000, 20000
+	r:_decide()
+	expect.eq(r.race.how, "king")
+	expect.eq(is(90, 0), false)
+	expect.eq(is(100, 0), true, "they reached the pitch together")
+	expect.eq(is(850, 800), false, "both as slow")
+	expect.eq(is(0, 900), false, "the one behind was slow")
+	expect.eq(is(900, nil), false, "the computer has no line")
+	-- the other never finished: nothing of theirs came first
+	B.finish, B.clock = nil, 20100
+	r:_decide()
+	expect.eq(r.race.winner, "A")
+	expect.eq(is(3000, 0), false)
+	-- both out: the later out wins
+	A.finish, A.out, A.outAt, B.out, B.outAt = nil, "early", 5000, "early", 4900
+	r:_decide()
+	expect.eq(r.race.how, "out")
+	expect.eq(r.race.winner, "A")
+	expect.eq(is(0, 99), false)
+	expect.eq(is(0, 100), true)
+	-- the limit: a kubb that fell in time and was heard of after it
+	local limit = r.race.limit
+	A.out, A.outAt, B.out, B.outAt = nil, nil, nil, nil
+	A.splits, A.down, A.clock = { 9000, limit - 100 }, 2, limit
+	B.splits, B.down, B.clock = { 9500 }, 1, limit
+	r:_decide()
+	expect.eq(r.race.how, "time")
+	expect.eq(r.race.winner, "A")
+	expect.eq(is(100, 0), false)
+	expect.eq(is(101, 0), false, "one each, and A's first")
+	B.splits, B.down = { 9000, limit - 50 }, 2
+	r:_decide()
+	expect.eq(r.race.winner, "A")
+	expect.eq(is(40, 0), false)
+	expect.eq(is(60, 0), true)
 end)
 
 test("the winner with each finish moved back by its last throw's lateness past 2 s", function()

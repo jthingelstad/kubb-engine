@@ -115,6 +115,15 @@ lane actions after the close cannot change the winner the close settled.
   racing when it was decided counts as one that could have finished in the time added,
   unless its clock had already passed the moved finish. The limits (20 s, a seat's own clock,
   a race the late throw alone took) are the check's.
+- **Too close to call (4.0.15).** `Race:tooCloseLate` judges a race between people a second time, by when
+  each racer's last throw reached the pitch: every person's finish (or out, or splits) moved by the
+  whole of its last throw's lateness, no allowance. Another winner, or the same moment, and nobody
+  won: `modeFacts` says so with `lateness`. Only lanes that finished are compared, unlike
+  `sameWinnerLate`: a lane still racing raced on until the winner's throw reached it, so what it
+  threw by then is in the log. The computer's lanes are in none of it: their times are the seed's.
+  Measured on slow links a throw arrives 10 to 850 ms after its time, and steadily. With computers standing in for people
+  (200 King Race lanes a level) that leaves no winner in 0.2% of races between a home line and a
+  phone (1% when both play as Pros), and in none on equal lines.
 
 ## When the race is over
 
