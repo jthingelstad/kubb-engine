@@ -128,10 +128,18 @@ end
 
 -- ---------- the definition ----------
 
+local function begin(g, opts)
+	g.variant.game = opts and opts.game or "kingrace"
+	g.variant.lane = opts and opts.lane or nil
+end
+
 local def = tw.modes.define {
 	id = "speed", name = "Speed Kubb", preview = true, rev = 1,
 	games = { { id = "kingrace", name = "King Race", play = "race", race = KR_RACE },
-		{ id = "many", name = MANY.name, play = "race", race = raceOf(MANY) } },
+		{ id = "many", name = MANY.name, play = "race", race = raceOf(MANY),
+			-- (4.0.9) its lanes have a field: kubbs beside a pitch's ten
+			spareKubbs = MANY.spareKubbs,
+			begin = function(g, opts) begin(g, opts); MANY.addSpares(g) end } },
 	-- one throw level for everybody, so a race is the same for both (Jamie, 12-21); the
 	-- computer keeps its three skills
 	throwLevels = { "standard" },
@@ -174,16 +182,23 @@ local def = tw.modes.define {
 		end
 		return out
 	end,
-	begin = function(g, opts)
-		g.variant.game = opts and opts.game or "kingrace"
-		g.variant.lane = opts and opts.lane or nil
-	end,
-	resolved = function(m, res)
+	begin = begin,
+	resolved = function(m, res, o)
 		-- the race reads when the baton first touched, first struck anything and when the king
 		-- was first struck, by the baton or by what it sent flying (never saved)
 		local fc, fh = res.firstContact, res.firstHit
 		local king = m.game.king and res.bodies and res.bodies[m.game.king.id]
 		m.raceLast = { contact = fc and fc.t, hit = fh and fh.t, king = king and king.touchT, time = res.time }
+		-- (4.0.9) the base kubbs struck too early and stood up again (II.B.4a)
+		if not o.illegal then
+			for _, id in ipairs(res.toppled or {}) do
+				local k = m.game.kubbs[id]
+				if k and k.kind == "base" and k.half == "B" and k.where == "pitch" then
+					local e = m.raceLast.early or {}
+					m.raceLast.early, e[#e + 1] = e, id
+				end
+			end
+		end
 	end,
 	view = function(s)
 		local v = s.m.game.variant

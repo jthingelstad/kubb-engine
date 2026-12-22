@@ -33,6 +33,8 @@
 --   togo      true: the match opens with the throw to go
 --   seats     players a side (1)
 --   batons    the most batons a turn may hold (6), for the snapshot's shape
+--   spareKubbs  kubbs its game has beside the ten, ids a6, a7, ... (none), for the snapshot's
+--             shape; its begin adds them to g.kubbs and g.ids
 --   words     a set of every fixed string the mode writes into the saved game (its state's
 --             values, a `how`, a ruling m.text): session/namecheck allows these and no others
 --   Game      a table of rules.Game methods the mode overrides (it inherits the rest)

@@ -12,6 +12,7 @@
 --            (modes/speed/many.lua): record?(race, lane, t, before, a) -> events (after the
 --            race's own record), stamp?(race, lane, a) (the race fields a throw carries),
 --            actProblem?(race, lane, a), initRec?(rec), recFields?, recProblem?(race, lane, rec),
+--            laneProblem?(race, lane) (a restored lane against its record),
 --            liveKey?(rec) -> two numbers (the order of lanes still in at the limit) }
 --
 -- Lanes commute: a lane action changes only its lane and the race's record of that lane,
@@ -314,6 +315,10 @@ function race.restore(game, d, control, opts)
 		end
 		local res = game.result(s)
 		if (res == "finish") ~= (rec.finish ~= nil) then bad("lane " .. L .. "'s finish is not its lane's") end
+		if game.laneProblem then
+			local why = game.laneProblem(r, L)
+			if why then bad("lane " .. L .. "'s " .. why .. " is not its record's") end
+		end
 		if (res == "out") ~= (rec.out == "early") then bad("lane " .. L .. "'s early king is not its lane's") end
 	end
 	if int(d.throws) ~= throws then bad("the race's throws") end
