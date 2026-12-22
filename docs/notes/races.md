@@ -197,7 +197,7 @@ Whether every `got` was honest (never more than had been sent by then) is a func
 whole log, `MANY.gotProblem`, for the end check. A client never refuses on it: its news can
 be late.
 
-Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 48 KB in
+Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 34 KB in 210
 measured games):
 - a lane's score sheet keeps no batons (a race writes no notation);
 - a lane's attacks are one flat list;

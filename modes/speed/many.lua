@@ -36,9 +36,9 @@ local RULES = {
 	pressureFrom = 90000,  -- the pressure is 2 from here...
 	pressureStep = 60000,  -- ...and one more every this
 	-- a person's kubbs go to another person this often, when one is in. 0: a rival at random.
-	-- At 0.5 (the study's) three Beginner-level people among five Beginner computers won 19% of
-	-- 105 games against an even 38%, and only 35% of the kubbs that hit a person came from a
-	-- person, against 27% at random (2026-12-22); at 0 they won 38% of 56.
+	-- At 0.5 (the study's) three Beginner-level people among five Beginner computers won 22% of
+	-- 50 games against an even 38%, and 37% of the kubbs that hit a person came from a person,
+	-- against 28% at random; at 0 they won 33% of 60 (2026-12-22).
 	preferPeople = 0,
 	sheetKeep = 0,         -- batons a lane's score sheet keeps (it is never written out)
 	TARGET_PURPOSE = 9,    -- mix(seed, 9, lane * 4096 + batons): the rival drawn
