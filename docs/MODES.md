@@ -88,7 +88,8 @@ held to (absent: all); a race of one level is the same for every player.
   holds every action to the rules, as `badges.verify` does for Kubb, and names the `step` that
   failed. It needs no session. `badges.facts` refuses a mode's match and this one refuses Kubb's.
   Every mode's seats have `result` (`"won"`, `"lost"` or `"tied"`), `how`, `resigned` and, against
-  computer players only, `vsBot`, the strongest's level, so a service pays any mode the same way.
+  computer players only, `vsBot`, the strongest's level, so a service pays any mode the same way
+  (since 4.0.5 the engine fills them in for a game of turns; a race's hook gives them).
 - `modeFacts` with `verify: true` also holds the log to the server's clock for a mode whose result
   is a time (a race, 4.0.3): send `ts`, the pitch's stamp, on each `log` entry and
   `started`, the start's. An action that does not fit is `{ ok: false, step: "stamps" }`; when all

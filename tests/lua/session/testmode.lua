@@ -109,7 +109,6 @@ return tw.modes.define {
 	facts = function(s, side)
 		local g = s.m.game
 		if g.phase ~= "over" then return nil end
-		return { points = g.variant.points[side], result = g.winner == side and "won" or "lost", how = g.how,
-			resigned = g.how == "resigned" and g.winner ~= side }
+		return { points = g.variant.points[side], result = g.winner == side and "won" or "lost" }
 	end,
 }

@@ -12,12 +12,6 @@ local function resolved(m, _, o, setup)
 	if v.down[setup.side] >= v.goal then rules.Game._finish(g, setup.side, "enough") end
 end
 
-local function facts(s, side, few)
-	local g = s.m.game
-	return { down = g.variant.down[side], few = few, result = g.winner == side and "won" or "lost", how = g.how,
-		resigned = g.how == "resigned" and g.winner ~= side }
-end
-
 return tw.modes.define {
 	id = "duo", name = "Duo", preview = true, rev = 1,
 	scenes = { { id = "bench", name = "Bench", surfaces = { "grass" }, sets = { "classic" } } },
@@ -25,7 +19,7 @@ return tw.modes.define {
 	begin = function(g, opts) g.variant.goal, g.variant.down = opts.goal or 1, { A = 0, B = 0 } end,
 	resolved = resolved,
 	view = function(s) return { goal = s.m.game.variant.goal } end,
-	facts = function(s, side) return facts(s, side) end,
+	facts = function(s, side) return { down = s.m.game.variant.down[side] } end,
 	games = {
 		{ id = "first", name = "First down" },
 		{ id = "few", name = "First few", togo = true,
@@ -34,6 +28,6 @@ return tw.modes.define {
 				if math.tointeger(n) == nil or n < 2 or n > 9 then error("newMatch: a goal is 2 to 9", 0) end
 				return { goal = math.tointeger(n) }
 			end,
-			facts = function(s, side) return facts(s, side, true) end },
+			facts = function(s, side) return { down = s.m.game.variant.down[side], few = true } end },
 	},
 }
