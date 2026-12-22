@@ -50,7 +50,9 @@ baseball.rulings = {
 
 baseball.tune = {
 	slotClear = 0.3,   -- m; a place on the baseline is taken when a kubb stands this near it
-	kingFear = 1.5,    -- the computer's reach across for the king, times Kubb's (modes/baseball/mode)
+	kingFear = 1,      -- the computer's reach across for the king, times Kubb's (modes/baseball/mode);
+	                   -- 1 keeps Kubb's margins. Off until the Gym shows a larger one helps: 1.5
+	                   -- measured no different (no early kings at either, 150 games a level pair)
 }
 
 local Game = {}

@@ -39,8 +39,9 @@ batting when ahead, the walk-off.
   kubb before it struck any base; otherwise it is stood up again, the field kubb stays down, and it
   is not a strike.
 - *Tied after the last inning*: more kings wins (`how` "kings"), then the throw-off as before.
-- The computer keeps its lines further from the king (the mode's `kingFear`, through the
-  setup's `kingTune`, which core/cpu's field.king reads in place of its own margins).
+- The computer can keep its lines further from the king (the mode's `kingFear`, through the
+  setup's `kingTune`, which core/cpu's field.king reads in place of its own margins). Built
+  switched off (1): 1.5 measured no different, with no early kings at either.
 
 **The world records the baton's own first touches**: each body's `batonT` (world.result), the first
 moment the thrown piece itself struck it, beside `touchT`; the baton outcome carries both as maps
