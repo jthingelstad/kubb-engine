@@ -14,7 +14,7 @@
 --   the wind of a turn     mix(seed, 2, turn)
 --   the gust of a throw    mix(seed, 3, throws)
 --   the computer's baton to go  mix(seed, 5, 2 * round + (side B: 1, A: 0))  (1.4.0)
---   the end a turn's baseline kubbs start from  mix(seed, 7, turn)  (3.3.3)
+--   the end a turn's baseline kubbs start from  mix(seed, 22, turn)  (3.3.3)
 -- so a session restored from a snapshot draws exactly what the original
 -- would have. (The Playdate keeps one rng per purpose running instead; the
 -- draws are the same kind, not the same numbers.)
@@ -690,7 +690,7 @@ local function lineOrder(s, setup)
 	local last = t and t.batons[#t.batons]
 	local token = last and last.token or nil
 	return {
-		dir = rngFor(s, 7, turn):next() < 0.5 and 1 or -1,
+		dir = rngFor(s, 22, turn):next() < 0.5 and 1 or -1,
 		-- while a field kubb stood the baton was not for the baseline, so the baton that took
 		-- the last of them (an F on the sheet) is the last before the baseline's first
 		first = token == nil or token:find("F", 1, true) ~= nil,
