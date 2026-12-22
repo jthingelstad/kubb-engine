@@ -123,7 +123,7 @@ function replay.new(d, forwardOnly)
 end
 
 function Replay:turn()
-	-- (4.0.0) a race has no turns: its marks are its throws (docs/notes/races.md)
+	-- (4.0.3) a race has no turns: its marks are its throws (docs/notes/races.md)
 	if not self.s.m then return self.thrown end
 	return self.s.m.game.turn
 end
@@ -161,7 +161,7 @@ function Replay:checkAction(a, at)
 		end
 		return
 	end
-	-- (4.0.0) a race checks its own lanes' actions (docs/notes/races.md)
+	-- (4.0.3) a race checks its own lanes' actions (docs/notes/races.md)
 	if s.raceCheck then
 		if not (self.checkCpu or self.checkThrows) then return end
 		local r = s:raceCheck(a)

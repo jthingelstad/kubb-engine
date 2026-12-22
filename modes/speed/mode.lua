@@ -103,11 +103,22 @@ function KR.lines(r)
 	return out
 end
 
+-- The race itself: a match of King Race is made here (session.new and session.restore ask
+-- the game's `race`); a lane's own options (they name the lane) make a plain match.
+local KR_RACE = {
+	new = function(o)
+		local vo = o.variantOptions
+		if type(vo) == "table" and vo.lane ~= nil then return nil end
+		return race.new(KR, o)
+	end,
+	restore = function(d, control, opts) return race.restore(KR, d, control, opts) end,
+}
+
 -- ---------- the definition ----------
 
 local def = tw.modes.define {
 	id = "speed", name = "Speed Kubb", preview = true, rev = 1,
-	games = { { id = "kingrace", name = "King Race", play = "race" } },
+	games = { { id = "kingrace", name = "King Race", play = "race", race = KR_RACE } },
 	-- one throw level for everybody, so a race is the same for both (Jamie, 12-21); the
 	-- computer keeps its three skills
 	throwLevels = { "standard" },
@@ -159,14 +170,5 @@ local def = tw.modes.define {
 	facts = function(s, side) return s.facts and s:facts(side) or nil end,
 }
 
--- The race itself: a match of a game whose play is "race" is made here (session.new and
--- session.restore ask). A lane's own options name their lane and are a plain match.
-def.race = {
-	new = function(o)
-		local vo = o.variantOptions
-		if type(vo) == "table" and vo.lane ~= nil then return nil end
-		return race.new(KR, o)
-	end,
-	restore = function(d, control, opts) return race.restore(KR, d, control, opts) end,
-}
+-- King Race as the race sees it (tests reach it here)
 def.kingrace = KR

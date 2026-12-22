@@ -289,7 +289,7 @@ function badgefacts.ofMode(d)
 	r:finish()
 	local refused = played(d, verify, r)
 	if refused then return refused end
-	-- (4.0.0) a race (docs/notes/races.md) has no game of its own: its definition and result
+	-- (4.0.3) a race (docs/notes/races.md) has no game of its own: its definition and result
 	local s = r.s
 	local g = s.m and s.m.game or nil
 	local def = tw.modes.get(s.opts.variant, s.opts.game)

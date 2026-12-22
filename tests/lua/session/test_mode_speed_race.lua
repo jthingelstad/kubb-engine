@@ -575,7 +575,7 @@ test("a forged race is refused: its snapshot, its start and its senders", functi
 	refused(function(d) d.race.winner = "Alex" end, "winner")
 	refused(function(d) d.race.how = "Alex" end, "how")
 	refused(function(d) d.race.phase, d.race.winner, d.race.how = "over", "A", "king" end, "result is not its records'")
-	refused(function(d) d.race.rec.A.finish, d.race.rec.A.time = 2000000, 2000 end, "result is not its records'")
+	refused(function(d) d.race.rec.A.finish, d.race.rec.A.time = 2000000, 2000 end, "finish is not its lane's")
 	refused(function(d) d.race.rec.B.batons = 0 end, "not its lane's")
 	refused(function(d) d.race.rec.B.down = 5 end, "not its lane's")
 	refused(function(d) d.race.limit = 9000000 end, "time limit")
@@ -619,4 +619,50 @@ test("the view a client draws from: counts, pace and each lane's last throw", fu
 	expect.truthy(v.lanes.B.nextAt > due)
 	local res = race { seed = 12 }:apply(steps[1].a)
 	expect.eq(res.lane, "B", "another lane's result says whose it is")
+end)
+
+test("a resign names its lane, a mark moves the clock, and nothing comes after a close", function()
+	local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2", "w9" } }
+	local a = race { cpuB = false, B = { name = "Sam", key = "m2" } }
+	a:setControl { lanes = { "A" } }
+	local r = trust.apply(a, { type = "resign" }, { from = "m2", ctx = ctx, check = true })
+	expect.eq(r.ok, false)
+	expect.eq(a:apply { type = "resign" }.why, "a resign names its lane")
+	expect.eq(a.race.rec.A.out, nil)
+	expect.truthy(trust.apply(a, { type = "resign", side = "B" }, { from = "m2", ctx = ctx, check = true }).ok)
+	expect.eq(a.race.rec.B.out, "left")
+	-- marks
+	local m = race { cpuB = false, B = { name = "Sam", key = "m2" } }
+	expect.truthy(m:apply { type = "variant", act = "mark", lane = "A", t = 5 }.ok)
+	expect.eq(m:apply { type = "variant", act = "mark", lane = "A", t = 5 }.why, "a mark moves the clock")
+	-- after a close: B's earlier throws come late and are refused, the result stays
+	local q = race { seed = 42, B = { name = "Sam", level = "pro" } }
+	local now = 0
+	while not q.race.rec.B.finish and now < 300000 do now = now + 1000; q:cpuPlay { now = now } end
+	local c = q:closeDue(q.race.decided + q.game.closeWait)
+	expect.truthy(q:apply(c).ok)
+	expect.eq(q.race.winner, "B")
+	expect.eq(q:apply(personThrow(q, "A", 1000, 1)).why, "the race is closed")
+	expect.eq(q:apply { type = "variant", act = "mark", lane = "A", t = 2000 }.why, "the race is closed")
+	expect.eq(q.race.winner, "B")
+	-- frame throws nothing once it is over
+	q:setControl { lanes = { "A" }, cpu = true }
+	expect.eq(#q:frame { dt = 1 / 60, now = 400000, arm = 0 }.actions, 0)
+	-- the host's close is held to its stamp
+	local sp = tw.speedRace.stampProblem
+	expect.eq(sp({ type = "variant", act = "close", t = 105000 }, 100100, 0), "a close later than its message")
+	expect.eq(sp({ type = "variant", act = "close", t = 101000 }, 100100, 0), nil)
+end)
+
+test("a race's own options name only its lanes' players", function()
+	local r = tw.speedRace.new(tw.modes.get("speed").kingrace, { mode = "match", variant = "speed", scene = "speedway",
+		seed = 9, start = START,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } },
+		variantOptions = { players = { { name = "Alex" }, { name = "Sam" }, { name = "Kim" } } } })
+	local d = json.decode(r:snapshot())
+	d.opts.variantOptions.players[3].name = "Somebody Else"
+	local rep = tw.web.namecheck.snapshot(json.encode(d))
+	local found = false
+	for _, x in ipairs(rep.refused or {}) do if x.why == "not a lane's name" then found = true end end
+	expect.truthy(found, "a name in variantOptions.players no lane has")
 end)

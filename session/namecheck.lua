@@ -557,12 +557,30 @@ local function checkSnapshot(rep, d, from)
 	local session = tw.web.session
 	local ok, expanded = pcall(tw.web.snapshotTransfer.read, d)
 	d = ok and expanded or nil
-	-- (4.0.0) a race (docs/notes/races.md): every name is in its lanes, each a match's
+	-- (4.0.3) a race (docs/notes/races.md): every name is in its lanes, each a match's
 	-- snapshot, and restoring it holds each seat's names to its lane's
 	if type(d) == "table" and d.v == session.snapshotVersion and type(d.race) == "table" and type(d.lanes) == "table" then
 		local prefix, pids = (from == "" and "" or (from .. ".")), {}
+		local laneNames = {}
 		for _, L in ipairs(list(d.race.lanes)) do
 			for id in pairs(checkSnapshot(rep, list(d.lanes)[L], prefix .. "lanes." .. tostring(L))) do pids[id] = true end
+			local lo = list(list(list(d.lanes)[L]).opts)
+			local A = list(list(lo.teams).A)
+			laneNames[tostring(A.name)] = true
+			for _, p in ipairs(list(A.players)) do laneNames[tostring(list(p).name)] = true end
+		end
+		-- the race's own options name only its lanes' players (the lanes' names are held above)
+		local ro = list(d.opts)
+		local function held(text, where)
+			if text ~= nil and not laneNames[tostring(text)] then refuse(rep, prefix .. where, text, "name", "not a lane's name") end
+		end
+		for _, side in ipairs { "A", "B" } do
+			local t = list(list(ro.teams)[side])
+			held(t.name, "opts.teams." .. side .. ".name")
+			for i, p in ipairs(list(t.players)) do held(list(p).name, "opts.teams." .. side .. ".players[" .. (i - 1) .. "].name") end
+		end
+		for i, p in ipairs(list(list(ro.variantOptions).players)) do
+			held(list(p).name, "opts.variantOptions.players[" .. (i - 1) .. "].name")
 		end
 		return pids
 	end

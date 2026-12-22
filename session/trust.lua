@@ -81,7 +81,7 @@ function trust.sender(s, a, from, ctx)
 	if type(from) ~= "string" or from == "" then return "no sender" end
 	if type(a) ~= "table" then return "not an action" end
 	if s.kind ~= "match" then return "not a match" end
-	-- (4.0.0) a race answers for its lanes (docs/notes/races.md)
+	-- (4.0.3) a race answers for its lanes (docs/notes/races.md)
 	if s.raceSender then return s:raceSender(a, from, ctx, hostSet(ctx)) end
 	local t = a.type
 	local hosts = hostSet(ctx)
