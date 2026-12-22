@@ -50,6 +50,12 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.4
+
+For a client that renames a race of three or more players (one made with `variantOptions.players`):
+`renameStart { start, names }` takes names by lane, `{ C = "<name>" }`. Nothing changes for a 1v1
+race, which renames by side as a match does.
+
 ## 4.0.3
 
 For a client that offers a game whose `play` is `"race"` (in `modes`, or a mode's `games`). The
