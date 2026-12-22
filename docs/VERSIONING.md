@@ -168,8 +168,8 @@ Show the app version alone when it equals the engine version. Otherwise show bot
 ## A patch to an older minor
 
 `main` carries the newest minor, so a hash-neutral fix for an older one that clients still
-carry (a 3.2.x while `main` is on 3.3) ships from a release branch, not from `main`. None
-exists until one is needed. The steps:
+carry (a 3.2.x while `main` is on 3.3) ships from a release branch, not from `main`.
+`release/3.2` is the one there is, cut from v3.2.1 for 3.2.2. The steps:
 
 1. Branch `release/3.2` from the newest tag of that minor: `git switch -c release/3.2 v3.2.1`
    (the branch is long-lived; later 3.2 patches go on it too), and push it.
