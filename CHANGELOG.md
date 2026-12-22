@@ -22,8 +22,10 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 - **Throws** as 4.0.6 in Kubb, Power Kubb and Speed Kubb: none of their golden hashes moved.
   Baseball Kubb's rules changed: its `rev` is 2 and its golden hashes moved.
 - **Shares a match with** 4.0.x. A Baseball Kubb match is shared only at the same `rev`.
-- **For clients** that show Baseball Kubb: six innings, a new ending and new events; the rest
-  need nothing. See [docs/CLIENTS.md](docs/CLIENTS.md#407).
+- **For clients** that show Baseball Kubb: six innings, a new ending and new events. Speed
+  Kubb has a second game, Kubb 99 (working title): an earlier 4.0 engine refuses it, so offer it
+  only where every member runs 4.0.7 or later. The rest need nothing. See
+  [docs/CLIENTS.md](docs/CLIENTS.md#407).
 
 **Baseball Kubb, rev 2: the rules changed.** Six innings (`tw.baseball.INNINGS`, read as the game is
 played); what the ninth had is the last inning's: the unlimited batons to three strikes, home not
@@ -58,6 +60,28 @@ moment the thrown piece itself struck it, beside `touchT`; the baton outcome car
   answer `json: NaN`, so the caller saw an error for a throw the session had applied.
 - A throw whose `how` is not the one set up is refused (`ok = false`, the session as it was):
   a baton is `"baton"`, a kubb `"lob"` or `"drill"`. Any other `how` used to fly as a kubb.
+
+**Kubb 99 (working title), Speed Kubb's second game** (`game = "many"`). Two to eight lanes race at
+once, each on King Race's lane, and the kubbs a lane knocks down land on its rivals.
+
+- A throw's kubbs, times the pressure (×1, then ×2 from 90 s and one more every minute), first
+  cancel the ones waiting for its lane; the rest go to one rival, landing 1.5 s later.
+- After every baton, up to two waiting kubbs land. Each stands a knocked base kubb back up,
+  or cracks a full baseline (never in the first 20 s).
+- Three cracks, or an early king, and the lane is out. A clear (the five, then the king) sends
+  two more, heals a crack and sets the pitch up fresh. The last lane in wins.
+- Every number is in `RULES` in `modes/speed/many.lua`, and the name is in one place, `MANY.name`.
+
+A throw action carries `to` (the rival, drawn from the seed among the lanes its sender saw
+still in) and `got` (the kubbs it has seen arrive). With those, what lands on a lane is a
+function of its own actions: every order of the log gives one hash, and no history is kept.
+The race fills both fields in `frame` and for the computer.
+
+An eight-lane game's snapshot stays under 48 KB (the pitch allows 64 KB). A lane's score sheet
+keeps no batons, and the exact pose of a piece that never moved is dropped.
+
+The race has new optional hooks for a game (`record`, `stamp`, `actProblem`, `initRec`,
+`recFields`, `recProblem`, `liveKey`). King Race declares none of them.
 
 ## 4.0.6 (2026-12-21)
 
