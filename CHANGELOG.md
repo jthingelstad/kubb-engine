@@ -17,7 +17,7 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
-## 4.0.7 (unreleased)
+## 4.0.7 (2026-12-22)
 
 - **Throws** as 4.0.6 in Kubb, Power Kubb and Speed Kubb: none of their golden hashes moved.
   Baseball Kubb's rules changed: its `rev` is 2 and its golden hashes moved.
