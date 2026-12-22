@@ -39,16 +39,31 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.3.2)
+## Taking the newest release (v3.3.3)
 
-Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.2)
-for source and golden fixtures. From 3.3.0 or 3.3.1, read [3.3.2](#332) and [3.3.1](#331):
+Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.3)
+for source and golden fixtures. From any 3.3, read [3.3.3](#333), [3.3.2](#332) and [3.3.1](#331):
 patches, nothing to change beyond the sync (the Playdate may adopt the `handheld` profile).
-From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
+From 3.2.0, read [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), and carry 3.3 beside
 3.2 (the web's docs/ENGINES.md "Engines 3.2 and 3.3 together"). From earlier, the
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 3.3.3
+
+A patch: no golden hash moved, so 3.3.3 shares a match with every 3.3. A person's circle starts
+a turn's baseline kubbs at one end and works across, where it started on the middle one
+([SESSION.md](SESSION.md), "The baseline from one end").
+
+- **Web, Apple, Android:** nothing to do beyond the sync: `aim.marker` is where it always was,
+  and the circle, the stance and the camera follow it. The first target of a turn is 2 m to a
+  side, so a screenshot, a hint or a test written for the middle kubb needs a look. A client
+  must not pick the first target itself. In a match between 3.3.2 and 3.3.3, a client that
+  watches may show its own offer until the thrower's first `aimState` arrives, as before.
+- **Playdate:** nothing in `core/` changed. Its throw scene has its own copy of the offer,
+  which needs the same order (`session/throw.lua` `lineTarget`, `session/session.lua`
+  `lineOrder`).
 
 ## 3.3.2
 

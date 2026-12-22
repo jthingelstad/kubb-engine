@@ -1918,6 +1918,8 @@ throw to go and practice do not do this, and nothing a person sets is moved.
   king's reach, the stance moved along the line to the nearest spot that does it when
   straight behind does not. When no line can, the nearest, and the need says so
   (`setup.kingInLine`); `aim.kingInLine` says so live for the line as aimed.
+- With the field clear, the baseline's kubbs are offered from one end across (3.3.3;
+  docs/SESSION.md "The baseline from one end"; `lineTarget`).
 
 **The scripted new player** (`lua5.4 tools/kingtrap.lua --seeds 20`, `--off` for the aim
 offered on 1.12.0; the Kid rows were measured before Kid mode was removed): a person against club (Kid: the Kid computer) who
