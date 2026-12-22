@@ -122,16 +122,19 @@ local function game(g, def)
 	-- (2.1.1) one set of rules: a Kid game (2.1.0 and before) is not one this engine plays
 	if g.rules ~= nil then return "not rules the engine knows" end
 	if not tbl(g.king) or g.king.id ~= "king" or not pose(g.king.pose) or g.king.pose.lean then return "the king is not the king" end
-	-- exactly the kubbs a game has: five a side, a1.. and b1..
+	-- exactly the kubbs a game has: five a side, a1.. and b1.., and (4.0.9) a mode's own
+	-- beside them, a6.. (its definition's spareKubbs)
 	local per = #tw.pitch.baseX
-	if not tbl(g.kubbs) or not tbl(g.ids) or #g.ids ~= 2 * per then return "not the kubbs a game has" end
+	local spare = def and def.spareKubbs or 0
+	if not tbl(g.kubbs) or not tbl(g.ids) or #g.ids ~= 2 * per + spare then return "not the kubbs a game has" end
 	local n = 0
 	for _ in pairs(g.kubbs) do n = n + 1 end
-	if n ~= 2 * per then return "not the kubbs a game has" end
+	if n ~= 2 * per + spare then return "not the kubbs a game has" end
 	local ids = {}
 	for _, side in ipairs { "A", "B" } do
 		for i = 1, per do ids[side:lower() .. i] = side end
 	end
+	for i = per + 1, per + spare do ids["a" .. i] = "A" end
 	local seen = {}
 	for _, id in ipairs(g.ids) do
 		if not ids[id] or seen[id] then return "not the kubbs a game has" end

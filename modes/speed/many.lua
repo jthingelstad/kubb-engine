@@ -1,25 +1,32 @@
--- Speed Kubb's second game (4.0.8; docs/notes/races.md "Kubb 99"): up to eight lanes race at
--- once, and the kubbs a lane knocks down land on its rivals. The id is `many`; the name
--- the players see is MANY.name, here only ("Kubb 99" is a working title).
+-- Speed Kubb's second game (4.0.8, its rules made again in 4.0.9; docs/notes/races.md
+-- "Kubb 99"): up to eight lanes race at once, and the kubbs a lane knocks down land on its
+-- rivals. The id is `many`; the name the players see is MANY.name, here only ("Kubb 99" is a
+-- working title).
 --
--- Every lane races King Race's lane (five baseline kubbs, then the king, endless batons
--- from the baseline). What is added, every number in RULES:
---   - a throw that knocks k base kubbs down is worth k times the pressure; that first
---     cancels as many of the kubbs waiting for its lane, and the rest go to one rival,
+-- Every lane is King Race's (five baseline kubbs, then the king, endless batons from the
+-- baseline), with a field. What is added, every number in RULES:
+--   - a kubb sent to a lane lands standing in its field, between the middle line and the far
+--     baseline, at a spot drawn from the seed. As in Kubb the field goes first: a base kubb
+--     struck while a field kubb stands is stood up again and worth nothing (II.B.4a), and the
+--     king is open only when all are down;
+--   - every kubb a throw knocks down, field or base, is worth one times the pressure; that
+--     first cancels as many of the kubbs waiting for its lane, and the rest go to one rival,
 --     landing `delay` later (the pressure is a stronger shield as well as a stronger attack);
---   - a clear (the five, then the king) sends `clearSend` more, heals a crack and sets the
---     lane's pitch up fresh (the lane's next round: a new match of its own);
---   - after every baton up to `landMax` of the kubbs waiting land: each stands one of the
---     lane's knocked base kubbs back up, or on a full baseline cracks it (never before
---     `grace`); `cracksOut` cracks, or a king down early, and the lane is out;
+--   - a clear (field, the five, then the king) sends `clearSend` times the pressure, heals a
+--     crack and sets the lane's pitch up fresh (the lane's next round: a new match of its own);
+--   - after every baton up to `landMax` of the kubbs waiting land. The field holds `fieldMax`;
+--     one more and the lane cracks (never before `grace`), and the crack sweeps the field
+--     (`crackSweeps`). `cracksOut` cracks, or a king down early, and the lane is out;
 --   - the last lane in wins; at the limit, the fewest cracks, then the fewest standing.
 --
 -- Lanes stay apart: a throw action carries `to` (the rival its kubbs go to, drawn from the
 -- seed among the lanes its sender saw still in) and `got` (every kubb sent to its lane that
 -- its sender had seen land by then). What lands on a lane is a function of its own actions,
 -- so every order of the log gives one state, and no history is kept. Whether every `got`
--- was honest is a function of the whole log (Race:manyProblem), for the end check.
+-- was honest is a function of the whole log (Race:manyProblem), for the end check. Who sent
+-- a kubb that landed is read from every lane's record (MANY.view), never kept in a lane's.
 import "core/autothrow"
+import "core/pitch"
 
 local autothrow = tw.autothrow
 local floor, max, min, tointeger = math.floor, math.max, math.min, math.tointeger
@@ -28,6 +35,13 @@ local function int(v) return type(v) == "number" and tointeger(v) or nil end
 local RULES = {
 	limit = 600000,        -- 10 minutes; the pressure ends a game in about three
 	landMax = 2,           -- kubbs that land on one baton at most
+	fieldMax = 5,          -- kubbs a lane's field holds: one more cracks it
+	crackSweeps = true,    -- a crack takes the lane's field kubbs away (never the last crack)
+	fieldWorth = 1,        -- what a field kubb knocked down is worth, before the pressure
+	baseWorth = 1,         -- and a base kubb
+	-- where a kubb lands (m, the lane's frame: the thrower at y = 0, the king at 4, the far
+	-- baseline at 8), and how far from the middle of what is there already
+	spot = { x = 2.0, near = 4.7, far = 7.0, king = 0.6, kubb = 0.35, lying = 0.25, tries = 64 },
 	delay = 1500,          -- ms a kubb sent is in the air
 	grace = 20000,         -- no crack before this (ms since GO)
 	cracksOut = 3,         -- cracks that put a lane out
@@ -46,6 +60,7 @@ local RULES = {
 	-- play on; the late limit for a throw's stamp is the same 20 s)
 	lag = 20000,
 	TARGET_PURPOSE = 9,    -- mix(seed, 9, lane * 4096 + batons): the rival drawn
+	SPOT_PURPOSE = 10,     -- mix(seed, 10, lane * 4096 + the kubb's number): where it lands
 }
 
 local MANY = {}
@@ -72,6 +87,20 @@ local function eachHit(rec)
 end
 MANY.eachHit = eachHit
 
+-- The kubbs standing in a lane's field, oldest first, flat in its record too: { id, n, at, ... }.
+-- n: the kubb was the lane's nth to be cancelled or to land, which says whose it was
+-- (arrivals); at: when it landed, ms since GO (the moment the throw before it was known).
+local function eachField(rec)
+	local f, i = rec.field, -2
+	return function()
+		i = i + 3
+		if f[i] == nil then return nil end
+		return f[i], f[i + 1], f[i + 2]
+	end
+end
+MANY.eachField = eachField
+function MANY.fieldCount(rec) return #rec.field // 3 end
+
 local function isDone(rec) return rec.finish ~= nil or rec.out ~= nil end
 
 -- Kubbs sent to lane L that are due by t, from the records this client holds.
@@ -90,15 +119,25 @@ MANY.dueTo = dueTo
 
 function MANY.initRec(rec)
 	rec.cracks, rec.got, rec.cancelled, rec.landed, rec.sent, rec.clears, rec.base = 0, 0, 0, 0, 0, 0, 0
-	rec.hits = {}
+	rec.hits, rec.field = {}, {}
 end
 MANY.recFields = { cracks = "int", got = "int", cancelled = "int", landed = "int", sent = "int", clears = "int",
-	base = "int", hits = "table" }
+	base = "int", hits = "table", field = "table" }
 
 function MANY.recProblem(rs, L, rec, isLane)
 	if rec.cracks < 0 or rec.cracks > RULES.cracksOut then return "cracks" end
 	if (rec.out == "cracked") ~= (rec.cracks >= RULES.cracksOut) then return "cracks" end
 	if rec.got < rec.cancelled + rec.landed or rec.cancelled < 0 or rec.landed < 0 then return "kubbs taken" end
+	local held = MANY.fieldCount(rec)
+	if #rec.field % 3 ~= 0 or held > RULES.fieldMax then return "field" end
+	local n0 = 0
+	for id, n, at in eachField(rec) do
+		if type(id) ~= "string" or int(n) == nil or int(at) == nil or n <= n0 or at < 0
+			or n > rec.cancelled + rec.landed then
+			return "field"
+		end
+		n0 = n
+	end
 	if rec.base < 0 or rec.base > rec.batons or rec.clears < 0 then return "rounds" end
 	local sent, last = 0, -1
 	local count = 0
@@ -150,44 +189,111 @@ function MANY.actProblem(r, L, a)
 	return nil
 end
 
--- Stand up to n of lane session s's knocked base kubbs where they first stood (the lane's
--- match only: the race sets its throw up again). Returns how many stood.
-local function standUp(s, n, home)
-	local g = s.m.game
-	local stood = 0
-	while stood < n do
-		local id = g.hand.B[1]
-		if not id or g.phase == "over" then break end
-		table.remove(g.hand.B, 1)
-		-- it no longer lies on the pitch: out of the debris, its lying pose with it
-		local d = s.m.debris
-		if d then
-			for i = #d.list, 1, -1 do if d.list[i].id == id then table.remove(d.list, i) end end
-			if d.exact then d.exact[id] = nil end
-		end
-		local k = g.kubbs[id]
-		local p = home[id]
-		k.where = "pitch"
-		k.pose = { x = p.x, y = p.y, standing = true, angle = p.angle or 0 }
-		stood = stood + 1
+-- ---------- the field ----------
+
+-- The kubbs a lane's field is made of: a6, a7, ... beside the ten of a pitch (core/rules, its
+-- ids and session/shape's), in B's hand until they land. They are the only field kubbs a lane
+-- ever has, so a base kubb knocked down never comes back.
+MANY.spareKubbs = RULES.fieldMax
+local BASE = #tw.pitch.baseX
+local function spare(id)
+	local i = type(id) == "string" and tonumber(id:match("^a(%d+)$")) or 0
+	return i > BASE
+end
+function MANY.addSpares(g)
+	for i = BASE + 1, BASE + MANY.spareKubbs do
+		local id = "a" .. i
+		g.kubbs[id] = { id = id, kind = "field", half = "B", where = "hand",
+			pose = { x = 0, y = 0, standing = false, angle = 0 }, thrown = 0, established = false }
+		g.ids[#g.ids + 1] = id
+		g.hand.B[#g.hand.B + 1] = id
 	end
-	return stood
 end
 
--- Where lane L's base kubbs stand when its pitch is set up (from a fresh round's match;
--- the same in every round). Kept on the race, never saved.
-local function homes(r, L)
-	r._homes = r._homes or {}
-	if not r._homes[L] then
-		local race, session = tw.speedRace, tw.web.session
-		local s = session.new(race.laneOptions(r.game, r.opts, r.seats, indexOf(r, L), nil))
-		local h = {}
-		for _, k in ipairs(s.m.game:baseKubbs("B")) do
-			h[k.id] = { x = k.pose.x, y = k.pose.y, angle = k.pose.angle }
-		end
-		r._homes[L] = h
+-- Where lane L's kubb number n lands: drawn from the seed until it is clear of everything on
+-- the lane, standing or lying (the clearest of the draws should none be).
+local function spotFor(r, L, s, n)
+	local sp, g = RULES.spot, s.m.game
+	local near = { { g.king.pose.x, g.king.pose.y, sp.king } }
+	for _, k in ipairs(g:onPitch()) do near[#near + 1] = { k.pose.x, k.pose.y, sp.kubb } end
+	for _, d in ipairs(s.m.debris and s.m.debris.list or {}) do near[#near + 1] = { d.x, d.y, sp.lying } end
+	local rng = autothrow.rng(tw.web.session.mix(r.seed, RULES.SPOT_PURPOSE, indexOf(r, L) * 4096 + n))
+	local bx, by, best
+	for _ = 1, sp.tries do
+		-- whole millimetres
+		local x = floor((2 * rng.next() - 1) * sp.x * 1000 + 0.5) / 1000
+		local y = floor((sp.near + (sp.far - sp.near) * rng.next()) * 1000 + 0.5) / 1000
+		local room = math.huge
+		for _, o in ipairs(near) do room = min(room, math.sqrt((x - o[1]) ^ 2 + (y - o[2]) ^ 2) - o[3]) end
+		if not best or room > best then bx, by, best = x, y, room end
+		if room >= 0 then break end
 	end
-	return r._homes[L]
+	return bx, by
+end
+
+-- Stand a spare up in lane session s's field at x, y (the lane's match only: the race sets
+-- its throw up again). Returns its id.
+local function stand(s, x, y)
+	local g, d = s.m.game, s.m.debris
+	for i, id in ipairs(g.hand.B) do
+		if spare(id) then
+			table.remove(g.hand.B, i)
+			-- it no longer lies on the pitch: out of the debris, its lying pose with it, and
+			-- what it may have propped is settled (core/match.settleStanding)
+			for j = d and #d.list or 0, 1, -1 do
+				if d.list[j].id == id then table.remove(d.list, j); d.settle = true end
+			end
+			if d and d.exact then d.exact[id] = nil end
+			local k = g.kubbs[id]
+			k.where, k.pose = "pitch", { x = x, y = y, standing = true, angle = 0 }
+			return id
+		end
+	end
+	error("many: no kubb left to stand in the field")
+end
+
+-- Take every field kubb off lane session s's pitch (a crack).
+local function sweep(s, rec)
+	local g, d = s.m.game, s.m.debris
+	for id in eachField(rec) do
+		g.kubbs[id].where = "hand"
+		g.hand.B[#g.hand.B + 1] = id
+		if d and d.exact then d.exact[id] = nil end
+	end
+	if d and #rec.field > 0 then d.settle = true end
+	rec.field = {}
+end
+
+-- The field kubbs the throw just made knocked down (their ids), out of the record.
+local function fieldDown(s, rec)
+	local down, keep = {}, {}
+	for id, n, at in eachField(rec) do
+		if s.m.game.kubbs[id].where == "pitch" then
+			keep[#keep + 1], keep[#keep + 2], keep[#keep + 3] = id, n, at
+		else
+			down[#down + 1] = id
+		end
+	end
+	rec.field = keep
+	return down
+end
+
+-- Why a restored lane's pitch is not its record's, or nil: the spares, and those standing.
+function MANY.laneProblem(r, L)
+	local g, held = r.lanes[L].m.game, {}
+	for id in eachField(r.race.rec[L]) do held[id] = true end
+	for _, id in ipairs(g.ids) do
+		local k = g.kubbs[id]
+		if spare(id) then
+			if k.kind ~= "field" or k.half ~= "B" or (k.where ~= "pitch" and k.where ~= "hand") then return "field" end
+			if (k.where == "pitch") ~= (held[id] == true) then return "field" end
+			held[id] = nil
+		elseif k.kind ~= "base" then
+			return "base kubbs"
+		end
+	end
+	if next(held) ~= nil then return "field" end
+	return nil
 end
 
 -- A piece's exact pose that is only where it was set up (standing, square, never moved) says
@@ -204,19 +310,22 @@ local function untouched(e, k)
 		and type(sa) == "table" and sa.x == p.x and sa.y == p.y and sa.z == 0
 		and next(e, nil) ~= nil and e.stacked == nil and e.lean == nil
 end
-local function compact(r, L)
+-- Lane L after a throw: compacted, and (`changed`) its throw set up again from its state.
+local function settle(r, L, changed)
 	local json, session = tw.web.json, tw.web.session
-	local s = r.lanes[L]
-	local d = json.decode(s:snapshot())
+	local d = json.decode(r.lanes[L]:snapshot())
 	local ex = d.save and d.save.debris and d.save.debris.exact
-	if type(ex) ~= "table" then return end
-	local kubbs, dropped = d.save.game.kubbs, false
-	for id, e in pairs(ex) do
-		local k = kubbs[id] or (id == "king" and d.save.game.king and { where = "pitch", pose = d.save.game.king.pose })
-		if k and untouched(e, k) then ex[id] = nil; dropped = true end
+	if type(ex) == "table" then
+		local kubbs = d.save.game.kubbs
+		for id, e in pairs(ex) do
+			local k = kubbs[id] or (id == "king" and d.save.game.king and { where = "pitch", pose = d.save.game.king.pose })
+			if k and untouched(e, k) then ex[id] = nil; changed = true end
+		end
 	end
-	if dropped then r:_setLane(L, session.restore(json.encode(d), nil, nil)) end
+	if changed then r:_setLane(L, session.restore(json.encode(d), nil, nil)) end
 end
+
+local arrivals -- below
 
 -- After lane L's throw a at t (the race has recorded it): kubbs sent, a clear, kubbs landed.
 function MANY.record(r, L, t, before, a)
@@ -225,10 +334,15 @@ function MANY.record(r, L, t, before, a)
 	local rec, s = rs.rec[L], r.lanes[L]
 	local ev = {}
 	rec.got = int(a.got) or rec.got
-	if rec.out then return ev end -- a king down early: out, nothing sent
 	local g = s.m.game
+	local field, early = fieldDown(s, rec), s.m.raceLast and s.m.raceLast.early or {}
+	local last = r.last and r.last[L]
+	if last then last.field, last.early = field, early end
+	if rec.out then return ev end -- a king down early: out, nothing sent
+	if #field > 0 then ev[#ev + 1] = { kind = "field", lane = L, t = t, ids = field, left = MANY.fieldCount(rec) } end
+	if #early > 0 then ev[#ev + 1] = { kind = "early", lane = L, t = t, ids = early } end
 	local cleared = g.phase == "over" and g.how == "king"
-	local k = max(0, r.game.progress(s) - before.progress)
+	local k = max(0, r.game.progress(s) - before.progress) * RULES.baseWorth + #field * RULES.fieldWorth
 	local send = (cleared and RULES.clearSend or k) * pressure(t)
 	local waiting = rec.got - rec.cancelled - rec.landed
 	local cancel = min(waiting, send)
@@ -253,21 +367,43 @@ function MANY.record(r, L, t, before, a)
 		s = r.lanes[L]
 		ev[#ev + 1] = { kind = "clear", lane = L, clears = rec.clears }
 	end
-	waiting = rec.got - rec.cancelled - rec.landed
-	local n = min(waiting, RULES.landMax)
+	-- the kubbs that land, one by one: in the field while it has room, else on it, a crack
+	local n = min(rec.got - rec.cancelled - rec.landed, RULES.landMax)
+	local changed = false
 	if n > 0 then
-		local stood = standUp(s, n, homes(r, L))
-		local cracked = t >= RULES.grace and n - stood or 0
-		rec.landed = rec.landed + n
-		rec.cracks = min(RULES.cracksOut, rec.cracks + cracked)
-		if stood > 0 then r:_setLane(L, session.restore(s:snapshot(), nil, nil)) end
-		ev[#ev + 1] = { kind = "land", lane = L, n = n, stood = stood, cracked = cracked }
-		if rec.cracks >= RULES.cracksOut then
-			rec.out, rec.outAt = "cracked", t
-			ev[#ev + 1] = { kind = "cracked", lane = L }
+		local list = arrivals(r, L)
+		local land = { kind = "land", lane = L, at = rec.known, n = 0, stood = 0, cracked = 0, kubbs = {} }
+		ev[#ev + 1] = land
+		for _ = 1, n do
+			rec.landed = rec.landed + 1
+			local num = rec.cancelled + rec.landed
+			local from = list[num] and list[num].from
+			land.n = land.n + 1
+			if MANY.fieldCount(rec) < RULES.fieldMax then
+				local x, y = spotFor(r, L, s, num)
+				local id = stand(s, x, y)
+				local f = rec.field
+				f[#f + 1], f[#f + 2], f[#f + 3] = id, num, rec.known
+				land.stood = land.stood + 1
+				land.kubbs[#land.kubbs + 1] = { id = id, from = from, x = x, y = y }
+				changed = true
+			elseif t >= RULES.grace then
+				rec.cracks = rec.cracks + 1
+				land.cracked = land.cracked + 1
+				local out = rec.cracks >= RULES.cracksOut
+				ev[#ev + 1] = { kind = "crack", lane = L, by = from, at = rec.known, cracks = rec.cracks,
+					swept = not out and RULES.crackSweeps and MANY.fieldCount(rec) or 0 }
+				if out then
+					rec.out, rec.outAt = "cracked", t
+					ev[#ev + 1] = { kind = "cracked", lane = L, by = from }
+					break
+				elseif RULES.crackSweeps then
+					sweep(s, rec)
+					changed = true
+				end
+			end
 		end
 	end
-	s = r.lanes[L]
 	rec.down, rec.open = r.game.progress(s), r.game.open(s)
 	-- a lane's score sheet is never written out (a race has no notation file): only its last
 	-- batons are kept, so eight lanes stay well inside the pitch's 64 KB snapshot
@@ -278,16 +414,17 @@ function MANY.record(r, L, t, before, a)
 		for i = #cur.batons - RULES.sheetKeep + 1, #cur.batons do keep[#keep + 1] = cur.batons[i] end
 		cur.batons = keep
 	end
-	compact(r, L)
+	settle(r, L, changed)
 	return ev
 end
 
 -- Lanes still in at the limit: the fewest cracks, then the fewest kubbs standing.
-function MANY.liveKey(rec) return rec.cracks, -rec.down end
+local function standing(rec) return MANY.fieldCount(rec) + MANY.kubbs - rec.down end
+function MANY.liveKey(rec) return rec.cracks, standing(rec) end
 
 -- Who sent each kubb that reached lane L, in the order they reach it (by `at`, then the
 -- sender's lane), as far as this client knows: { { from, at }, ... }.
-local function arrivals(r, L)
+function arrivals(r, L)
 	local list = {}
 	for _, K in ipairs(r.race.lanes) do
 		if K ~= L then
@@ -340,46 +477,59 @@ function MANY.view(r, v)
 	else nextP = RULES.pressureFrom + ((now - RULES.pressureFrom) // RULES.pressureStep + 1) * RULES.pressureStep end
 	v.many = { name = MANY.name, pressure = pressure(max(0, now)), pressureNext = nextP < rs.limit and nextP or nil,
 		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = RULES.landMax, delay = RULES.delay,
-		attacks = attacks }
-	local ko = {}
+		fieldMax = RULES.fieldMax, attacks = attacks }
+	local ko, lists = {}, {}
+	for _, L in ipairs(rs.lanes) do lists[L] = {} end
+	-- (attacks are in the order they reach a lane, as arrivals has them)
+	for _, x in ipairs(attacks) do
+		local list = lists[x.to]
+		for _ = 1, x.n do list[#list + 1] = x end
+	end
 	for _, L in ipairs(rs.lanes) do
 		local rec = rs.rec[L]
 		if rec.out == "cracked" then
 			-- the kubb that cracked it last: the last it took
-			local list = arrivals(r, L)
-			local last = list[rec.cancelled + rec.landed]
+			local last = lists[L][rec.cancelled + rec.landed]
 			if last then ko[last.from] = (ko[last.from] or 0) + 1; v.lanes[L].by = last.from end
 		end
 	end
 	for _, L in ipairs(rs.lanes) do
-		local rec, lv = rs.rec[L], v.lanes[L]
-		local sentTo = 0
-		for _, K in ipairs(rs.lanes) do
-			if K ~= L then for to, _, n in eachHit(rs.rec[K]) do if to == L then sentTo = sentTo + n end end end
-		end
-		local inFlight = 0
-		for _, K in ipairs(rs.lanes) do
-			if K ~= L then
-				for to, at, n in eachHit(rs.rec[K]) do if to == L and at > now then inFlight = inFlight + n end end
-			end
-		end
+		local rec, lv, list = rs.rec[L], v.lanes[L], lists[L]
+		local taken, done = rec.cancelled + rec.landed, isDone(rec)
 		lv.cracks, lv.clears, lv.round, lv.sent, lv.ko = rec.cracks, rec.clears, rec.clears, rec.sent, ko[L] or 0
-		lv.incoming = isDone(rec) and 0 or max(0, sentTo - rec.cancelled - rec.landed)
-		lv.inFlight = isDone(rec) and 0 or inFlight
-		-- (4.0.8) when it went out, and its place: a lane out is behind every lane still in and
-		-- every lane that went out after it (lanes out at the same moment share a place); the
-		-- winner is first once the race is over
-		lv.outAt = rec.outAt
-		if rec.out then
-			local ahead = 0
-			for _, K in ipairs(rs.lanes) do
-				local o = rs.rec[K]
-				if K ~= L and (not o.out or o.outAt > rec.outAt) then ahead = ahead + 1 end
-			end
-			lv.place = ahead + 1
-		elseif rs.phase == "over" and rs.winner == L then
-			lv.place = 1
+		-- the kubbs standing in its field, oldest first: whose, when each landed, and where
+		lv.field, lv.standing = {}, standing(rec)
+		local kubbs = r.lanes[L].m.game.kubbs
+		for id, n, at in eachField(rec) do
+			local p = kubbs[id].pose
+			lv.field[#lv.field + 1] = { id = id, from = list[n] and list[n].from, at = at, x = p.x, y = p.y }
 		end
+		-- the kubbs sent to it that have neither landed nor been cancelled, in the order they
+		-- will: { from, n, at }, still in the air while at > now
+		lv.waiting, lv.incoming, lv.inFlight = {}, 0, 0
+		for i = taken + 1, done and 0 or #list do
+			local x, w = list[i], lv.waiting[#lv.waiting]
+			if w and list[i - 1] == x then w.n = w.n + 1
+			else lv.waiting[#lv.waiting + 1] = { from = x.from, n = 1, at = x.at } end
+			lv.incoming = lv.incoming + 1
+			if x.at > now then lv.inFlight = lv.inFlight + 1 end
+		end
+		-- its place. Still in: behind every lane in with fewer cracks or, level on cracks, fewer
+		-- kubbs standing (who would win if the time ran out now). Out: behind every lane still
+		-- in and every lane that went out after it. Lanes level share a place.
+		lv.outAt = rec.outAt
+		local ahead = 0
+		for _, K in ipairs(rs.lanes) do
+			local o = rs.rec[K]
+			if K ~= L then
+				if rec.out then
+					if not o.out or o.outAt > rec.outAt then ahead = ahead + 1 end
+				elseif not o.out and (o.cracks < rec.cracks or (o.cracks == rec.cracks and standing(o) < standing(rec))) then
+					ahead = ahead + 1
+				end
+			end
+		end
+		lv.place = ahead + 1
 	end
 end
 
@@ -392,7 +542,7 @@ function MANY.lines(r)
 		elseif rec.out == "left" then what = "left"
 		elseif rec.out == "cracked" then what = "out at " .. MANY.clockText(rec.outAt)
 		elseif i == 1 and rs.winner == L then what = "last one in"
-		else what = rec.cracks .. " cracks" end
+		else what = rec.cracks .. (rec.cracks == 1 and " crack" or " cracks") end
 		out[i] = i .. ". " .. name .. "  " .. what
 	end
 	return out
