@@ -64,13 +64,164 @@ test("many is Speed Kubb's second game: two to eight lanes, its name in one plac
 	expect.eq(kr:need().variant.many, nil)
 end)
 
-test("the pressure: x1, then x2 from 90 s and one more every minute", function()
+test("the pressure: x1, then x2 from 45 s and one more every 30 s; more land with it", function()
 	expect.eq(MANY.pressure(0), 1)
-	expect.eq(MANY.pressure(89999), 1)
-	expect.eq(MANY.pressure(90000), 2)
-	expect.eq(MANY.pressure(149999), 2)
-	expect.eq(MANY.pressure(150000), 3)
-	expect.eq(MANY.pressure(270000), 5)
+	expect.eq(MANY.pressure(44999), 1)
+	expect.eq(MANY.pressure(45000), 2)
+	expect.eq(MANY.pressure(74999), 2)
+	expect.eq(MANY.pressure(75000), 3)
+	expect.eq(MANY.pressure(135000), 5)
+	local r = many(bots(2))
+	r:setClock(0)
+	expect.eq(r:need().variant.many.landMax, 2)
+	r:setClock(75000)
+	expect.eq(r:need().variant.many.landMax, 4)
+end)
+
+-- A race of three pros in which lane A has sent `n` kubbs to lane B, due at 1 s.
+local function sentTo(n, seed)
+	local r = many(bots(3, "pro"), seed or 2)
+	local rec = r.race.rec.A
+	rec.hits, rec.sent = { "B", 1000, n }, n
+	return session.restore(r:snapshot())
+end
+-- Lane B's next throw at t or as soon as it may, short and wide of everything unless it is
+-- to throw as the action `as` does, from where it does.
+local function throwB(r, t, as)
+	local a = r:cpuNext("B")
+	a.t = math.max(t or 0, r.race.rec.B.known, a.t)
+	if as then a.launch, a.stance = as.launch, as.stance else a.launch.swivel, a.launch.speed = 0.6, 3 end
+	r.game.stamp(r, "B", a)
+	local res = r:apply(a)
+	expect.truthy(res.ok, res.why)
+	local by = {}
+	for _, e in ipairs(r.events) do by[e.kind] = e end
+	return by, r:need().variant.lanes.B, a
+end
+
+test("kubbs sent land standing in the field, clear of all that is there, and say whose they are", function()
+	local sp = MANY.RULES.spot
+	for seed = 1, 6 do
+		local r = sentTo(5, seed)
+		for i = 1, 3 do
+			local ev, v = throwB(r)
+			expect.eq(ev.land.n, i < 3 and 2 or 1)
+			expect.eq(#ev.land.kubbs, ev.land.stood)
+			expect.eq(#v.field, math.min(5, 2 * i))
+			expect.eq(v.standing, 5 + #v.field)
+			expect.eq(v.incoming, 5 - #v.field)
+			expect.eq(v.waiting[1] and v.waiting[1].n, i < 3 and 5 - #v.field or nil)
+			expect.eq(v.left, 5, "the five stand as they did")
+			expect.eq(ev.land.at, r.race.rec.B.known)
+		end
+		local g = r.lanes.B.m.game
+		for _, f in ipairs(r:need().variant.lanes.B.field) do
+			expect.eq(f.from, "A")
+			local k = g.kubbs[f.id]
+			expect.eq(k.kind, "field")
+			expect.truthy(k.pose.standing and math.abs(f.x) <= sp.x and f.y >= sp.near and f.y <= sp.far)
+			for _, o in ipairs(g:onPitch()) do
+				if o.id ~= f.id then
+					expect.truthy((o.pose.x - f.x) ^ 2 + (o.pose.y - f.y) ^ 2 >= sp.kubb ^ 2, f.id .. " clear of " .. o.id)
+				end
+			end
+			expect.truthy((g.king.pose.x - f.x) ^ 2 + (g.king.pose.y - f.y) ^ 2 >= sp.king ^ 2, "clear of the king")
+		end
+		-- the computer goes for the field first
+		expect.truthy(r:cpuNext("B").target.on:match("^a%d+$"), "a field kubb is the target")
+		expect.eq(session.restore(r:snapshot()):hash(), r:hash())
+	end
+end)
+
+test("a base kubb struck while a field kubb stands is stood up again and sends nothing", function()
+	-- a throw that takes a base kubb from the fresh pitch ...
+	local tried, seen = 0, false
+	for seed = 1, 12 do
+		local r = sentTo(1, seed)
+		-- (a copy: the race hands out the one table it keeps)
+		local a = json.decode(json.encode(r:cpuNext("B")))
+		local x = session.restore(r:snapshot())
+		a.got = 0
+		expect.truthy(x:apply(json.decode(json.encode(a))).ok)
+		if x.race.rec.B.down == 1 then
+			-- ... thrown again after a kubb has landed
+			tried = tried + 1
+			throwB(r)
+			local sent = r.race.rec.B.sent
+			local ev, v = throwB(r, nil, a)
+			if ev.early and not ev.field then
+				seen = true
+				expect.eq(v.left, 5, "stood up again")
+				expect.eq(r.race.rec.B.sent, sent, "worth nothing")
+				expect.eq(ev.attack, nil)
+				expect.eq(#ev.early.ids, 1)
+				expect.eq(v.last.early[1], ev.early.ids[1])
+				expect.eq(v.kingOpen, false)
+			end
+			if seen then break end
+		end
+	end
+	expect.truthy(tried > 0 and seen, "a base kubb was struck early")
+end)
+
+test("a full field cracks and is swept; the last crack leaves it standing; never before the grace", function()
+	local r = sentTo(40)
+	-- before the grace the kubbs over the field's room are lost
+	for _ = 1, 3 do throwB(r) end
+	local rec = r.race.rec.B
+	expect.truthy(rec.clock < MANY.RULES.grace)
+	expect.eq(MANY.fieldCount(rec), 5)
+	expect.eq(rec.cracks, 0)
+	local ev, v = throwB(r, MANY.RULES.grace)
+	expect.eq(ev.crack.by, "A")
+	expect.eq(ev.crack.cracks, 1)
+	expect.eq(ev.crack.swept, 5)
+	expect.eq(v.cracks, 1)
+	expect.eq(#v.field, 1, "swept, and the baton's second kubb landed")
+	for _ = 1, 40 do
+		if rec.out then break end
+		ev, v = throwB(r)
+		rec = r.race.rec.B
+		expect.eq(session.restore(r:snapshot()):hash(), r:hash())
+	end
+	expect.eq(rec.out, "cracked")
+	expect.eq(ev.cracked.by, "A")
+	expect.eq(ev.crack.swept, 0)
+	expect.eq(#v.field, 5)
+	expect.eq(v.by, "A")
+	expect.eq(v.place, 3)
+	expect.eq(r:need().variant.lanes.A.ko, 1)
+end)
+
+test("a lane still in has a place: fewest cracks, then fewest standing, level lanes level", function()
+	local r = many(bots(4))
+	local rec = r.race.rec
+	local function places()
+		local v = r:need().variant.lanes
+		return table.concat({ v.A.place, v.B.place, v.C.place, v.D.place }, " ")
+	end
+	expect.eq(places(), "1 1 1 1")
+	rec.A.down, rec.B.down, rec.C.cracks = 2, 2, 1
+	expect.eq(places(), "1 1 4 3")
+	rec.D.out, rec.D.outAt = "early", 5000
+	expect.eq(places(), "1 1 3 4")
+end)
+
+test("a game of the first rules is refused in words, and King Race has no number", function()
+	local r = many(bots(2))
+	expect.eq(r.opts.variantOptions.rules, MANY.rules)
+	expect.eq(r.lanes.A.opts.variantOptions.rules, MANY.rules)
+	for _, n in ipairs { false, 1, 3 } do
+		local d = json.decode(r:snapshot())
+		d.opts.variantOptions.rules = n or nil
+		local ok, why = pcall(session.restore, json.encode(d))
+		expect.eq(ok, false)
+		expect.truthy(why:find("another version of " .. MANY.name, 1, true), why)
+	end
+	local kr = session.new { mode = "match", variant = "speed", seed = 3, start = START,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = "Sam", players = { { name = "Sam" } } } } }
+	expect.eq(kr.opts.variantOptions.rules, nil)
+	expect.eq(#kr.lanes.A.m.game.ids, 10, "King Race's lanes have a pitch's ten kubbs")
 end)
 
 test("eight computers play a whole game: the last one in wins, by the rules", function()
@@ -85,7 +236,7 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 		-- (events of each action, by replaying them in order)
 	end
 	local x = session.restore(g.start)
-	local shown, throws = 0, 0
+	local shown, throws, downs = 0, 0, {}
 	for _, a in ipairs(g.log) do
 		local res = x:apply(json.decode(json.encode(a)))
 		expect.truthy(res.ok, "taken: " .. tostring(res.why))
@@ -98,13 +249,24 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 			local s = x.lanes[a.lane]
 			local lying = {}
 			for _, e in ipairs(s.m.debris.list) do lying[e.id] = true end
-			for _, k in ipairs(s.m.game:baseKubbs("B")) do
+			for _, k in ipairs(s.m.game:onPitch()) do
 				expect.truthy(not lying[k.id], a.lane .. ": " .. k.id .. " stands and lies")
 			end
+			expect.eq(#s.m.game:fieldKubbs("B"), MANY.fieldCount(x.race.rec[a.lane]))
+			-- a base kubb knocked down stays down until a clear
+			local down = {}
+			for _, id in ipairs(MANY.downList(s)) do down[id] = true end
+			local was = downs[a.lane]
+			if was and was.round == x.race.rec[a.lane].clears then
+				for id in pairs(was.down) do expect.truthy(down[id], a.lane .. ": " .. id .. " stood back up") end
+			end
+			downs[a.lane] = { round = x.race.rec[a.lane].clears, down = down }
+			-- the king is open only with all of them down
+			expect.eq(x:need().variant.lanes[a.lane].kingOpen, s.m.game:allDown("B"))
 		end
 	end
 	expect.eq(shown, throws, "every throw plays back")
-	for _, k in ipairs { "attack", "land", "cancel", "cracked" } do
+	for _, k in ipairs { "attack", "land", "cancel", "field", "crack", "cracked" } do
 		expect.truthy((seen[k] or 0) > 0, "a " .. k .. " event")
 	end
 	for _, L in ipairs(r.race.lanes) do
@@ -255,6 +417,11 @@ test("a forged record is refused on restore", function()
 	refused(function(e) e.race.rec[L].sent = e.race.rec[L].sent + 1 end, "sent is not its hits")
 	refused(function(e) e.race.rec[L].hits[#e.race.rec[L].hits + 1] = "A" end, "a hit cut short")
 	refused(function(e) e.race.rec[L].clears = nil end, "a field missing")
+	refused(function(e) e.race.rec[L].field = {} end, "a field its pitch does not show")
+	refused(function(e) e.race.rec[L].field[1] = "a99" end, "a kubb no lane has")
+	refused(function(e) e.race.rec[L].field[2] = e.race.rec[L].got + 1 end, "a kubb that never landed")
+	refused(function(e) e.lanes[L].save.game.kubbs.a6 = nil end, "a lane short of a kubb")
+	refused(function(e) e.lanes[L].save.game.kubbs.b1.kind = "field" end, "a base kubb made a field kubb")
 	expect.truthy(pcall(session.restore, json.encode(d)), "the real one restores")
 end)
 

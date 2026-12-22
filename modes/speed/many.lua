@@ -33,8 +33,9 @@ local floor, max, min, tointeger = math.floor, math.max, math.min, math.tointege
 local function int(v) return type(v) == "number" and tointeger(v) or nil end
 
 local RULES = {
-	limit = 600000,        -- 10 minutes; the pressure ends a game in about three
+	limit = 600000,        -- 10 minutes; the pressure ends a game in about four and a half
 	landMax = 2,           -- kubbs that land on one baton at most
+	landRise = 1,          -- and this many more for each step of the pressure
 	fieldMax = 5,          -- kubbs a lane's field holds: one more cracks it
 	crackSweeps = true,    -- a crack takes the lane's field kubbs away (never the last crack)
 	fieldWorth = 1,        -- what a field kubb knocked down is worth, before the pressure
@@ -47,8 +48,8 @@ local RULES = {
 	cracksOut = 3,         -- cracks that put a lane out
 	clearSend = 2,         -- kubbs a clear sends, before the pressure
 	healOnClear = 1,       -- cracks a clear heals
-	pressureFrom = 90000,  -- the pressure is 2 from here...
-	pressureStep = 60000,  -- ...and one more every this
+	pressureFrom = 45000,  -- the pressure is 2 from here...
+	pressureStep = 30000,  -- ...and one more every this
 	-- a person's kubbs go to another person this often, when one is in. 0: a rival at random.
 	-- At 0.5 (the study's) three Beginner-level people among five Beginner computers won 22% of
 	-- 50 games against an even 38%, and 37% of the kubbs that hit a person came from a person,
@@ -71,6 +72,9 @@ local function pressure(t)
 	return 2 + (t - RULES.pressureFrom) // RULES.pressureStep
 end
 MANY.pressure = pressure
+
+-- The most kubbs that land on one baton at t.
+local function landMax(t) return RULES.landMax + RULES.landRise * (pressure(t) - 1) end
 
 local function indexOf(r, L)
 	for i, x in ipairs(r.race.lanes) do if x == L then return i end end
@@ -310,6 +314,7 @@ local function untouched(e, k)
 		and type(sa) == "table" and sa.x == p.x and sa.y == p.y and sa.z == 0
 		and next(e, nil) ~= nil and e.stacked == nil and e.lean == nil
 end
+local LYING = { "x", "y", "z", "qw", "qx", "qy", "qz" }
 -- Lane L after a throw: compacted, and (`changed`) its throw set up again from its state.
 local function settle(r, L, changed)
 	local json, session = tw.web.json, tw.web.session
@@ -320,6 +325,13 @@ local function settle(r, L, changed)
 		for id, e in pairs(ex) do
 			local k = kubbs[id] or (id == "king" and d.save.game.king and { where = "pitch", pose = d.save.game.king.pose })
 			if k and untouched(e, k) then ex[id] = nil; changed = true end
+		end
+	end
+	-- what lies on the pitch (up to ten kubbs and a baton) to a micron: half the text
+	for _, e in ipairs(d.save.debris and d.save.debris.list or {}) do
+		for _, k in ipairs(LYING) do
+			local v = floor(e[k] * 1e6 + 0.5) / 1e6
+			if v ~= e[k] then e[k] = v; changed = true end
 		end
 	end
 	if changed then r:_setLane(L, session.restore(json.encode(d), nil, nil)) end
@@ -343,12 +355,12 @@ function MANY.record(r, L, t, before, a)
 	if #early > 0 then ev[#ev + 1] = { kind = "early", lane = L, t = t, ids = early } end
 	local cleared = g.phase == "over" and g.how == "king"
 	local k = max(0, r.game.progress(s) - before.progress) * RULES.baseWorth + #field * RULES.fieldWorth
-	local send = (cleared and RULES.clearSend or k) * pressure(t)
+	local send, p = cleared and RULES.clearSend or k, pressure(t)
 	local waiting = rec.got - rec.cancelled - rec.landed
-	local cancel = min(waiting, send)
+	local cancel = min(waiting, send * p)
+	send = send * p - cancel
 	if cancel > 0 then
 		rec.cancelled = rec.cancelled + cancel
-		send = send - cancel
 		ev[#ev + 1] = { kind = "cancel", lane = L, n = cancel }
 	end
 	if send > 0 and a.to ~= nil then
@@ -368,7 +380,7 @@ function MANY.record(r, L, t, before, a)
 		ev[#ev + 1] = { kind = "clear", lane = L, clears = rec.clears }
 	end
 	-- the kubbs that land, one by one: in the field while it has room, else on it, a crack
-	local n = min(rec.got - rec.cancelled - rec.landed, RULES.landMax)
+	local n = min(rec.got - rec.cancelled - rec.landed, landMax(t))
 	local changed = false
 	if n > 0 then
 		local list = arrivals(r, L)
@@ -476,7 +488,7 @@ function MANY.view(r, v)
 	if now < RULES.pressureFrom then nextP = RULES.pressureFrom
 	else nextP = RULES.pressureFrom + ((now - RULES.pressureFrom) // RULES.pressureStep + 1) * RULES.pressureStep end
 	v.many = { name = MANY.name, pressure = pressure(max(0, now)), pressureNext = nextP < rs.limit and nextP or nil,
-		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = RULES.landMax, delay = RULES.delay,
+		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = landMax(max(0, now)), delay = RULES.delay,
 		fieldMax = RULES.fieldMax, attacks = attacks }
 	local ko, lists = {}, {}
 	for _, L in ipairs(rs.lanes) do lists[L] = {} end
@@ -552,6 +564,11 @@ end
 -- standingIds, downIds, downList, pace, clockText, countdown, closeWait, knownGrace, kubbs).
 MANY.id, MANY.name, MANY.title, MANY.limit = "many", "Kubb 99", "Kubb 99", RULES.limit
 MANY.RULES = RULES
+-- Which rules these are (4.0.9): kept in a race's and a lane's variantOptions, so a game made
+-- under others is refused in words. Speed Kubb's `rev` would refuse King Race's games too.
+-- 1 (4.0.8, which wrote no number): a kubb sent stood a knocked base kubb back up. Raise it
+-- with any change to the rules or RULES that a game could meet.
+MANY.rules = 2
 -- a clear is not a finish: the lane's match is over only for the moment the race sets it up again
 function MANY.result(s)
 	local g = s.m.game
@@ -559,7 +576,7 @@ function MANY.result(s)
 	return "out"
 end
 function MANY.laneVariant(vo, L, round)
-	return { game = "many", lane = L, round = (round and round > 0) and round or nil }
+	return { game = "many", rules = MANY.rules, lane = L, round = (round and round > 0) and round or nil }
 end
 
 tw.speedMany = MANY

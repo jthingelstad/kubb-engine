@@ -175,19 +175,66 @@ late, to the same hash.
 For the hall of many pitches this is the shape, not yet the size: a whole history in the state
 grows with the race. Kubb 99, below, needs none of it.
 
-## Kubb 99 (4.0.8)
+## Kubb 99 (4.0.8, its rules made again in 4.0.9)
 
 Speed Kubb's second game (`many`; `modes/speed/many.lua`, every number in its `RULES`, the
 name in `MANY.name`): two to eight lanes, and the kubbs a lane knocks down land on its rivals.
-It is version A of the many-player design study (2026-12-21):
+It began as version A of the many-player design study (2026-12-21). In 4.0.8 a kubb sent stood
+a knocked base kubb back up, and a player could not tell a kubb sent from one of their own.
+Since 4.0.9 it lands in the lane's field:
 
-- A throw's kubbs, times the pressure, first cancel the ones waiting for its lane.
-- The rest go to one rival, landing 1.5 s later.
-- Up to two land after every baton: each stands a knocked base kubb back up, or cracks a
-  full baseline.
-- A clear heals a crack, sends two more and sets the lane's pitch up fresh, as the lane's next
-  round: a new match, with its own seed and options.
-- Three cracks, or an early king, and the lane is out. The last lane in wins.
+- **Landing.** After every baton up to two waiting kubbs land, and one more for each step of
+  the pressure, one after another. Each stands in the field, at a spot drawn from the seed
+  (`RULES.spot`): 0.7 to 3 m past the middle line, clear of the king, of every standing kubb
+  and of what lies there.
+- **Field first.** This is Kubb's own rule, by Kubb's own code: a base kubb struck while a
+  field kubb stands is stood up again where it was and is worth nothing (II.B.4a, the `early`
+  event). When the last field kubb and a base kubb fall to one baton, both count. The king is
+  open when the field and the five are down; earlier, he puts the lane out.
+- **What a kubb is worth.** One, field or base, times the pressure (x1, x2 from 45 s and one
+  more every 30 s). That first cancels the kubbs waiting for the lane, oldest first; the rest
+  go to one rival, landing 1.5 s later. A kubb that has landed is not cancelled: it is knocked
+  down.
+- **A full field.** The field holds five. One more and the lane cracks, and the crack sweeps
+  the field; the kubb that cracked it does not stand. The crack that puts a lane out leaves the
+  field as it stood. In the first 20 s a kubb over a full field is lost, and nothing cracks.
+- **A clear** (the field, the five, then the king) sends two times the pressure, heals a crack
+  and sets the lane's pitch up fresh, as the lane's next round: a new match, with its own seed
+  and options. Kubbs still waiting go on waiting.
+- Three cracks, or an early king, and the lane is out. The last lane in wins; at the limit the
+  fewest cracks, then the fewest standing, field and base, which is also a lane's `place` while
+  it is in.
+- **The computer** is Kubb's, unchanged: it goes for the field, then the five, then the king.
+
+The kubbs sent are the lane's own spares, `a6` to `a10` (`MANY.addSpares`, the definition's
+`spareKubbs`), used again once knocked down, so a lane never has a kubb it did not start
+with. A lane's record keeps which of them stand (`field`: { id, n, at, ... }, `n` the kubb's
+number among all that were cancelled or landed). Whose a kubb was is read from every lane's
+`hits` by that number when the view or an event wants it, and is never kept: a lane's state
+stays a function of its own actions.
+
+**The rules have a number of their own** (`MANY.rules`, 2). `rev` is the whole mode's, and
+raising it would refuse King Race's games. A race and its lanes keep the number in
+`variantOptions.rules`; `race.restore` refuses another ("this game was started on another
+version of Kubb 99 ..."), and a 4.0.8 engine refuses a snapshot of these rules, whose options are
+not its own. Raise it with any change that a game under way could meet.
+
+The numbers behind `RULES` (2026-12-22; eight lanes, the computer's hand throwing every lane, medians):
+
+| Lanes | Games | Length (10th to 90th) | First lane out | First full field | Fields filled a game |
+|---|---|---|---|---|---|
+| 8 Beginner | 160 | 275 s (242 to 320) | 156 s | 93 s | 13 |
+| 8 Club | 60 | 275 s (240 to 326) | 160 s | 85 s | 16 |
+| 8 Pro | 60 | 303 s (262 to 363) | 172 s | 87 s | 17 |
+| 3 Beginner "people", 5 Club | 30 | 264 s (229 to 325) | 139 s | 93 s | 15 |
+| 3 Club "people", 5 Beginner | 30 | 251 s (227 to 300) | 133 s | 79 s | 14 |
+
+No game reached the 10-minute limit. In 100 of the Beginner games three lanes counted as
+people (the target rule and the seats a person's, the throws the computer's hand): one of the
+three won 40%, against an even 38%. At a level apart they won 3% among Club computers and 93% as
+Club among Beginners, so computers fill lanes at the people's level. With 4.0.8's pressure
+(x2 from 90 s, one more every minute) and never more than two landing, most games ran to the
+limit, because the pressure strengthens the shield as well.
 
 It needs no cross events, though the lanes plainly touch. A throw carries what its sender
 knew:
@@ -220,15 +267,16 @@ An honest slow line needs two things:
 - Its news is never more than 20 s behind. A client further behind should hold its throws
   until it has caught up.
 
-Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 34 KB in 210
-measured games):
+Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 340 measured games; 4.0.8's
+were 36 KB):
 - a lane's score sheet keeps no batons (a race writes no notation);
 - a lane's attacks are one flat list;
 - the exact pose of a piece that never moved (only where it was set up) is dropped after
-  every throw, and the lane is restored from what is left.
+  every throw, and the lane is restored from what is left;
+- the pose of a kubb lying down is kept to a micrometre.
 
 The race's hooks for it (`record`, `stamp`, `actProblem`, `initRec`, `recFields`, `recProblem`,
-`liveKey`) are optional. King Race declares none, and its records and hashes are as they
+`liveKey`, and `laneProblem` since 4.0.9, which holds a record to its restored lane) are optional. King Race declares none, and its records and hashes are as they
 were.
 
 ## Seams in shared code

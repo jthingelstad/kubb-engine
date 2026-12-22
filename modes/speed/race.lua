@@ -12,6 +12,7 @@
 --            (modes/speed/many.lua): record?(race, lane, t, before, a) -> events (after the
 --            race's own record), stamp?(race, lane, a) (the race fields a throw carries),
 --            actProblem?(race, lane, a), initRec?(rec), recFields?, recProblem?(race, lane, rec),
+--            rules? (the number of its own rules, in variantOptions.rules),
 --            laneProblem?(race, lane) (a restored lane against its record),
 --            liveKey?(rec) -> two numbers (the order of lanes still in at the limit) }
 --
@@ -134,6 +135,14 @@ race.laneOptions = laneOptions
 function race.new(game, o)
 	session = tw.web.session
 	local opts = session.matchOptions(o)
+	-- (4.0.9) a game with a rules number of its own keeps it in its options; a start made
+	-- under another number is refused
+	local vo = opts.variantOptions
+	if vo.rules ~= nil then
+		local why = race.rulesProblem(game, vo.rules)
+		if why then error("newMatch: " .. why, 0) end
+	end
+	vo.rules = game.rules
 	local seats = seatsOf(opts)
 	assert(#seats >= 2 and #seats <= race.MAX_LANES, "newMatch: a race has 2 to " .. race.MAX_LANES .. " lanes")
 	local r = setmetatable({ kind = "match", game = game, opts = opts, seed = opts.seed }, Race)
@@ -251,6 +260,12 @@ function race.shapeProblem(d, game)
 	return nil
 end
 
+-- Why a game made under rules number `n` is not one `game` plays now, or nil. For a player.
+function race.rulesProblem(game, n)
+	if n == game.rules then return nil end
+	return "this game was started on another version of " .. game.name .. ", which is still changing: start a new one"
+end
+
 function race.restore(game, d, control, opts)
 	session = tw.web.session
 	local function bad(why) error("restore: " .. why, 0) end
@@ -266,6 +281,11 @@ function race.restore(game, d, control, opts)
 	local why = tw.modes.refusal(rs.id, rs.rev)
 	if why then bad(why) end
 	if rs.game ~= game.id or type(d.opts) ~= "table" then bad("not a race of this game") end
+	-- (4.0.9) a game whose rules have a number of their own, apart from the mode's rev
+	local vo = d.opts.variantOptions
+	if type(vo) ~= "table" then bad("the race's options are not its own") end
+	why = race.rulesProblem(game, vo.rules)
+	if why then bad(why) end
 	if type(d.opts) ~= "table" or d.opts.variant ~= rs.id or d.opts.game ~= rs.game or d.opts.variantRev ~= rs.rev then
 		bad("the race's options are not its own")
 	end

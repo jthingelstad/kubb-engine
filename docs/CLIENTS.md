@@ -50,6 +50,29 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.9
+
+For a client that offers Kubb 99 (King Race and Kubb need nothing). Its rules changed: a kubb
+sent to a lane now lands in that lane's field, and the field goes down before the five.
+
+- **Every member of the pitch needs 4.0.9.** 4.0.8 plays other rules under the same
+  `game = "many"`. Check the members' announced engine version, as for 4.0.8.
+- **A game kept from 4.0.8 is refused** on restore, in words for the player ("this game was started
+  on another version of Kubb 99, which is still changing: start a new one"). Drop it. Do not
+  check a 4.0.8 game's result with this engine: its log does not replay.
+- The race's `variantOptions` has a new field, `rules`, which the engine writes. Send the
+  options on as they are; leave `rules` out of a new game's.
+- **Draw `a6` to `a10`**: a lane's pitch may hold ten kubbs of `b` and `a` in play, five base
+  kubbs and up to five in the field. They are Kubb's own field kubbs in the scene and `need`.
+- `many` adds `fieldMax`; its `landMax` now rises with the pressure.
+- Each lane adds `field` [{ id, from, at, x, y }] (standing, oldest first; `from` is the lane that
+  sent it), `waiting` [{ from, n, at }] (landing next, oldest first), `standing` (field and base)
+  and `last` { field, early }. `place` is now given while a lane is in too: fewest cracks, then
+  fewest standing, level lanes sharing one.
+- Events: `field` (field kubbs a throw knocked down), `early` (base kubbs struck too early and
+  stood up again), `crack` { by, at, cracks, swept }, and `cracked` now has `by`. `land` is
+  { at, n, stood, cracked, kubbs [{ id, from, ... }] }, no longer standing base kubbs up.
+
 ## 4.0.8
 
 For a client that offers Speed Kubb's second game (working title Kubb 99; King Race needs
