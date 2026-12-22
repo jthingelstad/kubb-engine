@@ -693,3 +693,20 @@ test("a race's own options name only its lanes' players", function()
 	for _, x in ipairs(rep.refused or {}) do if x.why == "not a lane's name" then found = true end end
 	expect.truthy(found, "a name in variantOptions.players no lane has")
 end)
+
+test("nobody puts the computer out, and the api reads the lane's last throw", function()
+	local ctx = { host = "m1", teams = { A = { "m1" } }, connected = { "m1", "w9" } }
+	local r = race { seed = 8 }
+	r:setControl { lanes = { "A" }, cpu = true }
+	for _, a in ipairs { { type = "variant", act = "leave", lane = "B", t = 0 }, { type = "resign", side = "B" } } do
+		for _, from in ipairs { "w9", "m1" } do
+			local x = trust.apply(r, json.decode(json.encode(a)), { from = from, ctx = ctx, check = true })
+			expect.eq(x.ok, false, a.type .. " from " .. from)
+		end
+	end
+	expect.eq(r.race.rec.B.out, nil)
+	expect.eq(r.recording, nil)
+	expect.truthy(r:apply(personThrow(r, "A", 500, 4)).ok)
+	expect.truthy(r.recording and r.recording == r.lanes.A.recording, "the local lane's recording")
+	expect.eq(r.m, nil, "a race still has no match of its own")
+end)
