@@ -17,6 +17,23 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.12 (2026-12-22)
+
+- **Throws** as 4.0.11: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.3.
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.11 or later on every client in the game.
+- **For clients** nothing to change beyond the sync, unless a client offers Speed Kubb; see [docs/CLIENTS.md](docs/CLIENTS.md#4012).
+
+**A computer's throw in a race no longer stops the picture.** A race's `frame` worked out each
+computer's throw whole in the frame it was due, 40 ms at the middle and 270 ms at worst in a Kubb 99
+game under wasmoon on a desktop, several times that on a phone.
+
+- With `frame { slice }` it is worked out from the moment the lane's last throw is recorded, seconds
+  before it is due, a slice a frame ([docs/SESSION.md](docs/SESSION.md) "Throws worked out ahead"). The
+  frame it is due only records it. This client's own throw has its slice first.
+- Every action, its order and its hash are those of throws worked out whole: King Race's recorded
+  matches and a Kubb 99 game, at slices from one step up, and with eight throws in progress at once.
+- A race's hash writes only the lane that changed, not all eight.
+
 ## 4.0.11 (2026-12-22)
 
 - **Throws** as 4.0.10: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.3.

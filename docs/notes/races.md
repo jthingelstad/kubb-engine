@@ -140,6 +140,28 @@ with that `t` on it. A host sends it once its clock reaches `t`; `cpuPlay { now 
 computer lane up to `now` (a test plays a whole race with `now` past the limit). Since its
 `t` comes from the seed, a computer throw is checked exactly, like Kubb's.
 
+### Its throws are worked out ahead (4.0.12)
+
+A lane's next throw is known as soon as its last is recorded, so in `frame { slice }` its world is run
+then, a slice a frame (`Race:workAhead`; docs/SESSION.md "Throws worked out ahead"), and the frame it is
+due only records it.
+
+- The throw due first is worked on first. The budget is `race.AHEAD`: the client's `budgetMs`, more on
+  a longer frame, and more still when what is left would not be done in time, from what throws have
+  taken so far. Less what the frame spent recording one.
+- This client's own throw comes first: nothing is spent in the frame it is released, and in `advance`
+  only what the computer's throws need to be in time.
+- A frame records one computer's action, and more only when they are `hold` ms late. One due whose world is not done holds up those after
+  it, so their order is by `t` as ever; after `hold` ms it is run to its end in that frame.
+- A person's release, a mark and the close wait for nothing: every computer's action due before them is
+  recorded first, whole if need be, as an unsliced frame does. So the slices never change the log.
+- A computer's lane keeps its text for the snapshot until its next action (`Race:_touched`), so a hash
+  writes one lane. Anything new that changes a computer's lane must call it.
+
+The snapshot of eight lanes in Kubb 99 is at most 47.6 KB of the pitch's 64 in some 500 games. The
+largest lane seen is 5.8 KB and the largest race record 7.7 KB, so eight of the largest lanes at once
+would still be 55 KB.
+
 ## Snapshots, rebuild and replay
 
 The race's snapshot is one JSON: `{ v, engine, opts, throws, race, lanes = { A = <the lane
