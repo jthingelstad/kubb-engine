@@ -347,7 +347,8 @@ function Race:_record(L, t, before)
 	end
 	local res = self.game.result(s)
 	if res == "finish" then
-		local hit = last.hit or contact
+		-- the moment the king was first struck (the baton's first hit may be on debris)
+		local hit = last.king or last.hit or contact
 		rec.finish = t * 1000 + floor(hit * 1e6 + 0.5)
 		rec.time = t + roundMs(hit)
 		ev[#ev + 1] = { kind = "finish", lane = L, t = rec.time }
