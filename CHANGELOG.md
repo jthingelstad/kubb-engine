@@ -16,6 +16,28 @@ Each release opens with three lines:
 The notes under them are the release notes as they were written at the time. The date is
 the tagged commit's.
 
+## 3.2.2 (2026-12-22)
+
+- **Throws** as 3.2.1: no golden hash moved.
+- **Shares a match with** 3.2.x. The one throw it plays differently is one that stopped the match
+  on 3.2.1.
+- **For clients** nothing to change beyond the sync; see [docs/CLIENTS.md](docs/CLIENTS.md#322).
+
+**A thrown kubb could stop the match.** A kubb thrown onto the baseline beside a standing
+baseline kubb is judged with the round, and only then is the baseline kubb stood back up and
+the thrown one moved clear of it, a few centimetres. That could move it past the line, to
+where neither of its ends stands in bounds. Raised by hand, the defender was asked to raise a
+kubb with no end to raise it on, and a resignation waited for a turn that never came. Raised
+automatically, the throw failed with "cannot be raised in bounds".
+
+- A kubb judged in stays in: when the nearest clear spot is one it cannot be raised from, it is
+  moved to the nearest clear spot where it can be. If there is none in reach it stays where it
+  was judged. A throw that worked is not touched: the same place, the same hash.
+- A match saved stuck by an earlier release has a way out: a resignation by either side ends it
+  at once. The side not throwing resigns on a turn of its own, as the notation asks.
+- Recorded games that stuck are fixtures (`tests/fixtures/stuck-raise.json`), and a seeded test
+  throws kubbs along the baseline and asks for a legal action after each.
+
 ## 3.2.1 (2026-12-20)
 
 - **Throws** as 3.2.0: no golden hash moved.
