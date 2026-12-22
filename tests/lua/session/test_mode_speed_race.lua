@@ -710,3 +710,29 @@ test("nobody puts the computer out, and the api reads the lane's last throw", fu
 	expect.truthy(r.recording and r.recording == r.lanes.A.recording, "the local lane's recording")
 	expect.eq(r.m, nil, "a race still has no match of its own")
 end)
+
+test("a sliced job keeps the race's view; late computer actions keep their stamps; default sides", function()
+	local r = race { seed = 51, cpuA = true, A = { level = "club" }, B = { level = "beginner" } }
+	expect.eq(json.encode(r:copyView()), json.encode(r:view()))
+	expect.truthy(r:copyView().lanes or (r:copyView().variant and r:copyView().variant.lanes), "the race's lanes, not one lane's")
+	-- the computer in both lanes, lane B's actions all sent 10 s after their time
+	local start = r:snapshot()
+	local log = {}
+	for _, st in ipairs(r:cpuPlay {}.steps) do log[#log + 1] = { a = st.a, from = "m1" } end
+	expect.eq(r.race.phase, "over")
+	local started = 1700000000000
+	local go = started + 3000
+	local stamped = {}
+	for i, e in ipairs(log) do
+		local late = e.a.lane == "B" and 10000 or 150
+		stamped[i] = { a = e.a, from = e.from, ts = go + (e.a.t or 0) + late }
+	end
+	local f = tw.web.badgefacts.ofMode { start = start, log = stamped, snap = r:snapshot(), verify = true, started = started }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.eq(f.stamped, true)
+	-- a race that lists its players keeps newMatch's default sides, and the name check takes them
+	local q = session.new { mode = "match", variant = "speed", seed = 3, start = START,
+		variantOptions = { players = { { name = "Alex" }, { name = "Sam" }, { name = "Kim" } } } }
+	local rep = tw.web.namecheck.snapshot(q:snapshot())
+	for _, x in ipairs(rep.refused or {}) do expect.truthy(x.why ~= "not a lane's name", tostring(x.text)) end
+end)

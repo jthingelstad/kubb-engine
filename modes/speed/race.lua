@@ -1014,6 +1014,11 @@ end
 -- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
 -- nil and stamped = true when every action had its stamp and passed (a missing stamp is
 -- never a pass).
+-- The race's whole view, copied (the api keeps it while a sliced throw is in flight).
+function Race:copyView()
+	return json.decode(json.encode(self:view()))
+end
+
 function Race:stampsProblem(log, started)
 	if type(started) ~= "number" then return nil, false end
 	local go = started + self.game.countdown
@@ -1022,7 +1027,9 @@ function Race:stampsProblem(log, started)
 		local a = type(e) == "table" and e.a
 		if type(e.ts) ~= "number" then
 			all = false
-		elseif type(a) == "table" then
+		elseif type(a) == "table" and not (a.lane ~= nil and self.lanes[a.lane] and self:laneCpu(a.lane)) then
+			-- a computer lane's t is drawn from the seed and checked exactly, not read off a
+			-- clock: a host back from a pause sends overdue ones late, rightly
 			local why = race.stampProblem(a, e.ts, go)
 			if why then return why, false, i end
 		end

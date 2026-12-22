@@ -574,10 +574,13 @@ local function checkSnapshot(rep, d, from)
 		local function held(text, where)
 			if text ~= nil and not laneNames[tostring(text)] then refuse(rep, prefix .. where, text, "name", "not a lane's name") end
 		end
+		-- (the sides' names may also be the engine's own defaults: a race listing its players
+		-- in variantOptions keeps the sides newMatch makes)
+		local function heldSide(text, where) if not nc.isDefault(text) then held(text, where) end end
 		for _, side in ipairs { "A", "B" } do
 			local t = list(list(ro.teams)[side])
-			held(t.name, "opts.teams." .. side .. ".name")
-			for i, p in ipairs(list(t.players)) do held(list(p).name, "opts.teams." .. side .. ".players[" .. (i - 1) .. "].name") end
+			heldSide(t.name, "opts.teams." .. side .. ".name")
+			for i, p in ipairs(list(t.players)) do heldSide(list(p).name, "opts.teams." .. side .. ".players[" .. (i - 1) .. "].name") end
 		end
 		for i, p in ipairs(list(list(ro.variantOptions).players)) do
 			held(list(p).name, "opts.variantOptions.players[" .. (i - 1) .. "].name")
