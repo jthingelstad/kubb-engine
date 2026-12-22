@@ -828,9 +828,15 @@ end
 
 -- A lane's last throw at shown time t (lane absent: this client's).
 function Race:showAt(t, L)
-	local s = self.lanes[L or self.mine or self.race.lanes[1]]
-	return s and s:showAt(t)
+	local K = L or self.mine or self.race.lanes[1]
+	local s = self.lanes[K]
+	local r = s and s:showAt(t)
+	if type(r) == "table" then r.lane = K end
+	return r
 end
+
+-- The session that draws lane L's throws (session/projection fits its camera to them).
+function Race:laneSession(L) return self.lanes[L] end
 
 -- ---------- what a client is shown ----------
 
