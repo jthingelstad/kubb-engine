@@ -164,8 +164,49 @@ next lane's baseline 1.5 s later, and plays its log in other orders, one with a 
 late, to the same hash.
 
 For the hall of many pitches this is the shape, not yet the size: a whole history in the state
-grows with the race. The next step there is to keep only what can still be rewound: a lane's
-state at the slowest other lane's clock plus the delay, and its actions since.
+grows with the race. Kubb 99, below, needs none of it.
+
+## Kubb 99 (4.0.7)
+
+Speed Kubb's second game (`many`; `modes/speed/many.lua`, every number in its `RULES`, the
+name in `MANY.name`): two to eight lanes, and the kubbs a lane knocks down land on its rivals.
+It is version A of the many-player design study (2026-12-21):
+
+- A throw's kubbs, times the pressure, first cancel the ones waiting for its lane.
+- The rest go to one rival, landing 1.5 s later.
+- Up to two land after every baton: each stands a knocked base kubb back up, or cracks a
+  full baseline.
+- A clear heals a crack, sends two more and sets the lane's pitch up fresh, as the lane's next
+  round: a new match, with its own seed and options.
+- Three cracks, or an early king, and the lane is out. The last lane in wins.
+
+It needs no cross events, though the lanes plainly touch. A throw carries what its sender
+knew:
+
+- `to`, the rival, drawn from the seed among the lanes it saw still in;
+- `got`, every kubb sent to its lane that it had seen arrive by its time.
+
+What lands on a lane is then a function of that lane's own actions, so lanes commute as in
+King Race: every order of the log gives one state, nothing is rewound, and no history is kept.
+
+A sender who saw a lane go out late may still send to it (those kubbs are lost). A lane
+whose news came late lands those kubbs on a later baton. Neither breaks agreement, because
+the log decides both.
+
+Whether every `got` was honest (never more than had been sent by then) is a function of the
+whole log, `MANY.gotProblem`, for the end check. A client never refuses on it: its news can
+be late.
+
+Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 48 KB in
+measured games):
+- a lane's score sheet keeps no batons (a race writes no notation);
+- a lane's attacks are one flat list;
+- the exact pose of a piece that never moved (only where it was set up) is dropped after
+  every throw, and the lane is restored from what is left.
+
+The race's hooks for it (`record`, `stamp`, `actProblem`, `initRec`, `recFields`, `recProblem`,
+`liveKey`) are optional. King Race declares none, and its records and hashes are as they
+were.
 
 ## Seams in shared code
 
