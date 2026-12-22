@@ -50,6 +50,19 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.6
+
+For a client that plays a race:
+
+- `frame` returns `hashes` beside `actions`: `hashes[i]` is the race's hash just after
+  `actions[i]` (what `hash` would say then). Send each action with its own hash, not the hash
+  after the frame. A sliced throw's entry is `false`; its hash is the `hash` of the `advance` or
+  `finish` that completes it.
+- `setControl { me }` with a `me` that owns no seat (a watcher, a host who is not racing) gives no
+  lane: `need().kind` is "wait" and `frame` makes no throw. Give `sides = {}` or leave it; either works.
+  A `me` finds its lane by the seats' `key`, so a race whose seats have no keys must leave `me`
+  out: with a `me` it used to throw for the first person's lane and now throws for nobody.
+
 ## 4.0.5
 
 Nothing to change. `modeFacts` gives `result`, `how`, `resigned` and `vsBot` on every seat of every

@@ -193,7 +193,8 @@ that asks the definition and names no mode:
 - `setClock(ms since GO)` as the clock runs, or `now` on each frame.
 - `frame { dt, now, ... }`: the local lane aims and throws as in Kubb; the result has
   `actions`, every action this frame made (its throw, the computer's lanes' throws on the host,
-  a `mark`, the host's `close`), already applied here: send each, in order.
+  a `mark`, the host's `close`), already applied here: send each, in order, with its own hash
+  from `hashes` (4.0.6), the race's hash just after it.
 - `apply(a)` for every action that comes from the pitch; `need()` is the local lane's throw
   (`lane` names it), `wait` while its lane is done or not yet allowed, `over` at the end;
   `need().variant` is the race's view (MODES.md "Speed Kubb", with `lane`, `leader`,
