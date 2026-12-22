@@ -106,6 +106,15 @@ lane actions after the close cannot change the winner the close settled.
   the other way: no later than its stamp's time since GO plus the allowance, so the host
   (who is a player too) cannot close at once and cut off a finish still on its way. The computer's `t` is not a clock
   reading at all: it is drawn from the seed (below), so every client checks it exactly.
+- **Late throws, reported (4.0.8).** A throw past the allowance was a refusal, and it voided
+  the race for both racers. Late is unproven, not forged. With `lateness`, `stampsProblem`
+  goes through the whole log and reports each person's lane: its worst lateness, how many
+  throws were over 2 s, and its last throw's. It refuses only what is not about lateness (no
+  `t`, a close from the future). `Race:sameWinnerLate` moves each finish back by its last
+  throw's lateness past the allowance and says whether the same lane still wins. A lane still
+  racing when it was decided counts as one that could have finished in the time added,
+  unless its clock had already passed the moved finish. The limits (20 s, a seat's own clock,
+  a race the late throw alone took) are the check's.
 
 ## When the race is over
 
@@ -199,27 +208,17 @@ peer's trust check, a replay's and `badgefacts` verify). An honest `got` always 
 a client counts only kubbs whose sender's action it has, and the log has that action earlier.
 A throw that names no rival while another lane is still in is refused the same way.
 
-**A known limit: `got` has no lower bound.** A sender can claim not to have heard of kubbs
-that were sent to it, and they then land on a later baton or never, if the lane clears or goes
-out first. Nothing checks it, because a slow line is honest: news can arrive late, and the
-engine cannot tell a late line from one that hides kubbs.
-
-The lower bound to add at the end check (replay and `badgefacts` verify, never a live
-refusal):
-- A throw at t counts every kubb due at or before t − LAG whose sender's action is before it
-  in the log.
-- LAG would be about 10 s, the pitch's own idea of a line too slow to play on.
-- A throw short of that would mark the replay `outOfBounds` (no badges), never change the
-  game.
+**`got`'s lower bound, at the end only (4.0.8).** A replay (`Race:raceCheck(a, true)`, so
+`modeFacts` with verify too) also holds a throw's `got` to every kubb due `RULES.lag`
+(20 s, the late limit for a stamp) before its `t` whose sender's throw is earlier in the log.
+A sender cannot claim not to have heard of them. A live peer never asks it, because a slow
+line is honest while it plays.
 
 An honest slow line needs two things:
 - Its client applies every action the pitch has sent it before it stamps a throw, as the web
   does since its fix for sliced throws.
-- Its news is never more than LAG behind. A client further behind than that should hold its
-  throws until it has caught up.
-
-The open question is LAG, which needs the pitch server's lag figures. It is left for the next
-version.
+- Its news is never more than 20 s behind. A client further behind should hold its throws
+  until it has caught up.
 
 Eight lanes fit the pitch's 64 KB snapshot with room to spare (at most about 34 KB in 210
 measured games):

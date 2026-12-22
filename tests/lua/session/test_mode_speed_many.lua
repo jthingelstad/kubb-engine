@@ -372,3 +372,96 @@ test("at the limit lanes still in rank and tie on cracks, then kubbs down", func
 	expect.eq(r:_order()[1], "B", "more kubbs down: fewer standing")
 	expect.eq(r:_tie(r:_order()), false)
 end)
+
+test("at the end a got is no less than the kubbs due 20 s before; a live peer never asks", function()
+	-- a host that plays its computers, but has lane C claim never to hear of a kubb
+	local x = many(bots(8), 3)
+	local start = x:snapshot()
+	local log, at = {}, nil
+	for _ = 1, 2000 do
+		local best
+		for _, L in ipairs(x.race.lanes) do
+			local a = x:cpuNext(L)
+			if a and (not best or a.t < best.t) then best = a end
+		end
+		if not best then break end
+		if best.type == "throw" and best.lane == "C" then
+			best.got = x.race.rec.C.got
+			if MANY.dueTo(x, "C", best.t - MANY.RULES.lag) > best.got then
+				at = #log + 1
+				expect.truthy(x:raceCheck(best).ok, "a live peer takes it")
+				local r = x:raceCheck(best, true)
+				expect.eq(r.ok, false, "the end check does not")
+				expect.truthy(r.why:find("20 s"), r.why)
+			end
+		end
+		log[#log + 1] = { a = best, from = "host" }
+		expect.truthy(x:apply(best).ok, "a live peer applies it")
+		if at then break end
+	end
+	expect.truthy(at, "lane C fell 20 s behind its kubbs")
+	local info = tw.web.replay.new { start = start, log = log, checkCpu = true }:finish()
+	expect.truthy(info.forged, "the replay marks it")
+	expect.eq(info.forgedAt, at - 1) -- counted from 0
+	expect.truthy(info.forgedWhy:find("20 s"), info.forgedWhy)
+end)
+
+-- One person and three computers; the person leaves at 1 s, so only computers are left.
+local function aloneWithComputers(game)
+	local p = { { name = "Alex" } }
+	for i = 2, 4 do p[i] = { name = "Bot " .. i, level = "beginner", cpu = true } end
+	local r = session.new { mode = "match", variant = "speed", scene = "speedway", seed = 21, start = START,
+		game = game,
+		teams = { A = { name = "Alex", players = { { name = "Alex" } } }, B = { name = p[2].name, players = { { name = p[2].name } } } },
+		variantOptions = { players = p } }
+	r:setControl { lanes = { "A" }, cpu = true }
+	return r
+end
+
+test("once every person is out the rest plays at once, in slices or not, to one log and hash", function()
+	for _, game in ipairs { "many", "kingrace" } do
+		local r = aloneWithComputers(game ~= "kingrace" and game or nil)
+		expect.eq(r:need().variant.computersOnly, nil, game .. ": a person is racing")
+		r:cpuPlay { now = 1000 }
+		expect.truthy(r:apply { type = "variant", act = "leave", lane = "A", t = 1000 }.ok)
+		expect.eq(r:need().variant.computersOnly, true, game .. ": only computers are left")
+		local mid = r:snapshot()
+		local final = r.race.limit + r.game.closeWait
+		local function run(slice)
+			local x = session.restore(mid)
+			x:setControl { lanes = { "A" }, cpu = true }
+			local acts, now = {}, 1000
+			repeat
+				now = math.min(final, now + slice)
+				x:setClock(now)
+				for _, st in ipairs(x:cpuPlay { now = now }.steps) do acts[#acts + 1] = json.encode(st.a) end
+			until x.race.phase == "over" or now >= final
+			return acts, x
+		end
+		local once, a = run(final)
+		local tens = run(10000)
+		local live, c = run(250)
+		expect.eq(a.race.phase, "over", game .. ": over")
+		expect.eq(c.race.phase, "over")
+		-- every computer action the same, in the same order; the close's t is the slice's
+		-- clock, as a live host's is its frame's
+		local function noClose(list)
+			local out = {}
+			for _, s in ipairs(list) do if not s:find('"close"') then out[#out + 1] = s end end
+			return out
+		end
+		expect.eq(table.concat(noClose(once), "\n"), table.concat(noClose(live), "\n"), game .. ": at once = live")
+		expect.eq(table.concat(noClose(tens), "\n"), table.concat(noClose(live), "\n"), game .. ": slices = live")
+		expect.eq(a.race.winner, c.race.winner)
+		expect.eq(a.race.how, c.race.how)
+		-- the same final state when the close comes at the same moment
+		local x1, x2 = session.restore(mid), session.restore(mid)
+		for _, s in ipairs(once) do x1:apply(json.decode(s)) end
+		for _, s in ipairs(live) do
+			local b = json.decode(s)
+			if b.act == "close" then b = json.decode(once[#once]) end
+			x2:apply(b)
+		end
+		expect.eq(x1:hash(), x2:hash(), game .. ": one final hash")
+	end
+end)

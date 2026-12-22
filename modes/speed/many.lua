@@ -41,6 +41,10 @@ local RULES = {
 	-- against 28% at random; at 0 they won 33% of 60 (2026-12-22).
 	preferPeople = 0,
 	sheetKeep = 0,         -- batons a lane's score sheet keeps (it is never written out)
+	-- the end check's lower bound on `got`: a throw counts every kubb due this long before it
+	-- whose sender's throw is earlier in the log (a news line slower than this is too slow to
+	-- play on; the late limit for a throw's stamp is the same 20 s)
+	lag = 20000,
 	TARGET_PURPOSE = 9,    -- mix(seed, 9, lane * 4096 + batons): the rival drawn
 }
 
@@ -300,9 +304,15 @@ end
 -- than had been sent to its lane by its time in the race as it stands. A client counts only
 -- kubbs whose sender's action it has, and the log has that action before this one, so an
 -- honest `got` always passes, in the log's order; an invented one does not.
-function MANY.checkProblem(r, L, a)
+-- (4.0.8) At the end (`ending`: a replay, never a live peer) it is also no less than every
+-- kubb due RULES.lag before the throw: a sender who claims not to have heard of them.
+function MANY.checkProblem(r, L, a, ending)
 	local got = int(a.got)
 	if got and got > dueTo(r, L, a.t) then return "got: more kubbs than were sent to the lane" end
+	local t = int(a.t)
+	if ending and got and t and got < dueTo(r, L, t - RULES.lag) then
+		return "got: kubbs due " .. (RULES.lag // 1000) .. " s before the throw not counted"
+	end
 	return nil
 end
 

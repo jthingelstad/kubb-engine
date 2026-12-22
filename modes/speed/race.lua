@@ -33,6 +33,7 @@ race.MAX_LANES = #race.LETTERS
 race.PACE_PURPOSE = 7 -- mix(seed, 7, lane * 4096 + throws): the computer's time to aim and swing
 race.LANE_PURPOSE = 8 -- mix(seed, 8, lane): a lane's own seed
 race.ALLOWANCE = 2000 -- ms a lane action's t may be before its stamp's time since GO
+race.OLDER = "a throw older than its message"
 
 local function copy(v)
 	if type(v) ~= "table" then return v end
@@ -987,6 +988,17 @@ function Race:raceView()
 			v.lanes[L].nextAt = nx and nx.type == "throw" and nx.t or nil
 		end
 	end
+	-- (4.0.8) every person is done and computers are still racing: a client that throws for
+	-- the computer may play the rest at once (docs/CLIENTS.md "4.0.8": cpuPlay in slices)
+	if rs.phase ~= "over" then
+		local people, peopleIn, cpuIn = 0, 0, 0
+		for _, L in ipairs(rs.lanes) do
+			local cpu, d = self:laneCpu(L), done(rs.rec[L])
+			if not cpu then people = people + 1 end
+			if not d then if cpu then cpuIn = cpuIn + 1 else peopleIn = peopleIn + 1 end end
+		end
+		if people > 0 and peopleIn == 0 and cpuIn > 0 then v.computersOnly = true end
+	end
 	if self.game.view then self.game.view(self, v) end
 	v.id, v.rev, v.name = rs.id, rs.rev, tw.modes.get(rs.id).name
 	return v
@@ -1076,12 +1088,14 @@ function Race:raceSender(a, from, ctx, hosts)
 end
 
 -- The live check: a computer lane's action must be exactly its own.
-function Race:raceCheck(a)
+-- `ending`: the check at the end (a replay), which may hold an action to more than a live
+-- peer can (4.0.8: Kubb 99's lower bound on `got`).
+function Race:raceCheck(a, ending)
 	if type(a) ~= "table" then return { ok = false, why = "not an action" } end
 	local L = a.lane
 	-- (4.0.8) a game's own check of what a throw says it knew (modes/speed/many.lua: `got`)
 	if L and self.lanes[L] and a.type == "throw" and self.game.checkProblem and not self:_laneProblem(a) then
-		local why = self.game.checkProblem(self, L, a)
+		local why = self.game.checkProblem(self, L, a, ending == true)
 		if why then return { ok = false, computer = self:laneCpu(L) or nil, why = why } end
 	end
 	if L and self.lanes[L] and self:laneCpu(L) and (a.type == "throw" or a.act == "mark") then
@@ -1121,7 +1135,7 @@ function race.stampProblem(a, ts, go)
 	local t = int(a.t)
 	if not t then return "no time" end
 	if type(ts) ~= "number" or type(go) ~= "number" then return nil end
-	if t < (ts - go) - race.ALLOWANCE then return "a throw older than its message" end
+	if t < (ts - go) - race.ALLOWANCE then return race.OLDER end
 	-- the host closes no sooner than its own clock says: a close from the future would cut
 	-- off a finish still on its way
 	if a.act == "close" and t > (ts - go) + race.ALLOWANCE then return "a close later than its message" end
@@ -1164,11 +1178,16 @@ end
 -- Every logged action held to its stamp (race.stampProblem): log = [{ a, ts }], started =
 -- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
 -- nil and stamped = true when every action had its stamp and passed (a missing stamp is
--- never a pass).
-function Race:stampsProblem(log, started)
-	if type(started) ~= "number" then return nil, false end
+-- never a pass), and (4.0.8) how late each lane's actions were: late[L] = { most, over,
+-- last }, ms its stamp was after its t at worst, how many were over race.ALLOWANCE, and its
+-- last throw's (a person's lanes only; ms from the stamps, never below 0).
+-- `report`: lateness is reported, never a refusal (the check holds its own limits); without
+-- it a throw over the allowance is refused, as before.
+function Race:stampsProblem(log, started, report)
+	local late = {}
+	if type(started) ~= "number" then return nil, false, nil, late end
 	local go = started + self.game.countdown
-	local all = true
+	local all, over = true, false
 	for i, e in ipairs(type(log) == "table" and log or {}) do
 		local a = type(e) == "table" and e.a
 		if type(e.ts) ~= "number" then
@@ -1177,10 +1196,51 @@ function Race:stampsProblem(log, started)
 			-- a computer lane's t is drawn from the seed and checked exactly, not read off a
 			-- clock: a host back from a pause sends overdue ones late, rightly
 			local why = race.stampProblem(a, e.ts, go)
-			if why then return why, false, i end
+			local t = int(a.t)
+			if a.lane ~= nil and self.lanes[a.lane] and t then
+				local by = max(0, floor(e.ts - go - t))
+				local x = late[a.lane] or { most = 0, over = 0 }
+				late[a.lane] = x
+				if by > x.most then x.most = by end
+				if by > race.ALLOWANCE then x.over, over = x.over + 1, true end
+				if a.type == "throw" then x.last = by end
+			end
+			if why and not (report and why == race.OLDER) then return why, false, i, late end
 		end
 	end
-	return nil, all
+	return nil, all and not over, nil, late
+end
+
+-- (4.0.8) Whether the same lane wins once each lane's finish is moved back by whatever its
+-- last throw was late beyond race.ALLOWANCE (late: stampsProblem's). A lane still racing
+-- when the race was decided could have finished in the time added, unless its clock had
+-- gone past the moved finish. True when nothing moves; nil while the race is not over.
+function Race:sameWinnerLate(late)
+	local rs = self.race
+	if rs.phase ~= "over" then return nil end
+	local function excess(L)
+		local x = late and late[L]
+		return x and x.last and max(0, x.last - race.ALLOWANCE) or 0
+	end
+	local W = rs.winner
+	if not W then
+		for _, L in ipairs(rs.lanes) do if excess(L) > 0 then return false end end
+		return true
+	end
+	local w = rs.rec[W]
+	if not w.finish then return true end -- won by being in last, or by kubbs at the limit
+	local Fw = floor(w.finish / 1000) + excess(W)
+	for _, L in ipairs(rs.lanes) do
+		local rec = rs.rec[L]
+		if L ~= W then
+			if rec.finish then
+				if floor(rec.finish / 1000) + excess(L) <= Fw then return false end
+			elseif not rec.out and rec.clock < Fw then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 tw.speedRace = race
