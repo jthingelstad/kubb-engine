@@ -1,5 +1,6 @@
-// Games recorded where the last throw left a kubb that could not be raised, under wasmoon (the
-// reference platform): a kubb laid beside a baseline kubb, judged in, then moved clear of the
+// Made-up games whose last throw left a kubb that could not be raised, under wasmoon (the
+// reference platform). A program threw them, both sides, from seeded launches at the baseline;
+// no person's match is among them. The fault: a kubb laid beside a baseline kubb, judged in, then moved clear of the
 // baseline kubb put back to where neither end stood in bounds (core/match clearPutBack). With
 // raising automatic that throw was an error; by hand nobody had a legal action. The log holds
 // the throws; the raises between them are the side's own choice. tests/lua/session/
@@ -33,9 +34,9 @@ function raiseAll(what) {
   return need;
 }
 
-for (const { recorded, seed, log } of games) {
+for (const { found, seed, log } of games) {
   for (const raising of ['auto', 'hand']) {
-    test(`recorded on ${recorded}, seed ${seed}, raising ${raising}: the match goes on`, () => {
+    test(`found on ${found}, seed ${seed}, raising ${raising}: the match goes on`, () => {
       begin(seed, raising);
       log.forEach((a, i) => {
         const need = raiseAll(`before throw ${i}`);
@@ -58,7 +59,7 @@ test('a saved match already stuck ends when either side resigns, in a file the n
   for (const a of games[0].log) assert.ok(engine.call('apply', a).ok);
   const stuck = JSON.parse(engine.text('snapshot'));
   const { kubb } = engine.call('need');
-  // where the release that recorded it left the kubb: past the line, across the pitch
+  // where the release it was found on left the kubb: past the line, across the pitch
   Object.assign(stuck.save.game.kubbs[kubb].pose, { y: 8.2, angle: 0 });
   for (const side of ['A', 'B']) {
     engine.call('restore', { snap: JSON.stringify(stuck) });
