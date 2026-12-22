@@ -73,7 +73,6 @@ for _, x in ipairs(list) do
 		d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
 		local lu = lobby.lineup(d, MEMBERS)
 		local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
-		setup.maxTurns = 18   -- nine innings each; a mode with no such end stops here, in CI's time
 		local a = session.newFromSetup(setup)
 		local start = a:snapshot()
 		local b = session.restore(start, nil, { strict = true, names = "check" })
@@ -97,7 +96,7 @@ for _, x in ipairs(list) do
 			expect.eq(o:hash(), s:hash())
 			n = n + 1
 			log[n] = { a = act, h = s:hash(), from = ID[side] }
-			assert(n < 600, "the match does not end")
+			assert(n < 1500, "the match does not end")
 		end
 		while a.phase ~= "over" do
 			local need = a:need()
@@ -120,7 +119,7 @@ for _, x in ipairs(list) do
 					send(need.side, act)
 				else
 					acts = 0
-					send(need.side, dial(s, n % 5 > 2), true)
+					send(need.side, dial(s, n % 3 == 2), true)
 				end
 			end
 		end

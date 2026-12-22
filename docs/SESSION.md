@@ -1854,7 +1854,7 @@ What a throw did, for the renderer and for a replay:
             restCm, restText, restX, restY,
             verdicts { power, release, steady, side?, powerV, releaseV, sideV? }, back, stop,
             arrival? { att, turn },          // 1.8.0: how a baton met the first piece it touched
-            blast? { t, x, y, r }, shieldHit? { t, x, y, z, id },   // 4.0.0: a game mode's throw
+            blast? { t, x, y, r }, shieldHit? { t, x, y, z, id },   // 4.0.2: a game mode's throw
             ruling { text, short, code, n, parts [{ code, n }], winner } },  // matches
   timeline {
     firstContact { t, x, y, z, with }, firstHit { t, x, y, z, with },

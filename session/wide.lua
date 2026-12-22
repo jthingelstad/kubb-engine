@@ -257,7 +257,7 @@ local function minimap(side, m)
 	return o
 end
 
--- What a game mode shows (need().variant, 4.0.0), turned to side `to`'s frame ("world": Team
+-- What a game mode shows (need().variant, 4.0.2), turned to side `to`'s frame ("world": Team
 -- A's): a view that says its `frame` has every place in it turned, x, y and a rectangle's
 -- x0, y0, x1, y1 (frame.turned). One that says none has no places.
 local function modeView(v, to)

@@ -50,6 +50,13 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.2
+
+For a client that offers game modes. Where `need().variant` has a `frame`, its places are in that
+frame, the items'; a mode's action sends the same `frame` with its `x` and `y`. A recording's
+`result.blast` and `result.shieldHit` say where and when to draw them, in the recording's frame
+(docs/SESSION.md). Nothing to do for a match without a mode.
+
 ## 4.0.1
 
 For a client that offers game modes. A mode in `modes` may list `games`; name one in `game` beside

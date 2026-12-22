@@ -996,7 +996,7 @@ function throw.prepare(s, setup)
 	s.lastBlocker = nil
 	if setup.surface then s.surface = setup.surface end
 	s.side = setup.side
-	-- (4.0.0) a game mode may give one throw a gravity of its own, and more
+	-- (4.0.2) a game mode may give one throw a gravity of its own, and more
 	-- (core/world.new's `special`); any other throw has the scene's and none
 	s.law = setup.law or tw.scenes.get(s.scene).law
 	s.special = setup.special
@@ -1791,7 +1791,7 @@ function throw.fire(s, L, how, info)
 			distance = distance, landX = ex, landY = ey,
 			restCm = restCm, restText = restText, restX = restX, restY = restY,
 			back = info.back, stop = info.stop, arrival = arrival,
-			-- (4.0.0) a mode's throw (core/world.new's `special`): where and when it went off,
+			-- (4.0.2) a mode's throw (core/world.new's `special`): where and when it went off,
 			-- and the shielded kubb that stopped it
 			blast = res.blast, shieldHit = res.shieldHit,
 		},
