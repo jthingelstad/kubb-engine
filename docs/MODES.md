@@ -115,6 +115,9 @@ held to (absent: all); a race of one level is the same for every player.
   `started`, the start's. An action that does not fit is `{ ok: false, step: "stamps" }`; when all
   fit the answer has `stamped: true`, and when a stamp is missing it has no `stamped`. A game
   of turns ignores them.
+- `modeFacts` and `replayLoad` with `oneDevice: true` (4.0.14): one device played every seat and
+  kept the log, a game at Home. Kubb 99's throws are then held to what that device knew
+  ([races.md](notes/races.md) "Kubb 99"). Every other game ignores it. Never for a pitch's game.
 
 ## Preview revisions
 
