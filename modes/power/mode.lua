@@ -82,7 +82,19 @@ local function act(s, a)
 		local x, y = frame.point((a.frame == "A" or a.frame == "world") and "A" or a.frame == "B" and "B" or g.attacker, a.x, a.y)
 		a = { act = a.act, move = a.move, x = x, y = y }
 	end
-	return power.buy(g, a)
+	local judged = g.judgment
+	local ok, why = power.buy(g, a)
+	-- a heal may end a round of throwing in, and its judgment moves kubbs with no throw to carry
+	-- them: as after a throw (core/match.carryDebris), none keeps the height it lay at
+	local j = g.judgment
+	if ok and j and j ~= judged then
+		local d = s.m.debris
+		for _, list in ipairs { j.lifted or {}, j.loweredIds or {} } do
+			for _, id in ipairs(list) do d.exact[id] = nil end
+		end
+		d.settle = true
+	end
+	return ok, why
 end
 
 local function cpu(s, rng)
