@@ -2121,6 +2121,13 @@ end
 function session.renameIds(start, renamed)
 	local a, b = session.restore(start), session.restore(renamed)
 	local ids = {}
+	-- (4.0.3) a race's players are in its lanes, each a match of its own
+	if not a.m and a.race and b.race then
+		for _, L in ipairs(a.race.lanes) do
+			for id, to in pairs(session.renameIds(a.lanes[L]:snapshot(), b.lanes[L]:snapshot())) do ids[id] = to end
+		end
+		return ids
+	end
 	for _, side in ipairs { "A", "B" } do
 		local pa, pb = a.m.game.teams[side].players, b.m.game.teams[side].players
 		assert(#pa == #pb, "renameIds: side " .. side .. " has other players")
