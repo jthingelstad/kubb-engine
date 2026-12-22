@@ -826,3 +826,22 @@ test("the api checks a race's throw in its lane and renames a race's start", fun
 	expect.truthy(n >= 1, "the lanes' players are mapped")
 	expect.eq(session.restore(renamed).lanes.A.opts.teams.A.name, "Robin")
 end)
+
+test("a finish is timed when the king is struck, not when the baton first hits debris", function()
+	local r = race { seed = 3 }
+	local s = r.lanes.A
+	-- what resolved reads from a throw: the king's own first touch, apart from the baton's first hit
+	local fake = { firstContact = { t = 0.40 }, firstHit = { t = 0.45 }, time = 3.0,
+		bodies = { king = { touchT = 0.61 } } }
+	tw.modes.hook(s.m.game, "resolved")(s.m, fake)
+	expect.eq(s.m.raceLast.king, 0.61)
+	expect.eq(s.m.raceLast.hit, 0.45)
+	-- the race's finish uses the king's time
+	local saved = r.game.result
+	r.game.result = function() return "finish" end
+	local before = r:_beforeThrow("A")
+	r:_record("A", 10000, before)
+	r.game.result = saved
+	expect.eq(r.race.rec.A.finish, 10000 * 1000 + 610000)
+	expect.eq(r.race.rec.A.time, 10610)
+end)

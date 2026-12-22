@@ -159,9 +159,11 @@ local def = tw.modes.define {
 		g.variant.lane = opts and opts.lane or nil
 	end,
 	resolved = function(m, res)
-		-- the race reads when the baton first touched and first struck (never saved)
+		-- the race reads when the baton first touched, first struck anything and when the king
+		-- was first struck, by the baton or by what it sent flying (never saved)
 		local fc, fh = res.firstContact, res.firstHit
-		m.raceLast = { contact = fc and fc.t, hit = fh and fh.t, time = res.time }
+		local king = m.game.king and res.bodies and res.bodies[m.game.king.id]
+		m.raceLast = { contact = fc and fc.t, hit = fh and fh.t, king = king and king.touchT, time = res.time }
 	end,
 	view = function(s)
 		local v = s.m.game.variant
