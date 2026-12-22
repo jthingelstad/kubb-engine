@@ -1430,7 +1430,6 @@ function Race:tooCloseLate(late)
 	-- the kubbs a lane had down by the limit, and when it got there
 	local function down(L)
 		local n, at = 0, 0
-		if rs.rec[L].out then return n, at end
 		for _, t in ipairs(rs.rec[L].splits) do
 			if t + by(L) <= rs.limit then n, at = n + 1, t + by(L) end
 		end
@@ -1443,7 +1442,7 @@ function Race:tooCloseLate(late)
 				if rec.finish and rec.finish + by(L) * 1000 <= won.finish + by(W) * 1000 then return true end
 			elseif rs.how == "out" then -- the last to go out wins
 				if rec.outAt + by(L) >= won.outAt + by(W) then return true end
-			elseif rs.how == "time" and not self.game.liveKey then
+			elseif rs.how == "time" and not rec.out and not self.game.liveKey then -- one out is behind any still in
 				local n, at = down(L)
 				local wn, wat = down(W)
 				if n > wn or (n == wn and at <= wat) then return true end
