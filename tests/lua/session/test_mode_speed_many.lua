@@ -135,6 +135,21 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 	local ko = 0
 	for _, L in ipairs(r.race.lanes) do ko = ko + v.lanes[L].ko end
 	expect.truthy(ko > 0, "some lane put another out")
+	-- when each went out, and every place from 1 to 8 (lanes out together share one)
+	local places = {}
+	for _, L in ipairs(r.race.lanes) do
+		local lv, rec = v.lanes[L], r.race.rec[L]
+		expect.eq(lv.outAt, rec.outAt)
+		expect.truthy(lv.place, L .. " has a place")
+		places[#places + 1] = { L = L, p = lv.place, at = rec.outAt or math.huge }
+	end
+	expect.eq(v.lanes[r.race.winner].place, 1)
+	table.sort(places, function(x, y) return x.p < y.p end)
+	for i = 2, #places do
+		expect.truthy(places[i].at <= places[i - 1].at, "a later place went out no later")
+		expect.truthy(places[i].p > places[i - 1].p or places[i].at == places[i - 1].at, "a shared place is a shared moment")
+	end
+	expect.truthy(places[#places].p <= 8)
 end)
 
 test("every order of the log gives one hash, and the snapshot stays well inside 64 KB", function()

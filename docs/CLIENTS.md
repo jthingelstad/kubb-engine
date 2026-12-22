@@ -67,8 +67,9 @@ nothing):
   `cpuPlay`. Send the action as `frame` returns it.
 - The view adds, at the top, `many`: { name, pressure, pressureNext, graceUntil, cracksOut,
   landMax, delay, attacks [{ from, to, n, at }] }.
-- Each lane adds cracks, incoming, inFlight, clears, round, sent, ko and by (the lane whose kubb
-  put it out).
+- Each lane adds cracks, incoming, inFlight, clears, round, sent, ko, by (the lane whose kubb
+  put it out), outAt (ms since GO) and place (a lane out: behind every lane still in and
+  every lane out after it, lanes out together sharing one; the winner 1 once it is over).
 - New events: `attack`, `cancel`, `land` { n, stood, cracked }, `clear` and `cracked`.
 - `out` may be "cracked".
 - After a clear, the lane's pitch is a fresh match (its `round`): draw it from the view as usual.
