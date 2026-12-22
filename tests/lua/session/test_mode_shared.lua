@@ -143,7 +143,16 @@ for _, x in ipairs(list) do
 		expect.truthy(f.ok, f.why or f.step)
 		expect.eq(f.game, game)
 		expect.eq(f.winner, a.m.game.winner)
-		if def.facts then expect.truthy(next(f.seats.A) and next(f.seats.B)) end
+		if def.facts then
+			for _, side in ipairs { "A", "B" } do
+				-- what a service pays by, whatever the mode (core/modes, `facts`)
+				local x = f.seats[side]
+				expect.eq(x.result, f.winner == side and "won" or f.winner and "lost" or "tied")
+				expect.eq(x.how, f.how)
+				expect.eq(x.resigned, false)
+				expect.eq(x.vsBot, nil, "two people")
+			end
+		end
 		expect.eq(tw.web.badgefacts.of({ setup = setup, log = log, h0 = h0, date = "2026-12-21", where = "pitch" }).ok, false)
 	end)
 	::continue::
