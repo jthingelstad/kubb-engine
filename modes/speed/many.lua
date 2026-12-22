@@ -1,4 +1,4 @@
--- Speed Kubb's second game (4.0.7; docs/notes/races.md "Kubb 99"): up to eight lanes race at
+-- Speed Kubb's second game (4.0.8; docs/notes/races.md "Kubb 99"): up to eight lanes race at
 -- once, and the kubbs a lane knocks down land on its rivals. The id is `many`; the name
 -- the players see is MANY.name, here only ("Kubb 99" is a working title).
 --

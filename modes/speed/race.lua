@@ -8,7 +8,7 @@
 --            open, result(lane) -> nil | "finish" | "out", pace(level) -> { think, swing },
 --            view(race, v), title, lines(race), standingIds, downIds, downList, left,
 --            cross?(race, lane, a, result) -> events, deliver?(race, lane, event),
---            and (4.0.7) the hooks a game whose lanes send each other kubbs uses
+--            and (4.0.8) the hooks a game whose lanes send each other kubbs uses
 --            (modes/speed/many.lua): record?(race, lane, t, before, a) -> events (after the
 --            race's own record), stamp?(race, lane, a) (the race fields a throw carries),
 --            actProblem?(race, lane, a), initRec?(rec), recFields?, recProblem?(race, lane, rec),
@@ -101,7 +101,7 @@ race.seatsOf = seatsOf
 -- thrower), the next lane's player's name on B, its own seed and the lane named.
 local function laneOptions(game, opts, seats, i, rec)
 	local o = copy(opts)
-	-- (4.0.7) a game that sets a lane's pitch up fresh (a clear) plays it as the lane's next
+	-- (4.0.8) a game that sets a lane's pitch up fresh (a clear) plays it as the lane's next
 	-- round: its own seed and options; King Race's lanes have only round 0
 	local round = rec and rec.clears or 0
 	local p, q = seats[i], seats[i % #seats + 1]
@@ -307,7 +307,7 @@ function race.restore(game, d, control, opts)
 	for _, L in ipairs(rs.lanes) do
 		local rec, s = rs.rec[L], r.lanes[L]
 		throws = throws + s.throws
-		-- (4.0.7) a lane set up fresh counts its throws from its round's start (`base`)
+		-- (4.0.8) a lane set up fresh counts its throws from its round's start (`base`)
 		if rec.batons - (rec.base or 0) ~= s.throws or rec.down ~= laneState(r, L).progress then
 			bad("lane " .. L .. "'s record is not its lane's")
 		end
@@ -523,7 +523,7 @@ function Race:_tie(o)
 	if a.finish then return b.finish == a.finish end
 	if a.out or b.out then return false end
 	if b.finish then return false end
-	-- (4.0.7) a game that ranks lanes still in by its own keys ties on them
+	-- (4.0.8) a game that ranks lanes still in by its own keys ties on them
 	if self.game.liveKey then
 		local a2, a3 = self.game.liveKey(a)
 		local b2, b3 = self.game.liveKey(b)
@@ -623,7 +623,7 @@ function Race:_deliver(L, t)
 	if L == self.mine then self.ts = self.lanes[L].ts end
 end
 
--- (4.0.7) Lane L's session is `s` from now on (a game set its pitch up again): under this
+-- (4.0.8) Lane L's session is `s` from now on (a game set its pitch up again): under this
 -- client's control as the old one was, and still showing the throw the old one just made
 -- (its playback and recording are a client's, never saved).
 function Race:_setLane(L, s)
@@ -766,7 +766,7 @@ function Race:cpuNext(L)
 		self._cpu[L] = { batons = rec0.batons, clock = rec0.clock, decided = rs.decided, phase = rs.phase, a = a }
 	end
 	a = a and copy(a)
-	-- (4.0.7) the race fields a throw carries, from what this client knows now
+	-- (4.0.8) the race fields a throw carries, from what this client knows now
 	if a and a.type == "throw" and self.game.stamp then self.game.stamp(self, L, a) end
 	return a
 end
@@ -1079,7 +1079,7 @@ end
 function Race:raceCheck(a)
 	if type(a) ~= "table" then return { ok = false, why = "not an action" } end
 	local L = a.lane
-	-- (4.0.7) a game's own check of what a throw says it knew (modes/speed/many.lua: `got`)
+	-- (4.0.8) a game's own check of what a throw says it knew (modes/speed/many.lua: `got`)
 	if L and self.lanes[L] and a.type == "throw" and self.game.checkProblem and not self:_laneProblem(a) then
 		local why = self.game.checkProblem(self, L, a)
 		if why then return { ok = false, computer = self:laneCpu(L) or nil, why = why } end
@@ -1091,7 +1091,7 @@ function Race:raceCheck(a)
 		-- ".0" of its whole floats (22.0 comes back as 22), and 22 == 22.0 exactly
 		local mine = self:_cpuNext(L, true)
 		if a.type == "throw" then
-			-- (4.0.7) `to` and `got` come from what the host knew; the race holds them to their
+			-- (4.0.8) `to` and `got` come from what the host knew; the race holds them to their
 			-- bounds (actProblem), the throw itself to the seed
 			local cmp = a
 			if self.game.stamp then cmp = copy(a); cmp.to, cmp.got = nil, nil end

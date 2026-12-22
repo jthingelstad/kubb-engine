@@ -166,7 +166,7 @@ late, to the same hash.
 For the hall of many pitches this is the shape, not yet the size: a whole history in the state
 grows with the race. Kubb 99, below, needs none of it.
 
-## Kubb 99 (4.0.7)
+## Kubb 99 (4.0.8)
 
 Speed Kubb's second game (`many`; `modes/speed/many.lua`, every number in its `RULES`, the
 name in `MANY.name`): two to eight lanes, and the kubbs a lane knocks down land on its rivals.

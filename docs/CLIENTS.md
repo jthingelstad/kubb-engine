@@ -50,6 +50,29 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.8
+
+For a client that offers Speed Kubb's second game (working title Kubb 99; King Race needs
+nothing):
+
+- Every member of the pitch needs 4.0.8 or later: an earlier 4.0 engine refuses the game. The
+  mode's announced revision does not say so (it names the mode, not its games), so check the
+  members' announced engine version.
+- Start it as a race with `game = "many"` and `variantOptions.players`, 2 to 8 lanes. Fill the
+  empty lanes with computers at the people's level.
+- Show the name from the view's `many.name` (`need().variant.many`), never a literal: it is a
+  working title.
+- Everything else is King Race's: the same calls and marks, and the same close.
+- A throw carries two more fields, `to` and `got`, which the race fills in `frame` and in
+  `cpuPlay`. Send the action as `frame` returns it.
+- The view adds, at the top, `many`: { name, pressure, pressureNext, graceUntil, cracksOut,
+  landMax, delay, attacks [{ from, to, n, at }] }.
+- Each lane adds cracks, incoming, inFlight, clears, round, sent, ko and by (the lane whose kubb
+  put it out).
+- New events: `attack`, `cancel`, `land` { n, stood, cracked }, `clear` and `cracked`.
+- `out` may be "cracked".
+- After a clear, the lane's pitch is a fresh match (its `round`): draw it from the view as usual.
+
 ## 4.0.7
 
 Nothing to change. `showAim` with an aim it cannot draw now answers `{}` and changes nothing, where it used to answer an error and leave
@@ -76,27 +99,6 @@ rev's):
 - `box[side].early` counts the early kings a side threw; `box[side].kings` counts the kings it was
   given too. The ruling codes add `kingEarly` and `kingRebound`.
 - `modeFacts` adds `onKings` and `earlyKings` for a seat.
-
-For a client that offers Speed Kubb's second game (working title Kubb 99; King Race needs
-nothing):
-
-- Every member of the pitch needs 4.0.7 or later: an earlier 4.0 engine refuses the game. The
-  mode's announced revision does not say so (it names the mode, not its games), so check the
-  members' announced engine version.
-- Start it as a race with `game = "many"` and `variantOptions.players`, 2 to 8 lanes. Fill the
-  empty lanes with computers at the people's level.
-- Show the name from the view's `many.name` (`need().variant.many`), never a literal: it is a
-  working title.
-- Everything else is King Race's: the same calls and marks, and the same close.
-- A throw carries two more fields, `to` and `got`, which the race fills in `frame` and in
-  `cpuPlay`. Send the action as `frame` returns it.
-- The view adds, at the top, `many`: { name, pressure, pressureNext, graceUntil, cracksOut,
-  landMax, delay, attacks [{ from, to, n, at }] }.
-- Each lane adds cracks, incoming, inFlight, clears, round, sent, ko and by (the lane whose kubb
-  put it out).
-- New events: `attack`, `cancel`, `land` { n, stood, cracked }, `clear` and `cracked`.
-- `out` may be "cracked".
-- After a clear, the lane's pitch is a fresh match (its `round`): draw it from the view as usual.
 
 ## 4.0.6
 
