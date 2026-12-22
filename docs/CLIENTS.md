@@ -50,6 +50,12 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.7
+
+Nothing to change. `showAim` with an aim it cannot draw now answers `{}` and changes nothing, where it used to answer an error and leave
+the session unable to draw a frame until a whole aim came. A client that caught that error
+needs no change.
+
 ## 4.0.6
 
 For a client that plays a race:

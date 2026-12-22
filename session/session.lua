@@ -1806,7 +1806,24 @@ end
 
 -- Someone else's aim (their aimState): the circle, stance, plan, dial and
 -- plan-view mix follow it.
+-- (4.0.7) An aim this engine could not draw is ignored and nothing changes: x and y finite numbers, and every
+-- other number finite when given. Before, an aim without x left this session's stance unset
+-- and every later frame and view failed until a whole aim came.
+local AIM_NUMBERS = { "tx", "ty", "release", "tilt", "spin", "mix", "arm", "back", "seq" }
+local function finite(v) return type(v) == "number" and v == v and v > -1e6 and v < 1e6 end
+local function aimDrawable(a)
+	if type(a) ~= "table" or not finite(a.x) or not finite(a.y) then return false end
+	for _, k in ipairs(AIM_NUMBERS) do
+		if a[k] ~= nil and not finite(a[k]) then return false end
+	end
+	if a.phase ~= nil and type(a.phase) ~= "string" then return false end
+	if a.on ~= nil and type(a.on) ~= "string" then return false end
+	return true
+end
+Session.aimDrawable = aimDrawable
+
 function Session:showAim(a)
+	if not aimDrawable(a) then return nil end
 	if self.phase ~= "throw" or (a.seq ~= nil and I(a.seq) ~= self.throws) then return nil end
 	local ts = self.ts
 	ts.playerX, ts.playerY, ts.stanceSet = F(a.x), F(a.y), a.stanceSet and true or false
