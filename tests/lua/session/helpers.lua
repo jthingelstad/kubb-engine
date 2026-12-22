@@ -34,3 +34,18 @@ function scriptedAction(s, r, scale)
 	return json.decode(json.encode(s:throwAction(L, how, { back = a.swing.back, stop = a.swing.releaseAngle,
 		verdicts = L })))
 end
+
+-- Kubb 99 (modes/speed/many.lua): n computer players, and a race of the players given.
+function manyBots(n, level)
+	local out = {}
+	for i = 1, n do out[i] = { name = "Bot " .. string.char(64 + i), level = level or "beginner", cpu = true } end
+	return out
+end
+
+function manyRace(players, seed)
+	return tw.web.session.new { mode = "match", variant = "speed", scene = "speedway", seed = seed or 3, start = { year = 2026, month = 12, day = 21, hour = 12, min = 0 },
+		game = "many",
+		teams = { A = { name = players[1].name, players = { { name = players[1].name } } },
+			B = { name = players[2].name, players = { { name = players[2].name } } } },
+		variantOptions = { players = players } }
+end

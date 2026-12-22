@@ -40,8 +40,9 @@ anywhere but the baseline.
   king is out, as before.
 - The view gives every kubb sent its sender, where and when it lands, what waits, and each
   lane's place while it is still in; events for landing, crack and out say who did it.
-- A game of 4.0.8's rules is refused on restore, in words. Kubb 99's rules have their own number
-  (`variantOptions.rules`), so King Race's games under way are untouched.
+- A game of 4.0.8's rules is refused on restore, in words and with `code: "rules"`. Kubb 99's
+  rules have their own number (`variantOptions.rules`, and `rules` in `modes`' entry for the
+  game), so King Race's games under way are untouched.
 
 A mode's definition may have `spareKubbs`, kubbs beside the ten. The race has a new optional
 hook, `laneProblem`.

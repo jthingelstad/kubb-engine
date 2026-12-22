@@ -337,6 +337,8 @@ function shape.snapshot(d, strict)
 		why = tw.modes.refusal(vid, gv.rev, gv.game)
 		if why then return why end
 		def = tw.modes.get(vid, gv.game)
+		why = tw.modes.rulesRefusal(def, gv.rules)
+		if why then return why end
 		if def.game ~= gv.game then return "the game does not say which of the mode's it is" end
 	elseif d.opts.variantRev ~= nil or d.opts.variantOptions ~= nil or d.opts.game ~= nil then
 		return "a mode's options with no mode"

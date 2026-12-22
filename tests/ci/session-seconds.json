@@ -32,6 +32,7 @@
   "tests/lua/session/test_logsize.lua": 50,
   "tests/lua/session/test_logsize_under.lua": 68,
   "tests/lua/session/test_logsize_crossing.lua": 70,
-  "tests/lua/session/test_mode_speed_many.lua": 75,
+  "tests/lua/session/test_mode_speed_many.lua": 100,
+  "tests/lua/session/test_mode_speed_many_pitch.lua": 106,
   "tests/lua/session/test_mode_speed_shuffle.lua": 100
 }

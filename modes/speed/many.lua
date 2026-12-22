@@ -134,13 +134,13 @@ function MANY.recProblem(rs, L, rec, isLane)
 	if rec.got < rec.cancelled + rec.landed or rec.cancelled < 0 or rec.landed < 0 then return "kubbs taken" end
 	local held = MANY.fieldCount(rec)
 	if #rec.field % 3 ~= 0 or held > RULES.fieldMax then return "field" end
-	local n0 = 0
+	local n0, seen = 0, {}
 	for id, n, at in eachField(rec) do
-		if type(id) ~= "string" or int(n) == nil or int(at) == nil or n <= n0 or at < 0
+		if type(id) ~= "string" or seen[id] or int(n) == nil or int(at) == nil or n <= n0 or at < 0
 			or n > rec.cancelled + rec.landed then
 			return "field"
 		end
-		n0 = n
+		n0, seen[id] = n, true
 	end
 	if rec.base < 0 or rec.base > rec.batons or rec.clears < 0 then return "rounds" end
 	local sent, last = 0, -1
