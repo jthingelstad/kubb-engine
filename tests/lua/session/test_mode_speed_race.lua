@@ -736,3 +736,20 @@ test("a sliced job keeps the race's view; late computer actions keep their stamp
 	local rep = tw.web.namecheck.snapshot(q:snapshot())
 	for _, x in ipairs(rep.refused or {}) do expect.truthy(x.why ~= "not a lane's name", tostring(x.text)) end
 end)
+
+test("modeFacts answers for every lane, and projection reads the lane's frame", function()
+	local q = session.new { mode = "match", variant = "speed", seed = 4, start = START,
+		variantOptions = { players = { { name = "Alex", cpu = true, level = "pro" }, { name = "Sam", cpu = true },
+			{ name = "Kim", cpu = true, level = "beginner" } } } }
+	local start = q:snapshot()
+	local log = {}
+	for _, st in ipairs(q:cpuPlay {}.steps) do log[#log + 1] = { a = st.a, from = "m1" } end
+	expect.eq(q.race.phase, "over")
+	local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = q:snapshot() }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	for _, L in ipairs { "A", "B", "C" } do expect.truthy(f.seats[L] and f.seats[L].result, L .. " has its facts") end
+	expect.eq(f.seats[f.winner].result, "won")
+	local r = race { seed = 2 }
+	expect.eq(r.frameSide, r.lanes.A.frameSide)
+	expect.eq(r.recSide, r.lanes.A.recSide)
+end)

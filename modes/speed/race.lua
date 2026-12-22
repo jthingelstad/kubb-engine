@@ -41,9 +41,10 @@ local function roundMs(sec) return floor(sec * 1000 + 0.5) end
 local Race = {}
 race.Race = Race
 -- A call the race does not answer goes to the local lane's session (the aim calls), and so
--- does a read of the local lane's last throw (the api's recording and reportThrow). No other
+-- does a read of the local lane's last throw (the api's recording and reportThrow) and of the
+-- frame its pieces and recording are in (session/projection turns them). No other
 -- field: shared code tells a race from a match by `m`, which a race has not.
-local LANE_FIELDS = { recording = true, recordSource = true }
+local LANE_FIELDS = { recording = true, recordSource = true, frameSide = true, recSide = true }
 Race.__index = function(self, k)
 	local m = Race[k]
 	if m ~= nil then return m end
@@ -1014,6 +1015,9 @@ end
 -- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
 -- nil and stamped = true when every action had its stamp and passed (a missing stamp is
 -- never a pass).
+-- The seats a finished race has facts for: every lane (modeFacts).
+function Race:factSides() return copy(self.race.lanes) end
+
 -- The race's whole view, copied (the api keeps it while a sliced throw is in flight).
 function Race:copyView()
 	return json.decode(json.encode(self:view()))
