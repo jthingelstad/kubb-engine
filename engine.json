@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "4.0.5",
+  "version": "4.0.6",
   "extractedFrom": {
     "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",
@@ -88,7 +88,7 @@
     "modes/power/mode.lua": "990bb745bf2360e785baf9f5c3e24432776e13377542fac1404748df8f1543c4",
     "modes/power/numbers.lua": "47997eb97fd8b78a26b557295675b5fca2b088f20272d54ca238cba3e084eb95",
     "modes/speed/mode.lua": "f001ef043c05f9513e02f0a3e466db7a1d71fcc2f2c860e6e2bc846806a24c4e",
-    "modes/speed/race.lua": "ca1107889f5e3323a7fc9a9cf58d3930c1ea32de972ecac60a80f65d522d11dc",
+    "modes/speed/race.lua": "5d47aeff37e801018744db9b6764c0c0e2707a2b7ea0a8a2e819cf99d8fac1ba",
     "pitch/api.lua": "1a87153abc6d552c834b4dd4b51e7d587f070f8fcd3311b4f7a32c65626c6070",
     "pitch/engines.lua": "752a5406beff7836096857c664501c4cb21df82f990c72514cb45e8364b9aa27",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -103,7 +103,7 @@
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
     "session/json.lua": "8ffc45f74e880e9b5f0e963b773104985c62f22b0841bba105f41c0b44bd7904",
     "session/look.lua": "aba472941a209ef12dad38ac08ee8389131329d02dbfd6adedfbeb27bf5e4541",
-    "session/namecheck.lua": "0a0ba39bf803d5220041a71b8f9e9dce8a7fb29596eb607d327fcf515aeb6553",
+    "session/namecheck.lua": "eac674870f4bec56cb290ed5678a0c3a8ef811222d0501129c0b539adbb28613",
     "session/names.lua": "867c656a65e04642bc25af6196f419139f63e1b9a5d45a8a7a2cb2c008a07db3",
     "session/neighbours.lua": "a42170e0c1897159c2cf8903aec934393fdba7dcb44be320b969a279cdbfd8b4",
     "session/projection.lua": "398cd082d9bf779f6c840a5b55ebc50d76c53ab18d8a130ffbb9d2b71de0ef57",
@@ -126,10 +126,10 @@
     "tune/fieldaim.lua": "54c6279454367bc1971eb8f59579bdedbaf4c7c0d6e32d2a99002e14336679ba",
     "tune/pointer.lua": "d67f0524eb31724dc650bfd054df100b065f34e27a5a597162835dfd0abec59f",
     "tune/touch.lua": "b65afc3990efae9bfec373f572bd7b3c843bce394ab7905c8d49e66f964dc3ed",
-    "version.lua": "fce6301470a5e84108e14dd2966c1f8d54f939e85d93c2345448995a86a5ed28"
+    "version.lua": "b0aa6020f12d0a0079e548c34a77b686ea33f1e794bc8aa01d0d96da7969ef42"
   },
   "bundle": {
-    "sha256": "0829b6bc2ab2a34a4bd3f1527081791f413f260c6721ab97437a13ea70349d6a"
+    "sha256": "54f85c74abbc27190fe3c39f78ae908e3fc46a798892afefba680f3dfeacc6a9"
   },
   "calls": [
     {

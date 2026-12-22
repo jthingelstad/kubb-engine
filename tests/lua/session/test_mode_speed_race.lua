@@ -953,3 +953,48 @@ test("a person named as a bot, or a lane whose rival is not the next racer, is r
 	expect.eq(ok, false)
 	expect.truthy(tostring(why):find("?.B.save.game.teams.B.players[0].name", 1, true), tostring(why))
 end)
+
+-- (4.0.6) A frame that makes several actions gives each its own hash, as the race stood just
+-- after it: a host whose tab was away catches the computer up in one frame.
+test("a frame's actions each carry the hash just after them", function()
+	local r = race { seed = 12, A = { name = "Alex", key = "m1" } }
+	local start = r:snapshot()
+	r:setControl { lanes = { "A" }, cpu = true, me = "m1" }
+	local f = r:frame { dt = 1 / 60, now = 30000 }
+	expect.truthy(#f.actions >= 2, "the computer catches up: " .. #f.actions)
+	expect.eq(#f.hashes, #f.actions)
+	local q = session.restore(start)
+	q:setControl { lanes = {}, cpu = false }
+	for i, a in ipairs(f.actions) do
+		expect.truthy(q:apply(json.decode(json.encode(a))).ok)
+		expect.eq(f.hashes[i], q:hash(), "action " .. i)
+	end
+	expect.eq(f.hashes[#f.hashes], r:hash())
+	-- a frame with nothing to send has no hashes
+	local g = r:frame { dt = 1 / 60, now = 30000 }
+	expect.eq(#g.actions, 0)
+	expect.eq(#g.hashes, 0)
+end)
+
+test("a member who owns no seat throws for nobody, though it may play the computer", function()
+	local r = race { seed = 13, A = { name = "Alex", key = "m1" }, B = { name = "Sam", key = "m2" }, cpuB = false }
+	r:setControl { sides = { "A", "B" }, cpu = true, me = "watcher" }
+	expect.eq(r.mine, nil)
+	expect.eq(r:need().kind, "wait")
+	local f = r:frame { dt = 1 / 60, now = 5000, arm = -40 }
+	for _, a in ipairs(f.actions) do expect.truthy(a.type ~= "throw", "no throw for another racer") end
+	-- its own seat, by `me`, and without `me` the first person's lane as before
+	r:setControl { sides = { "A", "B" }, cpu = true, me = "m2" }
+	expect.eq(r.mine, "B")
+	r:setControl { sides = { "A", "B" }, cpu = true }
+	expect.eq(r.mine, "A")
+end)
+
+test("a forged race lane with no options is refused in the names check's words", function()
+	local r = race { seed = 14, A = { name = "Swift Oak", key = "m1" } }
+	local d = json.decode(r:snapshot())
+	d.lanes.A.opts = nil
+	local ok, why = pcall(session.restore, json.encode(d), nil, { strict = true, names = "check" })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("names not allowed", 1, true), tostring(why))
+end)

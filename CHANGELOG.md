@@ -17,6 +17,26 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.6 (2026-12-21)
+
+- **Throws** as 4.0.5: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** that play a race: each action a frame makes has its own hash, and a member
+  who owns no seat throws for nobody; see [docs/CLIENTS.md](docs/CLIENTS.md#406).
+
+**A race frame's hashes**: a race's `frame` applies every action due before it returns (a computer
+catching up after a tab was away, a computer's throw and a mark together), so a client that hashed
+after the frame sent the last hash with each. `frame` now returns `hashes`, beside `actions`: the
+race's hash just after each action (false for a sliced throw, whose hash comes with the `later`
+result as `hash`).
+
+**A watcher is no racer**: `setControl { me }` with a `me` that owns no seat left this client
+throwing for the first person's lane in its sides; it now throws for nobody. Without `me` or
+`lane`, the first person's lane in the list is still this client's.
+
+**Names check**: a forged race lane with no options is refused in the check's own words, not a
+plain error.
+
 ## 4.0.5 (2026-12-21)
 
 - **Throws** as 4.0.4: no golden hash moved, Kubb's or a mode's.
