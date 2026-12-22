@@ -32,7 +32,7 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
   backwards) answers in JSON: its recording has no `landing`. It used to be taken and then
   answer `json: NaN`, so the caller saw an error for a throw the session had applied.
 - A throw whose `how` is not the one set up is refused (`ok = false`, the session as it was):
-  a baton is `"baton"`, a kubb `"kubb"` or `"drill"`. Any other `how` used to fly as a kubb.
+  a baton is `"baton"`, a kubb `"lob"` or `"drill"`. Any other `how` used to fly as a kubb.
 
 ## 4.0.6 (2026-12-21)
 
