@@ -519,6 +519,14 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 	expect.truthy(f.ok)
 	expect.eq(f.late.A.last, 60000)
 	expect.eq(f.sameWinner, false, "a minute late: the heat was not dead")
+	-- a close stamped late is no proof either, though only reported
+	for i, e in ipairs(log) do stampedLog[i] = { a = e.a, from = e.from, ts = go + (e.a.t or 0) + 150 } end
+	local closeLog = { { a = { type = "variant", act = "close", t = 20000 }, ts = go + 20000 + 10000 } }
+	local why, all = a:stampsProblem(closeLog, started, true)
+	expect.eq(why, nil, "reported, not refused")
+	expect.eq(all, false, "an overdue close: not proven")
+	expect.eq(a:stampsProblem(closeLog, started), tw.speedRace.OLDER, "refused without report")
+	stampedLog[lastA].ts = go + log[lastA].a.t + 60000
 	-- without lateness the same log is refused, as before
 	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
 	expect.eq(f.step, "stamps")
@@ -540,6 +548,14 @@ test("the winner with each finish moved back by its last throw's lateness past 2
 	expect.eq(r:sameWinnerLate({ A = { last = 6000 } }), false, "4 s added: 104 s against 104 s")
 	expect.eq(r:sameWinnerLate({ A = { last = 9000 }, B = { last = 7000 } }), true, "both moved: 107 s against 109 s")
 	expect.eq(r:sameWinnerLate({ C = { last = 60000 } }), true, "an out lane's lateness moves nothing")
+	-- a photo finish inside one millisecond holds, in microseconds as it was ranked
+	rs.rec.A.finish, rs.rec.B.finish = 100000100, 100000900
+	r:_decide()
+	expect.eq(rs.winner, "A")
+	expect.eq(r:sameWinnerLate({}), true, "nothing late")
+	expect.eq(r:sameWinnerLate({ A = { last = 2000 }, B = { last = 2000 } }), true, "late, but none past 2 s")
+	rs.rec.B.finish, rs.rec.B.clock = 104000 * 1000, 104000
+	r:_decide()
 	-- a rival still racing when it was decided could have finished in the time added
 	rs.rec.B.finish, rs.rec.B.clock = nil, 101000
 	r:_decide()

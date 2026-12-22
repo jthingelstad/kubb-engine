@@ -1205,6 +1205,7 @@ function Race:stampsProblem(log, started, report)
 				if by > race.ALLOWANCE then x.over, over = x.over + 1, true end
 				if a.type == "throw" then x.last = by end
 			end
+			if why == race.OLDER then over = true end -- not proven, whatever it is (a close too)
 			if why and not (report and why == race.OLDER) then return why, false, i, late end
 		end
 	end
@@ -1222,20 +1223,21 @@ function Race:sameWinnerLate(late)
 		local x = late and late[L]
 		return x and x.last and max(0, x.last - race.ALLOWANCE) or 0
 	end
+	local moved = false
+	for _, L in ipairs(rs.lanes) do if excess(L) > 0 then moved = true end end
+	if not moved then return true end
 	local W = rs.winner
-	if not W then
-		for _, L in ipairs(rs.lanes) do if excess(L) > 0 then return false end end
-		return true
-	end
+	if not W then return false end -- a dead heat with a finish moved is no longer one
 	local w = rs.rec[W]
 	if not w.finish then return true end -- won by being in last, or by kubbs at the limit
-	local Fw = floor(w.finish / 1000) + excess(W)
+	-- in microseconds, as finishes are ranked (a photo finish inside one ms holds)
+	local Fw = w.finish + excess(W) * 1000
 	for _, L in ipairs(rs.lanes) do
 		local rec = rs.rec[L]
 		if L ~= W then
 			if rec.finish then
-				if floor(rec.finish / 1000) + excess(L) <= Fw then return false end
-			elseif not rec.out and rec.clock < Fw then
+				if rec.finish + excess(L) * 1000 <= Fw then return false end
+			elseif not rec.out and rec.clock * 1000 < Fw then
 				return false
 			end
 		end
