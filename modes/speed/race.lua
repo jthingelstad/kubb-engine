@@ -861,7 +861,10 @@ function Race:frame(inp)
 					finish()
 				end
 				out.actions[#out.actions + 1] = a
-				out.hashes[#out.hashes + 1] = o.later and false or self:hash()
+				-- (`x and false or y` is always y in Lua: an explicit branch)
+				local h = false
+				if not o.later then h = self:hash() end
+				out.hashes[#out.hashes + 1] = h
 			end
 		end
 	end
