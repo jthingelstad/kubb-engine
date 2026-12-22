@@ -152,6 +152,36 @@ test("a base kubb struck while a field kubb stands is stood up again and sends n
 	expect.truthy(tried > 0 and seen, "a base kubb was struck early")
 end)
 
+test("two kubbs that land in line and fall to one baton are a multi, each worth one", function()
+	local lines = 0
+	for seed = 1, 60 do
+		local r = sentTo(4, seed)
+		throwB(r)
+		throwB(r)
+		local rec = r.race.rec.B
+		local held, sent, before = MANY.fieldCount(rec), rec.sent, rec.batons
+		expect.eq(held, 4)
+		local a = json.decode(json.encode(r:cpuNext("B")))
+		r.game.stamp(r, "B", a)
+		expect.truthy(r:apply(a).ok)
+		rec = r.race.rec.B
+		local multi, took = nil, 0
+		for _, e in ipairs(r.events) do
+			if e.kind == "multi" then multi = e end
+			if e.kind == "field" or e.kind == "base" then took = took + #e.ids end
+		end
+		expect.eq(rec.batons, before + 1)
+		expect.eq(multi and multi.n or nil, took > 1 and took or nil, "seed " .. seed)
+		expect.eq(r:need().variant.lanes.B.last.took, took)
+		if multi then
+			lines = lines + 1
+			expect.eq(multi.field + multi.base, multi.n)
+			expect.eq(rec.sent - sent, multi.n * MANY.pressure(a.t), "every kubb counts")
+		end
+	end
+	expect.truthy(lines >= 3, "lines come by chance: " .. lines .. " in 60")
+end)
+
 test("a full field cracks and is swept; the last crack leaves it standing; never before the grace", function()
 	local r = sentTo(40)
 	-- before the grace the kubbs over the field's room are lost
@@ -258,7 +288,7 @@ test("the rules have one number: in modes, the race and its lanes; another is re
 	expect.eq(r.opts.variantOptions.rules, MANY.rules)
 	expect.eq(r.lanes.A.opts.variantOptions.rules, MANY.rules)
 	expect.eq(r.lanes.A.m.game.variant.rules, MANY.rules)
-	for _, n in ipairs { false, 1, 3 } do
+	for _, n in ipairs { false, MANY.rules - 1, MANY.rules + 1 } do
 		local d = json.decode(r:snapshot())
 		d.opts.variantOptions.rules = n or nil
 		local ok, e = pcall(session.restore, json.encode(d))

@@ -20,12 +20,21 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 ## 4.0.11 (2026-12-22)
 
 - **Throws** as 4.0.10: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.3.
-- **Shares a match with** 4.0.x.
-- **For clients** nothing to change beyond the sync; see [docs/CLIENTS.md](docs/CLIENTS.md#4011).
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.11 on every client in the game.
+- **For clients** nothing to change beyond the sync, unless a client offers Kubb 99; see [docs/CLIENTS.md](docs/CLIENTS.md#4011).
 
 [3.3.3](#333-2026-12-22) merged forward: a person's circle starts the baseline's kubbs at one end
 and works across, in Kubb and in every mode thrown at Kubb's baseline (Power Kubb, Baseball
 Kubb and the lanes of Speed Kubb).
+
+**Kubb 99: kubbs that happen to line up go down together.** A kubb sent lands anywhere in an area 1.2 m
+square, touching nothing, where 4.0.9 kept it 0.35 m from the others in the whole field.
+
+- A baton at two or more field kubbs takes two or more 12% of the time at Beginner, 21% at Club and
+  23% at Pro, from 2% at Beginner. Every kubb counts toward cancelling and attacking, with no
+  bonus on top: tried over 30 games a level, one made no clear difference.
+- The `multi` event and a lane's `last.took` say how many one baton took.
+- The game's rules number is 3: every client in a Kubb 99 game needs 4.0.11.
 
 ## 4.0.10 (2026-12-22)
 

@@ -55,6 +55,16 @@ API changes.
 [3.3.3](#333) merged forward, a patch: nothing to do beyond the sync. A test or a hint of a
 mode's that expects the middle kubb first needs a look, as Kubb's does.
 
+For a client that offers Kubb 99:
+
+- **Every member of a shared pitch needs 4.0.11.** Kubbs land elsewhere than in 4.0.9, so the
+  game's rules number is 3 (`rules` in `modes`); a game kept from an earlier engine is refused with
+  `code: "rules"`, as [4.0.9](#409) says.
+- **A new event, `multi`** { lane, t, n, field, base }: one baton took n kubbs, two or more (a double, a
+  triple); `field` and `base` say how many of each. It comes after `field` and `early`, for every lane.
+- A lane's `last` adds `took`, every kubb its last baton took.
+- Kubbs in the field stand close together, as near as 0.11 m from middle to middle.
+
 ## 4.0.10
 
 For a client that offers Baseball Kubb. A client that does not let players choose the innings changes

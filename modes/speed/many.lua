@@ -41,8 +41,10 @@ local RULES = {
 	fieldWorth = 1,        -- what a field kubb knocked down is worth, before the pressure
 	baseWorth = 1,         -- and a base kubb
 	-- where a kubb lands (m, the lane's frame: the thrower at y = 0, the king at 4, the far
-	-- baseline at 8), and how far from the middle of what is there already
-	spot = { x = 2.0, near = 4.7, far = 7.0, king = 0.6, kubb = 0.35, lying = 0.25, tries = 64 },
+	-- baseline at 8), and how far from the middle of what is there already: only so far that
+	-- nothing overlaps or starts a throw touching. Kubbs are never spread out nor lined up:
+	-- the lines a baton takes two of come by chance, and the area's size says how often
+	spot = { x = 0.6, near = 5.0, far = 6.2, king = 0.6, kubb = 0.11, lying = 0.22, tries = 64 },
 	delay = 1500,          -- ms a kubb sent is in the air
 	grace = 20000,         -- no crack before this (ms since GO)
 	cracksOut = 3,         -- cracks that put a lane out
@@ -354,7 +356,11 @@ function MANY.record(r, L, t, before, a)
 	if #field > 0 then ev[#ev + 1] = { kind = "field", lane = L, t = t, ids = field, left = MANY.fieldCount(rec) } end
 	if #early > 0 then ev[#ev + 1] = { kind = "early", lane = L, t = t, ids = early } end
 	local cleared = g.phase == "over" and g.how == "king"
-	local k = max(0, r.game.progress(s) - before.progress) * RULES.baseWorth + #field * RULES.fieldWorth
+	local five = max(0, r.game.progress(s) - before.progress)
+	local took = five + #field
+	if last then last.took = took end
+	if took > 1 then ev[#ev + 1] = { kind = "multi", lane = L, t = t, n = took, field = #field, base = five } end
+	local k = five * RULES.baseWorth + #field * RULES.fieldWorth
 	local send, p = cleared and RULES.clearSend or k, pressure(t)
 	local waiting = rec.got - rec.cancelled - rec.landed
 	local cancel = min(waiting, send * p)
@@ -566,9 +572,10 @@ MANY.id, MANY.name, MANY.title, MANY.limit = "many", "Kubb 99", "Kubb 99", RULES
 MANY.RULES = RULES
 -- Which rules these are (4.0.9): kept in a race's and a lane's variantOptions, so a game made
 -- under others is refused in words. Speed Kubb's `rev` would refuse King Race's games too.
--- 1 (4.0.8, which wrote no number): a kubb sent stood a knocked base kubb back up. Raise it
+-- 1 (4.0.8, which wrote no number): a kubb sent stood a knocked base kubb back up.
+-- 2 (4.0.9): kubbs land in the field, kept apart. 3 (4.0.11): close enough to line up. Raise it
 -- with any change to the rules or RULES that a game could meet.
-MANY.rules = 2
+MANY.rules = 3
 -- a clear is not a finish: the lane's match is over only for the moment the race sets it up again
 function MANY.result(s)
 	local g = s.m.game
