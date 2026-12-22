@@ -250,6 +250,34 @@ test("power: side B sets a boulder where it sees it, and each view turns it", fu
 	expect.near(s:need().variant.effects[1].y, 1.2, 1e-9)
 end)
 
+test("power: every client settles a kubb on the boulder the same, from the snapshot alone", function()
+	rng = tw.autothrow.rng(9)
+	local s = session.new(people { seed = 4 })
+	local rock = power.byId.boulder
+	local function settled(stands)
+		local d = json.decode(s:snapshot())
+		local g, turn = d.save.game, d.save.game.turn
+		g.variant.effects = stands and { { id = 1, move = "boulder", side = "B", x = 1.2, y = 6, r = rock.r, starts = turn, ends = turn } } or {}
+		g.variant.seq = 1
+		local k = g.kubbs.b3
+		k.kind, k.half = "field", "B"
+		k.pose = { x = 1.2, y = 6, standing = true, angle = 0 }
+		d.save.debris.exact.b3 = { x = 1.2, y = 6, z = 2 * rock.hz + tw.body.kinds.kubb.hz, ex = 1.2, ey = 6,
+			qw = 1, qx = 1e-5, qy = 0, qz = 0, standing = true, seatAnchor = false }
+		d.save.debris.settle = true
+		local text = json.encode(d)
+		local one = session.restore(text, { A = true, B = true, cpu = true })
+		local two = session.restore(text, { A = true, B = true, cpu = true })
+		expect.eq(one:hash(), two:hash(), "two clients settle it alike")
+		local e = one.m.debris.exact.b3
+		local z = e and e.z or 0
+		throwOne(one)   -- (apply holds the match against its own restored copy, before and after)
+		return z
+	end
+	expect.near(settled(true), 2 * rock.hz + tw.body.kinds.kubb.hz, 0.005, "held up")
+	expect.truthy(settled(false) < 0.2, "and down without the boulder")
+end)
+
 test("power: a bomb thrown in slices is the bomb thrown whole", function()
 	local function call(m, a)
 		local r = json.decode(kubbCall(m, a == nil and "" or json.encode(a)))

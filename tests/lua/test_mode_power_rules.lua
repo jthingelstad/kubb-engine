@@ -182,6 +182,29 @@ test("power: a boulder stands for their next turn, clear of the king and in your
 	expect.eq(kinds(g, "ended")[1].move, "boulder")
 end)
 
+test("power: a kubb on the boulder stays there as the pieces settle between throws", function()
+	local match, b = tw.match, power.byId.boulder
+	-- (a pose with a trace of tilt, as a landing leaves it: a dead plumb one is a kubb set down)
+	local function settled(ends)
+		local m = match.new { variant = "power", names = { A = "One", B = "Two" }, seed = 3 }
+		local g = m.game
+		match.setup(m)
+		g.variant.effects = { { id = 1, move = "boulder", side = "B", x = 1.2, y = 6, starts = g.turn, ends = ends or g.turn } }
+		local k = g.kubbs.b3
+		local z = 2 * b.hz + tw.body.kinds.kubb.hz
+		k.kind, k.half = "field", "B"
+		k.pose = { x = 1.2, y = 6, standing = true, angle = 0 }
+		m.debris.exact.b3 = { x = 1.2, y = 6, z = z, ex = 1.2, ey = 6, qw = 1, qx = 1e-5, qy = 0, qz = 0, standing = true, seatAnchor = false }
+		m.debris.settle = true
+		match.setup(m)
+		local e = m.debris.exact.b3
+		return e and e.z or 0, z
+	end
+	local z, on = settled()
+	expect.near(z, on, 0.005, "the boulder holds it up")
+	expect.truthy(settled(-1) < 0.2, "with the boulder gone it comes down")
+end)
+
 test("power: a boulder gives way to a kubb that came to its place", function()
 	local g = game()
 	give(g, "A", 400)
