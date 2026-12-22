@@ -50,6 +50,32 @@ From 3.2.0, read [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.12
+
+A patch, and nothing to do beyond the sync for a client without Speed Kubb. No rules, throw, hash or
+action changed: it plays with 4.0.11, Kubb 99 too.
+
+For a client that offers Speed Kubb (King Race and Kubb 99) and throws for the computer:
+
+- **Pass `slice` to every `frame` of a race**, also while your person's throw plays, after they are
+  done, and in the countdown, not only where they may release. `frame { slice }` works the computers'
+  throws out ahead, a slice a frame; a `frame` without it works each out whole when it is due, as
+  before. A frame of yours that cannot release needs no more than the argument: the answer has
+  `inFlight` only for your own person's throw.
+- `advance`, while your person's throw is in flight, does the same behind it. Nothing to pass.
+- **Expect one computer's action a frame, seldom more**, and one that comes a little after its `t` (up to
+  1 s on a device that cannot keep up; its `t` is still when it was due). Your person's own release,
+  a mark and the close still come after every computer's action due before them, so one frame can have
+  several then. Send `actions` with their `hashes` in order, as always.
+- **Do not keep the computer's throws back while your person swings or their throw flies** (`setControl`
+  with `cpu = false`), as a client may have done to hide the stop: nothing is worked out while it is off,
+  and they all come at once when it is let go.
+- Budget: `budgetMs` is what a frame at 60 a second spends. On a longer frame it spends up to a quarter of
+  the time between frames, and up to ten times `budgetMs` (sixteen when one is late) when throws
+  are due sooner than they would be done.
+- `cpuPlay` (the rest of a race with only computers in it) still works its throws out whole: call it
+  with `slice`, and `advance` a frame at a time.
+
 ## 4.0.11
 
 [3.3.3](#333) merged forward, a patch: nothing to do beyond the sync. A test or a hint of a

@@ -1694,6 +1694,20 @@ A client that goes to the background or closes mid-throw calls `finish`: the thr
 completes synchronously, as an unsliced throw does at the release. Where a host has no frames to
 give (a hidden tab's timer, the computer's turn played unattended), call without `slice`.
 
+### Throws worked out ahead (4.0.12)
+
+In a race a computer's next throw is fixed, by the seed and its own lane, as soon as its last one is
+recorded, seconds before it is due. `Session:throwAhead(action)` sets out that throw's world without
+making the throw: a `session/slice` job that runs it to rest and changes nothing a view, a need, a
+snapshot or a hash reads. When the throw is made (`applyThrow`), a world of the same launch, stance,
+target and set-up is taken as far as it got, and the rest of it is run; any other is dropped. Worlds
+share no state between steps, so any number can be in progress, their steps in any order.
+
+A race does this itself in `frame { slice }` and, behind this client's own throw, in `advance`
+(`Race:workAhead`, `race.AHEAD`; [docs/notes/races.md](notes/races.md)). The clock only decides when the
+work is done. The actions, their order and their hashes are those of a race whose throws are worked
+out whole (tests/lua/session/test_mode_speed_ahead.lua, tests/node/race-ahead.test.mjs).
+
 ### The cost (wasmoon 1.16.0 under Node, an Apple M4 Pro; `make slicebench`)
 
 `tools/slicebench.mjs` (the pointer tune, so the faithful set) steps each of
