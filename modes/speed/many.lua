@@ -356,6 +356,20 @@ function MANY.view(r, v)
 		lv.cracks, lv.clears, lv.round, lv.sent, lv.ko = rec.cracks, rec.clears, rec.clears, rec.sent, ko[L] or 0
 		lv.incoming = isDone(rec) and 0 or max(0, sentTo - rec.cancelled - rec.landed)
 		lv.inFlight = isDone(rec) and 0 or inFlight
+		-- (4.0.8) when it went out, and its place: a lane out is behind every lane still in and
+		-- every lane that went out after it (lanes out at the same moment share a place); the
+		-- winner is first once the race is over
+		lv.outAt = rec.outAt
+		if rec.out then
+			local ahead = 0
+			for _, K in ipairs(rs.lanes) do
+				local o = rs.rec[K]
+				if K ~= L and (not o.out or o.outAt > rec.outAt) then ahead = ahead + 1 end
+			end
+			lv.place = ahead + 1
+		elseif rs.phase == "over" and rs.winner == L then
+			lv.place = 1
+		end
 	end
 end
 
