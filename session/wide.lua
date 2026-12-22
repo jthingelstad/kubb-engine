@@ -476,6 +476,12 @@ function wide.toSide(r, to, side, recSide, cams)
 	local t = T(side, to)
 	if t == "B" then
 		if r.items then r.items = items("B", r.items) end
+		-- (4.0.3) a race's view carries the other lanes' pieces, in the same frame as its own
+		if type(r.lanes) == "table" then
+			for _, x in pairs(r.lanes) do
+				if type(x) == "table" and x.items then x.items = items("B", x.items) end
+			end
+		end
 		if r.aim then r.aim = aim("B", r.aim) end
 		if r.minimap then r.minimap = minimap("B", r.minimap) end
 		if r.camera and cams and cams.aim then r.camera = cams.aim(r.aim) end

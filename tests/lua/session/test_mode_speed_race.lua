@@ -753,3 +753,33 @@ test("modeFacts answers for every lane, and projection reads the lane's frame", 
 	expect.eq(r.frameSide, r.lanes.A.frameSide)
 	expect.eq(r.recSide, r.lanes.A.recSide)
 end)
+
+test("the pitch lets a lane's own player throw, every lane turns with the view, and a checked restore checks the race's names", function()
+	import "pitch/api"
+	local seats, wide = tw.shared.seats, tw.web.wide
+	-- the computer on side A, a member on B: B's own need is B's to throw
+	local r = race { cpuA = true, A = { level = "club" }, cpuB = false, B = { name = "Sam", key = "m2" } }
+	r:setControl { lanes = { "B" }, cpu = false }
+	local need = json.decode(json.encode(r:need()))
+	expect.eq(need.kind, "throw")
+	expect.eq(need.lane, "B")
+	local ctx = { host = "m1", cpu = "A", teams = { A = {}, B = { "m2" } }, connected = { "m1", "m2" } }
+	expect.eq(table.concat(seats.actorsFor(need, ctx), ","), "m2")
+	expect.truthy(seats.mayAct(need, ctx, "m2"))
+	-- the other lanes' pieces turn with the local lane's
+	local v = r:view()
+	local other = v.lanes.A.items
+	local turned = wide.toSide(json.decode(json.encode(v)), "B", "A", "A", nil)
+	expect.eq(json.encode(turned.lanes.A.items), json.encode(wide.items("B", other)))
+	expect.truthy(json.encode(turned.lanes.A.items) ~= json.encode(other))
+	-- a name the race's own options carry and no lane has is refused by a checked restore
+	local q = session.new { mode = "match", variant = "speed", seed = 3, start = START,
+		variantOptions = { players = { { name = "Alex", key = "m1" }, { name = "Sam", key = "m2" }, { name = "Kim", key = "m3" } } } }
+	local fine, why = pcall(session.restore, q:snapshot(), nil, { names = "check" })
+	expect.truthy(fine, tostring(why))
+	local d = json.decode(q:snapshot())
+	d.opts.teams.A.name = "Someone Else"
+	local ok, err = pcall(session.restore, json.encode(d), nil, { names = "check" })
+	expect.eq(ok, false)
+	expect.truthy(tostring(err):find("opts.teams.A.name", 1, true), tostring(err))
+end)

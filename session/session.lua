@@ -2188,6 +2188,10 @@ function session.restore(text, control, opts)
 	if type(d) == "table" and type(d.race) == "table" then
 		local def = tw.modes.get(d.race.id, d.race.game)
 		if not (def and def.race) then error("restore: " .. tw.modes.refusal(d.race.id, d.race.rev), 0) end
+		-- the race's own names (its options) as well as each lane's, which its restore checks
+		if opts and opts.names ~= nil then
+			tw.web.namecheck.strict(opts.names, "restore", function() return tw.web.namecheck.snapshot(d) end)
+		end
 		return def.race.restore(d, control, opts)
 	end
 	local bad = tw.web.shape.snapshot(d, opts and opts.strict == true)
