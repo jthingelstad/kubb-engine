@@ -50,6 +50,13 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.15
+
+Nothing for a client's play: the race and its snapshot are as before. A service that asks
+`modeFacts` for a race with `lateness` and the stamps gets `tooClose`. When it is true nobody won: no
+`winner`, and every seat `result: "tied"`, `won: false`, `how: "too-close"`. Show that in place of the
+winner the snapshot names. An earlier 4.0 engine never says it.
+
 ## 4.0.14
 
 Nothing for a client. A service that plays a finished game again passes `oneDevice: true` to
