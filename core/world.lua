@@ -620,6 +620,7 @@ world.seedFrom = seedFrom
 function world.launch(w, kind, id, x, y, z, qw, qx, qy, qz, vx, vy, vz, wx, wy, wz)
 	local long = kind == "baton" and w.special and w.special.baton
 	local b = world.addBody(w, kind, id, long and body.longer(kind, long) or nil)
+	b.long = long or nil   -- for who draws it
 	body.setPose(b, x, y, z, qw, qx, qy, qz)
 	body.setVelocity(b, vx, vy, vz, wx, wy, wz)
 	if not w.groundSeedFixed then w.groundSeed = seedFrom(x, y, vx, vy, vz, wx, wy, wz) end

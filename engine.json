@@ -79,7 +79,7 @@
     "core/watch.lua": "ef3cae3946fbc5dab11e57d68242e0554d0ef4364902fd7862dc71586ad6f5a1",
     "core/wind.lua": "5be8fbc824ab65f875570249012fe334c5327b93f5036d37e2679e8bef93a876",
     "core/wood.lua": "e374a509ac553568a41f6396f6b19d3efc6d2c77ce9963a16fd7ecb15abef701",
-    "core/world.lua": "fa87cf70974129a5912e4a1b08a4e89862212f592ba2ed27e204c1e9ccb6b1df",
+    "core/world.lua": "b2c1eaad79ab9ee07231ed390d7a6ec865759e00a13745a3dd27b5f888f89d3e",
     "modes/baseball/mode.lua": "6a22f67967906edb57c5b67a8583b059bbdbd7d17d5b4327a993d7fc9320ad78",
     "modes/baseball/rules.lua": "86913b3e5effd606d2d8a19cb1cdd5e6c3e487491eb40cdb8577dffdb7c5ceda",
     "modes/list.lua": "e3caa5b7f793c3a5653017d6f3dc76d82f8e7dbf7fefbeb6b006db2776d71d17",
@@ -106,14 +106,14 @@
     "session/neighbours.lua": "a42170e0c1897159c2cf8903aec934393fdba7dcb44be320b969a279cdbfd8b4",
     "session/projection.lua": "a591d76fb51a5103b5ddd95486bb1c02123af4e814b2ee71bd2eacf9bd4da278",
     "session/record.lua": "550a23b2727d771704fc8aa48dfd57050f843992d3fc3aee6a271975c37db7f6",
-    "session/recording.lua": "6a2bbe4172266280a23959076b0c7ef4bfef370fa08da3394e9882726a477642",
+    "session/recording.lua": "7c3042eb2ff585731b53d22618576c64ac4c263231d856f3f3538fd1e8cf520a",
     "session/replay.lua": "44f2934b652c20a7d136b67fdc0b9861ebc47766e0d2bbe07c5832e3697345fc",
     "session/session.lua": "2bdcf523921c932206f5c695e11acc39954a2b536b24af840ff0d92ef9146d07",
     "session/sha256.lua": "ae2c23ba7dd0897b138799f9c81a2798a94487723ec71be7c0c79e751568c2cf",
     "session/shape.lua": "f2e852debe82ffcfed170a725ea2f9aad1249c1878bd968b167f1f93c805e2ae",
     "session/slice.lua": "0ae934a4b1ed47084522e1eec9d83434f2283cb9947993ac92199bc28d2e3f8f",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "792412f88492d53e3490f425b660aa905376fab871e80a017a7e90f142cba5e4",
+    "session/throw.lua": "12f08d4da09c6a6af16f5562f4750fb5315ef9e34a505f61cdea96fc2dd91661",
     "session/togo.lua": "8348af231c4a3cb2cc7ac82fe632987dcb3e757d5e8873afc21017c954d5e8c1",
     "session/touch.lua": "fde1fe4151ffcb1efba7d5dc8fdab8f7fbc8dee93cb2f66d705cd59141f26c1e",
     "session/trust.lua": "141259a5e70dddb0aaaa45cf38ec927d27fb10a3d1fba09b6f68bfbffa781d06",
@@ -127,7 +127,7 @@
     "version.lua": "9c85e3f9fbdd8f047b9595b2d313730c088876e1a6ded665305a426919dcb1de"
   },
   "bundle": {
-    "sha256": "5e07e96f6000e4875cb297b4c80160152e57335ac76e17bc57fe4fd3dd4e9ae6"
+    "sha256": "73ed830bc2ee378a62db436364f08927267efdb77358989a79e4670906359429"
   },
   "calls": [
     {

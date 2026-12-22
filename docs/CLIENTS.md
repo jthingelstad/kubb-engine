@@ -55,7 +55,8 @@ API changes.
 For a client that offers game modes. Where `need().variant` has a `frame`, its places are in that
 frame, the items'; a mode's action sends the same `frame` with its `x` and `y`. A recording's
 `result.blast` and `result.shieldHit` say where and when to draw them, in the recording's frame
-(docs/SESSION.md). Nothing to do for a match without a mode.
+(docs/SESSION.md). Draw a baton with `long` that many times a baton's length. Nothing to do for a
+match without a mode.
 
 ## 4.0.1
 
