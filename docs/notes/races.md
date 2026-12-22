@@ -137,7 +137,11 @@ The race's snapshot is one JSON: `{ v, engine, opts, throws, race, lanes = { A =
 session's snapshot table>, ... } }`. `opts` are the race's `newMatch` options, so
 `session.startCheck`, `setupOf` and `newFromSetup` work on it unchanged; `throws` is every
 lane's throws together (0 at the start). Each lane is restored with `session.restore` and so
-held to the shape a lane writes, and each seat's names must be its lane's. Two lanes of King
+held to the shape a lane writes, and each seat's names must be its lane's. The names check
+(`session/namecheck`, 4.0.4) takes the race whole: a lane's side B is only its rival, the next
+lane's racer, with nothing in the lane saying whether that racer is a computer, so it is judged as
+the next lane judges its own side A (a bot's name passes only for a computer) and held to be
+exactly those names; the lanes are then restored without checking names again. Two lanes of King
 Race are about 10 KB at the end of a race; the pitch takes 64 KB. Rebuild and replay apply the log in order through the race's `apply`, as for Kubb.
 
 ## Cross events
@@ -175,8 +179,8 @@ that asks the definition and names no mode:
   (before the shape check, which each lane then passes on its own).
 - `trust.sender` and `trust.apply`'s check: a session with `raceSender` / `raceCheck` answers
   for itself (a lane's person sends that lane's actions, the host a computer lane's and the
-  close; a computer lane's action must be exactly the one it takes, a person's throw is held
-  to the dial in its lane).
+  close; a computer lane's action must be exactly the one it takes, compared by value since
+  4.0.4 as JavaScript writes 22.0 as 22, a person's throw is held to the dial in its lane).
 - `trust.rebuild`: the turn guard reads `s.m` only when there is one.
 - Still to do: `api.showAt` passing `a.lane`, so a client plays another lane's throw back
   (the race's `showAt(t, lane)` takes it), and `pitch/seats.controlFor` giving a race the lanes

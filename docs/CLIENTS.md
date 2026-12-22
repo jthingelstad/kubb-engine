@@ -56,6 +56,11 @@ For a client that renames a race of three or more players (one made with `varian
 `renameStart { start, names }` takes names by lane, `{ C = "<name>" }`. Nothing changes for a 1v1
 race, which renames by side as a match does.
 
+Take 4.0.4 rather than 4.0.3 for races: under 4.0.3 a computer lane's throw that has been through
+JavaScript is refused (applyFrom, rebuild, modeFacts with verify), and a race against a bot named
+as the lobby names one is refused by the names check (restore with `names = "check"`, replay,
+modeFacts). Nothing else changes for a client.
+
 ## 4.0.3
 
 For a client that offers a game whose `play` is `"race"` (in `modes`, or a mode's `games`). The

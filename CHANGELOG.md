@@ -27,7 +27,16 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 **A computer lane's actions after JavaScript**: 4.0.3 compared a computer lane's action with its
 own by their JSON text, so an action that had been through JavaScript (which writes 22.0 as 22)
 was refused: by modeFacts with verify, by a replay's check and by another browser's live check.
-They are now compared as numbers. Races only; Kubb's computer check was already by value.
+They are now compared exactly by value, field by field (`check.firstDiff`, as Kubb's computer
+check does: 22 == 22.0), and a refusal names the field that differs. A changed throw or time is
+still refused. tests/node/race-json.test.mjs plays a race against the computer and one between
+two people under wasmoon, carrying every action as JavaScript does.
+
+**A race against a bot by name**: 4.0.3's names check refused a race against a computer named as
+the lobby names one ("Beginner Bot"): lane A carries its rival's name on its side B with nothing
+there saying the rival is a computer. A lane's side B is now judged as the next lane judges its own
+racer, and held to be exactly that racer's names; a person may still not take a bot's name. The race
+restores its lanes without checking their names again, since the whole race has been checked.
 
 **Renaming a race that lists its players**: `renameStart` of a race made from `variantOptions.players`
 takes names by lane (`{ C = "<name>" }`) and renames that racer, through the definition's

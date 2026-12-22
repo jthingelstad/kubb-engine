@@ -252,9 +252,17 @@ function race.restore(game, d, control, opts)
 	r.race = copy(rs)
 	r.lanes = {}
 	if #rs.lanes < 2 or #rs.lanes > race.MAX_LANES then bad("a race has 2 to " .. race.MAX_LANES .. " lanes") end
+	-- (4.0.4) session.restore has checked the whole race's names (a lane's rival is judged as the
+	-- next lane judges its racer); a lane alone would judge a computer rival's name as a person's
+	local laneOpts = opts
+	if type(opts) == "table" and opts.names ~= nil then
+		laneOpts = {}
+		for k, v in pairs(opts) do laneOpts[k] = v end
+		laneOpts.names = nil
+	end
 	for i, L in ipairs(rs.lanes) do
 		if L ~= race.LETTERS[i] or type(d.lanes[L]) ~= "table" or type(rs.rec[L]) ~= "table" then bad("lane " .. tostring(L)) end
-		r.lanes[L] = session.restore(json.encode(d.lanes[L]), nil, opts)
+		r.lanes[L] = session.restore(json.encode(d.lanes[L]), nil, laneOpts)
 	end
 	r.seats = seatsOf(r.opts)
 	for i, L in ipairs(rs.lanes) do
@@ -999,16 +1007,20 @@ function Race:raceCheck(a)
 	if L and self.lanes[L] and self:laneCpu(L) and (a.type == "throw" or a.act == "mark") then
 		-- held to its own lane alone, so another lane's news never makes a sent computer
 		-- action wrong: a throw is the seeded one, a mark comes before the seeded throw
+		-- compared by value, not by text: an action that went through JavaScript has lost the
+		-- ".0" of its whole floats (22.0 comes back as 22), and 22 == 22.0 exactly
 		local mine = self:_cpuNext(L, true)
-		local ok
 		if a.type == "throw" then
-			ok = mine ~= nil and alike(mine, json.decode(json.encode(a)))
+			local diff = mine == nil and "the computer has no throw now"
+				or tw.web.check.firstDiff(a, mine)
+			if diff then
+				return { ok = false, computer = true, why = "not the computer's own action: " .. tostring(diff) }
+			end
 		else
 			local t = int(a.t)
-			ok = t ~= nil and (mine == nil or t < mine.t)
-		end
-		if not ok then
-			return { ok = false, computer = true, why = "not the computer's own action" }
+			if not (t ~= nil and (mine == nil or t < mine.t)) then
+				return { ok = false, computer = true, why = "not the computer's own action: t" }
+			end
 		end
 	elseif L and self.lanes[L] and a.type == "throw" and not self:laneCpu(L) and tw.web.check then
 		-- a person's throw, held to the dial in its own lane
