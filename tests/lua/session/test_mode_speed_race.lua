@@ -545,15 +545,25 @@ test("a sliced throw is recorded when its job finishes", function()
 				arm = arms[at]; at = math.min(at + 1, #arms)
 			end
 			local out = r:frame { dt = 1 / 60, now = now, arm = arm, slice = slice or nil }
-			for _, a in ipairs(out.actions) do
+			local slicedAt
+			for i, a in ipairs(out.actions) do
 				if a.lane == "A" and a.type == "throw" then arms = nil; n = n + 1 end
 				expect.truthy(other:apply(json.decode(json.encode(a))).ok)
+				-- (4.0.6) each action's own hash; a sliced throw's comes with its job's result
+				if out.later and a.lane == "A" and a.type == "throw" then
+					expect.eq(out.hashes[i], false, "a sliced throw has no hash yet")
+					slicedAt = i
+				else
+					expect.eq(out.hashes[i], other:hash(), "action " .. i .. "'s hash")
+				end
 			end
 			if out.later then
+				expect.truthy(slicedAt, "the sliced throw is among the actions")
 				expect.truthy(r.slicing, "no second throw while the first is in flight")
 				local res = out.later()
 				done = done + 1
 				expect.truthy(res.need and res.recording)
+				expect.eq(res.hash, other:hash(), "the job's result carries the throw's hash")
 			end
 			if n >= 3 and not r.slicing then break end
 		end
