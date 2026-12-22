@@ -17,6 +17,28 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 3.3.4 (2026-12-22)
+
+- **Throws** as 3.3.3: no golden hash moved.
+- **Shares a match with** 3.3.x. The one throw it plays differently is one that stopped the match
+  on 3.3.3.
+- **For clients** nothing to change beyond the sync; see [docs/CLIENTS.md](docs/CLIENTS.md#334).
+
+**A thrown kubb could stop the match.** A kubb thrown onto the baseline beside a standing
+baseline kubb is judged with the round, and only then is the baseline kubb stood back up and
+the thrown one moved clear of it, a few centimetres. That could move it past the line, to
+where neither of its ends stands in bounds. Raised by hand, the defender was asked to raise a
+kubb with no end to raise it on, and a resignation waited for a turn that never came. Raised
+automatically, the throw failed with "cannot be raised in bounds".
+
+- A kubb judged in stays in: when the nearest clear spot is one it cannot be raised from, it is
+  moved to the nearest clear spot where it can be. If there is none in reach it stays where it
+  was judged. A throw that worked is not touched: the same place, the same hash.
+- A match saved stuck by an earlier release has a way out: a resignation by either side ends it
+  at once. The side not throwing resigns on a turn of its own, as the notation asks.
+- Recorded games that stuck are fixtures (`tests/fixtures/stuck-raise.json`), and a seeded test
+  throws kubbs along the baseline and asks for a legal action after each.
+
 ## 3.3.3 (2026-12-22)
 
 - **Throws** as 3.3.2: no golden hash moved.
@@ -140,6 +162,16 @@ spin's roll, and its arc ended well short of the circle.
   3.65 m out on grass, 5.25 m on sand, 4.75 m on snow), and a drill's circle may be as
   near as 1.0 m (`drill.tune.landNear`, `drill.nearFor`; a baton's stays 3.5 m).
 - `aim.landing` is true on a drill: draw its marker as a landing spot.
+## 3.2.2 (2026-12-22)
+
+- **Throws** as 3.2.1: no golden hash moved.
+- **Shares a match with** 3.2.x. The one throw it plays differently is one that stopped the match
+  on 3.2.1.
+- **For clients** nothing to change beyond the sync; see [docs/CLIENTS.md](docs/CLIENTS.md#322).
+
+[3.3.4](#334-2026-12-22)'s fix on the 3.2 line, from `release/3.2`: a thrown kubb judged in is never
+left where it cannot be raised, and a match already stuck ends on a resignation.
+
 ## 3.2.1 (2026-12-20)
 
 - **Throws** as 3.2.0: no golden hash moved.
