@@ -61,17 +61,22 @@ end
 local list = {}
 for _, id in ipairs(tw.modes.ids()) do
 	for _, e in ipairs(tw.modes.get(id).games or { {} }) do list[#list + 1] = { id, e.id } end
+	-- and once with every option a player can pick at its last choice (core/modes `choices`)
+	local picked = {}
+	for _, c in ipairs(tw.modes.get(id).choices or {}) do picked[c.id] = c.choices[#c.choices].value end
+	if next(picked) then list[#list + 1] = { id, nil, picked } end
 end
 
 for _, x in ipairs(list) do
-	local variant, game = x[1], x[2]
+	local variant, game, picked = x[1], x[2], x[3]
 	-- a race (everyone at once) has its own shared-pitch test: test_mode_speed_race.lua
 	if tw.modes.get(variant, game).play == "race" then goto continue end
 	test("two people play a whole match of " .. variant .. (game and " " .. game or "")
-		.. " on a shared pitch, and it replays", function()
+		.. (picked and " with its options" or "") .. " on a shared pitch, and it replays", function()
 		local def = tw.modes.get(variant, game)
 		local d = lobby.setPitch(nil, { variant = variant })
 		if game then d = lobby.setOptions(d, { game = game }) or d end
+		if picked then d = lobby.setOptions(d, { variantOptions = picked }) end
 		d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
 		local lu = lobby.lineup(d, MEMBERS)
 		local setup = json.decode(json.encode(lobby.matchOptions(d, lu, 4242, START)))
@@ -82,6 +87,7 @@ for _, x in ipairs(list) do
 		d = lobby.startMatch(d, { snap = start, hash = h0, players = lu.players, cpu = lu.cpu, host = "m1",
 			setup = setup, members = MEMBERS })
 		expect.eq(d.match.setup.variantRev, def.rev)
+		expect.eq(json.encode(d.match.setup.variantOptions or json.null), json.encode(picked or json.null))
 		local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
 		local n, log, acts, kinds = 0, {}, 0, {}
 		-- `act` from `side`'s client: applied there already when `thrown`, then by the other's
@@ -138,6 +144,9 @@ for _, x in ipairs(list) do
 		local r = tw.web.replay.new { setup = setup, h0 = h0, log = log, names = "check", document = true }
 		expect.truthy(not r:finish().differs, "the replay agrees")
 		expect.eq(r:document().variant, variant)
+		if picked then
+			expect.eq(json.encode(lobby.backToLobby(r:document()).variantOptions), json.encode(picked), "the next game keeps them")
+		end
 		expect.eq(lobby.optionsOf(r:document()).game, game)
 		local f = tw.web.badgefacts.ofMode { start = start, log = log, snap = snap, verify = true }
 		expect.truthy(f.ok, f.why or f.step)

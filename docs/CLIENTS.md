@@ -50,6 +50,27 @@ From 3.2.0, read [3.3.2](#332), [3.3.1](#331), [3.3.0](#330) and [3.2.1](#321), 
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.10
+
+For a client that offers Baseball Kubb. A client that does not let players choose the innings changes
+nothing: a game that names none has six, as before.
+
+- **Draw the options from `modes`.** A mode's entry may have `options`: [{ id, name, default,
+  choices [{ value, label, text }] }]. Show a row of buttons with `name` and each `label` ("9"); use
+  `text` ("9 innings") where the choice is said alone. Loop over the list: a mode may gain more. For a
+  mode of several games, each entry of `games` has its own `options`.
+- **At Home**, send what was picked in `new`'s `variantOptions`, for example `{ innings = 9 }`. A number
+  that is not offered, or an option the mode does not have, is an error in words.
+- **On a pitch**, the host sends `setOptions { variantOptions = { innings = 9 } }` between games. It
+  answers nothing, and changes nothing, for what is already so or cannot be. Read the choice from
+  `optionsOf(doc).variantOptions`. A default is not in it: an option that is absent has its default.
+  It stays for the next game on the pitch.
+- **Announce `pitch.memberFeatures`** as ever. It now has `variant:baseball:2:innings`. Without it START of a
+  longer game is refused (`why: "variant"`, a `text` to show, the players in `differ`); a game of six
+  still starts. An earlier engine given a longer game refuses its snapshot in the names check.
+- The view's `innings`, `last`, `unlimited` and `line` follow the number. Count nothing yourself.
+- `modeFacts`: each seat adds `length`, 6 to 9 (`innings` is still the inning the game ended in).
+
 ## 4.0.9
 
 For a client that offers Kubb 99 (King Race and Kubb need nothing). Its rules changed: a kubb

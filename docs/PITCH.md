@@ -449,12 +449,14 @@ engine carries. An engine that does not know the key keeps it, as any top-level 
   only: `open` reads false, and `setAccess` and `openListing` give nothing.
 - **Options.** `setOptions { variantOptions }` takes the mode's own, whole, checked by the
   mode, and `game` one of its games, for a mode of several (its options then start again).
-  Every other option there is ignored. `optionRows(scene)` for a mode's scene has only
+  An option the mode lists in `modes` (`options`, 4.0.10) is absent from the document at its
+  default. Every other option there is ignored. `optionRows(scene)` for a mode's scene has only
   the rows with a choice in them.
 - **Who may start.** Every player must announce `variant:<id>:<rev>` at the revision the
-  host's engine plays, besides its major.minor. `startCheck` refuses with `why: "variant"`, a
+  host's engine plays, besides its major.minor, and `variant:<id>:<rev>:<option>` for each of the
+  mode's `options` the host moved off its default (4.0.10). `startCheck` refuses with `why: "variant"`, a
   `text` to show and the players in `differ`; so does `mayPlay`, for a match whose setup
-  names a mode or revision this engine does not have.
+  names a mode, revision or option this engine does not have.
 - **The match.** `matchOptions` names `variant`, `variantRev`, `game` and `variantOptions`.
   `startMatch` gives nothing when the setup's mode is not the pitch's. `badges.facts` refuses
   a mode's match, so none counts toward Kubb's badges or records.

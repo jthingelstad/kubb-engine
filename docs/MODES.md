@@ -29,6 +29,25 @@ options, `g.variant.game`, the view (with `gameName`), a pitch's document and `m
 written, so a list may change its order; a mode of one game never has it. On a pitch the host picks it
 between games (`setOptions { game }`), and the picked game starts with its own options.
 
+## Options a player picks
+
+A definition's `choices` lists them as data: `{ id, name, default, choices = { { value, label, text } } }`
+(Baseball Kubb's innings, since 4.0.10). That is all a new option needs outside the mode's own
+rules:
+
+- `modes` reports the list as `options`, and a client draws every one the same way.
+- What is asked for in `variantOptions` is held to it: `new` answers an error in words for another value
+  or an option the mode does not have, and the pitch's `setOptions` changes nothing.
+- A default is never written, so a game that picks nothing has the snapshot and hashes it had before
+  the option came, and the mode's `rev` need not move.
+- A client announces each option as a feature, `variant:<id>:<rev>:<option>`. A game that uses one
+  starts only when every player's client has it. `mayPlay` and restore refuse an option or a value
+  this engine does not have.
+
+**An option that is new in a mode already played** meets engines that drop it silently. Put a word they
+do not know in `g.variant` (not a number), as Baseball's `length = "nine"`: their name check then refuses
+the snapshot at once, where they would have played another game.
+
 ## State
 
 `g.variant = { id, rev, ... }` on the rules' game is the mode's whole state. It is in the
@@ -70,7 +89,7 @@ held to (absent: all); a race of one level is the same for every player.
 
 ## What a client does
 
-- `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, games? }`. An entry of
+- `modes` lists what the engine carries: `{ id, name, rev, preview, play, seats, scenes, options?, games? }`. An entry of
   `games` has `rules` when its rules carry a number of their own (docs/notes/races.md "Kubb 99").
 - `new { mode = "match", variant = "<id>", variantOptions?, scene?, ... }` starts one. Kubb's
   stacking and wind are dropped, and a scene of another mode, or of Kubb, is refused.
