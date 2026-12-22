@@ -375,3 +375,40 @@ test("hostile: every aim a match writes is one showAim draws", function()
 	expect.truthy(n > 20, "aims seen: " .. n)
 	expect.eq(drawn, n, "every aim drawable")
 end)
+
+test("hostile: a launch whose landing cannot be predicted still answers in JSON", function()
+	call("new", { mode = "match", seed = 3, start = START, cpu = "both",
+		teams = { A = { players = { { level = "club", cpu = true } } }, B = { players = { { level = "club", cpu = true } } } } })
+	local start = kubbCall("snapshot", "")
+	local a = call("cpuPlay", {}).steps[1].a
+	for _, sp in ipairs({ -3500, -4476, -9999 }) do
+		kubbCall("restore", start)
+		local x = json.decode(json.encode(a))
+		x.launch.speed = sp
+		local out = kubbCall("apply", json.encode(x))
+		local r = json.decode(out)
+		expect.eq(r.error, nil, "no error at speed " .. sp .. ": " .. out:sub(1, 120))
+		expect.eq(r.ok, true, "taken, as it was before (a bound on speed is a rule)")
+		expect.eq(r.recording.landing, nil, "no landing to draw")
+		expect.truthy(not kubbCall("hash", ""):find('"error"'), "the hash answers")
+	end
+end)
+
+test("hostile: a throw whose how is not the one set up is refused, the match as it was", function()
+	call("new", { mode = "match", seed = 3, start = START, cpu = "both",
+		teams = { A = { players = { { level = "club", cpu = true } } }, B = { players = { { level = "club", cpu = true } } } } })
+	local start = kubbCall("snapshot", "")
+	local a = call("cpuPlay", {}).steps[1].a
+	expect.eq(a.how, "baton", "the first throw is a baton")
+	for _, how in ipairs({ "Z", "kubb", "drill", 5, json.null }) do
+		kubbCall("restore", start)
+		local h0 = call("hash", {}).hash
+		local x = json.decode(json.encode(a))
+		x.how = how
+		local r = call("apply", x)
+		expect.eq(r.ok, false, "refused: " .. tostring(how))
+		expect.eq(call("hash", {}).hash, h0, "the match as it was")
+	end
+	kubbCall("restore", start)
+	expect.eq(call("apply", a).ok, true, "the honest throw is taken")
+end)

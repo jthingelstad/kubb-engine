@@ -28,6 +28,11 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
   An aim without `x` used to leave the session's stance unset: every later `frame` and `view`
   failed until a whole aim came, and in a race a `frame` failed after it had applied the
   computer's throws.
+- A throw whose predicted landing is not a finite number (a launch speed of thousands,
+  backwards) answers in JSON: its recording has no `landing`. It used to be taken and then
+  answer `json: NaN`, so the caller saw an error for a throw the session had applied.
+- A throw whose `how` is not the one set up is refused (`ok = false`, the session as it was):
+  a baton is `"baton"`, a kubb `"kubb"` or `"drill"`. Any other `how` used to fly as a kubb.
 
 ## 4.0.6 (2026-12-21)
 
