@@ -868,7 +868,9 @@ function Race:frame(inp)
 			end
 		end
 	end
-	if now and self.control.cpu then
+	-- (4.0.6) never while a sliced throw is in flight: the close comes on a later frame, after
+	-- the throw is recorded and its hash taken, so each hash is the race a peer will reach
+	if now and self.control.cpu and not self.slicing then
 		local c = self:closeDue(now)
 		if c then sent(c) end
 	end
