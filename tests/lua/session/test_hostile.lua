@@ -412,3 +412,30 @@ test("hostile: a throw whose how is not the one set up is refused, the match as 
 	kubbCall("restore", start)
 	expect.eq(call("apply", a).ok, true, "the honest throw is taken")
 end)
+
+test("hostile: a kubb's throw is a lob or a drill; a baton's how on it is refused", function()
+	call("new", { mode = "match", seed = 3, start = START, cpu = "both",
+		teams = { A = { players = { { level = "club", cpu = true } } }, B = { players = { { level = "club", cpu = true } } } } })
+	local steps = call("cpuPlay", {}).steps
+	-- the first kubb thrown: replay up to it, then try it with other hows
+	local start = call("new", { mode = "match", seed = 3, start = START, cpu = "both",
+		teams = { A = { players = { { level = "club", cpu = true } } }, B = { players = { { level = "club", cpu = true } } } } })
+	local k
+	for i, st in ipairs(steps) do
+		if st.a.type == "throw" and (st.a.how == "lob" or st.a.how == "drill") then k = i break end
+		expect.eq(call("apply", st.a).ok ~= false, true, "step " .. i)
+	end
+	expect.truthy(k, "a kubb is thrown")
+	local before = kubbCall("snapshot", "")
+	local h0 = call("hash", {}).hash
+	for _, how in ipairs({ "baton", "kubb", "Z" }) do
+		kubbCall("restore", before)
+		local x = json.decode(json.encode(steps[k].a))
+		x.how = how
+		expect.eq(call("apply", x).ok, false, "refused: " .. how)
+		expect.eq(call("hash", {}).hash, h0, "the match as it was")
+	end
+	kubbCall("restore", before)
+	expect.eq(call("apply", steps[k].a).ok, true, "the honest kubb (" .. steps[k].a.how .. ") is taken")
+	expect.eq(call("hash", {}).hash, steps[k].h, "and lands as it did")
+end)
