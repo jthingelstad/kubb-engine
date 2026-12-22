@@ -382,7 +382,7 @@ function world.addFixtures(w, fixtures, side)
 	end
 end
 
--- opts.special (4.0.0): what is out of the ordinary about one throw, a plain table; nil (and
+-- opts.special (4.0.2): what is out of the ordinary about one throw, a plain table; nil (and
 -- each field nil) is the ordinary world, bit for bit. World frame of the pitch, as the ground's
 -- fixtures are, whatever opts.side:
 --   law     { g, drag }: this throw's gravity and air in place of the scene's

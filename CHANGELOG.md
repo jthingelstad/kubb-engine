@@ -17,6 +17,22 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.2 (2026-12-21)
+
+- **Throws** as 4.0.1: no golden hash moved, Kubb's or a mode's.
+- **Shares a match with** 4.0.x.
+- **For clients** that offer game modes, two more fields on a recording and a view that may name
+  its frame; see [docs/CLIENTS.md](docs/CLIENTS.md#402).
+
+**One throw out of the ordinary** (`world.new`'s `opts.special`, off unless a mode's `setup` hook
+puts it on the throw): its own gravity and air, more fixtures on the pitch, a longer baton, a kubb
+that nothing moves and that stops the baton dead, and a push outward from where the baton comes to
+rest. The computer's Choose goes round such a box (`cpu.tune.round`). Without it a world is what it
+was: `tools/physdump.lua` is bit-identical both ways.
+
+A recording's `result` has `blast` and `shieldHit`, and a mode's view may name the `frame` its
+places are in, turned with the items ([docs/MODES.md](docs/MODES.md)).
+
 ## 4.0.1 (2026-12-21)
 
 - **Throws** as 4.0.0: no golden hash moved, Kubb's or a mode's.
