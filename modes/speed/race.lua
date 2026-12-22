@@ -12,7 +12,7 @@
 --            (modes/speed/many.lua): record?(race, lane, t, before, a) -> events (after the
 --            race's own record), stamp?(race, lane, a) (the race fields a throw carries),
 --            actProblem?(race, lane, a), initRec?(rec), recFields?, recProblem?(race, lane, rec),
---            laneProblem?(race, lane) (a restored lane against its record),
+--            laneProblem?(race, lane), facts?(race, lane, f) (a restored lane against its record),
 --            liveKey?(rec) -> two numbers (the order of lanes still in at the limit) }
 --
 -- Lanes commute: a lane action changes only its lane and the race's record of that lane,
@@ -1181,11 +1181,14 @@ function Race:facts(L)
 	if rs.phase == "over" then
 		if rs.winner == nil then result = "tied" elseif rs.winner == L then result = "won" else result = "lost" end
 	end
-	return { result = result, won = rs.winner == L, place = place, lanes = #rs.lanes, finished = rec.finish ~= nil,
+	local f = { result = result, won = rs.winner == L, place = place, lanes = #rs.lanes, finished = rec.finish ~= nil,
 		time = rec.time, batons = rec.batons, down = rec.down, earlyKing = rec.out == "early" or nil,
 		left = rec.out == "left" or nil, resigned = rec.out == "left", vsBot = vsBot, how = rs.how,
 		-- (4.0.8) the computer plays this lane, by the race's own seating (absent on a person's)
 		cpu = self:laneCpu(L) or nil }
+	-- (4.0.11) what the game itself has to say of the lane
+	if self.game.facts then self.game.facts(self, L, f) end
+	return f
 end
 
 -- The seats a finished race has facts for: every lane (modeFacts).

@@ -107,6 +107,8 @@ end
 MANY.eachField = eachField
 function MANY.fieldCount(rec) return #rec.field // 3 end
 
+local KUBBS = #tw.pitch.baseX -- the base kubbs of a lane
+
 local function isDone(rec) return rec.finish ~= nil or rec.out ~= nil end
 
 -- Kubbs sent to lane L that are due by t, from the records this client holds.
@@ -125,10 +127,13 @@ MANY.dueTo = dueTo
 
 function MANY.initRec(rec)
 	rec.cracks, rec.got, rec.cancelled, rec.landed, rec.sent, rec.clears, rec.base = 0, 0, 0, 0, 0, 0, 0
+	rec.taken, rec.most = 0, 0
 	rec.hits, rec.field = {}, {}
 end
 MANY.recFields = { cracks = "int", got = "int", cancelled = "int", landed = "int", sent = "int", clears = "int",
-	base = "int", hits = "table", field = "table" }
+	base = "int", hits = "table", field = "table",
+	-- for the facts: every crack it took, healed or not, and the most kubbs one baton took
+	taken = "int", most = "int" }
 
 function MANY.recProblem(rs, L, rec, isLane)
 	if rec.cracks < 0 or rec.cracks > RULES.cracksOut then return "cracks" end
@@ -145,6 +150,19 @@ function MANY.recProblem(rs, L, rec, isLane)
 		n0, seen[id] = n, true
 	end
 	if rec.base < 0 or rec.base > rec.batons or rec.clears < 0 then return "rounds" end
+	-- a crack that has gone was healed by a clear, and each had a full field and one more land
+	local healed = rec.taken - rec.cracks
+	local each = RULES.crackSweeps and RULES.fieldMax + 1 or 1
+	if healed < 0 or healed > rec.clears * RULES.healOnClear or rec.taken * each > rec.landed then return "cracks taken" end
+	-- the most one baton took: no more than there were to take, and enough of them for the
+	-- base kubbs that are down (a baton that felled the king early counts for nothing)
+	local bases = rec.clears * KUBBS + (int(rec.down) or 0)
+	local swept = RULES.crackSweeps and (rec.taken - (rec.out == "cracked" and 1 or 0)) * RULES.fieldMax or 0
+	local fields = rec.landed - rec.taken - swept - held
+	if rec.most < 0 or rec.most > min(KUBBS + RULES.fieldMax, bases + max(0, fields))
+		or (rec.out ~= "early" and bases > rec.most * (int(rec.batons) or 0)) then
+		return "kubbs one baton took"
+	end
 	local sent, last = 0, -1
 	local count = 0
 	for i in pairs(rec.hits) do
@@ -359,6 +377,7 @@ function MANY.record(r, L, t, before, a)
 	local five = max(0, r.game.progress(s) - before.progress)
 	local took = five + #field
 	if last then last.took = took end
+	rec.most = max(rec.most, took)
 	if took > 1 then ev[#ev + 1] = { kind = "multi", lane = L, t = t, n = took, field = #field, base = five } end
 	local k = five * RULES.baseWorth + #field * RULES.fieldWorth
 	local send, p = cleared and RULES.clearSend or k, pressure(t)
@@ -406,7 +425,7 @@ function MANY.record(r, L, t, before, a)
 				land.kubbs[#land.kubbs + 1] = { id = id, from = from, x = x, y = y }
 				changed = true
 			elseif t >= RULES.grace then
-				rec.cracks = rec.cracks + 1
+				rec.cracks, rec.taken = rec.cracks + 1, rec.taken + 1
 				land.cracked = land.cracked + 1
 				local out = rec.cracks >= RULES.cracksOut
 				ev[#ev + 1] = { kind = "crack", lane = L, by = from, at = rec.known, cracks = rec.cracks,
@@ -482,6 +501,24 @@ function MANY.gotProblem(r)
 	return nil
 end
 
+-- Who put whom out: { [lane] = the rivals it put out }, { [lane] = who put it out }.
+function MANY.outBy(r)
+	local ko, by = {}, {}
+	for _, L in ipairs(r.race.lanes) do
+		local rec = r.race.rec[L]
+		-- the kubb that cracked it last: the last it took
+		local last = rec.out == "cracked" and arrivals(r, L)[rec.cancelled + rec.landed]
+		if last then ko[last.from], by[L] = (ko[last.from] or 0) + 1, last.from end
+	end
+	return ko, by
+end
+
+-- What a finished race says of lane L beside every race's facts (Race:facts; for badges).
+function MANY.facts(r, L, f)
+	local rec = r.race.rec[L]
+	f.cracksTaken, f.ko, f.mostDown, f.clears = rec.taken, MANY.outBy(r)[L] or 0, rec.most, rec.clears
+end
+
 function MANY.view(r, v)
 	local rs = r.race
 	local now = r.clock or 0
@@ -496,7 +533,8 @@ function MANY.view(r, v)
 	v.many = { name = MANY.name, pressure = pressure(max(0, now)), pressureNext = nextP < rs.limit and nextP or nil,
 		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = landMax(max(0, now)), delay = RULES.delay,
 		fieldMax = RULES.fieldMax, attacks = attacks }
-	local ko, lists = {}, {}
+	local ko, by = MANY.outBy(r)
+	local lists = {}
 	for _, L in ipairs(rs.lanes) do lists[L] = {} end
 	-- (attacks are in the order they reach a lane, as arrivals has them)
 	for _, x in ipairs(attacks) do
@@ -504,17 +542,10 @@ function MANY.view(r, v)
 		for _ = 1, x.n do list[#list + 1] = x end
 	end
 	for _, L in ipairs(rs.lanes) do
-		local rec = rs.rec[L]
-		if rec.out == "cracked" then
-			-- the kubb that cracked it last: the last it took
-			local last = lists[L][rec.cancelled + rec.landed]
-			if last then ko[last.from] = (ko[last.from] or 0) + 1; v.lanes[L].by = last.from end
-		end
-	end
-	for _, L in ipairs(rs.lanes) do
 		local rec, lv, list = rs.rec[L], v.lanes[L], lists[L]
 		local taken, done = rec.cancelled + rec.landed, isDone(rec)
 		lv.cracks, lv.clears, lv.round, lv.sent, lv.ko = rec.cracks, rec.clears, rec.clears, rec.sent, ko[L] or 0
+		lv.by = by[L]
 		-- the kubbs standing in its field, oldest first: whose, when each landed, and where
 		lv.field, lv.standing = {}, standing(rec)
 		local kubbs = r.lanes[L].m.game.kubbs

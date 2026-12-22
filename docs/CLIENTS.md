@@ -63,9 +63,17 @@ For a client that offers Kubb 99:
 - **A new event, `multi`** { lane, t, n, field, base }: one baton took n kubbs, two or more (a double, a
   triple); `field` and `base` say how many of each. It comes after `field` and `early`, for every lane.
 - A lane's `last` adds `took`, every kubb its last baton took.
+- `modeFacts` of a finished game: each seat adds four, for badges (King Race's seats do not have them).
+  - `cracksTaken`: every crack the lane took, healed or not.
+  - `ko`: the rivals it put out, as the view's `lanes[L].ko`.
+  - `mostDown`: the most kubbs one baton knocked down, field and base together, as the `multi` event
+    counts them. Base kubbs stood up again do not count, nor does a baton that felled the king early.
+  - `clears`: the pitches it cleared.
 - Kubbs in the field stand close together, as near as 0.11 m from middle to middle.
 
 ## 4.0.10
+
+Never released on its own: it ships in [4.0.11](#4011).
 
 For a client that offers Baseball Kubb. A client that does not let players choose the innings changes
 nothing: a game that names none has six, as before.
@@ -88,16 +96,19 @@ nothing: a game that names none has six, as before.
 
 ## 4.0.9
 
+Never released on its own: it ships in [4.0.11](#4011).
+
 For a client that offers Kubb 99 (King Race and Kubb need nothing). Its rules changed: a kubb
 sent to a lane now lands in that lane's field, and the field goes down before the five.
 
-- **Every member of a shared pitch needs 4.0.9.** 4.0.8 plays other rules under the same
+- **Every member of a shared pitch needs 4.0.11**, the first release with these rules (4.0.9 and
+  4.0.10 were never released on their own). 4.0.8 plays other rules under the same
   `game = "many"`. Check the members' announced engine version, as for 4.0.8.
 - **A game kept from 4.0.8 is refused** on restore: the call answers `{ error, code: "rules" }`.
   Test `code`, never the words; `error` ends in words for the player ("this game was started on another
   version of Kubb 99, which is still changing: start a new one"). Drop the game.
   `modeFacts` of one, given its `start`, answers `{ ok: false, why, code: "rules" }`.
-- `modes` gives the game's rules number in its entry of `games`: `rules` (2; 4.0.8's game had
+- `modes` gives the game's rules number in its entry of `games`: `rules` (3 in 4.0.11; 4.0.8's game had
   none, and a game without a number of its own has none).
 - The race's `variantOptions` has a new field, `rules`, which the engine writes. Send the
   options on as they are; leave `rules` out of a new game's.
