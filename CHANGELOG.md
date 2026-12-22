@@ -64,6 +64,13 @@ plays.
 and computers are still racing. The host may then play the rest at once with `cpuPlay`, in
 slices or in one call. Every computer action comes out the same, in the same order.
 
+**Bot names to 7, and `cpu` in a race's facts.** A level's bots are numbered up to 7
+(`botnames.MAX`, a race's most computers), so "Beginner Bot 7" is a bot's name and the names
+check takes it: a race of eight against seven computers can be checked and paid.
+`names.botRules` says `max = 7`. Each seat of a race's facts (`modeFacts`) has `cpu = true`
+when the computer plays that lane, from the race's own seating (absent on a person's), so the
+check can tell a person's lane from a computer's in a race of more than two.
+
 A new test plays both race games at 2, 4 and 8 lanes in mixes of their lanes, with no hash
 per action, to one snapshot byte for byte (`tests/lua/session/test_mode_speed_shuffle.lua`).
 

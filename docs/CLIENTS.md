@@ -84,7 +84,13 @@ instead of waiting on the clock:
 - Every computer action is the one it would have been live, in the same order, so the result
   is the same. Only the close's `t` is the clock it went at, as a live host's is.
 
+Bot names go to 7 (`names.botName { level, n }` with n up to 7; `names.botRules().max` is
+7). Name the seventh computer of a race of eight `botName { level, n = 7 }`, never a name of
+your own: the names check refuses anything else.
+
 For the check (`modeFacts` of a race with `verify` and `started`):
+
+- Each seat has `cpu = true` when the computer plays that lane (absent on a person's).
 
 - `lateness = true` reports late throws and refuses none for lateness: `late[lane]` = {
   `most`, `over`, `last` } in ms (a person's lanes only), and `sameWinner`.
