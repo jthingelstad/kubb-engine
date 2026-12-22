@@ -310,6 +310,10 @@ test("an early king loses at once", function()
 	expect.eq(r.race.winner, "B")
 	expect.eq(r.race.how, "last")
 	expect.eq(r:facts("A").earlyKing, true)
+	expect.eq(r:facts("A").result, "lost")
+	expect.eq(r:facts("B").result, "won")
+	expect.eq(r:facts("A").vsBot, "beginner")
+	expect.eq(r:facts("B").vsBot, nil)
 	-- in either order: B's first throw before A's early king, or after
 	local q = race { seed = 3 }
 	local b = q:cpuNext("B")
@@ -467,7 +471,28 @@ test("two people race on a shared pitch, both throwing at once, and it replays",
 	expect.truthy(f.ok, tostring(f.why or f.step))
 	expect.eq(f.winner, a.race.winner)
 	expect.eq(f.seats.A.won, a.race.winner == "A")
+	expect.eq(f.seats.A.result, a.race.winner == "A" and "won" or (a.race.winner and "lost" or "tied"))
+	expect.eq(f.seats.A.resigned, false)
+	expect.eq(f.seats.A.vsBot, nil, "two people")
 	expect.truthy(f.seats.B.batons > 0)
+	expect.eq(f.stamped, nil, "no stamps, no word on them")
+	-- stamped: each entry's ts a little after its t since GO, the start's stamp given
+	local started = 1700000000000
+	local go = started + 3000
+	local stampedLog = {}
+	for i, e in ipairs(log) do stampedLog[i] = { a = e.a, from = e.from, ts = go + (e.a.t or 0) + 150 } end
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
+	expect.truthy(f.ok, tostring(f.why or f.step))
+	expect.eq(f.stamped, true)
+	-- one stamp missing: no verdict on the stamps
+	stampedLog[2] = { a = log[2].a, from = log[2].from }
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
+	expect.eq(f.stamped, nil)
+	-- a throw backdated past its trip
+	stampedLog[2] = { a = log[2].a, from = log[2].from, ts = go + (log[2].a.t or 0) + 9000 }
+	f = tw.web.badgefacts.ofMode { start = start, log = stampedLog, snap = snap, verify = true, started = started }
+	expect.eq(f.ok, false)
+	expect.eq(f.step, "stamps")
 end)
 
 test("a lane that finished is not out: one still racing beside it can still win", function()
@@ -631,6 +656,8 @@ test("a resign names its lane, a mark moves the clock, and nothing comes after a
 	expect.eq(a.race.rec.A.out, nil)
 	expect.truthy(trust.apply(a, { type = "resign", side = "B" }, { from = "m2", ctx = ctx, check = true }).ok)
 	expect.eq(a.race.rec.B.out, "left")
+	expect.eq(a:facts("B").resigned, true)
+	expect.eq(a:facts("A").resigned, false)
 	-- marks
 	local m = race { cpuB = false, B = { name = "Sam", key = "m2" } }
 	expect.truthy(m:apply { type = "variant", act = "mark", lane = "A", t = 5 }.ok)

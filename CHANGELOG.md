@@ -32,7 +32,8 @@ the race is won on `t`, any number of lanes, and a game may declare events that 
 to another. A computer lane throws at a pace drawn from the seed. A restore holds the race's own
 table to exact keys, types and words, its result to its records and its records to its lanes.
 A definition's `throwLevels` lists the throw levels a mode takes; everyone else is held to the first.
-`showAt` takes `lane`. Mode goldens gain a race.
+`showAt` takes `lane`. `modeFacts` holds a race's actions to the pitch's stamps (`ts`, `started`) and
+says `stamped`. Mode goldens gain a race.
 
 ## 4.0.2 (2026-12-21)
 

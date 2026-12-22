@@ -986,9 +986,42 @@ function Race:facts(L)
 	if not rec then return nil end
 	local place
 	for i, x in ipairs(rs.order or {}) do if x == L then place = i end end
-	return { won = rs.winner == L, place = place, lanes = #rs.lanes, finished = rec.finish ~= nil,
+	-- the rival the computer plays, at its best level (absent against people only)
+	local RANK = { beginner = 1, club = 2, pro = 3 }
+	local vsBot
+	for _, x in ipairs(rs.lanes) do
+		if x ~= L and self:laneCpu(x) then
+			local lv = self.lanes[x].opts.teams.A.players[1].level or "club"
+			if not vsBot or (RANK[lv] or 0) > (RANK[vsBot] or 0) then vsBot = lv end
+		end
+	end
+	local result
+	if rs.phase == "over" then
+		if rs.winner == nil then result = "tied" elseif rs.winner == L then result = "won" else result = "lost" end
+	end
+	return { result = result, won = rs.winner == L, place = place, lanes = #rs.lanes, finished = rec.finish ~= nil,
 		time = rec.time, batons = rec.batons, down = rec.down, earlyKing = rec.out == "early" or nil,
-		left = rec.out == "left" or nil, how = rs.how }
+		left = rec.out == "left" or nil, resigned = rec.out == "left", vsBot = vsBot, how = rs.how }
+end
+
+-- Every logged action held to its stamp (race.stampProblem): log = [{ a, ts }], started =
+-- the start frame's stamp (GO is it plus the countdown). Returns why, at which entry, or
+-- nil and stamped = true when every action had its stamp and passed (a missing stamp is
+-- never a pass).
+function Race:stampsProblem(log, started)
+	if type(started) ~= "number" then return nil, false end
+	local go = started + self.game.countdown
+	local all = true
+	for i, e in ipairs(type(log) == "table" and log or {}) do
+		local a = type(e) == "table" and e.a
+		if type(e.ts) ~= "number" then
+			all = false
+		elseif type(a) == "table" then
+			local why = race.stampProblem(a, e.ts, go)
+			if why then return why, false, i end
+		end
+	end
+	return nil, all
 end
 
 tw.speedRace = race
