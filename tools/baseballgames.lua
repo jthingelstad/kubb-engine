@@ -1,7 +1,8 @@
 -- Whole games of Baseball Kubb, computer against computer, on the real physics:
---   lua5.4 tools/baseballgames.lua <level away> <level home> <seed> <games> [--fear k] [--core]
+--   lua5.4 tools/baseballgames.lua <level away> <level home> <seed> <games> [--fear k] [--innings n] [--core]
 -- prints a line a game and a summary. --fear sets baseball.tune.kingFear (1: the computer
--- keeps Kubb's margins from the king). Changes nothing in the engine.
+-- keeps Kubb's margins from the king); --innings is how long a game is (6 to 9, 6 when not
+-- given). Changes nothing in the engine.
 --
 -- A game's line: its number, the runs, the kings, the winner and how, then the batons, the
 -- tosses, the refills, the early kings, the kings on the rebound, the bases stood up again
@@ -16,6 +17,13 @@ import "core/autothrow"
 import "modes/baseball/mode"
 local match, world, auto = tw.match, tw.world, tw.autothrow
 
+local innings
+for k = #arg - 1, 1, -1 do
+	if arg[k] == "--innings" then
+		innings = assert(math.tointeger(tonumber(arg[k + 1])), "--innings takes a number")
+		table.remove(arg, k + 1); table.remove(arg, k)
+	end
+end
 for k = #arg - 1, 1, -1 do
 	if arg[k] == "--fear" then
 		tw.baseball.tune.kingFear = assert(tonumber(arg[k + 1]), "--fear takes a number")
@@ -25,7 +33,8 @@ end
 
 -- One game. levels: { A = level, B = level };
 local function play(levels, seed)
-	local m = match.new { variant = "baseball", first = "A", surface = "Grass", start = { year = 2026, month = 12, day = 21, hour = 9, min = 0 },
+	local m = match.new { variant = "baseball", variantOptions = tw.modes.get("baseball").options { innings = innings },
+		first = "A", surface = "Grass", start = { year = 2026, month = 12, day = 21, hour = 9, min = 0 },
 		teams = { A = { name = "Away", players = { { name = "Away" } } }, B = { name = "Home", players = { { name = "Home" } } } } }
 	local r = auto.rng(seed)
 	local n = { batons = 0, tosses = 0, refills = 0, early = 0, rebound = 0, first = 0, earlyBase = 0, crowd = 0, time = 0 }

@@ -17,6 +17,29 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.10 (2026-12-22)
+
+- **Throws** as 4.0.9: no golden hash moved, Kubb's or a mode's. Baseball Kubb's `rev` stays 2, and
+  its games under way go on.
+- **Shares a match with** 4.0.x. A Baseball Kubb game longer than six innings needs 4.0.10 on every
+  client in it.
+- **For clients**: nothing, unless a client offers Baseball Kubb's innings; see
+  [docs/CLIENTS.md](docs/CLIENTS.md#4010).
+
+**Baseball Kubb is six, seven, eight or nine innings**, chosen before the game
+(`variantOptions.innings`). Six is the default, and the same game to the hash as before. Every rule
+about the last inning follows the number: batons without limit, home not batting when it leads,
+the walk-off, then kings and the throw-off.
+
+- `modes` describes a mode's options (`options`: each with its name, default, and choices with
+  their words), so a client draws them all with one piece of code. A definition gives them as data,
+  `choices` (core/modes); the engine checks what is chosen and never writes a default.
+- Each option is a feature a client announces (`variant:baseball:2:innings`). START is refused, with
+  `why: "variant"`, while a player's client lacks an option the host chose.
+- `mayPlay` and restore refuse a game whose options this engine does not have.
+- A finished game's seats have `length`, the innings the game was to have.
+- `tools/baseballgames.lua --innings` measures games of any length.
+
 ## 4.0.9 (2026-12-22)
 
 - **Throws** as 4.0.8: no golden hash moved, Kubb's or a mode's. King Race plays as it did.

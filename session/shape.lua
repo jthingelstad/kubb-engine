@@ -103,7 +103,7 @@ local function kubbList(list, kubbs, what)
 	return nil
 end
 
-local function game(g, def)
+local function game(g, def, vo)
 	if not tbl(g) then return "no game" end
 	if not PHASES[g.phase] then return "the game's phase is not one the rules know" end
 	if not (SIDE[g.attacker] and SIDE[g.defender]) or g.attacker == g.defender then
@@ -181,7 +181,7 @@ local function game(g, def)
 		local v = g.variant
 		if v.wait ~= nil and not SIDE[v.wait] then return "the mode waits for no side" end
 		if def.shape then
-			local ok, why = pcall(def.shape, g)
+			local ok, why = pcall(def.shape, g, vo)
 			if not ok then return "not a game of this mode" end
 			return why
 		end
@@ -343,7 +343,9 @@ function shape.snapshot(d, strict)
 	elseif d.opts.variantRev ~= nil or d.opts.variantOptions ~= nil or d.opts.game ~= nil then
 		return "a mode's options with no mode"
 	end
-	why = game(sv.game, def)
+	why = tw.modes.optionsRefusal(def, d.opts.variantOptions)
+	if why then return why end
+	why = game(sv.game, def, d.opts.variantOptions)
 	if why then return why end
 	if tbl(sv.debris) and sv.debris.exact ~= nil and not shape.validSeats(sv.debris.exact, sv.game.kubbs) then
 		return "invalid seat anchor in the saved pitch"
