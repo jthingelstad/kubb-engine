@@ -40,7 +40,10 @@ local function roundMs(sec) return floor(sec * 1000 + 0.5) end
 
 local Race = {}
 race.Race = Race
--- A call the race does not answer goes to the local lane's session (the aim calls).
+-- A call the race does not answer goes to the local lane's session (the aim calls), and so
+-- does a read of the local lane's last throw (the api's recording and reportThrow). No other
+-- field: shared code tells a race from a match by `m`, which a race has not.
+local LANE_FIELDS = { recording = true, recordSource = true }
 Race.__index = function(self, k)
 	local m = Race[k]
 	if m ~= nil then return m end
@@ -49,6 +52,7 @@ Race.__index = function(self, k)
 	if type(f) == "function" then
 		return function(me, ...) return f(me.lanes[me.mine or me.race.lanes[1]], ...) end
 	end
+	if LANE_FIELDS[k] then return f end
 	return nil
 end
 
@@ -621,6 +625,7 @@ function Race:apply(a)
 		if L == nil then return no(self, "a resign names its lane") end
 		local rec = rs.rec[L]
 		if not rec then return no(self, "no such lane") end
+		if self:laneCpu(L) then return no(self, "the computer does not leave") end
 		a = { type = "variant", act = "leave", lane = L, t = int(a.t) or max(0, rec.clock) }
 	end
 	local before = rs.phase
@@ -632,6 +637,7 @@ function Race:apply(a)
 		rs.closed = t
 		res = { ok = true, events = {} }
 	elseif a.type == "throw" or (a.type == "variant" and (a.act == "mark" or a.act == "leave")) then
+		if a.act == "leave" and rs.rec[a.lane] and self:laneCpu(a.lane) then return no(self, "the computer does not leave") end
 		local why = self:_laneProblem(a)
 		if why then return no(self, why) end
 		res = self:_laneAct(a)
