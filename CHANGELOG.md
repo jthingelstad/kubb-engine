@@ -35,7 +35,7 @@ automatically, the throw failed with "cannot be raised in bounds".
   was judged. A throw that worked is not touched: the same place, the same hash.
 - A match saved stuck by an earlier release has a way out: a resignation by either side ends it
   at once. The side not throwing resigns on a turn of its own, as the notation asks.
-- Recorded games that stuck are fixtures (`tests/fixtures/stuck-raise.json`), and a seeded test
+- Made-up games that stuck are fixtures (`tests/fixtures/stuck-raise.json`), and a seeded test
   throws kubbs along the baseline and asks for a legal action after each.
 
 ## 3.2.1 (2026-12-20)
