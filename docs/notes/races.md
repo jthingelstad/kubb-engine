@@ -297,7 +297,8 @@ were 36 KB):
 - the pose of a kubb lying down is kept to a micrometre.
 
 The race's hooks for it (`record`, `stamp`, `actProblem`, `initRec`, `recFields`, `recProblem`,
-`liveKey`, and `laneProblem` since 4.0.9, which holds a record to its restored lane) are optional. King Race declares none, and its records and hashes are as they
+`liveKey`, `laneProblem` since 4.0.9, which holds a record to its restored lane, and `facts` since
+4.0.11, a finished lane's own facts) are optional. King Race declares none, and its records and hashes are as they
 were.
 
 ## Seams in shared code

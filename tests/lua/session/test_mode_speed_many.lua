@@ -276,6 +276,8 @@ test("a Kubb 99 game of 4.0.8 is refused, in words and with a code; King Race's 
 	expect.eq(session.restore(old.kingrace.start):hash(), old.kingrace.h0)
 	expect.eq(kr.opts.variantOptions.rules, nil)
 	expect.eq(#kr.lanes.A.m.game.ids, 10, "King Race's lanes have a pitch's ten kubbs")
+	local kf = kr:facts("A")
+	for _, k in ipairs { "cracksTaken", "ko", "mostDown", "clears" } do expect.eq(kf[k], nil, "King Race has no " .. k) end
 end)
 
 test("the rules have one number: in modes, the race and its lanes; another is refused", function()
@@ -317,10 +319,22 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 	end
 	local x = session.restore(g.start)
 	local shown, throws, downs = 0, 0, {}
+	local tally = {}
+	for _, L in ipairs(r.race.lanes) do tally[L] = { cracksTaken = 0, ko = 0, mostDown = 0, clears = 0 } end
 	for _, a in ipairs(g.log) do
 		local res = x:apply(json.decode(json.encode(a)))
 		expect.truthy(res.ok, "taken: " .. tostring(res.why))
-		for _, e in ipairs(x.events or {}) do seen[e.kind] = (seen[e.kind] or 0) + 1 end
+		for _, e in ipairs(x.events or {}) do
+			seen[e.kind] = (seen[e.kind] or 0) + 1
+			if e.kind == "crack" then tally[e.lane].cracksTaken = tally[e.lane].cracksTaken + 1 end
+			if e.kind == "cracked" then tally[e.by].ko = tally[e.by].ko + 1 end
+			if e.kind == "clear" then tally[e.lane].clears = tally[e.lane].clears + 1 end
+			if e.kind == "field" or e.kind == "base" then
+				tally[e.lane].mostDown = math.max(tally[e.lane].mostDown, #e.ids)
+			elseif e.kind == "multi" then
+				tally[e.lane].mostDown = math.max(tally[e.lane].mostDown, e.n)
+			end
+		end
 		if a.type == "throw" then
 			throws = throws + 1
 			-- the throw just made still plays back, whatever the race did to its lane after
@@ -392,6 +406,12 @@ test("eight computers play a whole game: the last one in wins, by the rules", fu
 		expect.truthy(places[i].p > places[i - 1].p or places[i].at == places[i - 1].at, "a shared place is a shared moment")
 	end
 	expect.truthy(places[#places].p <= 8)
+	-- a finished race's facts are what its events said
+	for _, L in ipairs(r.race.lanes) do
+		local f = r:facts(L)
+		for k, n in pairs(tally[L]) do expect.eq(f[k], n, L .. "'s " .. k) end
+		expect.eq(f.ko, v.lanes[L].ko)
+	end
 end)
 
 test("every order of the log gives one hash, and the snapshot stays well inside 64 KB", function()
@@ -497,6 +517,11 @@ test("a forged record is refused on restore", function()
 	refused(function(e) e.race.rec[L].sent = e.race.rec[L].sent + 1 end, "sent is not its hits")
 	refused(function(e) e.race.rec[L].hits[#e.race.rec[L].hits + 1] = "A" end, "a hit cut short")
 	refused(function(e) e.race.rec[L].clears = nil end, "a field missing")
+	refused(function(e) e.race.rec[L].taken = 2 end, "fewer cracks taken than it has")
+	refused(function(e) e.race.rec[L].taken = 3 + e.race.rec[L].clears + 1 end, "more cracks healed than clears")
+	refused(function(e) e.race.rec[L].most = 11 end, "more than a baton could take")
+	refused(function(e) e.race.rec[L].most = -1 end, "fewer than none")
+	refused(function(e) for _, x in pairs(e.race.rec) do if x.down > 0 then x.most = 0 end end end, "kubbs down and none taken")
 	refused(function(e) e.race.rec[L].field = {} end, "a field its pitch does not show")
 	refused(function(e) e.race.rec[L].field[1] = "a99" end, "a kubb no lane has")
 	refused(function(e) e.race.rec[L].field[2] = e.race.rec[L].got + 1 end, "a kubb that never landed")

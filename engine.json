@@ -87,9 +87,9 @@
     "modes/power/game.lua": "558eb5525ba61c703e330035d178f3009361f0ec14444558e36371e68f50f63a",
     "modes/power/mode.lua": "990bb745bf2360e785baf9f5c3e24432776e13377542fac1404748df8f1543c4",
     "modes/power/numbers.lua": "47997eb97fd8b78a26b557295675b5fca2b088f20272d54ca238cba3e084eb95",
-    "modes/speed/many.lua": "82cea90e95c2c7f0ae26c1f46f1f7e23be05913495c9248465d17cca3f8f572a",
+    "modes/speed/many.lua": "06f801952cbb0355ce7724b604d91890923da9edc32acc6e98879b590be48439",
     "modes/speed/mode.lua": "51a4c64319edc4fecb3b0842b0f1effd3acd9105330061e35d6f3c122f9042cf",
-    "modes/speed/race.lua": "ff50c1fc75a6f2ed34ff92076fa407090498cc43f9eba8dab6433720e788715d",
+    "modes/speed/race.lua": "0f907b2de8bd1bb0860a3a1b93cce079b8f15d97ce656eda8a3e233031250f9f",
     "pitch/api.lua": "1a87153abc6d552c834b4dd4b51e7d587f070f8fcd3311b4f7a32c65626c6070",
     "pitch/engines.lua": "752a5406beff7836096857c664501c4cb21df82f990c72514cb45e8364b9aa27",
     "pitch/js.lua": "4861032d59086e78c13d3a3e0628d28b0d147758d780bd659d25cf49d3e7d325",
@@ -130,7 +130,7 @@
     "version.lua": "844522d9eea5d6b6e7f2e895d4e9cd23f8cbc850772031ace109957366d463b2"
   },
   "bundle": {
-    "sha256": "6070275cfeb92a2e29098143eddbec2dc9e6ebdeadfe717bbf307b3f8a736c0a"
+    "sha256": "4b542c523c902b022cc73e3fc42b6fd6887d96d099a28fd6cd356d726b62270c"
   },
   "calls": [
     {

@@ -34,13 +34,16 @@ square, touching nothing, where 4.0.9 kept it 0.35 m from the others in the whol
   23% at Pro, from 2% at Beginner. Every kubb counts toward cancelling and attacking, with no
   bonus on top: tried over 30 games a level, one made no clear difference.
 - The `multi` event and a lane's `last.took` say how many one baton took.
+- A finished game's seats have `cracksTaken`, `ko`, `mostDown` and `clears` (`modeFacts`).
 - The game's rules number is 3: every client in a Kubb 99 game needs 4.0.11.
 
 ## 4.0.10 (2026-12-22)
 
+Never released on its own: it ships in 4.0.11.
+
 - **Throws** as 4.0.9: no golden hash moved, Kubb's or a mode's. Baseball Kubb's `rev` stays 2, and
   its games under way go on.
-- **Shares a match with** 4.0.x. A Baseball Kubb game longer than six innings needs 4.0.10 on every
+- **Shares a match with** 4.0.x. A Baseball Kubb game longer than six innings needs 4.0.11 on every
   client in it.
 - **For clients**: nothing, unless a client offers Baseball Kubb's innings; see
   [docs/CLIENTS.md](docs/CLIENTS.md#4010).
@@ -61,8 +64,10 @@ the walk-off, then kings and the throw-off.
 
 ## 4.0.9 (2026-12-22)
 
+Never released on its own: it ships in 4.0.11.
+
 - **Throws** as 4.0.8: no golden hash moved, Kubb's or a mode's. King Race plays as it did.
-- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.9 on every client in the game.
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.11 on every client in the game.
 - **For clients**: nothing, unless a client offers Kubb 99; see
   [docs/CLIENTS.md](docs/CLIENTS.md#409).
 
