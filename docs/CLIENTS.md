@@ -54,7 +54,8 @@ API changes.
 
 Nothing to change. `showAim` with an aim it cannot draw now answers `{}` and changes nothing, where it used to answer an error and leave
 the session unable to draw a frame until a whole aim came. A client that caught that error
-needs no change.
+needs no change. A recording's `landing` may be absent (a launch whose landing cannot be predicted);
+draw no landing then. A throw's `how` must be the one set up (every client's own throws already are).
 
 ## 4.0.6
 

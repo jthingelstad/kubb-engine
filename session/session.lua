@@ -1849,6 +1849,16 @@ function Session:checkPunish(x, y, fs)
 	return { ok = ok and true or false, why = why, label = whyLabel(why) }
 end
 
+-- (4.0.7) A throw's `how` is the one its throw takes: "baton" for a baton, "kubb" or
+-- "drill" for a kubb. Anything else used to fly as a kubb, whatever was set up.
+function Session:howProblem(a)
+	local want = self.ts and self.ts.projectile
+	local how = a.how
+	if want == "baton" and how ~= "baton" then return "how is not this throw's: a baton" end
+	if want == "kubb" and how ~= "kubb" and how ~= "drill" then return "how is not this throw's: a kubb" end
+	return nil
+end
+
 -- apply(action): any action, from this browser or another. Returns
 -- { ok, recording?, need, error? }.
 function Session:apply(a)
@@ -1856,7 +1866,7 @@ function Session:apply(a)
 	local t = a.type
 	if t == "throw" then
 		-- (1.4.2) a throw whose numbers no throw can have is refused, the session as it was
-		local problem = throwProblem(a)
+		local problem = throwProblem(a) or self:howProblem(a)
 		if problem then return { ok = false, why = problem, need = self:need() } end
 		local rec = self:applyThrow(a)
 		return { ok = true, recording = rec, need = self:need() }
