@@ -36,6 +36,16 @@ local function copy(v)
 	return o
 end
 local function int(v) return type(v) == "number" and tointeger(v) or nil end
+
+-- Two plain values alike, as numbers compare (22.0 is 22): JSON from JavaScript writes a whole
+-- float as an integer, so a value that went through a browser never matches Lua's text.
+local function alike(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not alike(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+race.alike = alike
 local function roundMs(sec) return floor(sec * 1000 + 0.5) end
 
 local Race = {}
@@ -254,10 +264,14 @@ function race.restore(game, d, control, opts)
 	if #r.seats ~= #rs.lanes then bad("a lane a seat") end
 	-- the race's options are what a new race makes of them, and each lane's what the race
 	-- makes for its seat
-	if json.encode(session.matchOptions(copy(d.opts))) ~= json.encode(d.opts) then bad("the race's options are not a race's") end
+	if not alike(json.decode(json.encode(session.matchOptions(copy(d.opts)))), json.decode(json.encode(d.opts))) then
+		bad("the race's options are not a race's")
+	end
 	for i, L in ipairs(rs.lanes) do
 		local want = session.matchOptions(laneOptions(game, r.opts, r.seats, i))
-		if json.encode(want) ~= json.encode(r.lanes[L].opts) then bad("lane " .. L .. "'s options are not its seat's") end
+		if not alike(json.decode(json.encode(want)), json.decode(json.encode(r.lanes[L].opts))) then
+			bad("lane " .. L .. "'s options are not its seat's")
+		end
 	end
 	-- the records agree with the lanes, and the result with the records
 	local throws = 0
@@ -988,7 +1002,7 @@ function Race:raceCheck(a)
 		local mine = self:_cpuNext(L, true)
 		local ok
 		if a.type == "throw" then
-			ok = mine ~= nil and json.encode(mine) == json.encode(a)
+			ok = mine ~= nil and alike(mine, json.decode(json.encode(a)))
 		else
 			local t = int(a.t)
 			ok = t ~= nil and (mine == nil or t < mine.t)
