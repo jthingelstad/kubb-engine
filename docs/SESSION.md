@@ -1073,6 +1073,8 @@ The actions:
 - `{ type: "togoCommit", side, round, commit }` and `{ type: "togoReveal", side, round,
   salt, baton }`: the blind throw to go's commitment and reveal ("The blind
   throw to go").
+- `{ type: "togoRetract", side, round }` (4.0.15): the side's commitment taken back ("A lost baton
+  to go").
 - `{ type: "raise", choice }`: the index into `need.choices` (leave it out for
   `need.default`, the engine's advice). Raised automatically (the match option
   `raising: "auto"`), a person's kubbs go up by the same advice and the computer's by its
@@ -1364,6 +1366,7 @@ every client and every rebuild from the log decides the same.
 | a person's `throw`, `thrower` | a person of the throwing side (`need.side`), or a host |
 | `raise`, `punish` | a person of the defending side (`need.side`), or a host |
 | `togo`, `togoCommit`, `togoReveal` | a person of that action's `side`, or a host |
+| `togoRetract` | a person of that action's `side`; never a host for a side it is not on |
 | `resign` | a person of the side resigning (`side`, or the side throwing when absent); never a host for a side it is not on |
 | the computer's `throw` (`need.cpu`) | a host; or, with `check`, anyone, when it is exactly the engine's own throw |
 
@@ -1597,6 +1600,26 @@ side and round.
   (`pitch.mayPlay`), so either all have it or none, and the option is in the start, so every
   member's engine plays the same form. A solo match and a pass and play match keep the open
   form; so does a match on an engine without the feature.
+
+### A lost baton to go
+
+(4.0.15.) Only the client that threw a sealed baton holds what opens it. When that is gone the side
+can never reveal, so it may take the commitment back and throw again:
+
+```
+{ type: "togoRetract", side: "A" | "B", round }
+```
+
+- **Taken** while the side has committed and no other person's side has committed or thrown. A
+  computer's side does not count: its baton is made after the people's. The side then owes its baton
+  (`need.owe`), throws, seals and commits as before. The snapshot, and so the hash, is the one from
+  before the commitment.
+- **Refused** (`{ ok: false, why, need }`, the match as it was): `"no throw to go"`, `"not a blind
+  throw to go"`, `"not this round"`, `"no such side"`, `"thrown"`, `"not committed"`, and `"too late"`
+  once the other side has committed.
+- **Sent by** a person of that side, never a host standing in.
+- **Send it only when every member** on the pitch, watchers too, announces `"togoRetract"` in
+  `me.features`. An engine without it refuses the action, and its match goes out of step.
 
 ### The computer's reasons
 

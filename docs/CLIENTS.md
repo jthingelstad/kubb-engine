@@ -57,6 +57,9 @@ Nothing for a client's play: the race and its snapshot are as before. A service 
 `winner`, and every seat `result: "tied"`, `won: false`, `how: "too-close"`. Show that in place of the
 winner the snapshot names. An earlier 4.0 engine never says it.
 
+A client may offer to throw a lost baton to go again: `togoRetract`, once every member announces it
+([SESSION.md](SESSION.md#a-lost-baton-to-go)).
+
 ## 4.0.14
 
 Nothing for a client. A service that plays a finished game again passes `oneDevice: true` to

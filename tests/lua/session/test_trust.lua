@@ -499,6 +499,107 @@ test("the blind throw to go against the computer: the engine's baton after the p
 	expect.eq(W:togoSeal("abc").ok, false)
 end)
 
+-- (4.0.15) docs/SESSION.md "A lost baton to go"
+test("a lost baton to go: taken back before the other side commits, and thrown again", function()
+	local ctx = { host = ANN }
+	local o = { togo = true, blind = true, seed = 31 }
+	local X, Y, B = newMatch(o), newMatch(o), newMatch(o)
+	local start = Y:snapshot()
+	local log = {}
+	local function all(a, from)
+		log[#log + 1] = { a = J(a), from = from }
+		local r = trust.apply(Y, J(a), { from = from, ctx = ctx, check = true })
+		expect.truthy(r.ok, r.why)
+		return r
+	end
+	X:setControl { sides = { "A" } }
+	B:setControl { sides = { "B" } }
+	local back = { type = "togoRetract", side = "A", round = Y.togo.round }
+	expect.eq(trust.apply(Y, J(back), { from = ANN, ctx = ctx }).why, "not committed")
+	dial(X)
+	local lost = X:togoSeal(SALT_A)
+	all(lost.action, ANN)
+	B:apply(J(lost.action))
+	-- the client that threw it comes back without what opens it
+	X = session.restore(Y:snapshot(), { sides = { "A" } }, { strict = true })
+	expect.eq(X:need().side, nil)
+	-- each refusal leaves the match as it was
+	local h = Y:hash()
+	local function refused(a, from, why)
+		local r = trust.apply(Y, a, { from = from, ctx = { host = BO } })
+		expect.eq(r.ok, false)
+		expect.eq(r.why, why)
+		expect.eq(Y:hash(), h)
+	end
+	refused(J(back), BO, "a baton to go for the other side") -- a host too
+	refused({ type = "togoRetract", side = "A", round = 9 }, ANN, "not this round")
+	refused({ type = "togoRetract", side = "C", round = 1 }, ANN, "no such side")
+	refused({ type = "togoRetract", side = "B", round = 1 }, BO, "not committed")
+	-- the other side's client is aiming: its baton stays as it is
+	B:setTarget(0.3, 3.5, false)
+	local aimed = B.ts.markerX
+	all(back, ANN)
+	B:apply(J(back))
+	X:apply(J(back))
+	expect.eq(Y:snapshot(), start, "as before the commitment")
+	expect.eq(B.ts.markerX, aimed)
+	expect.eq(#Y:need().owe, 2)
+	-- thrown again; the baton lost opens nothing now
+	expect.eq(X:need().side, "A")
+	dial(X)
+	local sa = X:togoSeal(SALT_B)
+	all(sa.action, ANN)
+	B:apply(J(sa.action))
+	dial(B, 1)
+	local sb = B:togoSeal(SALT_A)
+	all(sb.action, BO)
+	X:apply(J(sb.action))
+	h = Y:hash()
+	refused(J(back), ANN, "too late")
+	refused({ type = "togoRetract", side = "B", round = 1 }, BO, "too late")
+	refused(J(lost.reveal), ANN, "not the baton committed")
+	all(sa.reveal, ANN)
+	h = Y:hash()
+	refused(J(back), ANN, "thrown")
+	all(sb.reveal, BO)
+	X:apply(J(sa.reveal)); X:apply(J(sb.reveal))
+	expect.eq(X:hash(), Y:hash())
+	h = Y:hash()
+	refused(J(back), ANN, "no throw to go now")
+	-- and the log plays again
+	local s, r = trust.rebuild { start = start, log = log, ctx = ctx, head = { h = Y:hash(), snap = Y:snapshot() } }
+	expect.truthy(r.ok, r.why)
+	expect.eq(r.verified, true)
+	expect.eq(s:hash(), Y:hash())
+end)
+
+test("a lost baton to go: against the computer, on one device, and only in a blind match", function()
+	local X = newMatch { togo = true, blind = true, cpu = "B", seed = 32 }
+	local h = X:hash()
+	dial(X)
+	expect.truthy(X:togoSeal(SALT_A).ok)
+	expect.eq(X:need().reveal[1], "A")
+	expect.truthy(X:apply({ type = "togoRetract", side = "A", round = 1 }).ok, "the computer has not thrown")
+	expect.eq(X:hash(), h)
+	expect.eq(X:need().reveal[1], nil)
+	expect.eq(X:need().side, "A")
+	-- both sides on one device: B's baton held for its seal stays held
+	local Y = newMatch { togo = true, blind = true, seed = 33 }
+	dial(Y)
+	Y:togoSeal(SALT_A)
+	dial(Y)
+	expect.eq(Y.togoHeld.side, "B")
+	expect.truthy(Y:apply({ type = "togoRetract", side = "A", round = 1 }).ok)
+	expect.eq(Y.togoHeld.side, "B")
+	expect.truthy(Y:togoSeal(SALT_B).ok)
+	expect.eq(Y:need().side, "A")
+	expect.eq(newMatch({ togo = true, seed = 33 }):apply({ type = "togoRetract", side = "A", round = 1 }).why,
+		"not a blind throw to go")
+	local has = {}
+	for _, f in ipairs(tw.shared.lobby.features()) do has[f] = true end
+	expect.eq(has.togoRetract, true)
+end)
+
 test("the open throw to go stays for a match that is not blind: a baton for the other side is refused", function()
 	local X, Y = newMatch { togo = true, seed = 35 }, newMatch { togo = true, seed = 35 }
 	local e = step(X, ANN)
