@@ -253,14 +253,14 @@ end)
 
 -- tests/fixtures/speed-4.0.8: the first six throws of a two-computer game of each race game,
 -- played on v4.0.8: { start, h0, log, snap, hash }
-test("a Kubb 99 game of 4.0.8 is refused, in words and with a code; King Race's goes on", function()
+test("both races from 4.0.8 predate the shared hand and are refused in words and with a code", function()
 	local f = assert(io.open("tests/fixtures/speed-4.0.8/games.json"))
 	local old = json.decode(f:read("a"))
 	f:close()
 	local function refusedAs(ok, e, what)
 		expect.eq(ok, false, what)
 		expect.eq(tw.modes.codeOf(e), "rules", what)
-		expect.truthy(tostring(e):find("another version of " .. MANY.name, 1, true), tostring(e))
+		expect.truthy(tostring(e):find("another version of Speed Kubb", 1, true), tostring(e))
 	end
 	refusedAs(pcall(session.restore, old.many.snap))
 	refusedAs(pcall(session.restore, old.many.start))
@@ -276,14 +276,16 @@ test("a Kubb 99 game of 4.0.8 is refused, in words and with a code; King Race's 
 	local lane = json.decode(old.many.snap).lanes.A
 	local ok, why = pcall(session.restore, json.encode(lane))
 	expect.eq(ok, false)
-	expect.truthy(tostring(why):find("another version of " .. MANY.name, 1, true), tostring(why))
+	expect.truthy(tostring(why):find("another version of Speed Kubb", 1, true), tostring(why))
 	local m, no = tw.save.unpack(lane.save)
 	expect.eq(m, nil)
-	expect.truthy(no:find("another version of " .. MANY.name, 1, true), no)
-	-- King Race: the same snapshot, the same hash
-	local kr = session.restore(old.kingrace.snap)
-	expect.eq(kr:hash(), old.kingrace.hash)
-	expect.eq(session.restore(old.kingrace.start):hash(), old.kingrace.h0)
+	expect.truthy(no:find("another version of Speed Kubb", 1, true), no)
+	refusedAs(pcall(session.restore, old.kingrace.snap))
+	refusedAs(pcall(session.restore, old.kingrace.start))
+	local fresh = session.new { mode = "match", seed = 3, start = START, variant = "speed", scene = "speedway", cpu = "both" }
+	fresh:cpuPlay { now = 18000 }
+	local kr = session.restore(fresh:snapshot())
+	expect.eq(kr:hash(), fresh:hash())
 	expect.eq(kr.opts.variantOptions.rules, nil)
 	expect.eq(#kr.lanes.A.m.game.ids, 10, "King Race's lanes have a pitch's ten kubbs")
 	local kf = kr:facts("A")

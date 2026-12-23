@@ -33,7 +33,7 @@ local PHASE = { lag = true, choose = true, play = true, throwoff = true, over = 
 local function checkView(s)
 	-- as a client reads it: through JSON
 	local v = json.decode(json.encode(s:need()), true).variant
-	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 2)
+	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 3)
 	expect.truthy(PHASE[v.phase], v.phase)
 	expect.truthy(v.away == "A" or v.away == "B")
 	expect.truthy(v.inning >= 1 and v.inning <= 6 and v.strikes >= 0 and v.strikes <= 3)

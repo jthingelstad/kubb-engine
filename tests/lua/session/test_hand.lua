@@ -8,6 +8,7 @@ test("a field lesson stands one kubb back up and throws on the same pitch", func
 	local s = session.new { mode = "practice", throw = "easy", lesson = "field" }
 	local v = s:view()
 	local t = v.dial.timing
+	expect.eq(t.stop, 40)
 	expect.eq(s.ts.playerX, 1)
 	expect.eq(s.ts.markerX, 1)
 	expect.eq(s.ts.markerY, 4.25)

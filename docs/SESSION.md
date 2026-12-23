@@ -312,7 +312,7 @@ samples leave a held contact alone. The engine returns the usual dial, events,
 action and recording. A cancelled or stale contact (over 30 seconds between
 samples) lets down.
 
-`session/touch.lua` linearly interpolates at 120 Hz starting at touchdown, then
+`core/hand.lua` (through `session/touch.lua`) linearly interpolates at 120 Hz starting at touchdown, then
 projects onto the crank. A short edge is 600 degrees. Horizontal displacement
 from the origin discounts vertical travel by half its magnitude, down to zero.
 Angles round to 1/1024 degree. Winding back 30 degrees engages the core swing.
@@ -464,7 +464,16 @@ onto the recorded meter, preserving degrees past the edge. Action checks and
 replay see only the measured stroke.
 
 Practice accepts `lesson = "field"` in `new` for a single kubb at (1, 4.25).
-Reset stands it back up. Any pauses in the lesson belong to the host.
+From 4.0.18 each new field lesson starts at ARC 40°. Reset stands the kubb
+back up. Any pauses in the lesson belong to the host.
+
+In the four preview games, a computer uses the same `core/hand` to time
+and measure its throw. The level sets the spread of two independent timing
+errors, in milliseconds. Beginner plays Easy (100 POWER, 90 RELEASE),
+Club Standard (50, 32), Pro Hard (24, 17). Both races require Standard for
+all three. A failed attempt spends time and keeps the same aim. Raw times
+are local to the computer. The recorded action carries the measured stroke
+as before. A human throw gets no random error.
 
 #### The controls
 
