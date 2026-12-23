@@ -297,3 +297,84 @@ trial("the King scales the computer's tap mistakes, independent of the meter",fu
 		expect.eq(a.launch.tumble,P.launchRate(p,a.launch.speed))
 	end
 end)
+
+trial("the raw computer presses reproduce a person's stroke and launch", function()
+	local hand = tw.web.touch
+	local levels = { beginner = "easy", club = "standard", pro = "hard" }
+	for _, level in ipairs(P.LEVELS) do
+		for _, side in ipairs { "A", "B" } do
+			for _, setup in ipairs { field(side, 1), field(side, 4.25), field(side, 8),
+				toss(side), king(side), king(side, true) } do
+				for _, seed in ipairs { 17, 63, 194, 307 } do
+					local before, after = A.rng(seed), A.rng(seed)
+					setup.pressHand = nil
+					local old = choose(setup, before, level, 1)
+					setup.pressHand = "level"
+					local a = choose(setup, after, level, 1)
+					expect.eq(before.next(), after.next())
+					expect.eq(a.clock.meter, levels[level])
+					expect.eq(a.plan.level.meter, P.meter(levels[level]))
+					for _, k in ipairs { "on", "x", "y", "tilt" } do expect.eq(a[k], old[k], k) end
+					local watch = T.new { surface = "grass", scene = "day" }
+					T.prepare(watch, setup)
+					T.cpuBegin(watch, a)
+					local c = T.controls(watch)
+					local s = T.new { surface = "grass", scene = "day", throwLevel = levels[level] }
+					T.prepare(s, setup)
+					T.setTarget(s, watch.markerX, watch.markerY, false)
+					T.setStance(s, a.x, a.y)
+					T.setArc(s, c.arc.value)
+					if a.drill then T.setSpin(s, c.spin.value) else T.setTilt(s, c.tilt.value) end
+					for i, attempt in ipairs(a.clock.attempts) do
+						local samples = hand.handSamples(s, attempt)
+						local ev = samples and hand.frame(s, samples)
+						if i < #a.clock.attempts then
+							expect.truthy(ev ~= "release")
+							expect.near(a.clock.attempts[i+1].at, attempt.finish + 0.5)
+						else
+							expect.eq(ev, "release")
+							expect.eq(attempt.finish, a.clock.seconds)
+						end
+					end
+					local measured = s.swing.result
+					expect.eq(measured.back, a.swing.back)
+					expect.eq(measured.releaseAngle, a.swing.releaseAngle)
+					local L = T.playerLaunch(s, measured)
+					for _, k in ipairs { "speed", "loft", "swivel", "tip", "tilt", "tumble", "spin",
+						"noseDown", "rollLand", "legal", "wobble", "scatter", "sdSide", "sdLen" } do
+						expect.eq(a.launch[k], L[k], level.." "..setup.kind.." "..k)
+					end
+				end
+			end
+		end
+	end
+end)
+
+trial("the computer pays for a let-down before a fresh stroke on the same aim", function()
+	local s = field("A", 8)
+	s.pressHand = "standard"
+	local r = A.rng(17)
+	local fork = r.fork
+	r.fork = function(purpose)
+		if purpose ~= 231223 then return fork(purpose) end
+		local times = { 1000, 0, 0, -500, 0, 0 }
+		return { normal = function() return table.remove(times, 1) end }
+	end
+	local a = A.choose(s, r, 1, "beginner")
+	local clock = a.clock
+	expect.eq(#clock.attempts, 3)
+	expect.eq(clock.meter, "standard")
+	expect.near(clock.attempts[1].finish, 175 / 90)
+	expect.near(clock.attempts[2].finish, 175 / 90 + 0.5 + a.plan.back / 90)
+	local clean = a.plan.back / 90 + (a.plan.back + a.plan.release) / 400
+	expect.near(clock.seconds, clock.attempts[2].finish + 0.5 + clean)
+	local w = T.new { surface = "grass", scene = "day" }
+	T.prepare(w, s)
+	T.cpuBegin(w, a)
+	T.cpuFrame(w, 10)
+	expect.eq(T.cpuFrame(w, 175 / 90 + 0.25), nil)
+	expect.eq(w.cpuPhase, "idle")
+	expect.eq(T.cpuFrame(w, clock.seconds - w.cpuT - 0.01), nil)
+	expect.eq(w.cpuPhase, "swinging")
+	expect.eq(T.cpuFrame(w, 0.02), "release")
+end)
