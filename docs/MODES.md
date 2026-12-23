@@ -126,21 +126,30 @@ held to (absent: all); a race of one level is the same for every player.
 
 ## Preview revisions
 
-A mode under `preview` changes often. Its definition has a whole number `rev`; a rule or number
-change raises it, not the engine's minor. A match is pinned to its `rev` (`opts.variantRev`,
-`g.variant.rev`), and a saved or shared game of another is refused in words a player can read,
-never migrated.
+A mode under `preview` changes often, without the engine's minor. **A game has one version.
+Anything a game under way could meet raises it: the rules, the numbers, the computer's choices and
+its pace.** The last two are easy to forget: the service plays a finished game again and holds every
+computer's action to what this engine would do, so a computer that shops better is a new version.
 
-`engine.json`'s `modes` lists each mode in the bundle with its `rev` and `preview`.
+The version is the mode's whole number `rev`, and for a game whose rules change apart from its
+mode's, its own number after it (`rules` in its `games` entry): "2", or "1.3" (`version` in the call
+`modes`). Raise `rules` where the game has one, else `rev`. A match is pinned to both (`opts.variantRev`,
+`g.variant.rev`; `rules` beside them), and a saved or shared game of another version is refused in
+words a player can read, never migrated. `modes.versionRefusal` (core/modes.lua) is the one place
+that decides it: for a new match, a restore, a race, START and `mayPlay`.
+
+`engine.json`'s `modes` lists each mode in the bundle with its `rev` and `preview`, and the
+`version` of each of its `games`.
 
 Its golden hashes are in `tests/golden/modes/<id>.json`, whole computer matches apart from
 Kubb's corpus. `node tests/golden/modes.mjs --write <id>` records them, and refuses to move one
-until `rev` (or the engine's major.minor) has gone up; `tests/node/golden-modes.test.mjs` checks.
+until that match's game has a higher version (or the engine a higher major.minor); `tests/node/golden-modes.test.mjs` checks.
 
 ## A shared pitch
 
 A pitch is one mode's for life, one a side by default, and invite only. A client announces
-the modes it plays, with their revisions, in `me.features` (`pitch.memberFeatures`), and START
+the modes it plays, with their revisions and any rules number of a game's own, in `me.features`
+(`pitch.memberFeatures`), and START
 is refused in words while a player's differs. docs/PITCH.md "A game mode's pitch" has the rules.
 
 `pitch/lobby` loads the modes without a session, so a mode's files import only

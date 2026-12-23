@@ -52,7 +52,7 @@ API changes.
 
 ## 4.0.15
 
-Nothing for a client's play: the race and its snapshot are as before. A service that asks
+For races nothing changes in play: the race and its snapshot are as before. A service that asks
 `modeFacts` for a race with `lateness` and the stamps gets `tooClose`. When it is true nobody won: no
 `winner`, and every seat `result: "tied"`, `won: false`, `how: "too-close"`. Show that in place of the
 winner the snapshot names. An earlier 4.0 engine never says it.
@@ -63,6 +63,19 @@ announces it ([SESSION.md](SESSION.md#a-lost-baton-to-go)).
 
 In a game mode a client may end a match at once with `now: true` on the resign, once every member
 announces `resignNow`. A match that ends in the throw to go is at turn 1 with nothing thrown.
+
+For a client that offers game modes:
+
+- **Announce `pitch.memberFeatures`** as ever. It now has `variant:speed:1:many:rules:3`, and START of
+  Kubb 99 needs it of every player, so a member still on 4.0.14 is told to update. No need to compare
+  engine versions for Kubb 99 yourself any more.
+- **`matchOptions` adds `variantRules`** for a game with a rules number of its own. Pass the options on
+  to `new`, and as the match's `setup`, as they are. `mayPlay` reads it, and refuses a Kubb 99 match whose
+  setup names none (one a 4.0.14 host started).
+- **`modes`**: each mode and each of its `games` has `version`, a text such as "2" or "1.3". To ask
+  whether a kept game is of the version played here, compare that.
+- `new` of another version's game answers `code: "rules"` beside `error`, whichever number differs. So
+  does a restored race.
 
 ## 4.0.14
 

@@ -1,10 +1,10 @@
 {
  "id": "baseball",
- "rev": 2,
  "engine": "4.0",
  "matches": [
   {
    "name": "club",
+   "version": "2",
    "opts": {
     "seed": 31,
     "raising": "auto",
@@ -118,6 +118,7 @@
   },
   {
    "name": "nine innings",
+   "version": "2",
    "opts": {
     "seed": 31,
     "raising": "auto",

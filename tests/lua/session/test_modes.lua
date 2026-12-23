@@ -264,3 +264,24 @@ test("a mode of several games plays the one named, or its first", function()
 		else expect.eq(m.games ~= nil, tw.modes.get(m.id).games ~= nil, m.id .. ": games listed when it has them") end
 	end
 end)
+
+test("a game has one version, and one answer to whether it can be played", function()
+	local modes = tw.modes
+	expect.eq(modes.version(modes.get("tally")), "3")
+	local many = modes.get("speed", "many")
+	expect.eq(modes.version(many), many.rev .. "." .. many.rules)
+	expect.eq(modes.version(modes.get("speed", "kingrace")), tostring(many.rev))
+	local function why(id, o, made) return modes.versionRefusal(id, o, made) end
+	expect.eq(why("tally"), nil, "a new match need name no number")
+	expect.eq(why("tally", { rev = 3 }, true), nil)
+	expect.eq(select(2, why("tally", {}, true)), "rules", "a game there is names its own")
+	expect.eq(select(2, why("tally", { rev = 2 })), "rules")
+	expect.eq(select(2, why("tally", { rev = 3, rules = 1 }, true)), "rules", "a number the game does not have")
+	expect.eq(why("speed", { game = "many" }), nil)
+	expect.eq(why("speed", { game = "many", rev = many.rev, rules = many.rules }, true), nil)
+	expect.eq(select(2, why("speed", { game = "many", rev = many.rev }, true)), "rules")
+	expect.eq(select(2, why("speed", { game = "many", rev = many.rev, rules = many.rules + 1 }, true)), "rules")
+	expect.truthy(why("speed", { game = "nosuch" }):find("does not have", 1, true))
+	expect.truthy(why("nosuch"):find("does not have", 1, true))
+	expect.truthy(why("baseball", { options = { innings = 99 } }):find("options", 1, true))
+end)

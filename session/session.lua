@@ -362,11 +362,12 @@ end
 -- The match options, checked and filled in (a plain table: it goes into the snapshot).
 -- (4.0.0) A game mode (core/modes): `variant` its id, `variantRev` the revision of its rules
 -- the match is pinned to, `game` which of its games (a mode of several; named or its first),
--- `variantOptions` its own options. All are absent for Kubb.
+-- `variantOptions` its own options. All are absent for Kubb. (4.0.15) `variantRules`, which the
+-- lobby writes for a game with a rules number of its own, is held to this engine's, never kept.
 -- Scenes, wind and stacking are Kubb's: a mode brings its own place.
 local function modeOptions(o)
-	local why = tw.modes.refusal(o.variant, o.variantRev, o.game)
-	if why then error("newMatch: " .. why, 0) end
+	local why, code = tw.modes.versionRefusal(o.variant, { rev = o.variantRev, game = o.game, rules = o.variantRules })
+	if why then tw.modes.refuse("newMatch: " .. why, code) end
 	local def = tw.modes.get(o.variant, o.game)
 	local c = {}
 	for k, v in pairs(o) do c[k] = v end
@@ -2312,7 +2313,9 @@ function session.restore(text, control, opts)
 	-- (4.0.3) a race (docs/notes/races.md): its definition restores it, each lane as a match
 	if type(d) == "table" and type(d.race) == "table" then
 		local def = tw.modes.get(d.race.id, d.race.game)
-		if not (def and def.race) then error("restore: " .. tw.modes.refusal(d.race.id, d.race.rev), 0) end
+		if not (def and def.race) then
+			error("restore: " .. (tw.modes.versionRefusal(d.race.id, { rev = d.race.rev, game = d.race.game }) or "not a race"), 0)
+		end
 		-- the race's own names (its options) as well as each lane's, which its restore checks
 		if opts and opts.names ~= nil then
 			tw.web.namecheck.strict(opts.names, "restore", function() return tw.web.namecheck.snapshot(d) end)

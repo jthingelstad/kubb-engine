@@ -97,3 +97,43 @@ test("a pitch of a mode with several games: the host picks which", function()
 	expect.eq(setup.game, "few")
 	expect.eq(lobby.lobbyOf({ game = "few" }).game, nil, "Kubb has no games")
 end)
+
+-- (4.0.15) A game with a rules number of its own: two engines of one `rev` may hold different ones.
+test("a game's own rules number is announced, needed at START and held by mayPlay", function()
+	local def = tw.modes.get("speed", "many")
+	local rules = "variant:speed:" .. def.rev .. ":many:rules:"
+	local function has(list, f) for _, x in ipairs(list) do if x == f then return true end end return false end
+	expect.truthy(has(lobby.features(), rules .. def.rules))
+	local d = lobby.setPitch(nil, { variant = "speed" })
+	d = lobby.joinTeam(lobby.joinTeam(d, "m1", "A"), "m2", "B")
+	local kr, d2 = d, lobby.setOptions(d, { game = "many" })
+	expect.eq(d2.game, "many")
+	local function start(doc, own)
+		local f = { "botNames", "variant:speed:" .. def.rev }
+		if own then f[3] = rules .. own end
+		return lobby.startCheck(lobby.lineup(doc, MEMBERS).players, { MEMBERS[1], { id = "m2", me = me("Sam", f) } }, "m1", false, doc)
+	end
+	expect.eq(start(d2, def.rules).ok, true)
+	for _, own in ipairs { false, def.rules - 1, def.rules + 1 } do
+		local r = start(d2, own)
+		expect.eq(r.ok, false)
+		expect.eq(r.why, "variant")
+		expect.eq(r.differ[1], "m2")
+	end
+	expect.eq(start(kr).ok, true, "King Race has none")
+
+	local setup = json.decode(json.encode(lobby.matchOptions(d2, lobby.lineup(d2, MEMBERS), 1, START)))
+	expect.eq(setup.variantRules, def.rules)
+	expect.eq(lobby.matchOptions(kr, lobby.lineup(kr, MEMBERS), 1, START).variantRules, nil)
+	local match = { engine = lobby.ENGINE, setup = setup }
+	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true)
+	for _, n in ipairs { false, def.rules - 1, def.rules + 1 } do
+		setup.variantRules = n or nil
+		local r = lobby.mayPlay(tw.engine.version, match)
+		expect.eq(r.ok, false)
+		expect.eq(r.why, "variant")
+		expect.truthy(r.text:find("another version", 1, true))
+	end
+	setup.variantRules, setup.variantOptions = nil, { rules = def.rules }
+	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true, "as a race keeps it")
+end)

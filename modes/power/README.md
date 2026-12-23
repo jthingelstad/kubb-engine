@@ -14,7 +14,7 @@ may change, and `rev` (numbers.lua) rises with it. The hooks are
 
 ## Changing a price, a limit or a text
 
-One edit in `numbers.lua`. Then raise `power.rev` if the mode has been released at this one, run
+One edit in `numbers.lua`. Then raise `power.rev` (docs/MODES.md "Preview revisions"), run
 `make manifest` and `node tests/golden/modes.mjs --write power`, and measure:
 
     lua5.4 tools/powergames.lua --table 1 --level club --n 60

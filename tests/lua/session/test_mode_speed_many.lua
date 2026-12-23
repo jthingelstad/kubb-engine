@@ -665,3 +665,20 @@ test("once every person is out the rest plays at once, in slices or not, to one 
 		expect.eq(x1:hash(), x2:hash(), game .. ": one final hash")
 	end
 end)
+
+-- Written out, not read from RULES: a changed number is another version of the game. Raise
+-- MANY.rules with it, then change this (docs/MODES.md "Preview revisions"). The golden game
+-- holds most of these too; the grace and the limits it never meets.
+test("the numbers of rules 3", function()
+	expect.eq(MANY.rules, 3)
+	local want = { limit = 600000, landMax = 2, landRise = 1, fieldMax = 5, crackSweeps = true, fieldWorth = 1,
+		baseWorth = 1, delay = 1500, grace = 20000, cracksOut = 3, clearSend = 2, healOnClear = 1,
+		pressureFrom = 45000, pressureStep = 30000, preferPeople = 0, sheetKeep = 0, lag = 20000, settle = 5000,
+		TARGET_PURPOSE = 9, SPOT_PURPOSE = 10 }
+	local spot = { x = 0.6, near = 5.0, far = 6.2, king = 0.6, kubb = 0.11, lying = 0.22, tries = 64 }
+	for k, v in pairs(MANY.RULES) do if k ~= "spot" then expect.eq(v, want[k], k) end end
+	for k in pairs(want) do expect.truthy(MANY.RULES[k] ~= nil, k) end
+	for k, v in pairs(MANY.RULES.spot) do expect.eq(v, spot[k], k) end
+	for k in pairs(spot) do expect.truthy(MANY.RULES.spot[k] ~= nil, k) end
+	expect.eq(many(bots(2)).game.closeWait, 5000)
+end)

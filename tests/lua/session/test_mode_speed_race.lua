@@ -269,7 +269,10 @@ test("a player who leaves loses; one who goes quiet is closed out after the wait
 	expect.eq(q:need().variant.leader, "B")
 	local T = q.race.decided
 	expect.eq(q:apply({ type = "variant", act = "close", t = T + 1000 }).why, "too soon")
-	local c = q:closeDue(T + q.game.closeWait)
+	-- the wait is 5 s, written out: another wait is another version of the game
+	expect.eq(q:closeDue(T + 4999), nil)
+	expect.eq(q:apply({ type = "variant", act = "close", t = T + 4999 }).why, "too soon")
+	local c = q:closeDue(T + 5000)
 	expect.truthy(q:apply(c).ok)
 	expect.eq(q.race.phase, "over")
 	expect.eq(q.race.winner, "B")

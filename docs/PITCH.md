@@ -454,10 +454,13 @@ engine carries. An engine that does not know the key keeps it, as any top-level 
   the rows with a choice in them.
 - **Who may start.** Every player must announce `variant:<id>:<rev>` at the revision the
   host's engine plays, besides its major.minor, and `variant:<id>:<rev>:<option>` for each of the
-  mode's `options` the host moved off its default (4.0.10). `startCheck` refuses with `why: "variant"`, a
+  mode's `options` the host moved off its default (4.0.10). For a game with a rules number of its own
+  also `variant:<id>:<rev>:<game>:rules:<n>` (4.0.15). `startCheck` refuses with `why: "variant"`, a
   `text` to show and the players in `differ`; so does `mayPlay`, for a match whose setup
-  names a mode, revision or option this engine does not have.
-- **The match.** `matchOptions` names `variant`, `variantRev`, `game` and `variantOptions`.
+  names a mode, version or option this engine does not have.
+- **The match.** `matchOptions` names `variant`, `variantRev`, `game` and `variantOptions`, and
+  (4.0.15) `variantRules`, the game's own rules number when it has one. `new` holds it to this
+  engine's and does not keep it.
   `startMatch` gives nothing when the setup's mode is not the pitch's. `badges.facts` refuses
   a mode's match, so none counts toward Kubb's badges or records.
 

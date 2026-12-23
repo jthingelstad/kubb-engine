@@ -43,7 +43,8 @@ export async function listCalls(sources) {
 // The game modes the bundle carries, by id: { id, rev, preview }.
 export async function listModes() {
   const modes = await ask('tw.modes.offered()');
-  return Array.isArray(modes) ? modes.map(({ id, rev, preview }) => ({ id, rev, preview })) : [];
+  return Array.isArray(modes) ? modes.map(({ id, rev, preview, games }) => ({ id, rev, preview,
+    ...(Array.isArray(games) ? { games: games.map((g) => ({ id: g.id, version: g.version })) } : {}) })) : [];
 }
 
 function git(args) {

@@ -249,6 +249,11 @@ test("baseball: a king struck before the last kubb, or with a kubb standing, is 
 	play(k, "B3")
 	k:throwBaton { toppled = { "b4", "b5" }, kingToppled = true }
 	expect.eq(events(k), "early half", "no times: not proved")
+	-- struck at the very moment the last kubb was: not after it
+	local e = newGame()
+	play(e, "B3")
+	e:throwBaton { toppled = { "b4", "b5" }, kingToppled = true, touchT = { b4 = 0.1, b5 = 0.4, king = 0.4 } }
+	expect.eq(events(e), "early half", "the same moment is not after")
 end)
 
 test("baseball: the last field kubb and a base count only when the baton struck the field kubb first", function()
@@ -274,6 +279,13 @@ test("baseball: the last field kubb and a base count only when the baton struck 
 	local fk = k:fieldKubbs("A")[1].id
 	k:throwBaton { toppled = { fk, "a2" }, batonT = { [fk] = 0.2 } }
 	expect.eq(events(k), "field run")
+	-- the field kubb and the base struck at the same moment: the base counts
+	local e = newGame()
+	play(e, "B M M M")
+	inkast(e)
+	local fe = e:fieldKubbs("A")[1].id
+	e:throwBaton { toppled = { fe, "a2" }, batonT = { [fe] = 0.2, a2 = 0.2 } }
+	expect.eq(events(e), "field run", "the same moment")
 	-- and no times at all: not proved, stood up again
 	local n = newGame()
 	play(n, "B M M M")
