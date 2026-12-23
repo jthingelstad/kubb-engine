@@ -14,6 +14,23 @@ plays table) and Value does not yet. Choose also raises, by level, and carries o
 attacking plays in the plays table. Read `docs/reference/README.md` first: the plays this
 design carries out live there, each with the players who said it.
 
+## The hand in preview games (4.0.18)
+
+Baseball 3, Power 2 and Speed 2 use [the timed hand](../SESSION.md#timed-hand).
+Choose keeps its plays. The hand times POWER from the start, then RELEASE
+from the actual backswing. Both errors come from the throw stream forked with
+purpose 231223. A let-down uses the next two errors without changing the
+choice, tilt or spin. A race also counts the elapsed stroke and reset time.
+The Gym can opt in with `autothrow.tune.pressHand=1`. Ordinary Kubb keeps its hand.
+
+On grass, `node tools/gym.mjs versus --a 'level=pro;autothrow.tune.pressHand=1' --b 'level=club;autothrow.tune.pressHand=1' --seed 1 --n 40`
+gave Pro 77 of 80 and the same comparison with Club against Beginner gave
+Club 80 of 80. Both clear the existing strength floors. In same-level matches
+against the previous hand (omit the override on B, seed 231223, 12 pairs),
+the new hand took 6/24 at Beginner and 5/24 at both Club and Pro. This is a
+more beatable computer. These games measure the hand in the Gym's Kubb
+matches, not win rates for people in the preview games.
+
 ## The aim
 
 Jamie, 2026-11-21: the engine should play kubb the way an amazing player does, and work

@@ -50,6 +50,14 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.18
+
+For the web modes, take the same tag for play and replay. Baseball is now
+revision 3, Power 2 and Speed 2 (King Race 2 and Kubb 99 2.3). Advertise
+the engine's revisions. Show the existing changed-game notice for old saves.
+The field lesson sets its own starting ARC. Ordinary practice and Kubb play
+as before. No action fields or timing input changes.
+
 ## 4.0.17
 
 No client change. The shared hand is available for computer trials only.

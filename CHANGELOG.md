@@ -17,6 +17,16 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.18 (2026-12-23)
+
+- **Throws** as 4.0.17 in Kubb. The preview modes have new revisions and golden games.
+- **Shares a match with** 4.0.x in Kubb. All four modes require the new revisions.
+- **For clients** sync play and replay together. See [docs/CLIENTS.md](docs/CLIENTS.md#4018).
+
+The computer now times both presses on the same hand a person uses, including
+the opening throw and throwing kubbs back in. A race counts time spent swinging
+and starting over. Both parts of the first field lesson start at 40 degrees.
+
 ## 4.0.17 (2026-12-23)
 
 - **Throws** as 4.0.16. All mode revisions and Kubb hashes hold.

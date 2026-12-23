@@ -142,9 +142,11 @@ host sends `close`, and the lanes that had not answered are taken to have not fi
 
 ## The computer races at a human pace
 
-A computer lane throws as soon as it could plus the time it takes to aim and swing, drawn
-from the seed: `t = known + think + swing`, `think` and `swing` from
-`rng(seed, 7, lane, throws)` at the level's pace (`modes/speed/mode.lua`, PACE). It is
+On Speed revision 2 the release time is `known + floor(think + swing)` in ms.
+The level still draws its aiming time from `rng(seed, 7, lane, throws)` at its
+pace (`modes/speed/mode.lua`, PACE). Both games use Standard. The swing
+takes exactly the time the computer spent on its hand, including every failed attempt
+and 500 ms to start again after each. It is
 the computer's own throw at its level (`autothrow.choose`, the lane session's `cpuAction`),
 with that `t` on it. A host sends it once its clock reaches `t`; `cpuPlay { now }` plays every
 computer lane up to `now` (a test plays a whole race with `now` past the limit). Since its
