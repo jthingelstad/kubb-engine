@@ -149,7 +149,7 @@ test('engineFor, carried, announce and speakAs under wasmoon', () => {
   const doc = { v: 1, teams: { A: ['h'], B: ['p', 'i'] } };
   const members = [fresh('h'), fresh('p'), { id: 'i', connected: true, me: { name: 'i', engine: '0.7.4' } }];
   // (4.0.0) and each game mode the engine carries, whichever they are, with its options (4.0.10)
-  const features = ['botNames', 'togoRetract', 'resignNow', ...engine.call('modes').modes.flatMap((m) =>
+  const features = ['botNames', 'togoRetract', 'togoForfeit', 'resignNow', ...engine.call('modes').modes.flatMap((m) =>
     [`variant:${m.id}:${m.rev}`, ...(m.options ?? []).map((o) => `variant:${m.id}:${m.rev}:${o.id}`)])];
   assert.equal(lua('announce', { carries: ['0.7.4', '0.8.1'], engine: '0.7' }).text,
     `{"value":{"engine":"0.7+engines","engines":["0.8","0.7"],"features":${JSON.stringify(features)}}}`);

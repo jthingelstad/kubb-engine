@@ -1059,11 +1059,12 @@ lobby.BOT_NAMES_FROM = "3.0"
 -- (since 3.0.3; pitch.announce adds it). "botNames": it takes "<Level> Bot" as a
 -- computer player's name. A 3.0.0 to 3.0.2 engine refuses that name in a match, and its
 -- major.minor cannot tell those apart, so the lineup gives it only when every member
--- announces it. "togoRetract" (4.0.15): it takes a side's sealed baton to go back (docs/SESSION.md
--- "A lost baton to go"); an engine without it refuses the action and falls out of step.
+-- announces it. "togoRetract" and "togoForfeit" (4.0.15): it takes a side's sealed baton to go
+-- back, or given up (docs/SESSION.md "A lost baton to go"); an engine without them refuses the
+-- action and falls out of step.
 -- "resignNow" (4.0.15): a resign with `now` ends a game mode's match at once; an engine without
 -- it lets the resignation wait, and falls out of step.
-lobby.FEATURES = { "botNames", "togoRetract", "resignNow" }
+lobby.FEATURES = { "botNames", "togoRetract", "togoForfeit", "resignNow" }
 -- The first engine whose `features` are believed. The pitch server merges `me` field by
 -- field, so an older client rejoining under the same member id leaves a stale `features`
 -- behind; but every client writes `engine` each time, and from 3.0.3 `engine` names the

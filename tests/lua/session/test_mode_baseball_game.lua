@@ -140,3 +140,17 @@ test("baseball: two people choose, throw and resign; only the chooser chooses", 
 	expect.truthy(s:need().winner.winner ~= batting)
 	restored(s)
 end)
+
+test("baseball: a throw to go given up leaves the choice of bat to the other side", function()
+	local s = new { cpu = {}, togoBlind = true, teams = { A = { name = "Alex", players = { { name = "Alex", key = "m1" } } },
+		B = { name = "Sam", players = { { name = "Sam", key = "m2" } } } } }
+	for side, c in pairs { A = "a", B = "b" } do
+		expect.truthy(s:apply({ type = "togoCommit", side = side, round = 1, commit = c:rep(64) }).ok)
+	end
+	expect.truthy(trust.apply(s, { type = "togoForfeit", side = "A", round = 1 }, { from = "m1", ctx = { host = "m2" } }).ok)
+	expect.eq(s:need().kind, "variant"); expect.eq(s:need().side, "B")
+	expect.eq(checkView(s).chooser, "B")
+	restored(s)
+	expect.truthy(s:apply({ type = "variant", act = "choose", bat = "last" }).ok)
+	expect.eq(s:need().side, "A")
+end)

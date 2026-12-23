@@ -1953,6 +1953,7 @@ function Session:applyOther(a, t)
 	if t == "togoCommit" then return self:applyTogoCommit(a) end
 	if t == "togoReveal" then return self:applyTogoReveal(a) end
 	if t == "togoRetract" then return self:applyTogoRetract(a) end
+	if t == "togoForfeit" then return self:applyTogoForfeit(a) end
 	assert(self.kind == "match", "only a match takes " .. tostring(t))
 	if t == "variant" then return self:applyVariant(a) end
 	local g = self.m.game

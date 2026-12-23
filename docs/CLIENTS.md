@@ -57,8 +57,9 @@ Nothing for a client's play: the race and its snapshot are as before. A service 
 `winner`, and every seat `result: "tied"`, `won: false`, `how: "too-close"`. Show that in place of the
 winner the snapshot names. An earlier 4.0 engine never says it.
 
-A client may offer to throw a lost baton to go again: `togoRetract`, once every member announces it
-([SESSION.md](SESSION.md#a-lost-baton-to-go)).
+A client may offer a way on when a sealed baton to go is lost: `togoRetract` (throw again) until the
+other side has committed, then `togoForfeit` (the other side wins the throw), each once every member
+announces it ([SESSION.md](SESSION.md#a-lost-baton-to-go)).
 
 In a game mode a client may end a match at once with `now: true` on the resign, once every member
 announces `resignNow`. A match that ends in the throw to go is at turn 1 with nothing thrown.

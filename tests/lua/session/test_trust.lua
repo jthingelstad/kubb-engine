@@ -573,12 +573,93 @@ test("a lost baton to go: taken back before the other side commits, and thrown a
 	expect.eq(s:hash(), Y:hash())
 end)
 
+test("a lost baton to go: once the other side is in it is given up, unless it is shown first", function()
+	local ctx = { host = BO }
+	-- a match both have committed in; `shown`: B has revealed too
+	local function both(shown, o)
+		o = o or {}
+		o.togo, o.blind, o.seed = true, true, 31
+		local s = newMatch(o)
+		local out = { s = s, start = s:snapshot(), log = {} }
+		function out.send(a, from)
+			local r = trust.apply(s, J(a), { from = from, ctx = ctx, check = true })
+			if r.ok then out.log[#out.log + 1] = { a = J(a), from = from, h = s:hash() } end
+			return r
+		end
+		local X, B = newMatch(o), newMatch(o)
+		X:setControl { sides = { "A" } }
+		B:setControl { sides = { "B" } }
+		dial(X)
+		out.a = X:togoSeal(SALT_A)
+		expect.truthy(out.send(out.a.action, ANN).ok)
+		dial(B, 1)
+		out.b = B:togoSeal(SALT_B)
+		out.early = s:hash()
+		expect.eq(out.send({ type = "togoForfeit", side = "A", round = 1 }, ANN).why, "too early")
+		expect.eq(s:hash(), out.early)
+		expect.truthy(out.send(out.b.action, BO).ok)
+		if shown then expect.truthy(out.send(out.b.reveal, BO).ok) end
+		return out
+	end
+	local give = { type = "togoForfeit", side = "A", round = 1 }
+	for _, shown in ipairs { false, true } do
+		local g = both(shown)
+		local s = g.s
+		local h = s:hash()
+		local function refused(a, from, why)
+			local r = g.send(a, from)
+			expect.eq(r.ok, false)
+			expect.eq(r.why, why)
+			expect.eq(s:hash(), h)
+		end
+		refused(give, BO, "a baton to go for the other side") -- the host
+		refused({ type = "togoForfeit", side = "A", round = 2 }, ANN, "not this round")
+		refused({ type = "togoForfeit", side = "C", round = 1 }, ANN, "no such side")
+		refused({ type = "togoRetract", side = "A", round = 1 }, ANN, "too late")
+		if shown then refused({ type = "togoForfeit", side = "B", round = 1 }, BO, "thrown") end
+		-- from the state a client that comes back is given
+		local back = session.restore(s:snapshot(), { sides = { "A" } }, { strict = true, names = "check" })
+		expect.truthy(back:apply(J(give)).ok)
+		local r = g.send(give, ANN)
+		expect.truthy(r.ok, r.why)
+		expect.eq(r.recording, nil)
+		expect.eq(r.need.kind, "throw"); expect.eq(r.need.side, "B"); expect.eq(r.need.turn, 1)
+		expect.eq(s.m.game.firstBy, "throw to go: Team A forfeit")
+		expect.eq(back:hash(), s:hash())
+		expect.eq(session.restore(s:snapshot(), nil, { strict = true, names = "check" }):hash(), s:hash())
+		-- the reveals that come late, its own and the other side's
+		h = s:hash()
+		refused(g.a.reveal, ANN, "no throw to go now")
+		refused(g.b.reveal, BO, "no throw to go now")
+		refused(give, ANN, "no throw to go now")
+		expect.eq(s:apply(J(give)).why, "no throw to go")
+		local _, out = trust.rebuild { start = g.start, log = g.log, ctx = ctx, head = { h = h, snap = s:snapshot() } }
+		expect.truthy(out.ok, out.why)
+		expect.eq(out.verified, true)
+	end
+	-- the baton found and shown first stands
+	local g = both(false)
+	expect.truthy(g.send(g.a.reveal, ANN).ok)
+	expect.eq(g.send(give, ANN).why, "thrown")
+	expect.truthy(g.send(g.b.reveal, BO).recording)
+	expect.truthy(g.s.m.game.firstBy:find("Team A %d"))
+	-- not committed, and not a blind match
+	expect.eq(newMatch({ togo = true, blind = true, seed = 33 }):apply(J(give)).why, "not committed")
+	expect.eq(newMatch({ togo = true, seed = 33 }):apply(J(give)).why, "not a blind throw to go")
+	-- a later round's words
+	local nc = tw.web.namecheck
+	expect.truthy(nc.isTogoText(tw.togo.forfeitText("B", 3)))
+	expect.eq(nc.isTogoText("throw to go: Team C forfeit"), false)
+	expect.eq(nc.isTogoText("throw to go: Team A forfeit; 1 rounds"), false)
+end)
+
 test("a lost baton to go: against the computer, on one device, and only in a blind match", function()
 	local X = newMatch { togo = true, blind = true, cpu = "B", seed = 32 }
 	local h = X:hash()
 	dial(X)
 	expect.truthy(X:togoSeal(SALT_A).ok)
 	expect.eq(X:need().reveal[1], "A")
+	expect.eq(X:apply({ type = "togoForfeit", side = "A", round = 1 }).why, "too early", "it throws again instead")
 	expect.truthy(X:apply({ type = "togoRetract", side = "A", round = 1 }).ok, "the computer has not thrown")
 	expect.eq(X:hash(), h)
 	expect.eq(X:need().reveal[1], nil)
@@ -597,7 +678,7 @@ test("a lost baton to go: against the computer, on one device, and only in a bli
 		"not a blind throw to go")
 	local has = {}
 	for _, f in ipairs(tw.shared.lobby.features()) do has[f] = true end
-	expect.eq(has.togoRetract, true)
+	expect.eq(has.togoRetract, true); expect.eq(has.togoForfeit, true)
 end)
 
 test("the open throw to go stays for a match that is not blind: a baton for the other side is refused", function()
