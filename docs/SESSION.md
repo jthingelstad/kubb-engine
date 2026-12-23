@@ -1073,8 +1073,8 @@ The actions:
 - `{ type: "togoCommit", side, round, commit }` and `{ type: "togoReveal", side, round,
   salt, baton }`: the blind throw to go's commitment and reveal ("The blind
   throw to go").
-- `{ type: "togoRetract", side, round }` (4.0.15): the side's commitment taken back ("A lost baton
-  to go").
+- `{ type: "togoRetract", side, round }` and `{ type: "togoForfeit", side, round }` (4.0.15): the
+  side's commitment taken back, or its throw to go given up ("A lost baton to go").
 - `{ type: "raise", choice }`: the index into `need.choices` (leave it out for
   `need.default`, the engine's advice). Raised automatically (the match option
   `raising: "auto"`), a person's kubbs go up by the same advice and the computer's by its
@@ -1370,7 +1370,7 @@ every client and every rebuild from the log decides the same.
 | a person's `throw`, `thrower` | a person of the throwing side (`need.side`), or a host |
 | `raise`, `punish` | a person of the defending side (`need.side`), or a host |
 | `togo`, `togoCommit`, `togoReveal` | a person of that action's `side`, or a host |
-| `togoRetract` | a person of that action's `side`; never a host for a side it is not on |
+| `togoRetract`, `togoForfeit` | a person of that action's `side`; never a host for a side it is not on |
 | `resign` | a person of the side resigning (`side`, or the side throwing when absent); never a host for a side it is not on |
 | the computer's `throw` (`need.cpu`) | a host; or, with `check`, anyone, when it is exactly the engine's own throw |
 
@@ -1608,22 +1608,31 @@ side and round.
 ### A lost baton to go
 
 (4.0.15.) Only the client that threw a sealed baton holds what opens it. When that is gone the side
-can never reveal, so it may take the commitment back and throw again:
+can never reveal. It may then send one of two actions, whichever is open:
 
 ```
-{ type: "togoRetract", side: "A" | "B", round }
+{ type: "togoRetract", side: "A" | "B", round }   // throw again
+{ type: "togoForfeit", side: "A" | "B", round }   // the other side wins the throw to go
 ```
 
-- **Taken** while the side has committed and no other person's side has committed or thrown. A
-  computer's side does not count: its baton is made after the people's. The side then owes its baton
-  (`need.owe`), throws, seals and commits as before. The snapshot, and so the hash, is the one from
-  before the commitment.
+- **Which.** While the side has committed and its baton is not shown, exactly one is taken.
+  `togoRetract` until a person's side opposite has committed, `togoForfeit` from then on, since the
+  other baton may have been seen. Against a computer it is always `togoRetract`: the computer's
+  baton is made after the people's.
+- **`togoRetract`** takes the commitment back. The side owes its baton (`need.owe`), throws, seals
+  and commits as before. The snapshot, and so the hash, is the one from before the commitment.
+- **`togoForfeit`** decides the throw to go at once: the other side throws first, or has what the game
+  mode gives the winner (Baseball Kubb's choice of bat). There is no recording, and a baton the
+  other side has not shown stays unseen. The game file's line is `"throw to go: Team A forfeit"`.
+- **A baton found after all** and revealed first stands: both actions are then refused, `"thrown"`.
+  A reveal after the forfeit is refused, `"no throw to go"`.
 - **Refused** (`{ ok: false, why, need }`, the match as it was): `"no throw to go"`, `"not a blind
-  throw to go"`, `"not this round"`, `"no such side"`, `"thrown"`, `"not committed"`, and `"too late"`
-  once the other side has committed.
+  throw to go"`, `"not this round"`, `"no such side"`, `"thrown"`, `"not committed"`; `togoRetract`
+  once the other side has committed, `"too late"`; `togoForfeit` before, `"too early"`.
 - **Sent by** a person of that side, never a host standing in.
-- **Send it only when every member** on the pitch, watchers too, announces `"togoRetract"` in
-  `me.features`. An engine without it refuses the action, and its match goes out of step.
+- **Send one only when every member** on the pitch, watchers too, announces it (`"togoRetract"`,
+  `"togoForfeit"`) in `me.features`. An engine without it refuses the action, and its match goes out
+  of step.
 
 ### The computer's reasons
 
