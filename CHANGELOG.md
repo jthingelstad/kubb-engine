@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.0.16 (2026-12-23)
+
+- **Throws** as 4.0.15. Kubb plays as 3.3.4.
+- **Shares a match with** 4.0.x, subject to the same mode minimums as 4.0.15.
+- **For clients** optional three-press hand and single field kubb in practice.
+  See [docs/CLIENTS.md](docs/CLIENTS.md#4016).
+
+A timed client can draw both marks from the plan and give the session the hand's
+two raw angles. The session measures the same timed stroke the game already records.
+No change to computer throws, old inputs, actions, checks or saved games.
+
 ## 4.0.15 (2026-12-22)
 
 - **Throws** as 4.0.14: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
