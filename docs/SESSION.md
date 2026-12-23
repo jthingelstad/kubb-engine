@@ -445,6 +445,27 @@ client kept as a Kid match (`opts.rules` or `save.game.rules` `"kid"`) is refuse
 `restore`, never played as another. A pitch document an engine from 0.15 to 1.13 set to
 Kid still reads and starts as club (docs/PITCH.md "Differences", 13).
 
+#### Timed hand
+
+4.0.16 adds `dial.timing` to a local human plan. Freeze that plan at THROW.
+Use event times in seconds. At POWER the raw `back` is `descent * (power - start)`.
+At RELEASE the raw `stop` is `sweep * (release - power) - back`. Rates are degrees
+per second. Draw `powerLo..powerHi` on the backstroke and `releaseLo..releaseHi`
+on the forward stroke. Use the explicit centers `back` and `stop` for a guided
+demonstration because bands can be clipped.
+
+Send a single frame with `hand = { back, stop }` instead of touch samples. A
+backswing below `dial.deadDeg` or at least 175 degrees, or a stop outside 1..180,
+lets down. Cancel locally if no press comes. The session converts the two angles
+once into a timed stroke. Easy, Standard and Hard get 2, 1.5 and 1 times the
+Standard windows at the same range. Widening stops at 14 degrees for power and
+28 for release, preserving wider native windows. Hard maps its Standard window
+onto the recorded meter, preserving degrees past the edge. Action checks and
+replay see only the measured stroke.
+
+Practice accepts `lesson = "field"` in `new` for a single kubb at (1, 4.25).
+Reset stands it back up. Any pauses in the lesson belong to the host.
+
 #### The controls
 
 `aim.controls` describes each slider. Read `min`, `max`, `default`, `value`,

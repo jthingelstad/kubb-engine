@@ -50,6 +50,13 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.16
+
+The provisional 4.x line adds an optional [timed hand](SESSION.md#timed-hand).
+Read the two rates and both marks from the same dial and send one hand on release.
+Existing clients can keep sending touch samples. A practice can start with
+one near field kubb. No changes to match setup, the pitch or replay.
+
 ## 4.0.15
 
 For races nothing changes in play: the race and its snapshot are as before. A service that asks
