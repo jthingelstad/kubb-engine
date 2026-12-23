@@ -816,7 +816,17 @@ function Race:_cpuNext(L, free)
 	local rng = autothrow.rng(session.mix(self.seed, race.PACE_PURPOSE, idx * 4096 + rec.batons))
 	local p = self.game.pace(s.opts.teams.A.players[1].level)
 	local u = (rng.next() + rng.next()) / 2
-	local t = rec.known + floor(p.think[1] + (p.think[2] - p.think[1]) * u + p.swing * (0.9 + 0.2 * rng.next()))
+	local think = p.think[1] + (p.think[2] - p.think[1]) * u
+	local a, elapsed
+	if autothrow.presses(s.setup) then
+		-- The action is seeded by throw count, independently of the pace.
+		-- Include rejected attempts even when they push us past the bell.
+		a = s:cpuAction()
+		elapsed = s.ts.cpuAim.clock.seconds * 1000
+	else
+		elapsed = p.swing * (0.9 + 0.2 * rng.next())
+	end
+	local t = rec.known + floor(think + elapsed)
 	if not free and rs.decided and t > rs.decided and rec.clock < rs.decided then
 		return { type = "variant", act = "mark", lane = L, t = rs.decided }
 	end
@@ -825,7 +835,7 @@ function Race:_cpuNext(L, free)
 		return { type = "variant", act = "mark", lane = L, t = rs.limit }
 	end
 	if not free and rs.phase == "over" then return nil end
-	local a = s:cpuAction()
+	a = a or s:cpuAction()
 	a.lane, a.t = L, t
 	return json.decode(json.encode(a))
 end

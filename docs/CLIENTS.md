@@ -50,6 +50,11 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.0.17
+
+No client change. The shared hand is available for computer trials only.
+All modes keep their pace and play as on 4.0.16.
+
 ## 4.0.16
 
 The provisional 4.x line adds an optional [timed hand](SESSION.md#timed-hand).
