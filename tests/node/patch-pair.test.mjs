@@ -1,8 +1,8 @@
-// Two patches of one minor play one match (docs/VERSIONING.md "Playing together"): this
-// engine and the last release that offered a person the middle baseline kubb, under wasmoon,
+// Two patches of one minor play one match (docs/VERSIONING.md "Playing together"): two
+// tagged 4.0 releases that offer a different first baseline kubb, under wasmoon,
 // each one's people throwing on their own engine at the kubb it offers them. Every action is
 // sent to the other, which holds it to the live check, and the hashes are equal after each.
-// The release is read from its tag. A checkout without the tag skips; CI fetches the tags.
+// A checkout without both tags skips the historical pair. CI fetches both tags.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -11,22 +11,24 @@ import { fileURLToPath } from 'node:url';
 import { createEngine } from './wasm.mjs';
 
 const RELEASE = 'v4.0.8';
+const LATER = 'v4.0.18';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
 
-function released() {
+function released(tag) {
   let list;
-  try { list = git('ls-tree', '-r', '--name-only', RELEASE).split('\n'); } catch { return null; }
+  try { list = git('ls-tree', '-r', '--name-only', tag).split('\n'); } catch { return null; }
   const out = {};
   for (const f of list) {
-    if (/^(core|modes|pitch|session|tune)\/.*\.lua$/.test(f) || f === 'version.lua') out[f.slice(0, -4)] = git('show', `${RELEASE}:${f}`);
+    if (/^(core|modes|pitch|session|tune)\/.*\.lua$/.test(f) || f === 'version.lua') out[f.slice(0, -4)] = git('show', `${tag}:${f}`);
   }
   return out;
 }
 
-const sources = released();
-if (!sources && process.env.CI) throw new Error(`${RELEASE} is not in this checkout`);
-const skip = sources ? false : `${RELEASE} is not in this checkout`;
+const earlier = released(RELEASE), later = released(LATER);
+const haveTags = earlier && later;
+if (!haveTags && process.env.CI) throw new Error(`need ${RELEASE} and ${LATER} in this checkout`);
+const skip = haveTags ? false : `need ${RELEASE} and ${LATER} in this checkout`;
 
 // The swing at the middle of the plan's band and its release, `over` bands past it.
 function swing(plan, over) {
@@ -40,13 +42,19 @@ function swing(plan, over) {
 
 const KEYS = { A: 'memberAsh01', B: 'memberRow02' };
 
-async function match({ newer, cpu, seed, first }) {
-  const now = await createEngine();
-  const was = await createEngine({ sources });
-  assert.equal(was.call('engineVersion').version, RELEASE.slice(1));
+async function match({ newer, cpu, seed, first }, historical) {
+  const now = await createEngine({ sources: historical ? later : undefined });
+  const was = await createEngine({ sources: historical ? earlier : undefined });
+  if (historical) {
+    assert.equal(now.call('engineVersion').version, LATER.slice(1));
+    assert.equal(was.call('engineVersion').version, RELEASE.slice(1));
+  }
   const of = { A: newer === 'A' ? now : was, B: newer === 'A' ? was : now };
   const all = [now, was];
   for (const e of all) e.call('useTune', { name: 'pointer' });
+  // On the new minor keep exercising a peer with the older aim preference.
+  // The released 4.0 pair above has that difference built in.
+  if (!historical) await was.lua.doString('tw.web.throw.tune.endFirst = false');
   const team = (side, name, key) => (cpu === side ? {} : { [side]: { name, players: [{ name, key }] } });
   const setup = {
     mode: 'match', seed, first, surface: 'grass', wind: 'light', maxTurns: 3, raising: 'hand', ...(cpu ? { cpu } : {}),
@@ -103,13 +111,13 @@ async function match({ newer, cpu, seed, first }) {
 }
 
 for (const o of [
-  { name: 'this engine throws first, the release answers', newer: 'A', seed: 41, first: 'A' },
-  { name: 'the release throws first, this engine answers', newer: 'B', seed: 42, first: 'A', only: 'was' },
-  { name: 'a person here against the computer, the release watching', newer: 'A', cpu: 'B', seed: 43, first: 'A', only: 'now' },
-  { name: 'a person on the release against the computer, this engine watching', newer: 'B', cpu: 'B', seed: 44, first: 'A', only: 'was' },
+  { name: 'end aim first, middle aim replies', newer: 'A', seed: 41, first: 'A' },
+  { name: 'middle aim first, end aim replies', newer: 'B', seed: 42, first: 'A', only: 'was' },
+  { name: 'end aim against the computer, middle aim watching', newer: 'A', cpu: 'B', seed: 43, first: 'A', only: 'now' },
+  { name: 'middle aim against the computer, end aim watching', newer: 'B', cpu: 'B', seed: 44, first: 'A', only: 'was' },
 ]) {
-  test(`${o.name}: one match, every hash the same`, { skip }, async () => {
-    const r = await match(o);
+  for (const historical of [true, false]) test(`${historical ? '4.0 patches' : 'current'}: ${o.name}: one match, every hash the same`, { skip: historical && skip }, async () => {
+    const r = await match(o, historical);
     assert.ok(r.actions > 10, `${r.actions} actions`);
     assert.ok(r.ends[o.only ?? 'now'] >= 1, 'a first baton at the baseline was thrown');
   });

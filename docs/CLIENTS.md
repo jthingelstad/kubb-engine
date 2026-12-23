@@ -39,7 +39,13 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v3.3.4)
+## Taking the newest release (v4.1.0)
+
+App 4.0 uses [v4.1.0](https://github.com/jthingelstad/kubb-engine/tree/v4.1.0)
+for new games. Read [4.1.0](#410) and the intervening 4.0 sections. Clients
+shipping app 3.3 should follow [the 3.x instructions](#taking-v334-on-the-3x-line).
+
+### Taking v3.3.4 on the 3.x line
 
 Use the [tag](https://github.com/jthingelstad/kubb-engine/tree/v3.3.4)
 for source and golden fixtures. From any 3.3, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332) and [3.3.1](#331):
@@ -49,6 +55,18 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.0
+
+- Web, Apple and Kotlin should add 4.1 alongside 3.3 and 3.2. Keep the web
+  preview's 4.0 games on their original engine and game revisions. Verify
+  the checker, pitch, saved games and replay before enabling new starts.
+- Negotiate the newest common minor for a new Kubb match. Keep the chosen
+  minor for the whole game. Show both app and engine versions when they differ.
+- Use the [timed hand](SESSION.md#timed-hand) for new 4.1 games. The engine
+  supplies the computer's timing, including resets after missed presses.
+  A race still uses Standard. Keep the revisions from [4.0.18](#4018).
+- Playdate's core and Pitchside's record mode need no update.
 
 ## 4.0.18
 

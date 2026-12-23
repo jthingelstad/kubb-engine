@@ -21,8 +21,13 @@ test("every computer baton names the piece it is aimed at", function()
 			-- the set-up the computer chose from: the one in force when its aim
 			-- first showed
 			local pos, kind
-			local o
-			for _ = 1, 600 do
+			-- A seeded let-down can take the swing past ten seconds (seed 3).
+			-- Give the full measured clock its frames plus the existing aim allowance.
+			local o, elapsed, limit = nil, 0, 600
+			while elapsed < limit do
+				elapsed = elapsed + 1
+				local clock = s.ts.cpuAim and s.ts.cpuAim.clock
+				if clock then limit = 600 + math.ceil(clock.seconds * 60) end
 				if not pos and s.ts.mode == "aim" then
 					pos, kind = {}, s.setup.kind
 					for _, p in ipairs(s.setup.pieces) do pos[p.id] = p end

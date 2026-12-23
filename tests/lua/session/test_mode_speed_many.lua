@@ -253,10 +253,23 @@ end)
 
 -- tests/fixtures/speed-4.0.8: the first six throws of a two-computer game of each race game,
 -- played on v4.0.8: { start, h0, log, snap, hash }
-test("both races from 4.0.8 predate the shared hand and are refused in words and with a code", function()
+test("both races reject another engine minor before checking old rules", function()
 	local f = assert(io.open("tests/fixtures/speed-4.0.8/games.json"))
 	local old = json.decode(f:read("a"))
 	f:close()
+	-- First check the untouched releases. Then isolate the preview revision
+	-- check in memory by giving the outer game and each lane today's minor.
+	for _, game in ipairs {old.many, old.kingrace} do
+		for _, key in ipairs {"snap", "start"} do
+			local ok, why = pcall(session.restore, game[key])
+			expect.eq(ok, false)
+			expect.truthy(tostring(why):find("match of engine 4.0", 1, true), tostring(why))
+			local d = json.decode(game[key])
+			d.engine.match = session.matchEngine
+			for _, lane in pairs(d.lanes) do lane.engine.match = session.matchEngine end
+			game[key] = json.encode(d)
+		end
+	end
 	local function refusedAs(ok, e, what)
 		expect.eq(ok, false, what)
 		expect.eq(tw.modes.codeOf(e), "rules", what)
