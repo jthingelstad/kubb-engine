@@ -77,6 +77,24 @@ For a client that offers game modes:
 - `new` of another version's game answers `code: "rules"` beside `error`, whichever number differs. So
   does a restored race.
 
+For a client that offers Kubb 99, in place of working it out from two views:
+
+- **`lanes[L].next`**, for a lane still in: what its next baton brings if it knocks nothing down. A list
+  in order of time, `[{ at, lands, cracks, out?, wait, air }]`. Use the last entry whose `at` is not past
+  your race clock (or, with a baton in the air, its release), else the first. The list stays right between
+  two views, until another action changes the race.
+  - `lands`: the kubbs that come down, any that crack the field among them. `cracks`: how many cracks
+    that is (0: none). `out: true`: they put the lane out.
+  - `wait`: due, but for a later baton. `air`: still flying. A kubb the lane knocks down blocks those due.
+- **`lanes[L].last`** adds what became of the kubbs sent to it, after its last baton (not when that
+  baton felled the king early):
+  - `blocked`: cancelled by what it knocked down. `landed`: came down. `cracked`: how many cracks.
+    `swept`: the field kubbs those took away.
+  - Only when it cracked: `by`, the lane that sent the kubb that did it first, and `full`, the field at
+    that moment, `[{ id, from, x, y, new? }]`, oldest first (`new: true`: landed with this baton).
+- Like the rest of `last`, these are not in a snapshot: a client that has just joined has none until the
+  lane's next baton.
+
 ## 4.0.14
 
 Nothing for a client. A service that plays a finished game again passes `oneDevice: true` to

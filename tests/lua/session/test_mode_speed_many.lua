@@ -18,10 +18,20 @@ local function game()
 	if GAME then return GAME end
 	local r = many(bots(8), 3)
 	local start = r:snapshot()
-	local steps = r:cpuPlay {}.steps
+	-- every baton: what the view said it would bring, and what it did ("a baton's landing")
+	local seen, record = {}, MANY.record
+	MANY.record = function(x, L, t, before, a)
+		local said = MANY.nextAt(x:raceView().lanes[L].next, t)
+		local ev = record(x, L, t, before, a)
+		seen[#seen + 1] = { said = said, ev = ev, last = json.decode(json.encode(x.last[L])), out = x.race.rec[L].out }
+		return ev
+	end
+	local ok, steps = pcall(function() return r:cpuPlay {}.steps end)
+	MANY.record = record
+	assert(ok, steps)
 	local log, maxSnap = {}, 0
 	for _, st in ipairs(steps) do log[#log + 1] = st.a end
-	GAME = { r = r, start = start, steps = steps, log = log }
+	GAME = { r = r, seen = seen, start = start, steps = steps, log = log }
 	return GAME
 end
 
@@ -681,4 +691,60 @@ test("the numbers of rules 3", function()
 	for k, v in pairs(MANY.RULES.spot) do expect.eq(v, spot[k], k) end
 	for k in pairs(spot) do expect.truthy(MANY.RULES.spot[k] ~= nil, k) end
 	expect.eq(many(bots(2)).game.closeWait, 5000)
+end)
+
+test("a baton's landing: the view says what the next one brings, and the last what it did", function()
+	local none, cracked, blocked = 0, 0, 0
+	for _, x in ipairs(game().seen) do
+		local last, by = x.last, {}
+		for _, e in ipairs(x.ev) do by[e.kind] = by[e.kind] or e end
+		if last.took and not by.clear and last.took == 0 then
+			none = none + 1
+			expect.eq(last.blocked, 0)
+			expect.eq(x.said.lands, last.landed)
+			expect.eq(x.said.cracks, last.cracked)
+			expect.eq(x.said.out == true, x.out == "cracked")
+		end
+		if last.took then
+			expect.eq(last.blocked, by.cancel and by.cancel.n or 0)
+			expect.eq(last.landed, by.land and by.land.stood + by.land.cracked or 0)
+			if last.blocked > 0 then blocked = blocked + 1 end
+		end
+		expect.eq(last.full ~= nil, by.crack ~= nil)
+		if by.crack then
+			cracked = cracked + 1
+			expect.eq(last.by, by.crack.by)
+			expect.eq(last.swept > 0, x.out ~= "cracked" or last.cracked > 1)
+			expect.eq(#last.full, MANY.RULES.fieldMax)
+			for _, k in ipairs(last.full) do expect.truthy(k.id and k.from and k.x and k.y) end
+		end
+	end
+	expect.truthy(none > 20 and cracked > 5 and blocked > 5, none .. " " .. cracked .. " " .. blocked)
+end)
+
+test("what the next baton brings, from each time on", function()
+	local function of(attacks, clock, field)
+		local r = many(bots(3, "pro"), 2)
+		r.race.rec.A.hits, r.race.rec.A.sent = attacks, 0
+		for i = 3, #attacks, 3 do r.race.rec.A.sent = r.race.rec.A.sent + attacks[i] end
+		r = session.restore(r:snapshot())
+		for _ = 1, field or 0 do throwB(r) end
+		r:setClock(clock)
+		return r:need().variant.lanes.B.next, r
+	end
+	local function line(x) return table.concat({ x.at, x.lands, x.cracks, x.wait, x.air }, " ") end
+	local none = of({}, 0)
+	expect.eq(#none, 1); expect.eq(line(none[1]), "0 0 0 0 0")
+	-- three in the air until 1 s, two more until 2 s; at 45 s three land at once, at 75 s all four
+	local list = of({ "B", 1000, 3, "B", 2000, 2 }, 500)
+	local said = {}
+	for i, x in ipairs(list) do said[i] = line(x) end
+	expect.eq(table.concat(said, ", "), "500 0 0 0 5, 1000 2 0 1 2, 2000 2 0 3 0, 45000 3 0 2 0, 75000 4 0 1 0, 105000 5 0 0 0")
+	expect.eq(line(MANY.nextAt(list, 1999)), "1000 2 0 1 2")
+	expect.eq(line(MANY.nextAt(list, 0)), "500 0 0 0 5", "before the first: the first")
+	-- a full field, and two more due: before the grace they are gone, after it the first is a crack
+	local full = of({ "B", 1000, 8 }, 15000, 3)
+	expect.eq(line(full[1]), "15000 0 0 0 0")
+	expect.eq(line(full[2]), "20000 2 1 0 0", "it cracks, is swept, and the other stands")
+	expect.eq(full[2].out, nil)
 end)

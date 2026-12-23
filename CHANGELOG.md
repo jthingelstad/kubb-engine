@@ -21,8 +21,8 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 
 - **Throws** as 4.0.14: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
 - **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.15 on every client in the game.
-- **For clients** nothing to change beyond the sync; a service that checks races on a pitch, see
-  [docs/CLIENTS.md](docs/CLIENTS.md#4015).
+- **For clients** nothing to change beyond the sync for Kubb; a client that offers game modes, and a
+  service that checks races on a pitch, see [docs/CLIENTS.md](docs/CLIENTS.md#4015).
 
 **A race the line alone decided has no winner.** `modeFacts` with `lateness` judges a race between people
 by their own times and again by when their last throws reached the pitch. When the two differ it says
@@ -41,6 +41,9 @@ as `version`: the mode's `rev`, and after it a game's own rules number ("1.3" fo
 announces that number and START needs it, so two versions of Kubb 99 can no longer begin a match that one
 of them then refuses. The modes' golden games now hold Kubb 99 and Power Kubb at Pro, and each match may
 move only when its own game's version goes up.
+
+**Kubb 99 says what a baton did with the kubbs sent to its lane, and what the next one brings.** Two
+additions to each lane's view, `next` and more in `last`, so no client works the landing rules out again.
 
 ## 4.0.14 (2026-12-22)
 
