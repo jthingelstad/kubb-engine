@@ -122,8 +122,9 @@ lane actions after the close cannot change the winner the close settled.
   `sameWinnerLate`: a lane still racing raced on until the winner's throw reached it, so what it
   threw by then is in the log. The computer's lanes are in none of it: their times are the seed's.
   Measured on slow links a throw arrives 10 to 850 ms after its time, and steadily. With computers standing in for people
-  (200 King Race lanes a level) that leaves no winner in 0.2% of races between a home line and a
-  phone (1% when both play as Pros), and in none on equal lines.
+  (200 King Race lanes a level) and assumed lines that vary from throw to throw, two home lines leave no
+  winner in 0.03% of races (Beginner) to 0.3% (Pro), a home line and a phone in 0.1% to 1.1%. Half of
+  those were won by about 0.1 s or less.
 
 ## When the race is over
 
