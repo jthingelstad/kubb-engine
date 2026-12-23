@@ -20,7 +20,7 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 ## 4.0.15 (2026-12-22)
 
 - **Throws** as 4.0.14: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
-- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.11 or later on every client in the game.
+- **Shares a match with** 4.0.x, except Kubb 99, which needs 4.0.15 on every client in the game.
 - **For clients** nothing to change beyond the sync; a service that checks races on a pitch, see
   [docs/CLIENTS.md](docs/CLIENTS.md#4015).
 
@@ -35,6 +35,12 @@ commitment back while no other person's side has committed, and it throws again.
 
 **A resignation can end a game mode's match at once.** `resign` with `now: true` ends it in every
 phase, where it used to wait for the side's own turn. Kubb is as before. Announced as `resignNow`.
+
+**A game of a mode has one version, and one place decides whether it can be played.** `modes` gives it
+as `version`: the mode's `rev`, and after it a game's own rules number ("1.3" for Kubb 99). A client
+announces that number and START needs it, so two versions of Kubb 99 can no longer begin a match that one
+of them then refuses. The modes' golden games now hold Kubb 99 and Power Kubb at Pro, and each match may
+move only when its own game's version goes up.
 
 ## 4.0.14 (2026-12-22)
 

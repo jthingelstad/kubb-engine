@@ -4,7 +4,7 @@
 // Clients vendor a tagged release byte for byte and check their copy against these.
 // Since 3.3.1 also `calls`: every method kubbCall answers, { name, namespace?, since }
 // (tools/calls.mjs), which only grows within a major. Since 4.0.0 `modes`: the game modes in the
-// bundle, { id, rev, preview } (docs/MODES.md).
+// bundle, { id, rev, preview, games? [{ id, version }] } (docs/MODES.md).
 //   node tools/manifest.mjs write   rewrite the hashes and the calls (name, version, sources and
 //                                   each listed call's since kept; a new call's since is the version)
 //   node tools/manifest.mjs check   fail if a file, the bundle, version.lua or the calls disagree, if

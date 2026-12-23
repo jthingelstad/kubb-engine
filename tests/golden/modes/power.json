@@ -1,10 +1,10 @@
 {
  "id": "power",
- "rev": 1,
  "engine": "4.0",
  "matches": [
   {
    "name": "club",
+   "version": "1",
    "opts": {
     "seed": 23,
     "raising": "auto",
@@ -80,6 +80,7 @@
   },
   {
    "name": "beginner",
+   "version": "1",
    "opts": {
     "seed": 5,
     "raising": "auto",
@@ -171,6 +172,62 @@
     "throw 5d206d02",
     "variant a6e47001",
     "throw 364c78a3"
+   ]
+  },
+  {
+   "name": "both at pro",
+   "version": "1",
+   "opts": {
+    "seed": 10,
+    "raising": "auto",
+    "computer": "pro",
+    "start": {
+     "year": 2026,
+     "month": 12,
+     "day": 21,
+     "hour": 12,
+     "min": 0
+    }
+   },
+   "start": "bca78efa",
+   "over": "Team B wins",
+   "actions": [
+    "throw 65245e25",
+    "throw 49f5312e",
+    "throw 4bc60111",
+    "throw def54fe1",
+    "throw 04ed758e",
+    "throw 8cc112ad",
+    "variant 1329376f",
+    "throw e2551f21",
+    "throw 2af0b146",
+    "throw b1772975",
+    "throw e19d41aa",
+    "throw 0bd1a8b3",
+    "throw 9ca05c7a",
+    "throw 13af011b",
+    "throw b1e754e1",
+    "throw e00e6f7d",
+    "throw 3431e525",
+    "throw 8470aa7c",
+    "variant 49856a3a",
+    "throw f360d8cf",
+    "variant 082486e0",
+    "throw a4291702",
+    "throw 0f7d70ef",
+    "throw 67bfb340",
+    "throw ad34d486",
+    "throw 4b9d4060",
+    "throw b9f45b14",
+    "throw f2d616d7",
+    "throw 1a086017",
+    "throw 4d28d399",
+    "throw a3fe2872",
+    "throw 6637b772",
+    "variant b7077584",
+    "throw 20664159",
+    "variant 6e04061b",
+    "throw 8dd107f7"
    ]
   }
  ]

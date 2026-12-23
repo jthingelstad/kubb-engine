@@ -131,11 +131,12 @@ race.laneOptions = laneOptions
 
 -- ---------- making one ----------
 
--- A race made under other rules than its game has now is refused, with the code "rules".
-function race.checkRules(opts, what)
-	local def = tw.modes.get(opts.variant, opts.game)
-	local why = tw.modes.rulesRefusal(def, opts.variantOptions.rules)
-	if why then tw.modes.refuse(what .. ": " .. why, "rules") end
+-- A race made at another version of its game is refused, with the code "rules" (`made`: a race
+-- there is, which names its rules).
+function race.checkVersion(opts, what, made)
+	local why, code = tw.modes.versionRefusal(opts.variant,
+		{ rev = opts.variantRev, game = opts.game, rules = opts.variantOptions.rules }, made)
+	if why then tw.modes.refuse(what .. ": " .. why, code) end
 end
 
 function race.new(game, o)
@@ -144,7 +145,7 @@ function race.new(game, o)
 	-- (4.0.9) a game with a rules number of its own keeps it in its options; a start made
 	-- under another number is refused
 	local vo = opts.variantOptions
-	if vo.rules ~= nil then race.checkRules(opts, "newMatch") end
+	race.checkVersion(opts, "newMatch")
 	vo.rules = tw.modes.get(opts.variant, opts.game).rules
 	local seats = seatsOf(opts)
 	assert(#seats >= 2 and #seats <= race.MAX_LANES, "newMatch: a race has 2 to " .. race.MAX_LANES .. " lanes")
@@ -275,14 +276,12 @@ function race.restore(game, d, control, opts)
 	if type(rs) ~= "table" or type(rs.lanes) ~= "table" or type(rs.rec) ~= "table" or type(d.lanes) ~= "table" then
 		bad("not a race")
 	end
-	local why = tw.modes.refusal(rs.id, rs.rev)
-	if why then bad(why) end
 	if rs.game ~= game.id or type(d.opts) ~= "table" then bad("not a race of this game") end
 	if type(d.opts) ~= "table" or d.opts.variant ~= rs.id or d.opts.game ~= rs.game or d.opts.variantRev ~= rs.rev then
 		bad("the race's options are not its own")
 	end
 	if type(d.opts.variantOptions) ~= "table" then bad("the race's options are not its own") end
-	race.checkRules(d.opts, "restore")
+	race.checkVersion(d.opts, "restore", true)
 	local shape = race.shapeProblem(d, game)
 	if shape then bad(shape) end
 	local r = setmetatable({ kind = "match", game = game, opts = d.opts, seed = int(d.opts.seed) }, Race)
