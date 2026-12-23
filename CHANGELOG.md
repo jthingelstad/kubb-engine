@@ -32,6 +32,9 @@ by their own times and again by when their last throws reached the pitch. When t
 commitment back while no other person's side has committed. The match is then as it was before it.
 Announced as `togoRetract` ([docs/SESSION.md](docs/SESSION.md#a-lost-baton-to-go)).
 
+**A resignation can end a game mode's match at once.** `resign` with `now: true` ends it in every
+phase, where it used to wait for the side's own turn. Kubb is as before. Announced as `resignNow`.
+
 ## 4.0.14 (2026-12-22)
 
 - **Throws** as 4.0.13: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
