@@ -28,6 +28,10 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 by their own times and again by when their last throws reached the pitch. When the two differ it says
 `tooClose: true`, and every seat is tied, `how: "too-close"`.
 
+**A lost baton to go can be thrown again.** In a blind throw to go, `togoRetract` takes a side's
+commitment back while no other person's side has committed. The match is then as it was before it.
+Announced as `togoRetract` ([docs/SESSION.md](docs/SESSION.md#a-lost-baton-to-go)).
+
 ## 4.0.14 (2026-12-22)
 
 - **Throws** as 4.0.13: no golden hash moved, Kubb's or a mode's. Kubb plays as 3.3.4.
