@@ -106,8 +106,38 @@ for _, x in ipairs(list) do
 			log[n] = { a = act, h = s:hash(), from = ID[side] }
 			assert(n < 1500, "the match does not end")
 		end
+		-- (4.0.15) a resign with `now`, by either side, once in every phase the match gets to
+		local ended = {}
+		local function endsNow(need)
+			local mode = a.m.game.variant.phase or ""
+			local key = need.kind .. " " .. mode .. " " .. tostring(need.side)
+			if ended[key] then return end
+			ended[key] = true
+			for _, side in ipairs { "A", "B" } do
+				local s = session.restore(a:snapshot(), nil, { strict = true })
+				local act = { type = "resign", side = side, now = true }
+				expect.eq(trust.apply(s, act, { from = ID[side == "A" and "B" or "A"], ctx = ctx }).refused, "sender")
+				local t = trust.apply(s, act, { from = ID[side], ctx = ctx, check = true })
+				expect.truthy(t.ok, t.why)
+				local other = side == "A" and "B" or "A"
+				expect.eq(t.need.kind, "over", key); expect.eq(t.need.winner.winner, other)
+				expect.eq(s.resignPending, nil); expect.eq(s.togo, nil); expect.eq(s.settle, nil)
+				local end_ = s:snapshot()
+				local again = session.restore(end_, nil, { strict = true, names = "check" })
+				expect.eq(again:need().kind, "over", key .. ", restored")
+				expect.eq(again:hash(), s:hash(), key)
+				local l = { table.unpack(log) }
+				l[#l + 1] = { a = act, h = s:hash(), from = ID[side] }
+				local f = tw.web.badgefacts.ofMode { start = start, log = l, snap = end_, verify = true }
+				expect.truthy(f.ok, f.why or f.step)
+				expect.eq(f.seats[side].resigned, true); expect.eq(f.seats[side].result, "lost")
+				expect.eq(f.seats[other].resigned, false); expect.eq(f.seats[other].result, "won")
+				expect.eq(s:apply(act).why, "over")
+			end
+		end
 		while a.phase ~= "over" do
 			local need = a:need()
+			endsNow(need)
 			local waits = waitsOn(a:snapshot())
 			if need.kind == "togo" then expect.eq(waits, #need.owe == 1 and need.owe[1] or nil)
 			else expect.eq(waits, need.side, need.kind) end
@@ -165,3 +195,38 @@ for _, x in ipairs(list) do
 	end)
 	::continue::
 end
+
+test("a resign with `now` clears one that waits, leaves a swing in the air, and is not Kubb's", function()
+	local function new(variant)
+		return session.newFromSetup { seed = 7, start = START, variant = variant,
+			teams = { A = { name = "Alex", players = { { name = "Alex", key = "m1" } } },
+				B = { name = "Sam", players = { { name = "Sam", key = "m2" } } } } }
+	end
+	local s = new("power")
+	local side = s:need().side
+	local far = side == "A" and "B" or "A"
+	s:apply { type = "resign", side = far }
+	expect.eq(s:need().resignPending, far, "without `now` it waits, as before")
+	-- the thrower's client is mid-swing when the other side gives up
+	for _, arm in ipairs { 0, -5, -20, -40 } do s:frame { dt = 1 / 60, arm = arm } end
+	expect.truthy(s:apply({ type = "resign", side = far, now = true }).ok)
+	expect.eq(s:need().kind, "over"); expect.eq(s:need().resignPending, nil)
+	-- on its own turn too; without `now` the snapshot is every 4.0 engine's, the other's kept
+	for _, now in ipairs { true, false } do
+		local o = new("power")
+		o:apply { type = "resign", side = far }
+		o:apply { type = "resign", side = side, now = now or nil }
+		expect.eq(o.phase, "over"); expect.eq(o.m.game.winner, far)
+		expect.eq(o.resignPending, not now and far or nil)
+	end
+	for _, arm in ipairs { -20, 0, 10 } do expect.eq(s:frame({ dt = 1 / 60, arm = arm }).action, nil) end
+	expect.eq(#s.m.game.sheet.turns[1].batons, 0, "no baton is counted that was not thrown")
+	local k = new(nil)
+	side = k:need().side
+	far = side == "A" and "B" or "A"
+	k:apply { type = "resign", side = far, now = true }
+	expect.eq(k.phase, "throw"); expect.eq(k.resignPending, far)
+	local has = {}
+	for _, f in ipairs(lobby.features()) do has[f] = true end
+	expect.eq(has.resignNow, true)
+end)

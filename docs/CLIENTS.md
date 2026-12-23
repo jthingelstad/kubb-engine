@@ -60,6 +60,9 @@ winner the snapshot names. An earlier 4.0 engine never says it.
 A client may offer to throw a lost baton to go again: `togoRetract`, once every member announces it
 ([SESSION.md](SESSION.md#a-lost-baton-to-go)).
 
+In a game mode a client may end a match at once with `now: true` on the resign, once every member
+announces `resignNow`. A match that ends in the throw to go is at turn 1 with nothing thrown.
+
 ## 4.0.14
 
 Nothing for a client. A service that plays a finished game again passes `oneDevice: true` to

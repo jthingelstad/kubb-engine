@@ -2019,6 +2019,14 @@ function Session:applyOther(a, t)
 		if stamp then self.finish = stamp end
 		if g.attacker == side and (self.phase == "throw" or self.phase == "variant") then
 			cmatch.resign(self.m)
+			if a.now == true and g.variant then self.resignPending = nil end
+			self:over()
+		elseif a.now == true and g.variant then
+			-- (4.0.15) in a game mode a resignation may end the match where it stands: before the
+			-- throw to go is decided, while kubbs are raised, on the other side's turn
+			cmatch.resign(self.m, side, true)
+			self.resignPending, self.settle, self.card = nil, nil, nil
+			self.togo, self.togoAt, self.togoHeld, self.togoReveals = nil, nil, nil, nil
 			self:over()
 		elseif g:cannotRaise() then
 			-- a kubb no end of which can stand in bounds: the turn waited for never comes
@@ -2347,7 +2355,8 @@ function session.restore(text, control, opts)
 	-- match's pitch (Session:pitchItems) in the frame a live session holds it in, the last
 	-- throw's
 	s.pitchFromMatch, s.frameSide = true, s.side
-	if s.opts.togo and not m.game.firstBy then
+	-- (4.0.15: and not given up before it was decided, resign with `now`)
+	if s.opts.togo and not m.game.firstBy and not cmatch.over(m) then
 		-- (1.4.0) the throw to go is undecided: its round and the batons already in
 		local t = type(d.togo) == "table" and d.togo or {}
 		s.togo = { round = I(t.round or 1), acts = { A = t.A, B = t.B },
