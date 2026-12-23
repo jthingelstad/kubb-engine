@@ -467,7 +467,8 @@ Practice accepts `lesson = "field"` in `new` for a single kubb at (1, 4.25).
 From 4.0.18 each new field lesson starts at ARC 40°. Reset stands the kubb
 back up. Any pauses in the lesson belong to the host.
 
-In the four preview games, a computer uses the same `core/hand` to time
+In Kubb (since 4.1) and the four preview games (since 4.0.18), a computer
+uses the same `core/hand` to time
 and measure its throw. The level sets the spread of two independent timing
 errors, in milliseconds. Beginner plays Easy (100 POWER, 90 RELEASE),
 Club Standard (50, 32), Pro Hard (24, 17). Both races require Standard for

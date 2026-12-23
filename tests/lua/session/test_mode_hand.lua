@@ -12,10 +12,10 @@ local function match(variant, seed, level)
 		teams={A=team("Alex"),B=team("Sam")} }
 end
 
-test("a mode's watched turn, fast action and replay agree for each hand", function()
-	for _, v in ipairs { "power", "baseball" } do
+test("Kubb and modes: a watched turn, fast action and replay agree for each hand", function()
+	for _, v in ipairs { false, "power", "baseball" } do
 		for level, meter in pairs { beginner="easy", club="standard", pro="hard" } do
-			local s = match(v, 1, level)
+			local s = match(v or nil, 1, level)
 			while s.phase == "variant" do assert(s:apply(s:cpuAction()).ok) end
 			local snap = s:snapshot()
 			local fast, peer = S.restore(snap), S.restore(snap)
@@ -30,13 +30,31 @@ test("a mode's watched turn, fast action and replay agree for each hand", functi
 			expect.truthy(tw.web.check.throw(peer, action).ok)
 			expect.truthy(peer:apply(action).ok)
 			expect.eq(peer:hash(), s:hash())
-			expect.eq(tw.match.togoSetup(s.m, "A").pressHand, "level")
+			local opening = tw.match.togoSetup(s.m, "A")
+			local toss = tw.togo.cpuThrow(opening, tw.autothrow.rng(82), level, 1)
+			expect.eq(toss.clock.meter, meter)
 		end
 	end
-	local k = match(nil, 1, "beginner")
-	k:cpuAction()
-	expect.eq(k.ts.cpuAim.clock, nil)
-	expect.eq(tw.match.togoSetup(k.m, "A").pressHand, nil)
+end)
+
+test("Kubb repeats both presses and the let-down from the same saved aim", function()
+	-- Seed 137 stops below zero on the first attempt. Only the second spends a baton.
+	local s = match(nil, 137, "beginner")
+	local other = S.restore(s:snapshot())
+	local action = s:cpuAction()
+	local clock = s.ts.cpuAim.clock
+	expect.eq(#clock.attempts, 2)
+	local first, last = clock.attempts[1], clock.attempts[2]
+	expect.truthy(first.stop < 0)
+	expect.near(last.at, first.finish + 0.5)
+	expect.near(last.power, last.back / clock.descent)
+	expect.near(last.finish, last.at + last.power + (last.back + last.stop) / clock.sweep)
+	expect.eq(clock.seconds, last.finish)
+	expect.eq(J.encode(other:cpuAction()), J.encode(action))
+	expect.eq(J.encode(other.ts.cpuAim.clock), J.encode(clock))
+	expect.truthy(other:apply(action).ok)
+	expect.truthy(s:apply(action).ok)
+	expect.eq(other:hash(), s:hash())
 end)
 
 test("both races use Standard and pay for the entire stroke after thinking", function()

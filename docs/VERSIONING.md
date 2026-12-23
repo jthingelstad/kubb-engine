@@ -7,7 +7,9 @@ It names the whole engine: `core/`, `modes/`, `pitch/`, `session/`, `tune/` and 
 ## Versions follow the release
 
 The engine's major.minor follows the app release that introduces it, from app 2.1 on
-(app 2.0 carries engine 1.13). A release takes
+(app 2.0 carries engine 1.13), with one exception. App 4.0 introduces engine
+4.1.0. The web preview already used 4.0, and the new Kubb hand changes
+seeded games. A release takes
 at most one new engine minor. Work that moves hashes collects on `main`
 under that unreleased minor until the release is tagged. Hash-neutral fixes
 between releases can ship as patches.
@@ -28,16 +30,17 @@ Since 2026-12-21 the engine has two lines (Jamie: "we will probably do a 3.3 and
 
 - **`release/3`**, cut from v3.3.2, carries every 3.x: fixes, and 3.4 if there is one. It is
   what the apps ship. Nothing about game modes goes into it.
-- **`main`** is 4.0, which adds game modes ([MODES.md](MODES.md)). Its Kubb plays exactly as the
-  3.x it was last merged from. `make golden-as REF=v3.3.3` proves it: a snapshot names its
-  engine's major.minor, so 4.0's hashes differ from 3.3's, and this plays the release's corpus
-  under the release's own name. Run it before a 4.0.x tag.
+- **`main`** carries 4.x. The 4.0 preview added [game modes](MODES.md) and
+  preserved the Kubb behavior of its last 3.x merge. For a 4.0.x patch run
+  `make golden-as REF=v3.3.4` against that release. The comparison uses the
+  release's own minor in snapshots. From 4.1 the computer uses the timed
+  hand in ordinary Kubb too. Test against the new 4.1 golden games.
 
-A change for players goes into `release/3` first, by pull request, and is merged forward to
+A fix shared by both lines goes into `release/3` first, by pull request, and is merged forward to
 `main`, never the other way. 3.x tags are cut on `release/3`, 4.x tags on `main`. CI runs on both,
 and on a pull request into either the version rule compares with that branch. For the local
-check on a 3.x change name the base: `GOLDEN_BASE=origin/release/3 make golden-check`. If a 3.4 moves
-hashes, the forward merge makes `main` 4.1.0. A game mode's own rules are pinned by its `rev`
+check on a 3.x change name the base: `GOLDEN_BASE=origin/release/3 make golden-check`. If a forward merge moves
+hashes, raise the minor on `main` as well. A game mode's own rules are pinned by its `rev`
 ([MODES.md](MODES.md#preview-revisions)), not by the minor.
 
 ## What each part means

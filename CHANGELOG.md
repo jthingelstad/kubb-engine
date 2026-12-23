@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.0 (2026-12-23)
+
+- **Throws** change in ordinary Kubb. The core defaults and mode rules stay the same.
+- **Shares a match with** 4.1.x only, with matching revisions for modes.
+- **For clients** use 4.1 for new app 4.0 games once play and replay support it. See [docs/CLIENTS.md](docs/CLIENTS.md#410).
+
+On the pointer and touch tunes the computer now times POWER and RELEASE on
+the same hand as a person in Kubb, from the opening throw through the last
+king attempt. With the version held at 4.0, changing the hand alone changed
+32 of 35 golden games and four winners. The 4.1 fixtures also include the
+new minor in every snapshot. Earlier games still require their own engine.
+
 ## 4.0.18 (2026-12-23)
 
 - **Throws** as 4.0.17 in Kubb. The preview modes have new revisions and golden games.

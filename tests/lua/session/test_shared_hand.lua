@@ -10,7 +10,11 @@ local function trial(name,run)
 		local timed,zero=T.tune.timedLimit,tw.drill.tune.zeroSpin
 		P.tune.flatHand, T.tune.fixedAimHeight, A.tune.sharedHand = 1, true, 1
 		T.tune.timedLimit,tw.drill.tune.zeroSpin=true,1
+		-- Exercise both hands from the pre-4.1 baseline. Individual setups opt into presses below.
+		local default = A.tune.pressHand
+		A.tune.pressHand = 0
 		local ok,err=pcall(run)
+		A.tune.pressHand = default
 		P.tune.flatHand, T.tune.fixedAimHeight, A.tune.sharedHand = flat, height, shared
 		T.tune.timedLimit,tw.drill.tune.zeroSpin=timed,zero
 		if not ok then error(err,0) end
