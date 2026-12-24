@@ -38,15 +38,16 @@ session and the pitch from the web game (`throwingwood-web`, `lua/web/` and
 
 ## Clients
 
-Four clients run this engine unchanged:
+Five clients run this engine unchanged:
 
 - the Playdate game (`throwingwood-playdate`),
 - the browser version at play.throwingwood.com (`throwingwood-web`),
 - the iPhone and iPad app (`throwingwood-apple`), with its Apple TV and Vision Pro apps,
+- the Android app (`throwingwood-kotlin`), with its desktop build for Steam,
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
 Each vendors a tagged release (`vX.Y.Z`) byte for byte and never edits its copy: the
-Playdate takes `core/`, the web, the iPhone and Pitchside the whole engine, as files or as
+Playdate takes `core/`, the web, the iPhone, Android and Pitchside the whole engine, as files or as
 the bundle (`make bundle`: `build/kubb-engine-sources.json`, one JSON module map, and its
 sha256). `engine.json` holds the engine's name and version, a sha256 for every engine
 Lua file and the bundle's, so a client can check its copy.
@@ -82,8 +83,9 @@ Needs Lua 5.4 and Node; run `npm ci` once (wasmoon, for the wasm tests).
   `make golden-native`: how far desktop Lua agrees with them.
 - `make bundle`: the engine as one JSON file in `build/`.
 - `make manifest`: rewrite `engine.json`'s hashes after an intended change.
-- `make games`: 500 seeded rules-only games and 10 physics matches (5 standard, 5
-  with computer players in teams at mixed levels), every one gated.
+- `make games`: 500 seeded rules-only games and 17 physics matches (5 standard, 5
+  with computer players in teams at mixed levels, 5 on the core's defaults and 2
+  with the blind throw to go), every one gated.
 - `make physfuzz`: the physics fuzzer (a measuring tool).
 - `make realgames`: optional; needs a pk-kubb-score checkout (`PK_KUBB_SCORE`).
 - `make batonvalue`: optional, the same checkout; the batons a position costs
