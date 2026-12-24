@@ -166,6 +166,8 @@ test("showdown: both start afresh, a crack each at most, and its own pressure", 
 	local v = r:need().variant
 	expect.eq(v.many.showdown.on, false, "about to be")
 	expect.eq(v.many.showdown.from, duel)
+	expect.eq(v.many.showdown.pressure, 3)
+	expect.eq(v.many.showdown.step, 10000)
 	expect.eq(table.concat(v.many.showdown.lanes), "AB")
 	expect.eq(MANY.nextAt(v.lanes.B.next, duel).lands, 0, "what waits is cleared away")
 	local ev, a = throwIn(r, "B", duel, true)

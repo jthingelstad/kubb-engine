@@ -383,7 +383,7 @@ every lane's record and can change when a message comes late, so nothing in a la
 (`MANY.liveKey`: the place shown and the order at the limit). Today a clear stands five kubbs up again and
 drops a lane from first to sixth. In simulated mixed games the new order named the lane that lasts longer 68% of the time, today's 63%.
 
-For a client: `many.showdown` is { from, lanes, on, cracks } once two are left (`on` from its time), each lane in it
+For a client: `many.showdown` is { from, lanes, on, cracks, pressure, step } (its pressure at `from`, one more every `step` ms) once two are left (`on` from its time), each lane in it
 has `showdown` = { from, pressure, pressureNext, landMax } in place of `many`'s, and `next` already says that what waits
 will be cleared away. Events: `showdown` { lane, from, cracks }, and an `attack` with `spill = true`.
 With or without the options `many.knockouts` lists the lanes out in order: { lane, by, how, at, left }, and with the spill

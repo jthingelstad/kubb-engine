@@ -763,7 +763,8 @@ function MANY.view(r, v)
 	v.many = { name = MANY.name, pressure = pressure(max(0, now), P), pressureNext = nextP < rs.limit and nextP or nil,
 		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = landMax(max(0, now), nil, P), delay = RULES.delay,
 		fieldMax = RULES.fieldMax, attacks = attacks, ramp = on(r, "ramp") or nil, spill = on(r, "spill") or nil,
-		showdown = duel and { from = duel, lanes = two, on = now >= duel, cracks = EXTRAS.showdown.cracks } or nil }
+		showdown = duel and { from = duel, lanes = two, on = now >= duel, cracks = EXTRAS.showdown.cracks,
+			pressure = EXTRAS.showdown.from, step = EXTRAS.showdown.step } or nil }
 	local ko, by = MANY.outBy(r)
 	-- every lane that is out, in the order they went: who by, how, when, and how many were left
 	local outs = {}
