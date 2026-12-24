@@ -129,6 +129,56 @@ local function begin(g, opts)
 	g.variant.lane = opts and opts.lane or nil
 end
 
+local function options(o)
+	local game = o.game or "kingrace"
+	if not GAMES[game] then error("newMatch: Speed Kubb has no game " .. tostring(game), 0) end
+	local out = { game = game }
+	-- (4.0.9) the number of the game's own rules: the race writes it, and refuses another's
+	if o.rules ~= nil then
+		if math.tointeger(o.rules) == nil then error("newMatch: no rules " .. tostring(o.rules), 0) end
+		out.rules = math.tointeger(o.rules)
+	end
+	if o.lane ~= nil then
+		local ok = false
+		for _, L in ipairs(race.LETTERS) do if o.lane == L then ok = true end end
+		if not ok then error("newMatch: no lane " .. tostring(o.lane), 0) end
+		out.lane = o.lane
+		-- (4.0.8) a lane set up fresh plays its next round (modes/speed/many.lua)
+		if o.round ~= nil then
+			if math.tointeger(o.round) == nil or o.round < 1 or o.round > 999 then
+				error("newMatch: no round " .. tostring(o.round), 0)
+			end
+			out.round = math.tointeger(o.round)
+		end
+	end
+	if o.players ~= nil then
+		if type(o.players) ~= "table" or #o.players < 2 or #o.players > race.MAX_LANES then
+			error("newMatch: a race has 2 to " .. race.MAX_LANES .. " players", 0)
+		end
+		out.players = {}
+		for i, p in ipairs(o.players) do
+			if type(p) ~= "table" or type(p.name) ~= "string" or p.name == "" then
+				error("newMatch: a racer has a name", 0)
+			end
+			if p.level ~= nil and not LEVELS[p.level] then error("newMatch: no level " .. tostring(p.level), 0) end
+			out.players[i] = { name = p.name, level = p.level, cpu = p.cpu == true or nil,
+				key = type(p.key) == "string" and p.key or nil }
+		end
+	end
+	return out
+end
+
+-- Kubb 99's: the same, and the additions asked for (MANY.EXTRAS), each `true`; one that is off
+-- is not kept, so a game without them has the options it always had.
+local function manyOptions(o)
+	local out = options(o)
+	for k in pairs(MANY.EXTRAS) do
+		if o[k] == true then out[k] = true
+		elseif o[k] then error("newMatch: Kubb 99's " .. k .. " is true or absent", 0) end
+	end
+	return out
+end
+
 local def = tw.modes.define {
 	id = "speed", name = "Speed Kubb", preview = true, rev = 2, pressHand = "standard",
 	games = { { id = "kingrace", name = "King Race", play = "race", race = KR_RACE },
@@ -136,7 +186,7 @@ local def = tw.modes.define {
 			-- (4.0.9) its lanes have a field: kubbs beside a pitch's ten
 			spareKubbs = MANY.spareKubbs,
 			-- and its rules a number of their own (docs/notes/races.md "Kubb 99")
-			rules = MANY.rules,
+			rules = MANY.rules, options = manyOptions,
 			begin = function(g, opts) begin(g, opts); g.variant.rules = MANY.rules; MANY.addSpares(g) end } },
 	-- one throw level for everybody, so a race is the same for both (Jamie, 12-21); the
 	-- computer keeps its three skills
@@ -147,44 +197,7 @@ local def = tw.modes.define {
 	Game = Lane,
 	-- { game = "kingrace", players? = [{ name, level?, cpu?, key? }] (3 to 8 lanes; absent:
 	-- the two sides' players), lane? (a lane's own options, made by the race) }
-	options = function(o)
-		local game = o.game or "kingrace"
-		if not GAMES[game] then error("newMatch: Speed Kubb has no game " .. tostring(game), 0) end
-		local out = { game = game }
-		-- (4.0.9) the number of the game's own rules: the race writes it, and refuses another's
-		if o.rules ~= nil then
-			if math.tointeger(o.rules) == nil then error("newMatch: no rules " .. tostring(o.rules), 0) end
-			out.rules = math.tointeger(o.rules)
-		end
-		if o.lane ~= nil then
-			local ok = false
-			for _, L in ipairs(race.LETTERS) do if o.lane == L then ok = true end end
-			if not ok then error("newMatch: no lane " .. tostring(o.lane), 0) end
-			out.lane = o.lane
-			-- (4.0.8) a lane set up fresh plays its next round (modes/speed/many.lua)
-			if o.round ~= nil then
-				if math.tointeger(o.round) == nil or o.round < 1 or o.round > 999 then
-					error("newMatch: no round " .. tostring(o.round), 0)
-				end
-				out.round = math.tointeger(o.round)
-			end
-		end
-		if o.players ~= nil then
-			if type(o.players) ~= "table" or #o.players < 2 or #o.players > race.MAX_LANES then
-				error("newMatch: a race has 2 to " .. race.MAX_LANES .. " players", 0)
-			end
-			out.players = {}
-			for i, p in ipairs(o.players) do
-				if type(p) ~= "table" or type(p.name) ~= "string" or p.name == "" then
-					error("newMatch: a racer has a name", 0)
-				end
-				if p.level ~= nil and not LEVELS[p.level] then error("newMatch: no level " .. tostring(p.level), 0) end
-				out.players[i] = { name = p.name, level = p.level, cpu = p.cpu == true or nil,
-					key = type(p.key) == "string" and p.key or nil }
-			end
-		end
-		return out
-	end,
+	options = options,
 	begin = begin,
 	resolved = function(m, res, o)
 		-- the race reads when the baton first touched, first struck anything and when the king
