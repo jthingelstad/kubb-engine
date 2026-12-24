@@ -249,5 +249,5 @@ test("the engine's own core/plays.lua names only plays that exist", () => {
   const { problems } = checkReference(path.join(root, 'docs', 'reference'), { playsLua: path.join(root, 'core', 'plays.lua') });
   assert.deepEqual(problems, []);
   const out = execFileSync(process.execPath, [path.join(root, 'tools', 'refcheck.mjs')], { encoding: 'utf8' });
-  assert.match(out, new RegExp(`; ${ids.length} played by the engine; no problems`));
+  assert.match(out, new RegExp(`; ${ids.length} played by the engine, \d+ training reasons; no problems`));
 });
