@@ -39,10 +39,10 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.0)
+## Taking the newest release (v4.1.1)
 
-App 4.0 uses [v4.1.0](https://github.com/jthingelstad/kubb-engine/tree/v4.1.0)
-for new games. Read [4.1.0](#410) and the intervening 4.0 sections. Clients
+App 4.0 uses [v4.1.1](https://github.com/jthingelstad/kubb-engine/tree/v4.1.1)
+for new games. Read [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
 shipping app 3.3 should follow [the 3.x instructions](#taking-v334-on-the-3x-line).
 
 ### Taking v3.3.4 on the 3.x line
@@ -55,6 +55,11 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.1
+
+- Sync. `setControl` now drops the dial `showAim` left when it gives this client the side
+  that is throwing, so `dial.timing` is there for the timed hand at once.
 
 ## 4.1.0
 
