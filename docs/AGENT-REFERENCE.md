@@ -9,7 +9,8 @@ before working in the part it covers.
 CI (`.github/workflows/validate.yml`)
 runs `make test`, the terrain rest fixtures and `make games` as parallel jobs: the session's
 and the Node tests in shards. The strength gate has a runner per level pair. Session files use measured
-times and other Node files round robin (`tests/ci/shard.mjs`, which
+times (`tests/ci/session-seconds.json`; a run warns when a file outgrows its number) and the
+longest run in parts, every nth test (`PARTS`); other Node files go round robin (`tests/ci/shard.mjs`, which
 also proves each file is in exactly one shard), the fuzz runs and the games folders under
 `make -j`. The golden matches run in shards by match name (`tests/golden/golden.mjs --check
 --shard i/n`, balanced by `tests/ci/golden-seconds.json`), each match in a fresh Lua state, and

@@ -13,6 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LUA = process.env.LUA || 'lua5.4';
+const SECONDS = JSON.parse(fs.readFileSync(path.join(root, 'tests/ci/session-seconds.json')));
+
+// Session files longer than a shard's fair share, run in parts, each a process with every nth
+// test (tests/lua/run.lua TEST_PART). Only for a file whose tests stand alone.
+const PARTS = {
+  'tests/lua/session/test_mode_speed_shuffle.lua': 3,
+  'tests/lua/session/test_mode_shared.lua': 5,
+};
 
 // Make expands the same globs it passes to the local test runners.
 const SUITES = ['session', 'node'];
@@ -26,14 +34,15 @@ export function suiteFiles(suite) {
     if (!fs.statSync(path.join(root, f), { throwIfNoEntry: false })?.isFile())
       throw new Error(`test file missing: ${f}`);
   }
-  return files;
+  if (suite !== 'session') return files;
+  for (const f of Object.keys(PARTS)) if (!files.includes(f)) throw new Error(`PARTS names a file not in the suite: ${f}`);
+  return files.flatMap(f => PARTS[f] ? Array.from({ length: PARTS[f] }, (_, k) => `${f}#${k + 1}/${PARTS[f]}`) : [f]);
 }
 
 export function shardFiles(suite, i, n, files = suiteFiles(suite)) {
   if (suite === 'session') {
     // Measured on Actions. A stale estimate changes order only, never membership.
-    const seconds = JSON.parse(fs.readFileSync(path.join(root, 'tests/ci/session-seconds.json')));
-    const weight = f => seconds[f] || 3;
+    const weight = f => SECONDS[f] || 3;
     const groups = Array.from({length: n}, () => ({load: 0, files: []}));
     for (const f of [...files].sort((a,b) => weight(b) - weight(a))) {
       const g = groups.reduce((a,b) => a.load <= b.load ? a : b);
@@ -99,8 +108,13 @@ async function runSession(files, jobs) {
   async function worker() {
     while (next < files.length) {
       const f = files[next++];
-      const r = await runOne(LUA, ['tests/lua/run.lua', f]);
+      const [file, part = '1/1'] = f.split('#');
+      const r = await runOne(LUA, ['tests/lua/run.lua', file], { TEST_PART: part });
       const ok = r.code === 0;
+      // tests/ci/session-seconds.json balances the shards: say when it no longer does
+      const planned = SECONDS[f] || 3;
+      if (gh && r.secs > 60 && r.secs > 2 * planned)
+        console.log(`::warning file=tests/ci/session-seconds.json::${f} took ${Math.round(r.secs)} s, planned as ${planned}`);
       const head = `${ok ? 'PASS' : 'FAIL'} ${f} (${r.secs.toFixed(1)} s)${r.signal ? ` signal ${r.signal}` : ''}`;
       // a passing file's output folds away on GitHub; a failing one's stays open
       if (ok && gh) process.stdout.write(`::group::${head}\n${r.out}::endgroup::\n`);

@@ -1,7 +1,8 @@
 -- Desktop test runner for the engine, on plain Lua 5.4.
 --   lua5.4 tests/lua/run.lua [test_file.lua ...]
 -- With no arguments it runs every tests/lua/test_*.lua. Exits non-zero if any
--- test fails. No dependencies.
+-- test fails. No dependencies. TEST_PART=i/n runs every nth test from the ith and names
+-- each one: CI's shards split a long file so (tests/ci/shard.mjs PARTS).
 
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local root = here .. "/../.."
@@ -91,6 +92,16 @@ for _, f in ipairs(files) do
 		loadFailures = loadFailures + 1
 		print("FAIL " .. CURRENT_FILE .. " (load): " .. tostring(err))
 	end
+end
+
+local part, parts = (os.getenv("TEST_PART") or "1/1"):match("^(%d+)/(%d+)$")
+part, parts = tonumber(part), tonumber(parts)
+assert(part and part >= 1 and part <= parts, "TEST_PART is i/n with 1 <= i <= n")
+if parts > 1 then
+	local mine = {}
+	for k = part, #tests, parts do mine[#mine + 1] = tests[k]; print("part " .. part .. "/" .. parts .. ": " .. tests[k].name) end
+	assert(#mine > 0, "TEST_PART " .. part .. "/" .. parts .. " has no tests")
+	tests = mine
 end
 
 local passed, failed = 0, 0

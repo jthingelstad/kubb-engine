@@ -105,7 +105,8 @@ jobs:
 
   # The session's Lua tests (make test-session), each file a process of its own, the
   # runner's cores at a time; files balanced by measured seconds into the shards (tests/ci/shard.mjs),
-  # which first proves each file is in exactly one shard of this matrix.
+  # which first proves each file is in exactly one shard of this matrix. The longest files run
+  # in parts (shard.mjs PARTS); a run warns when a file outgrows its measured seconds.
   session:
     name: session ${{ matrix.shard }}
     needs: changes
@@ -117,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
