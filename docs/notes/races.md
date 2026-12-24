@@ -376,6 +376,9 @@ them `delay` before `duel`), and a replay also refuses a throw `lag` (`settle` f
 past a showdown in the log that does not say so. Who knocked a lane out is never in a rule: it is read from
 every lane's record and can change when a message comes late, so nothing in a lane may depend on it.
 
+**Paces.** The ramp's option may name when the pressure rises instead of `true` (x2 at 45 s, one more every 30 s):
+`"quick"` (30 s, 20 s) or `"slow"` (60 s, 45 s), `MANY.PACES`. The showdown's pressure is the same in all.
+
 **Place.** With any addition on, lanes level on cracks are ordered by pitches cleared, then kubbs standing
 (`MANY.liveKey`: the place shown and the order at the limit). Today a clear stands five kubbs up again and
 drops a lane from first to sixth. In simulated mixed games the new order named the lane that lasts longer 68% of the time, today's 63%.

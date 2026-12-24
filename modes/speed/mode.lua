@@ -168,12 +168,12 @@ local function options(o)
 	return out
 end
 
--- Kubb 99's: the same, and the additions asked for (MANY.EXTRAS), each `true`; one that is off
+-- Kubb 99's: the same, and the additions asked for (MANY.EXTRAS), each `true` (the ramp may name its pace, MANY.PACES); one that is off
 -- is not kept, so a game without them has the options it always had.
 local function manyOptions(o)
 	local out = options(o)
 	for k in pairs(MANY.EXTRAS) do
-		if o[k] == true then out[k] = true
+		if o[k] == true or (k == "ramp" and MANY.PACES[o[k] or false]) then out[k] = o[k]
 		elseif o[k] then error("newMatch: Kubb 99's " .. k .. " is true or absent", 0) end
 	end
 	return out

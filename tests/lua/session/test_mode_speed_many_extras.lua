@@ -130,6 +130,21 @@ local function lastTwo(extras, waiting)
 	return session.restore(r:snapshot()), t
 end
 
+test("ramp: a pace of its own moves the pressure, and an unknown one is refused", function()
+	for _, x in ipairs { { true, 1, 2, 45000 }, { "quick", 2, 3, 30000 }, { "slow", 1, 1, 60000 } } do
+		local r = race(3, { ramp = x[1] })
+		r.clock = 35000
+		local m = r:need().variant.many
+		expect.eq(m.pressure, x[2], tostring(x[1]))
+		expect.eq(m.ramp, true)
+		r.clock = 50000
+		expect.eq(r:need().variant.many.pressure, x[3], tostring(x[1]))
+		r.clock = 0
+		expect.eq(r:need().variant.many.pressureNext, x[4])
+	end
+	expect.eq(pcall(race, 3, { ramp = "wild" }), false)
+end)
+
 test("a clear does not cost a lane its place, with an addition on", function()
 	for _, ramp in ipairs { true, false } do
 		local r = race(3, { ramp = ramp })

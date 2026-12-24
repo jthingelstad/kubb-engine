@@ -75,7 +75,8 @@ local RULES = {
 
 local MANY = {}
 
--- The additions a game may ask for in variantOptions, each `true` or absent:
+-- The additions a game may ask for in variantOptions, each `true` or absent (the ramp may name a
+-- pace of its own, MANY.PACES):
 local EXTRAS = {
 	-- the pressure is an attack's alone: a kubb knocked down stops one kubb coming, whatever
 	-- the pressure, and what is left over goes out times it
@@ -87,23 +88,36 @@ local EXTRAS = {
 	spill = true,
 }
 MANY.EXTRAS = EXTRAS
-local function on(r, k) return r.opts.variantOptions[k] == true end
+-- When the pressure goes up: 2 at `from` (ms since GO), one more every `step`. The ramp's option
+-- picks one: `true` the game's own, else the name of one of these.
+local PACES = {
+	quick = { from = 30000, step = 20000 },
+	slow = { from = 60000, step = 45000 },
+}
+MANY.PACES = PACES
+local OWN = { from = RULES.pressureFrom, step = RULES.pressureStep }
+local function on(r, k)
+	local v = r.opts.variantOptions[k]
+	return v == true or (k == "ramp" and PACES[v] ~= nil)
+end
+local function paceOf(r) return PACES[r.opts.variantOptions.ramp] or OWN end
 
--- What every kubb sent is multiplied by at t (ms since GO).
-local function pressure(t)
-	if t < RULES.pressureFrom then return 1 end
-	return 2 + (t - RULES.pressureFrom) // RULES.pressureStep
+-- What every kubb sent is multiplied by at t (ms since GO), at a pace (nil: the game's own).
+local function pressure(t, P)
+	P = P or OWN
+	if t < P.from then return 1 end
+	return 2 + (t - P.from) // P.step
 end
 MANY.pressure = pressure
 
 -- The same for a lane, given when its showdown began (nil: not in one).
-local function pressureIn(duel, t)
-	if not duel then return pressure(t) end
+local function pressureIn(duel, t, P)
+	if not duel then return pressure(t, P) end
 	return EXTRAS.showdown.from + max(0, t - duel) // EXTRAS.showdown.step
 end
 
 -- The most kubbs that land on one baton at t.
-local function landMax(t, duel) return RULES.landMax + RULES.landRise * (pressureIn(duel, t) - 1) end
+local function landMax(t, duel, P) return RULES.landMax + RULES.landRise * (pressureIn(duel, t, P) - 1) end
 
 local function indexOf(r, L)
 	for i, x in ipairs(r.race.lanes) do if x == L then return i end end
@@ -450,9 +464,9 @@ end
 -- kubbs, `lands` come down (with the one or more that crack it), `cracks` is how many cracks that
 -- is, `out` when they put the lane out, and `wait` are due still. MANY.record's landing, counted.
 -- `duel`: the showdown began then and the lane is not in it yet, so all that waits is cleared away.
-local function nextOf(rec, due, t, duel)
+local function nextOf(rec, due, t, duel, P)
 	if duel and not rec.duel and t >= duel then return { lands = 0, cracks = 0, wait = 0 } end
-	local n, field, cracks, lands = min(due, landMax(t, rec.duel)), MANY.fieldCount(rec), 0, 0
+	local n, field, cracks, lands = min(due, landMax(t, rec.duel, P)), MANY.fieldCount(rec), 0, 0
 	local out
 	for _ = 1, n do
 		if field < RULES.fieldMax then field, lands = field + 1, lands + 1
@@ -468,17 +482,17 @@ end
 -- The same from `now` on, as far as is known: a list, each entry with `at`, the time from which
 -- it holds, and `air`, the kubbs still flying then. It changes as kubbs come due, when the grace
 -- ends and as more land at once, so a client reads it by its own clock between two views.
-local function nextFrom(rec, waiting, now, limit, duel)
+local function nextFrom(rec, waiting, now, limit, duel, P)
 	local times, out = { now }, {}
 	for _, w in ipairs(waiting) do if w.at > now then times[#times + 1] = w.at end end
 	if RULES.grace > now then times[#times + 1] = RULES.grace end
 	local all = 0
 	for _, w in ipairs(waiting) do all = all + w.n end
 	if duel and not rec.duel and duel > now then times[#times + 1] = duel end
-	local from, step = RULES.pressureFrom, RULES.pressureStep
+	local from, step = P.from, P.step
 	if rec.duel then step = EXTRAS.showdown.step; from = rec.duel + step end
 	for t = from, limit, step do
-		if landMax(t - 1, rec.duel) >= all then break end -- (all of them land at once already)
+		if landMax(t - 1, rec.duel, P) >= all then break end -- (all of them land at once already)
 		if t > now then times[#times + 1] = t end
 	end
 	table.sort(times)
@@ -486,7 +500,7 @@ local function nextFrom(rec, waiting, now, limit, duel)
 		if t ~= times[i - 1] then
 			local due, air = 0, 0
 			for _, w in ipairs(waiting) do if w.at <= t then due = due + w.n else air = air + w.n end end
-			local x, was = nextOf(rec, due, t, duel), out[#out]
+			local x, was = nextOf(rec, due, t, duel, P), out[#out]
 			x.at, x.air = t, air
 			if not (was and was.lands == x.lands and was.cracks == x.cracks and was.out == x.out and was.wait == x.wait
 				and was.air == x.air) then out[#out + 1] = x end
@@ -526,7 +540,7 @@ function MANY.record(r, L, t, before, a)
 	-- the lane's first throw in the showdown: what was waiting is gone before anything is counted
 	local entering = a.duel ~= nil and rec.duel == nil
 	if entering then rec.duel, rec.cancelled = int(a.duel), rec.got - rec.landed end
-	local send, p = cleared and RULES.clearSend or k, pressureIn(rec.duel, t)
+	local send, p = cleared and RULES.clearSend or k, pressureIn(rec.duel, t, paceOf(r))
 	local waiting = rec.got - rec.cancelled - rec.landed
 	local shield = on(r, "ramp") and 1 or p
 	local cancel = min(waiting, send * shield)
@@ -559,7 +573,7 @@ function MANY.record(r, L, t, before, a)
 		if cleared then ev[#ev + 1] = { kind = "clear", lane = L, clears = rec.clears } end
 	end
 	-- the kubbs that land, one by one: in the field while it has room, else on it, a crack
-	local n = min(rec.got - rec.cancelled - rec.landed, landMax(t, rec.duel))
+	local n = min(rec.got - rec.cancelled - rec.landed, landMax(t, rec.duel, paceOf(r)))
 	local changed = false
 	if n > 0 then
 		local list = arrivals(r, L)
@@ -742,13 +756,12 @@ function MANY.view(r, v)
 		for to, at, n in eachHit(rs.rec[K]) do attacks[#attacks + 1] = { from = K, to = to, n = n, at = at } end
 	end
 	table.sort(attacks, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.from < y.from end)
-	local nextP
-	if now < RULES.pressureFrom then nextP = RULES.pressureFrom
-	else nextP = RULES.pressureFrom + ((now - RULES.pressureFrom) // RULES.pressureStep + 1) * RULES.pressureStep end
+	local P = paceOf(r)
+	local nextP = now < P.from and P.from or P.from + ((now - P.from) // P.step + 1) * P.step
 	-- the showdown: on (its time come) or about to be. A lane in it has its own `pressure` and `landMax`
 	local duel, two = showdownAt(r)
-	v.many = { name = MANY.name, pressure = pressure(max(0, now)), pressureNext = nextP < rs.limit and nextP or nil,
-		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = landMax(max(0, now)), delay = RULES.delay,
+	v.many = { name = MANY.name, pressure = pressure(max(0, now), P), pressureNext = nextP < rs.limit and nextP or nil,
+		graceUntil = RULES.grace, cracksOut = RULES.cracksOut, landMax = landMax(max(0, now), nil, P), delay = RULES.delay,
 		fieldMax = RULES.fieldMax, attacks = attacks, ramp = on(r, "ramp") or nil, spill = on(r, "spill") or nil,
 		showdown = duel and { from = duel, lanes = two, on = now >= duel, cracks = EXTRAS.showdown.cracks } or nil }
 	local ko, by = MANY.outBy(r)
@@ -798,10 +811,10 @@ function MANY.view(r, v)
 			lv.incoming = lv.incoming + 1
 			if x.at > now then lv.inFlight = lv.inFlight + 1 end
 		end
-		if not done then lv.next = nextFrom(rec, lv.waiting, max(0, now), rs.limit, duel) end
+		if not done then lv.next = nextFrom(rec, lv.waiting, max(0, now), rs.limit, duel, P) end
 		if rec.duel then
 			local t = max(rec.duel, now)
-			lv.showdown = { from = rec.duel, pressure = pressureIn(rec.duel, t), landMax = landMax(t, rec.duel),
+			lv.showdown = { from = rec.duel, pressure = pressureIn(rec.duel, t, P), landMax = landMax(t, rec.duel, P),
 				pressureNext = rec.duel + ((t - rec.duel) // EXTRAS.showdown.step + 1) * EXTRAS.showdown.step }
 		end
 		-- its place. Still in: behind every lane in that would win if the time ran out now (liveKey). Out: behind every lane still
