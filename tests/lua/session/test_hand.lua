@@ -57,3 +57,25 @@ test("hand windows follow Standard, scale once and survive checkThrow and replay
 		expect.eq(before:hash(), s:hash())
 	end
 end)
+
+test("throwing for a player who went away is on this client's own dial", function()
+	local function match()
+		return session.new { mode = "match", seed = 1, first = "A", raising = "auto",
+			start = {year=2026, month=12, day=23, hour=1, min=0},
+			teams = { A = { name = "Ada", players = { {name = "Ada", throw = "easy"} } } } }
+	end
+	local theirs, s = match(), match()
+	s:setControl { sides = { "B" } }
+	local aim = theirs:aimState()
+	aim.phase, aim.back = "winding", -60
+	s:showAim(aim)
+	expect.eq(s:view().dial.phase, "winding", "the thrower's dial is shown")
+	local h = s:hash()
+	s:setControl { sides = { "B" } }
+	expect.eq(s:view().dial.phase, "winding", "and still, while it is theirs")
+	s:setControl { sides = { "A", "B" } }
+	local t = s:view().dial.timing
+	expect.truthy(t, "then its own, with the marks the hand needs")
+	expect.eq(s:hash(), h)
+	expect.eq(s:frame { hand = { back = t.back, stop = t.stop } }.event, "release")
+end)

@@ -17,6 +17,16 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.1 (2026-12-23)
+
+- **Throws** as 4.1.0.
+- **Shares a match with** 4.1.x only, with matching revisions for modes.
+- **For clients** sync; nothing else to change. See [docs/CLIENTS.md](docs/CLIENTS.md#411).
+
+A client that takes over a throw from a player who went away now has its own dial at once,
+with the marks the timed hand needs. Before, it kept the last dial that player had shown,
+and THROW could not start.
+
 ## 4.1.0 (2026-12-23)
 
 - **Throws** change in ordinary Kubb. The core defaults and mode rules stay the same.
