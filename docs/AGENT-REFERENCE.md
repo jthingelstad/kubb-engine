@@ -38,6 +38,8 @@ folders skips the jobs and `validate` passes at once.
   recorded from are listed in docs/PITCH.md; any other difference is a bug.
 - `core/modes`, `modes/` (since 4.0.0): the registry of game modes and the modes themselves,
   one folder each, listed in `modes/list.lua` (docs/MODES.md). The Playdate never carries `modes/`.
+- `training/` (since 4.1.2): the training drills a practice session can run, their measured
+  evidence and their reasons (docs/TRAINING.md). The Playdate never carries it.
 - `core/profile` (since 3.3.2): named tune profiles a client chooses once at setup
   (`tw.profile.use(name)`), so a client never writes into the engine's tables. `handheld` is
   the Playdate's: three cheaper computer and name settings, and the caches `core/carrycache`
@@ -110,7 +112,8 @@ folders skips the jobs and `validate` passes at once.
   cost under wasmoon), `terrainrest` (natural rest): docs/notes/physics.md. `heliprobe`
   (the computer's helicopters): docs/notes/computer-player.md. `batonvalue` (`make
   batonvalue`, the batons a position costs): docs/notes/real-games.md. `trustcheck` (the
-  live check over the corpus) and `slicebench` (`make slicebench`): docs/SESSION.md.
+  live check over the corpus) and `slicebench` (`make slicebench`): docs/SESSION.md. `training`
+  (`make training`, what each answer to a training call is worth): docs/TRAINING.md.
 - **The calls** (`tools/calls.mjs`, since 3.3.1): `list` prints every call `kubbCall`
   answers; `make manifest` writes them into `engine.json`'s `calls` with the release each
   arrived in, and `make manifest-check` holds that they only grow within a major

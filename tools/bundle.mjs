@@ -17,7 +17,7 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 // The engine's Lua: these folders' *.lua files and version.lua. Module names are
 // the paths without ".lua", as `import` takes them.
 // modes/ holds list.lua and one folder a game mode (modes/<id>/*.lua), so it is walked deep.
-export const DIRS = ['core', 'modes', 'pitch', 'session', 'tune'];
+export const DIRS = ['core', 'modes', 'pitch', 'session', 'training', 'tune'];
 export const TOP = ['version.lua'];
 
 // Every engine Lua file as a path from the repository root, sorted.

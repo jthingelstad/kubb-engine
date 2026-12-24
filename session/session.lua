@@ -47,6 +47,7 @@ import "pitch/lobby"
 import "session/namecheck"
 import "session/snapshottransfer"
 import "modes/list"
+import "training/run"
 import "session/togo"
 import "session/shape"
 
@@ -653,6 +654,14 @@ function session.new(o)
 		s.phase = "throw"
 		if o.drill then throw.setDrill(s.ts, true) end
 		s.ts.railName = "PRACTICE"
+		-- (4.1.2) a run of a training drill on this pitch (docs/TRAINING.md): Park's grass, no
+		-- wind, the same pieces every time, so scores compare
+		if o.training ~= nil then
+			assert(s.opts.surface == "grass" and s.opts.scene == nil and not o.drill and o.lesson == nil,
+				"new: training is on Park's grass")
+			s.training = tw.training.new(o.training)
+			s:trainingSet()
+		end
 		return s
 	end
 	s.opts = matchOptions(o)
@@ -684,6 +693,74 @@ function session.new(o)
 		s:advance()
 	end
 	return s
+end
+
+-- ---------- training (4.1.2; training/, docs/TRAINING.md) ----------
+-- The pitch for the run's next baton, or, given a choice, for that answer watched.
+function Session:trainingSet(choice)
+	local r, ts = self.training, self.ts
+	local p = tw.training.pitchFor(r, choice)
+	ts.stanceFixed, ts.practiceBaton = nil, 0
+	-- the baseline from one end, as a match offers it (throw.lineTarget)
+	ts.lineOrder = { dir = 1, first = true, bare = true }
+	throw.prepare(ts, { side = "A", pieces = p.pieces, targets = p.targets, lineY = 0, forwardY = p.line,
+		projectile = "baton", kind = "baton", n = 1 })
+	throw.clearLast(ts)
+	ts.advText, ts.advMeters = nil, nil
+	if p.aim then
+		for _, it in ipairs(p.pieces) do if it.id == p.aim then throw.setTarget(ts, it.x, it.y, true) end end
+	end
+	-- the spot called is the spot thrown from
+	if p.stance then throw.setStance(ts, p.stance.x, p.stance.y); ts.stanceFixed = true end
+	self.phase = r.phase
+end
+
+-- What a baton of the run did, once it lies. before: the pieces as they stood, by id.
+function Session:trainingThrew(rec, before, on)
+	local r, ts = self.training, self.ts
+	local res = rec.result
+	-- a watched answer is shown, never counted
+	if r.showing then r.showing = nil; self.phase = "over"; return end
+	local down, kingDown = {}, false
+	if res.legal then
+		for _, id in ipairs(res.toppled) do
+			if id == "king" then kingDown = true else down[#down + 1] = id end
+		end
+	else
+		-- a helicopter takes nothing: what it knocked stands again
+		for i, it in ipairs(ts.items) do if before[it.id] then ts.items[i] = before[it.id] end end
+	end
+	r.standing = 0
+	for _, it in ipairs(ts.items) do if it.kind == "kubb" and not it.toppled then r.standing = r.standing + 1 end end
+	if tw.training.threw(r, down, on, kingDown) then self:trainingSet() else throw.afterRest(ts) end
+	self.phase = r.phase
+end
+
+-- { type = "training", act = "call", choice }: where to stand, then the baton from there.
+-- { type = "training", act = "watch", choice }: after the run, the Pro bot's baton from that
+-- answer (training/evidence): { ok, recording, need }, and nothing it does is counted.
+function Session:applyTraining(a)
+	local r = self.training
+	local function no(why) return { ok = false, why = why, need = self:need() } end
+	if not r then return no("not a training drill") end
+	if a.act == "call" then
+		local ok, why = tw.training.call(r, a.choice)
+		if not ok then return no(why) end
+		self:trainingSet()
+		return { ok = true, need = self:need() }
+	elseif a.act == "watch" then
+		local ev = r.phase == "over" and tw.training.answers(r.id, r.step)
+		local e = ev and ev[a.choice]
+		if not e then return no("nothing to watch") end
+		self:trainingSet(a.choice)
+		r.showing, r.watched = a.choice, a.choice
+		local at, on = self.ts, copyTable(e.launch)
+		local rec = self:applyThrow { type = "throw", seq = self.throws, how = "baton", launch = on, scripted = true,
+			stance = { x = at.playerX, y = at.playerY, set = true },
+			target = { x = e.aim.x, y = e.aim.y, set = true, on = e.aim.on } }
+		return { ok = true, recording = rec, need = self:need() }
+	end
+	return no("no such act")
 end
 
 -- The aim memory the next throw's set-up reads (throw.prepare): kept in the
@@ -1183,7 +1260,10 @@ end
 -- What happens next: { kind = "throw" | "raise" | "punish" | "over", ... }.
 function Session:need()
 	if self.kind == "practice" then
-		return { kind = "throw", practice = true, drill = self.ts.drill, surface = self.opts.surface,
+		-- (4.1.2) a training drill's need is a kind of its own while no baton is owed, so a
+		-- client that knows only the open pitch never offers a throw there
+		return { kind = (self.training and self.phase ~= "throw") and "training" or "throw", practice = true,
+			training = self.training and tw.training.view(self.training) or nil, drill = self.ts.drill, surface = self.opts.surface,
 			level = throw.levelFor(self.ts), set = self.opts.set, throw = self.opts.throw }
 	end
 	local out
@@ -1252,7 +1332,10 @@ function Session:aimView()
 		if lx then mx, my = lx, ly end
 	end
 	local rail = { name = ts.railName }
-	if self.kind == "practice" then
+	if self.training then
+		local r = tw.training.view(self.training)
+		rail.kind, rail.n, rail.of = "baton", min(r.n + 1, r.throws), r.throws
+	elseif self.kind == "practice" then
 		if ts.drill then
 			local d = floor((ts.markerY - ts.lineY) * 10 + 0.5)
 			rail.r1 = fmt("%d.%d M", d // 10, d % 10)
@@ -1393,7 +1476,7 @@ function Session:nudgeTarget(dx, dy)
 end
 
 function Session:setStance(x, y)
-	if not self:canAim() then return aimOut(self) end
+	if not self:canAim() or self.ts.stanceFixed then return aimOut(self) end
 	if x == nil then throw.freeStance(self.ts) else throw.setStance(self.ts, F(x), F(y)) end
 	return aimOut(self)
 end
@@ -1442,7 +1525,7 @@ end
 
 -- Practice only.
 function Session:setDrill(on)
-	assert(self.kind == "practice", "setDrill is for practice")
+	assert(self.kind == "practice" and not self.training, "setDrill is for practice")
 	throw.setDrill(self.ts, on)
 	return self:view()
 end
@@ -1451,13 +1534,19 @@ function Session:reset()
 	assert(self.kind == "practice", "reset is for practice")
 	self.ground = newGround(self)
 	self.ts.ground = self.ground
-	throw.reset(self.ts)
+	if self.training then
+		-- the same drill again, from its beginning
+		self.training = tw.training.new(self.training)
+		self:trainingSet()
+	else
+		throw.reset(self.ts)
+	end
 	self.ts.flagText = nil
 	return self:view()
 end
 
 function Session:setSurface(name)
-	assert(self.kind == "practice", "setSurface is for practice")
+	assert(self.kind == "practice" and not self.training, "setSurface is for practice")
 	local key = surfaceKey(name)
 	-- under a scene, only a surface it allows (else as it was)
 	if self.sceneRule then
@@ -1562,18 +1651,27 @@ local function practiceCheckpoint(s)
 	return json.encode { items = ts.items, surface = ts.surface, set = ts.set, scene = s.opts.scene,
 		level = throw.levelFor(ts), throw = s.opts.throw,
 		drill = ts.drill, drillSeq = ts.drillSeq, baton = ts.practiceBaton,
-		throws = s.throws }
+		throws = s.throws, training = s.training }
 end
 
 function session.restorePractice(text)
 	local c = json.decode(text)
 	local s = session.new { mode = "practice", surface = c.surface, set = c.set, scene = c.scene, level = c.level,
-		throw = c.throw }
+		throw = c.throw, training = c.training }
 	-- Report an unavailable scene first, even for a checkpoint from an older format.
 	assert(tw.web.shape.validSeats(c.items), "invalid practice seat anchor")
 	local ts = s.ts
 	ts.items, ts.drillSeq, ts.practiceBaton = c.items, c.drillSeq, c.baton
 	s.throws, ts.throws = c.throws, c.throws
+	if c.training then
+		-- the run as it stood: its pitch set up as it was, then the pieces where they lay
+		local items = ts.items
+		s.training = c.training
+		s:trainingSet(c.training.showing)
+		ts.items, ts.practiceBaton = items, c.baton
+		if not c.training.showing then throw.afterRest(ts) end
+		return s
+	end
 	throw.setDrill(ts, c.drill)
 	return s
 end
@@ -1663,6 +1761,12 @@ function Session:applyThrow(a)
 	self.lastCpu = cpuSide and { setup = self.setup, throws = self.throws, side = self.setup.side } or nil
 	ts.watching, ts.cpuTarget = cpuSide, cpuSide
 	ts.camMix = 0
+	-- throw.fire moves the pieces it has: a training drill keeps how they stood
+	local stood = nil
+	if self.training then
+		stood = {}
+		for _, it in ipairs(ts.items) do if it.kind ~= "baton" then stood[it.id] = copyTable(it) end end
+	end
 	local rec = throw.fire(ts, L, how, { scripted = ts.scripted, verdicts = verdicts, back = back, stop = stop,
 		ahead = ahead and ahead.out })
 	ts.lastBack, ts.lastStop = back, stop
@@ -1674,7 +1778,10 @@ function Session:applyThrow(a)
 	-- the host's stamp, as a raise's is kept (1.4.2: through stampOf; before, as it came)
 	local stamp = stampOf(a.at)
 	if stamp then self.finish = stamp end
-	if self.kind == "practice" then
+	if self.training then
+		self:trainingThrew(rec, stood, ts.markerOnId)
+		ts.mode = "aim"
+	elseif self.kind == "practice" then
 		throw.afterRest(ts)
 		ts.mode = "aim"
 	else
@@ -1945,6 +2052,7 @@ function Session:apply(a)
 	if t == "throw" then
 		-- (1.4.2) a throw whose numbers no throw can have is refused, the session as it was
 		local problem = throwProblem(a) or self:howProblem(a)
+		if not problem and self.training and self.phase ~= "throw" and not self.training.showing then problem = "no baton is owed" end
 		if problem then return { ok = false, why = problem, need = self:need() } end
 		local rec = self:applyThrow(a)
 		return { ok = true, recording = rec, need = self:need() }
@@ -1956,6 +2064,7 @@ function Session:apply(a)
 end
 
 function Session:applyOther(a, t)
+	if t == "training" then return self:applyTraining(a) end
 	if t == "togo" then return self:applyTogo(a) end
 	if t == "togoCommit" then return self:applyTogoCommit(a) end
 	if t == "togoReveal" then return self:applyTogoReveal(a) end

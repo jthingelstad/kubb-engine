@@ -56,6 +56,12 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
+## 4.1.2
+
+Nothing to do for a client without training. One that offers it feature-detects `training`,
+lists the drills with `training.list` and follows [TRAINING.md](TRAINING.md) "For a client".
+The bundle has a new top folder, `training/`; the Playdate does not carry it.
+
 ## 4.1.1
 
 - Sync. `setControl` now drops the dial `showAim` left when it gives this client the side

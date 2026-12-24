@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.2 (2026-12-23)
+
+- **Throws** as 4.1.1: no golden hash moved.
+- **Shares a match with** 4.1.x.
+- **For clients** nothing, unless they offer training. See [docs/CLIENTS.md](docs/CLIENTS.md#412).
+
+Training, its first step (docs/TRAINING.md): Step across, Step back and Forty-two, played on
+the practice pitch. A drill may ask for a call first and marks it apart from the throw, on
+measured evidence that a check holds. Each ends on one reason, whose it is and where they
+said it. `new { mode = "practice", training = { id, step } }`, `need().training`, the action
+`training` and the call `training.list`; the feature is `training`. A match knows nothing of it.
+
 ## 4.1.1 (2026-12-23)
 
 - **Throws** as 4.1.0.

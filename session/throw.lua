@@ -1368,7 +1368,8 @@ function throw.aimFrame(s, inp)
 	local holdPlan = inp.plan and true or false
 	s.planHeld = holdPlan
 	local moving = false
-	if wdx ~= 0 or wdy ~= 0 then
+	-- (4.1.2) a training drill's call settles the spot (session trainingSet)
+	if (wdx ~= 0 or wdy ~= 0) and not s.stanceFixed then
 		if wdx ~= 0 then
 			s.playerX = max(-t.halfWidth, min(t.halfWidth, s.playerX + wdx * t.walkSpeed * dt))
 		end
@@ -1965,7 +1966,7 @@ function throw.afterRest(s)
 	end
 	s.thisDrill = false
 	updateTargets(s)
-	if not s.drill then retarget(s, true) end
+	if not s.drill then retarget(s, true, s.lineOrder ~= nil) end
 	s.planDirty = true
 	replan(s)
 	aimCamera(s)
