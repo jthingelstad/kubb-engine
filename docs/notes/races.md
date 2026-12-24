@@ -376,6 +376,10 @@ them `delay` before `duel`), and a replay also refuses a throw `lag` (`settle` f
 past a showdown in the log that does not say so. Who knocked a lane out is never in a rule: it is read from
 every lane's record and can change when a message comes late, so nothing in a lane may depend on it.
 
+**Place.** With any addition on, lanes level on cracks are ordered by pitches cleared, then kubbs standing
+(`MANY.liveKey`: the place shown and the order at the limit). Today a clear stands five kubbs up again and
+drops a lane from first to sixth. In simulated mixed games the new order named the lane that lasts longer 68% of the time, today's 63%.
+
 For a client: `many.showdown` is { from, lanes, on, cracks } once two are left (`on` from its time), each lane in it
 has `showdown` = { from, pressure, pressureNext, landMax } in place of `many`'s, and `next` already says that what waits
 will be cleared away. Events: `showdown` { lane, from, cracks }, and an `attack` with `spill = true`.

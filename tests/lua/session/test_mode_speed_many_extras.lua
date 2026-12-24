@@ -130,6 +130,19 @@ local function lastTwo(extras, waiting)
 	return session.restore(r:snapshot()), t
 end
 
+test("a clear does not cost a lane its place, with an addition on", function()
+	for _, ramp in ipairs { true, false } do
+		local r = race(3, { ramp = ramp })
+		local B, C = r.race.rec.B, r.race.rec.C
+		B.clears, C.down = 1, 3
+		local v = r:need().variant.lanes
+		expect.eq(v.B.place, ramp and 1 or 2)
+		expect.eq(v.C.place, ramp and 2 or 1)
+		C.clears = 1
+		expect.eq(r:need().variant.lanes.C.place, 1, "level on clears, the fewer standing")
+	end
+end)
+
 test("showdown: both start afresh, a crack each at most, and its own pressure", function()
 	local r, t = lastTwo()
 	local duel = t + MANY.RULES.delay

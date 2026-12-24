@@ -626,7 +626,15 @@ end
 
 -- Lanes still in at the limit: the fewest cracks, then the fewest kubbs standing.
 local function standing(rec) return MANY.fieldCount(rec) + MANY.kubbs - rec.down end
-function MANY.liveKey(rec) return rec.cracks, standing(rec) end
+-- With any of the additions on, level on cracks the most pitches cleared comes first: a clear
+-- stands every base kubb up again, and must not cost a lane its place.
+function MANY.liveKey(rec, r)
+	local left = standing(rec)
+	for k in pairs(EXTRAS) do
+		if on(r, k) then return rec.cracks, left - rec.clears * (RULES.fieldMax + MANY.kubbs + 1) end
+	end
+	return rec.cracks, left
+end
 
 -- Who sent each kubb that reached lane L, in the order they reach it (by `at`, then the
 -- sender's lane), as far as this client knows: { { from, at }, ... }.
@@ -723,6 +731,11 @@ end
 
 function MANY.view(r, v)
 	local rs = r.race
+	local function before(x, y)
+		local a, b = MANY.liveKey(x, r)
+		local c, d = MANY.liveKey(y, r)
+		return a < c or (a == c and b < d)
+	end
 	local now = r.clock or 0
 	local attacks = {}
 	for _, K in ipairs(rs.lanes) do
@@ -791,8 +804,7 @@ function MANY.view(r, v)
 			lv.showdown = { from = rec.duel, pressure = pressureIn(rec.duel, t), landMax = landMax(t, rec.duel),
 				pressureNext = rec.duel + ((t - rec.duel) // EXTRAS.showdown.step + 1) * EXTRAS.showdown.step }
 		end
-		-- its place. Still in: behind every lane in with fewer cracks or, level on cracks, fewer
-		-- kubbs standing (who would win if the time ran out now). Out: behind every lane still
+		-- its place. Still in: behind every lane in that would win if the time ran out now (liveKey). Out: behind every lane still
 		-- in and every lane that went out after it. Lanes level share a place.
 		lv.outAt = rec.outAt
 		local ahead = 0
@@ -801,7 +813,7 @@ function MANY.view(r, v)
 			if K ~= L then
 				if rec.out then
 					if not o.out or o.outAt > rec.outAt then ahead = ahead + 1 end
-				elseif not o.out and (o.cracks < rec.cracks or (o.cracks == rec.cracks and standing(o) < standing(rec))) then
+				elseif not o.out and before(o, rec) then
 					ahead = ahead + 1
 				end
 			end
