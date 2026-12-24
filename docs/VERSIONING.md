@@ -2,7 +2,7 @@
 
 The engine has one version, `major.minor.patch`, in `version.lua` (`tw.engine.version`,
 the API's `engineVersion` call) and in `engine.json`; `make test` fails when they differ.
-It names the whole engine: `core/`, `modes/`, `pitch/`, `session/`, `tune/` and `version.lua`.
+It names the whole engine: `core/`, `modes/`, `pitch/`, `session/`, `training/`, `tune/` and `version.lua`.
 
 ## Versions follow the release
 

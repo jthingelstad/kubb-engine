@@ -199,7 +199,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "togoRetract", "togoForfeit", "resignNow", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts", "banter", "modes" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "togoRetract", "togoForfeit", "resignNow", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts", "banter", "modes", "training" }
 function M.engineVersion()
 	local features = { table.unpack(M.FEATURES) }
 	if tw.body.tune.rounded > 0 then features[#features+1] = "pieceGeometry" end
@@ -570,6 +570,14 @@ local function woodCall(name, arg)
 	return f(a)
 end
 
+-- training.list {}: the training drills a client may offer (4.1.1; training/run.lua,
+-- docs/TRAINING.md): { drills = [{ id, name, kind, throws, steps, reason }] }.
+local function trainingCall(name)
+	local f = tw.training.calls[name]
+	if not f then error("unknown call training." .. tostring(name), 0) end
+	return json.encode(f())
+end
+
 -- These namespaces run independently of the active session, even during a sliced call.
 -- The pitch handler uses the original prefix in its error messages.
 local namespaces = {
@@ -581,6 +589,7 @@ local namespaces = {
 	wood = woodCall,
 	look = tw.web.look.call,
 	badges = tw.web.badges.call,
+	training = trainingCall,
 }
 
 local function call(method, arg)
@@ -625,6 +634,7 @@ end
 local CALL_TABLES = {
 	pitch = tw.shared.api.calls, names = tw.web.names.calls, neighbours = tw.web.neighbours.calls,
 	record = tw.web.record.calls, wood = WOOD, look = tw.web.look.calls, badges = tw.web.badges.calls,
+	training = tw.training.calls,
 }
 function api.calls()
 	local out = { { name = "snapshot" } }

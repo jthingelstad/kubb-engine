@@ -67,7 +67,7 @@ jobs:
             gym=false
             while IFS= read -r f; do
               case "$f" in
-                core/*|modes/*|session/*|pitch/*|tune/*|tests/*|tools/*|.github/*|docs/reference/*) heavy=true ;;
+                core/*|modes/*|session/*|pitch/*|training/*|tune/*|tests/*|tools/*|.github/*|docs/reference/*) heavy=true ;;
                 *.md|*.MD) ;;
                 *) heavy=true ;;
               esac

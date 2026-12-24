@@ -197,6 +197,13 @@ batonvalue:
 	@test -d "$(PKSCORE)/games" || { echo "batonvalue: no games folder in a pk-kubb-score checkout (set PK_KUBB_SCORE)"; exit 1; }
 	"$(NODE)" tools/batonvalue.mjs "$(PKSCORE)/games" --tiers
 
+# What each answer to a training call is worth (tools/training.mjs, docs/TRAINING.md "The
+# evidence"): writes training/evidence.lua, in about a minute. Run it when a head drill's
+# set-up changes and with every new major.minor; then `make manifest`.
+.PHONY: training
+training:
+	"$(NODE)" tools/training.mjs
+
 # The physics fuzzer (tools/physfuzz.lua, docs/notes/physics-fuzz.md). A
 # measuring tool; its pinned cases and the small fixed-seed gate below are part of
 # `make test`.

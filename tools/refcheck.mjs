@@ -309,8 +309,48 @@ export function checkReference(root, opts = {}) {
     }
   }
 
+  // The training drills' reasons (training/reasons.lua): every citation exists, and the title
+  // and the link a player follows are the source's own.
+  if (opts.trainingLua) {
+    const TR = 'training/reasons.lua';
+    const text = read(opts.trainingLua);
+    if (text === null) bad(TR, 1, `missing: ${opts.trainingLua}`);
+    else {
+      counts.reasons = 0;
+      for (const r of trainingReasons(text)) {
+        counts.reasons++;
+        const say = (msg) => bad(TR, r.line, `${r.id}: ${msg}`);
+        for (const k of ['text', 'who', 'source', 'title', 'url']) if (!filled(r[k])) say(`needs ${k}`);
+        const s = sources[r.source];
+        if (!s) say(`source ${r.source} is not in sources.json`);
+        else for (const k of ['title', 'url']) if (r[k] !== s[k]) say(`${k} is not the source's (${s[k]})`);
+        if (!r.cites.length) say('cites nothing');
+        for (const c of r.cites) {
+          if (!anchors[c.id]?.has(c.anchor)) say(`cites ${c.id}#${c.anchor}, which is not an entry`);
+          else if (c.id !== r.source) say(`cites ${c.id}, not its source`);
+        }
+      }
+      if (!counts.reasons) bad(TR, 1, 'holds no reasons');
+    }
+  }
+
   problems.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
   return { problems, counts };
+}
+
+// The reasons training/reasons.lua holds, read as text (its one-line fields).
+export function trainingReasons(text) {
+  const out = [];
+  text.split('\n').forEach((line, i) => {
+    const head = line.match(/^\t\["([^"]+)"\] = \{$/);
+    if (head) { out.push({ id: head[1], line: i + 1, cites: [] }); return; }
+    const cur = out[out.length - 1];
+    if (!cur) return;
+    const f = line.match(/^\t\t(\w+) = "(.*)",$/);
+    if (f) cur[f[1]] = f[2].replace(/\\(["\\])/g, '$1');
+    else if (/^\t\tcites = /.test(line)) cur.cites = citationsIn(line.replace(/"/g, ' '));
+  });
+  return out;
 }
 
 function main() {
@@ -323,14 +363,16 @@ function main() {
     else if (args[i] === '--no-plays') playsLua = null;
     else { console.error('usage: node tools/refcheck.mjs [--root <dir>] [--plays <file>|--no-plays]'); process.exit(2); }
   }
-  const { problems, counts } = checkReference(root, { playsLua });
+  // the engine's own files go with the engine's own reference
+  const trainingLua = playsLua && root === path.join(repo, 'docs', 'reference') ? path.join(repo, 'training', 'reasons.lua') : null;
+  const { problems, counts } = checkReference(root, { playsLua, trainingLua });
   // Paths relative to where it was run, so an editor can open them from the terminal; the
   // engine's plays file is reported where it is.
-  const where = (f) => (f === 'core/plays.lua' ? playsLua : path.join(root, f));
+  const where = (f) => (f === 'core/plays.lua' ? playsLua : f === 'training/reasons.lua' ? trainingLua : path.join(root, f));
   for (const p of problems) console.log(`${path.relative(process.cwd(), where(p.file))}:${p.line}: ${p.msg}`);
   if (problems.length) process.exit(1);
   const c = counts;
-  const engine = playsLua ? `; ${c.engine || 0} played by the engine` : '';
+  const engine = playsLua ? `; ${c.engine || 0} played by the engine${trainingLua ? `, ${c.reasons} training reasons` : ''}` : '';
   console.log(`refcheck: ${c.sources} sources, ${c.observations} observations (${c.entries} entries), ${c.plays} plays, ${c.questions} questions${engine}; no problems`);
 }
 
