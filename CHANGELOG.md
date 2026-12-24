@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.2 (unreleased)
+
+- **Throws** as 4.1.1. No Kubb hash moves. Kubb 99 has new rules (4) and a new golden game.
+- **Shares a match with** 4.1.x only. Kubb 99 needs 4.1.2 on every device.
+- **For clients** sync play and replay together. See [docs/CLIENTS.md](docs/CLIENTS.md#412).
+
+In Kubb 99 a player who never threw could win. A kubb sent to a lane lands only after that lane's
+own baton, so a lane that did not throw never took a crack, and at the 10-minute limit the fewest
+cracks wins. Now every kubb still waiting for a lane at the limit counts as landed. The place shown
+during a game is worked out the same way.
+
 ## 4.1.1 (2026-12-23)
 
 - **Throws** as 4.1.0.
