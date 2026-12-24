@@ -379,7 +379,8 @@ every lane's record and can change when a message comes late, so nothing in a la
 For a client: `many.showdown` is { from, lanes, on, cracks } once two are left (`on` from its time), each lane in it
 has `showdown` = { from, pressure, pressureNext, landMax } in place of `many`'s, and `next` already says that what waits
 will be cleared away. Events: `showdown` { lane, from, cracks }, and an `attack` with `spill = true`.
-With or without the options `many.knockouts` lists the lanes out in order: { lane, by, how, at, left }.
+With or without the options `many.knockouts` lists the lanes out in order: { lane, by, how, at, left }, and with the spill
+{ to, n, lands }: whose way its field went, how many kubbs and when they come down.
 
 How the numbers were chosen, the versions tried and what each measured are in the workstream's
 `trials/kubb-99-additions`.

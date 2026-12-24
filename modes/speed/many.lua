@@ -743,7 +743,15 @@ function MANY.view(r, v)
 	local outs = {}
 	for _, L in ipairs(rs.lanes) do
 		local rec = rs.rec[L]
-		if rec.out then outs[#outs + 1] = { lane = L, by = by[L], how = rec.out, at = rec.outAt } end
+		if rec.out then
+			local x = { lane = L, by = by[L], how = rec.out, at = rec.outAt }
+			-- the full field it sent on as it went: its record's last, out with the throw that ended it
+			local h = rec.hits
+			if on(r, "spill") and rec.out == "cracked" and h[#h - 1] == rec.outAt + RULES.delay then
+				x.to, x.n, x.lands = h[#h - 2], h[#h], h[#h - 1]
+			end
+			outs[#outs + 1] = x
+		end
 	end
 	table.sort(outs, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.lane < y.lane end)
 	for i, x in ipairs(outs) do x.left = #rs.lanes - i end

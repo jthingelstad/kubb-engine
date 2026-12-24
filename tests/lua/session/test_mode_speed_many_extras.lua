@@ -108,6 +108,9 @@ test("spill: a lane that cracks out sends its full field to the rival its last t
 		local k = r:need().variant.many.knockouts
 		expect.eq(#k, 1)
 		expect.eq(k[1].lane .. k[1].by .. k[1].how .. k[1].left, "BAcracked2")
+		expect.eq(k[1].to, spill and a.to or nil, "whose way its field went")
+		expect.eq(k[1].n, spill and MANY.RULES.fieldMax or nil)
+		expect.eq(k[1].lands, spill and a.t + MANY.RULES.delay or nil)
 	end
 end)
 
