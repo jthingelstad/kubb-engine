@@ -251,6 +251,64 @@ test("a lane still in has a place: fewest cracks, then fewest standing, level la
 	expect.eq(places(), "1 1 3 4")
 end)
 
+-- Lane `to` is sent n kubbs by `from`, landing at `at` (the record a throw would leave).
+local function sendTo(r, from, to, at, n)
+	local rec = r.race.rec[from]
+	local h = rec.hits
+	h[#h + 1], h[#h + 2], h[#h + 3] = to, at, n
+	rec.sent = rec.sent + n
+end
+
+test("a kubb waiting for a lane counts as landed in its place, once it is due", function()
+	local r = many(bots(3))
+	local rec = r.race.rec
+	local function places(now)
+		r:setClock(now)
+		local v = r:need().variant.lanes
+		return table.concat({ v.A.place, v.B.place, v.C.place }, " ")
+	end
+	sendTo(r, "B", "A", 30000, 1)
+	expect.eq(places(29999), "1 1 1", "in the air")
+	expect.eq(places(30000), "3 1 1", "one more standing")
+	rec.B.cracks = 1
+	expect.eq(places(30000), "2 3 1")
+	sendTo(r, "B", "A", 31000, 5)
+	expect.eq(places(31000), "2 2 1", "six on an empty field: a crack, and the field swept")
+	sendTo(r, "B", "A", 32000, 6)
+	expect.eq(places(32000), "3 2 1", "two cracks")
+	-- those cancelled or landed are not counted again
+	rec.A.got, rec.A.cancelled = 12, 12
+	expect.eq(places(32000), "1 3 1")
+end)
+
+test("a lane that never throws does not win at the limit", function()
+	local r = many({ { name = "Mighty Maple" }, bots(2)[1], bots(2)[2] }, 5)
+	local rs = r.race
+	-- A only watches; B and C throw as the computer does until the limit
+	for _ = 1, 4000 do
+		if rs.phase == "over" then break end
+		local best
+		for _, L in ipairs { "B", "C" } do
+			local a = r:cpuNext(L)
+			if a and (not best or a.t < best.t) then best = a end
+		end
+		best = best or r:markDue("A", rs.limit)
+		expect.truthy(best and r:apply(best).ok)
+	end
+	expect.eq(rs.phase, "over")
+	expect.eq(rs.how, "time")
+	expect.eq(rs.rec.A.batons, 0)
+	expect.eq(rs.rec.A.cracks, 0)
+	expect.truthy(rs.winner and rs.winner ~= "A", "winner " .. tostring(rs.winner))
+	-- the live standing just before the end, the final places and the order agree
+	r:setClock(rs.limit)
+	local v = r:need().variant.lanes
+	for i, L in ipairs(rs.order) do expect.eq(v[L].place, i, L) end
+	expect.eq(r:facts("A").result, "lost")
+	-- kept and opened again it is the same result
+	expect.eq(session.restore(r:snapshot()):hash(), r:hash())
+end)
+
 -- tests/fixtures/speed-4.0.8: the first six throws of a two-computer game of each race game,
 -- played on v4.0.8: { start, h0, log, snap, hash }
 test("both races reject another engine minor before checking old rules", function()
@@ -694,8 +752,8 @@ end)
 -- Written out, not read from RULES: a changed number is another version of the game. Raise
 -- MANY.rules with it, then change this (docs/MODES.md "Preview revisions"). The golden game
 -- holds most of these too; the grace and the limits it never meets.
-test("the numbers of rules 3", function()
-	expect.eq(MANY.rules, 3)
+test("the numbers of rules 4", function()
+	expect.eq(MANY.rules, 4)
 	local want = { limit = 600000, landMax = 2, landRise = 1, fieldMax = 5, crackSweeps = true, fieldWorth = 1,
 		baseWorth = 1, delay = 1500, grace = 20000, cracksOut = 3, clearSend = 2, healOnClear = 1,
 		pressureFrom = 45000, pressureStep = 30000, preferPeople = 0, sheetKeep = 0, lag = 20000, settle = 5000,

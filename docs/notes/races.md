@@ -241,6 +241,11 @@ Since 4.0.9 it lands in the lane's field:
 - Three cracks, or an early king, and the lane is out. The last lane in wins; at the limit the
   fewest cracks, then the fewest standing, field and base, which is also a lane's `place` while
   it is in.
+- **Kubbs still waiting count** in that order as landed (4.1.2, `MANY.liveKey`). They land only after
+  a lane's own baton, so until then a lane that never threw had no cracks and could win at the
+  limit. Counting them needs no clock on a player: a phone that locks for a minute costs only the
+  kubbs sent to it, and a lane that throws has few waiting. A lane that does not throw stays in
+  until the limit, so when every rival goes out (a king down early), it is still the last one in.
 - **The computer** is Kubb's, unchanged: it goes for the field, then the five, then the king. At
   every level it throws at the lane with the most kubbs in line (field.roles), and Pro also
   moves along the baseline to find one (field.line).
@@ -252,7 +257,7 @@ number among all that were cancelled or landed). Whose a kubb was is read from e
 `hits` by that number when the view or an event wants it, and is never kept: a lane's state
 stays a function of its own actions.
 
-**The rules have a number of their own** (`MANY.rules`, 3 since 4.0.11). `rev` is the whole mode's, and
+**The rules have a number of their own** (`MANY.rules`, 4 since 4.1.2). `rev` is the whole mode's, and
 raising it would refuse King Race's games. A race and its lanes keep the number in
 `variantOptions.rules`, and `modes` reports it in the game's entry. `race.restore` refuses another
 with the code "rules" beside the words (`modes.refuse`), as `modeFacts` does of an old replay's
