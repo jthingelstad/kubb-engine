@@ -349,6 +349,41 @@ The race's hooks for it (`record`, `stamp`, `actProblem`, `initRec`, `recFields`
 4.0.11, a finished lane's own facts) are optional. King Race declares none, and its records and hashes are as they
 were.
 
+### Ramp, showdown and spill
+
+Three additions, each an option of the game (`variantOptions = { players, ramp = true, showdown = true,
+spill = true }`; `MANY.EXTRAS`). A game that asks for none is rules 3 to the byte: nothing of them is in
+its options, records, actions or hashes. No client offers them and the engine announces nothing of
+them. **They are for a later minor.** An engine that lacks them drops the options and would play today's
+rules, so a game with them on must not be shared below the minor that brings them in; if they become
+how Kubb 99 is played, raise `MANY.rules` and drop the options.
+
+- **Ramp.** The pressure multiplies what goes out and no longer what is stopped: a kubb knocked down stops
+  one kubb coming, whatever the pressure. (Today x5 stops five with one, so good lanes hold each other off
+  and a game of them runs on.) The pressure's clock is unchanged.
+- **Showdown.** Two lanes left of three or more. It begins a kubb's flight (`delay`) after the last of the
+  others went out. On its first baton from then a lane loses everything waiting for it, keeps at most
+  one crack, and gets a fresh pitch after the baton is counted (`MANY.round`: a match of its own, no clear).
+  The pressure in it is its own: x3, and one more every 10 s. A lane with no crack keeps that lead.
+- **Spill.** A lane that cracks out sends the five kubbs of its full field, no pressure, to the rival its last
+  throw named. An early king or a lane that leaves sends none.
+
+**Lanes still commute.** The ramp and the spill are functions of the lane's own throw. The showdown is
+news from other lanes, so it is told as `got` is: a throw carries `duel`, when the showdown its sender saw
+began, and the lane is in it from its first throw that says so (`rec.duel`), every throw after saying the
+same. `checkProblem` holds it to the log so far (every lane but the thrower and one other out, the last of
+them `delay` before `duel`), and a replay also refuses a throw `lag` (`settle` for a person on one device)
+past a showdown in the log that does not say so. Who knocked a lane out is never in a rule: it is read from
+every lane's record and can change when a message comes late, so nothing in a lane may depend on it.
+
+For a client: `many.showdown` is { from, lanes, on, cracks } once two are left (`on` from its time), each lane in it
+has `showdown` = { from, pressure, pressureNext, landMax } in place of `many`'s, and `next` already says that what waits
+will be cleared away. Events: `showdown` { lane, from, cracks }, and an `attack` with `spill = true`.
+With or without the options `many.knockouts` lists the lanes out in order: { lane, by, how, at, left }.
+
+How the numbers were chosen, the versions tried and what each measured are in the workstream's
+`trials/kubb-99-additions`.
+
 ## Seams in shared code
 
 The race needs these from `session/` and `pitch/` (engine-modes' lane), each a line or two

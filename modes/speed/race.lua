@@ -105,7 +105,7 @@ local function laneOptions(game, opts, seats, i, rec)
 	local o = copy(opts)
 	-- (4.0.8) a game that sets a lane's pitch up fresh (a clear) plays it as the lane's next
 	-- round: its own seed and options; King Race's lanes have only round 0
-	local round = rec and rec.clears or 0
+	local round = rec and (game.round and game.round(rec) or rec.clears) or 0
 	local p, q = seats[i], seats[i % #seats + 1]
 	o.mode = "match"
 	o.teams = {
@@ -241,7 +241,7 @@ function race.shapeProblem(d, game)
 		if type(rec) ~= "table" then return "lane " .. L .. " has no record" end
 		local extra = game.recFields or {}
 		for k, v in pairs(rec) do
-			local want = REC[k] or extra[k]
+			local want = REC[k] or extra[k] or (game.recOptional and game.recOptional[k])
 			if not want then return "lane " .. L .. "'s record has an unknown field " .. tostring(k) end
 			if not typed(v, want) then return "lane " .. L .. "'s " .. k .. " is not a " .. want end
 		end
@@ -250,7 +250,7 @@ function race.shapeProblem(d, game)
 		end
 		if rec.out == "cracked" and not extra.cracks then return "lane " .. L .. "'s out" end
 		if game.recProblem then
-			local why = game.recProblem(rs, L, rec, isLane)
+			local why = game.recProblem(rs, L, rec, isLane, d.opts)
 			if why then return "lane " .. L .. ": " .. why end
 		end
 		for _, k in ipairs { "clock", "known", "batons", "down", "splits", "open" } do
@@ -599,7 +599,7 @@ end
 -- The lane action without the race's fields: what the lane session takes.
 local function inner(a)
 	local o = copy(a)
-	o.lane, o.t, o.to, o.got = nil, nil, nil, nil
+	o.lane, o.t, o.to, o.got, o.duel = nil, nil, nil, nil, nil
 	return o
 end
 
@@ -1270,10 +1270,10 @@ function Race:raceCheck(a, ending, oneDevice)
 		-- ".0" of its whole floats (22.0 comes back as 22), and 22 == 22.0 exactly
 		local mine = self:_cpuNext(L, true)
 		if a.type == "throw" then
-			-- (4.0.8) `to` and `got` come from what the host knew; the race holds them to their
+			-- (4.0.8) `to` and `got` (and `duel`) come from what the host knew; the race holds them to their
 			-- bounds (actProblem), the throw itself to the seed
 			local cmp = a
-			if self.game.stamp then cmp = copy(a); cmp.to, cmp.got = nil, nil end
+			if self.game.stamp then cmp = copy(a); cmp.to, cmp.got, cmp.duel = nil, nil, nil end
 			local diff = mine == nil and "the computer has no throw now"
 				or tw.web.check.firstDiff(cmp, mine)
 			if diff then
