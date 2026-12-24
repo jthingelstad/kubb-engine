@@ -97,7 +97,7 @@
     "pitch/lobby.lua": "ab4d2c3362954a4c8c2727db31443436d37c6a3ff2b4fe2fe08fb6a15aee896b",
     "pitch/seats.lua": "ab6d02d759873310873195e18da4b979034896443fb0c02be544b7953281ccf7",
     "pitch/sync.lua": "ceb479dbce1465e1986fde6beb7591ba884b6488d2b200c96b5e395c4a507686",
-    "session/api.lua": "ab03dda1c1e4307104996b0dd0caf2ad97be0d141af13cac1e98995c42af94a3",
+    "session/api.lua": "59cae223aae8fe58fe6a62dfaa2fc68b4891ba0d5a51db6e5a857d6c7439ce7b",
     "session/badgefacts.lua": "20cba69d80b26de9eb736222a571cda2f4aa194541ad3b4de71f71161800df39",
     "session/badges.lua": "828477f2c3b5076bb7febec7e98b24f444a60ba0860d27748b394f01e5a943b9",
     "session/banter.lua": "e85a2cee6b9647d6728122717af90db7331370dfdad9d92363218a0f200a1ac1",
@@ -112,12 +112,12 @@
     "session/record.lua": "550a23b2727d771704fc8aa48dfd57050f843992d3fc3aee6a271975c37db7f6",
     "session/recording.lua": "7c3042eb2ff585731b53d22618576c64ac4c263231d856f3f3538fd1e8cf520a",
     "session/replay.lua": "2e770b66d2a02f20b36441a598c614ef57d1aae73bd25c4a7c382ad10c8b5708",
-    "session/session.lua": "c84ee24a25010aaf8c58ab0b419fa80bfbb4c30d98518716697546721a211eec",
+    "session/session.lua": "1e95c24a11e6da55243ec721aed65a1d4b7ccc0beaa590e4a05cb3a8521a1457",
     "session/sha256.lua": "ae2c23ba7dd0897b138799f9c81a2798a94487723ec71be7c0c79e751568c2cf",
     "session/shape.lua": "c228bd5071eebf01b44adee9a3b7b5a4559b15cac8ede9ad8b48f4315af3ef6c",
     "session/slice.lua": "0ae934a4b1ed47084522e1eec9d83434f2283cb9947993ac92199bc28d2e3f8f",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "2e0138bb5e26f6e5f29ecfd8a7dc7edba5c14c28d0b096e5b033b6ae0b5be448",
+    "session/throw.lua": "f0839f78cac5219f033a16e9f0612b51e66ed8a65366e63eedefbfa9378a9ba3",
     "session/togo.lua": "7a6c7efb29a2179c9c22c405ff0fdc7bcfca10466f3f47ee961887612c7b9347",
     "session/touch.lua": "2317cee0d9def04274669d080e7a30a7079d266d00776c8ba64e3974d06e80e1",
     "session/trust.lua": "1e6791bcbf0dfb771857f68bd055474efdb1b143b1ef206f9e37c868da71d677",
@@ -135,7 +135,7 @@
     "version.lua": "6542ca2b28cbca892c61c8737c6081892219a8fbf14e8a6ab4ee9da0b1581ff0"
   },
   "bundle": {
-    "sha256": "37005a159456dd522c7483debd4733929ddcbf49c62430b1b344800ad30bb28e"
+    "sha256": "a21bd249f88a0e4b356d7b744010f395250e88c36eee01264b88c6f32b2e5823"
   },
   "calls": [
     {
@@ -867,7 +867,7 @@
     {
       "name": "training.list",
       "namespace": "training",
-      "since": "4.1.1"
+      "since": "4.1.2"
     },
     {
       "name": "useTune",

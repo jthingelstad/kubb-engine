@@ -1368,7 +1368,7 @@ function throw.aimFrame(s, inp)
 	local holdPlan = inp.plan and true or false
 	s.planHeld = holdPlan
 	local moving = false
-	-- (4.1.1) a training drill's call settles the spot (session trainingSet)
+	-- (4.1.2) a training drill's call settles the spot (session trainingSet)
 	if (wdx ~= 0 or wdy ~= 0) and not s.stanceFixed then
 		if wdx ~= 0 then
 			s.playerX = max(-t.halfWidth, min(t.halfWidth, s.playerX + wdx * t.walkSpeed * dt))

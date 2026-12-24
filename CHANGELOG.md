@@ -17,7 +17,7 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
-## 4.1.2 (unreleased)
+## 4.1.2 (2026-12-23)
 
 - **Throws** as 4.1.1: no golden hash moved.
 - **Shares a match with** 4.1.x.

@@ -38,7 +38,7 @@ folders skips the jobs and `validate` passes at once.
   recorded from are listed in docs/PITCH.md; any other difference is a bug.
 - `core/modes`, `modes/` (since 4.0.0): the registry of game modes and the modes themselves,
   one folder each, listed in `modes/list.lua` (docs/MODES.md). The Playdate never carries `modes/`.
-- `training/` (since 4.1.1): the training drills a practice session can run, their measured
+- `training/` (since 4.1.2): the training drills a practice session can run, their measured
   evidence and their reasons (docs/TRAINING.md). The Playdate never carries it.
 - `core/profile` (since 3.3.2): named tune profiles a client chooses once at setup
   (`tw.profile.use(name)`), so a client never writes into the engine's tables. `handheld` is

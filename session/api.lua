@@ -570,7 +570,7 @@ local function woodCall(name, arg)
 	return f(a)
 end
 
--- training.list {}: the training drills a client may offer (4.1.1; training/run.lua,
+-- training.list {}: the training drills a client may offer (4.1.2; training/run.lua,
 -- docs/TRAINING.md): { drills = [{ id, name, kind, throws, steps, reason }] }.
 local function trainingCall(name)
 	local f = tw.training.calls[name]

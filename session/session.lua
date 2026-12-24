@@ -654,7 +654,7 @@ function session.new(o)
 		s.phase = "throw"
 		if o.drill then throw.setDrill(s.ts, true) end
 		s.ts.railName = "PRACTICE"
-		-- (4.1.1) a run of a training drill on this pitch (docs/TRAINING.md): Park's grass, no
+		-- (4.1.2) a run of a training drill on this pitch (docs/TRAINING.md): Park's grass, no
 		-- wind, the same pieces every time, so scores compare
 		if o.training ~= nil then
 			assert(s.opts.surface == "grass" and s.opts.scene == nil and not o.drill and o.lesson == nil,
@@ -695,7 +695,7 @@ function session.new(o)
 	return s
 end
 
--- ---------- training (4.1.1; training/, docs/TRAINING.md) ----------
+-- ---------- training (4.1.2; training/, docs/TRAINING.md) ----------
 -- The pitch for the run's next baton, or, given a choice, for that answer watched.
 function Session:trainingSet(choice)
 	local r, ts = self.training, self.ts
@@ -1260,7 +1260,7 @@ end
 -- What happens next: { kind = "throw" | "raise" | "punish" | "over", ... }.
 function Session:need()
 	if self.kind == "practice" then
-		-- (4.1.1) a training drill's need is a kind of its own while no baton is owed, so a
+		-- (4.1.2) a training drill's need is a kind of its own while no baton is owed, so a
 		-- client that knows only the open pitch never offers a throw there
 		return { kind = (self.training and self.phase ~= "throw") and "training" or "throw", practice = true,
 			training = self.training and tw.training.view(self.training) or nil, drill = self.ts.drill, surface = self.opts.surface,
