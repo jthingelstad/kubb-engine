@@ -28,6 +28,10 @@ own baton, so a lane that did not throw never took a crack, and at the 10-minute
 cracks wins. Now every kubb still waiting for a lane at the limit counts as landed. The place shown
 during a game is worked out the same way.
 
+A throw from another player whose `input` is not text could be applied and then fail the call,
+leaving the match a throw past the client. Such an `input` is now left off the recording. No client
+sends one.
+
 ## 4.1.1 (2026-12-23)
 
 - **Throws** as 4.1.0.

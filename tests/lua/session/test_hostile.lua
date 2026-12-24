@@ -439,3 +439,38 @@ test("hostile: a kubb's throw is a lob or a drill; a baton's how on it is refuse
 	expect.eq(call("apply", steps[k].a).ok, true, "the honest kubb (" .. steps[k].a.how .. ") is taken")
 	expect.eq(call("hash", {}).hash, steps[k].h, "and lands as it did")
 end)
+
+-- (4.1.2) A person's throw carries `input` ("pointer" or "touch"), kept on its recording. A list
+-- with a gap in it cannot be written as JSON: the throw was applied and the call then failed,
+-- which left the match one throw past the client that asked.
+test("a throw's input that is not text is left out, and the throw counts as it would", function()
+	local ANN, BO = "memberAnn01", "memberBo002"
+	local OPTS = { mode = "match", seed = 21, start = { year = 2026, month = 12, day = 24, hour = 12, min = 0 },
+		teams = { A = { name = "Oak", players = { { name = "Ash", key = ANN } } },
+			B = { name = "Elm", players = { { name = "Rowan", key = BO } } } } }
+	-- Ann's throw, made on the dial
+	local X = session.new(json.decode(json.encode(OPTS)))
+	local sol = X.ts.sol
+	local back, a, act = (sol.powerLo + sol.powerHi) / 2, 0, nil
+	while a > -back and not act do a = math.max(-back, a - 6); act = X:frame({ dt = 1 / 60, arm = a }).action end
+	for _ = 1, 60 do
+		if act then break end
+		a = math.min(sol.release, a + 40)
+		act = X:frame({ dt = 1 / 60, arm = a }).action
+	end
+	expect.truthy(act, "a throw")
+	expect.eq(act.input, "pointer")
+	local text = json.encode(act)
+	for _, bad in ipairs { '[1,null,2]', '[null,1]', '[]', '{"a":1}', '5', 'true', 'null' } do
+		local sent = text:gsub('"input":"pointer"', function() return '"input":' .. bad end)
+		expect.truthy(sent ~= text)
+		call("new", json.encode(OPTS))
+		local r = call("applyFrom", '{"a":' .. sent .. ',"from":"' .. ANN .. '","ctx":{"host":"' .. BO .. '"},"check":true}')
+		expect.eq(r.error, nil, bad)
+		expect.truthy(r.ok, bad .. ": " .. tostring(r.why))
+		expect.eq(r.recording.input, nil, bad)
+		expect.eq(call("hash", "{}").hash, X:hash(), bad)
+	end
+	call("new", json.encode(OPTS))
+	expect.eq(call("apply", text).recording.input, "pointer")
+end)
