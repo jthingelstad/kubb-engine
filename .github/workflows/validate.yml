@@ -229,7 +229,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make tools-smoke LUA=lua5.4 NODE=node
 
-  # The fuzz gate's six runs and the headless games' six folders, side by side.
+  # The fuzz gate's six runs and the headless games' five folders, side by side.
   fuzz-games:
     name: fuzz gate and headless games
     needs: changes
