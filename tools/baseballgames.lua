@@ -40,6 +40,8 @@ local function play(levels, seed)
 	local n = { batons = 0, tosses = 0, refills = 0, early = 0, rebound = 0, first = 0, earlyBase = 0, crowd = 0, time = 0 }
 	while m.game.phase ~= "over" do
 		m.game.raisePolicy = tw.cpu.raisePolicy(levels[m.game.defender])
+		local g = m.game
+		while g.variant.phase == "place" do assert(g:placeKubb(g.variant.wait, g:autoPlace())) end
 		local s = match.setup(m)
 		if not s then break end
 		local a = auto.choose(s, r, nil, levels[s.side])

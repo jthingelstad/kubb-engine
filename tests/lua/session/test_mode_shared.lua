@@ -88,7 +88,9 @@ for _, x in ipairs(list) do
 			setup = setup, members = MEMBERS })
 		expect.eq(d.match.setup.variantRev, def.rev)
 		expect.eq(json.encode(d.match.setup.variantOptions or json.null), json.encode(picked or json.null))
-		local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" } }
+		-- (players: seats.actorsFor reads who a side's people are there)
+		local ctx = { host = "m1", teams = { A = { "m1" }, B = { "m2" } }, connected = { "m1", "m2" },
+			players = { A = { { id = "m1" } }, B = { { id = "m2" } } } }
 		local n, log, acts, kinds = 0, {}, 0, {}
 		-- `act` from `side`'s client: applied there already when `thrown`, then by the other's
 		local function send(side, act, thrown)
