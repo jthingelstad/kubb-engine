@@ -39,10 +39,10 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.2)
+## Taking the newest release (v4.1.3)
 
-App 4.0 uses [v4.1.2](https://github.com/jthingelstad/kubb-engine/tree/v4.1.2)
-for new games. Read [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
+App 4.0 uses [v4.1.3](https://github.com/jthingelstad/kubb-engine/tree/v4.1.3)
+for new games. Read [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
 shipping app 3.3 should follow [the 3.x instructions](#taking-v334-on-the-3x-line).
 
 ### Taking v3.3.4 on the 3.x line
@@ -55,6 +55,20 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.3
+
+For a client that offers Baseball Kubb.
+
+- **Must: let a person place a kubb left standing.** `need()` is `{ kind: "variant", side }` with
+  `need().variant.phase` `"place"`, at the start of the half after the one it was left in.
+  `variant.place` is `{ side, kubb, left, from, at, free }`: the kubb, how many are still to place
+  (this one with them), where it stands, the place offered, and the stretches of the baseline it may
+  stand in (`{ x0, y0, x1, y1 }`). Places are in the frame `variant.frame` names. Send
+  `{ type: "variant", act: "place", kubb, x, frame }`; one that is not legal is refused with `why`.
+- `joined` is now an event of each placing, with its `side`, and no longer follows `half`.
+- **Worth showing:** `variant.first`, `[{ id, x, y }]`: field kubbs on or by the baseline, which must
+  be hit before the base kubbs and are no run.
 
 ## 4.1.2
 

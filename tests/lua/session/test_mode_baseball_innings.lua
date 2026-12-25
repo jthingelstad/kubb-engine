@@ -23,7 +23,7 @@ end
 test("baseball: modes describes the innings, for a client to draw", function()
 	local d
 	for _, m in ipairs(tw.modes.offered()) do if m.id == "baseball" then d = m end end
-	expect.eq(d.rev, 3)
+	expect.eq(d.rev, 4)
 	expect.eq(#d.options, 1)
 	local o = d.options[1]
 	expect.eq(o.id, "innings"); expect.eq(o.name, "Innings"); expect.eq(o.default, 6); expect.eq(#o.choices, 4)
@@ -87,7 +87,7 @@ local function me(name, features)
 	return { name = name, level = "pro", engine = tw.engine.version, features = features or lobby.features() }
 end
 -- A peer with the current hand but without the innings option.
-local SIX = { "botNames", "variant:baseball:3" }
+local SIX = { "botNames", "variant:baseball:4" }
 
 local function pitchDoc()
 	return lobby.joinTeam(lobby.joinTeam(lobby.setPitch(nil, { variant = "baseball" }), "m1", "A"), "m2", "B")
@@ -114,7 +114,7 @@ test("baseball: nobody plays a longer game with an engine that lacks it", functi
 	members[2].me = me("Sam")
 	expect.eq(lobby.startCheck(lu.players, members, "m1", false, nine).ok, true)
 	-- a watcher, or a player, whose engine lacks what a newer one wrote
-	local match = { engine = lobby.ENGINE, setup = { variant = "baseball", variantRev = 3, variantOptions = { innings = 9 } } }
+	local match = { engine = lobby.ENGINE, setup = { variant = "baseball", variantRev = 4, variantOptions = { innings = 9 } } }
 	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true)
 	for _, vo in ipairs { { innings = 12 }, { innings = 9, more = true } } do
 		match.setup.variantOptions = vo

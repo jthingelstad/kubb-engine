@@ -17,6 +17,23 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.3 (2026-12-25)
+
+- **Throws** as 4.1.2. No Kubb hash moves. Baseball Kubb has new rules (rev 4) and a new golden game.
+- **Shares a match with** 4.1.x only. Baseball Kubb needs 4.1.3 on every device.
+- **For clients** a side may owe a kubb to place in Baseball Kubb. See [docs/CLIENTS.md](docs/CLIENTS.md#413).
+
+**Baseball Kubb, rev 4: the defender places a kubb left standing.** This is the rule of the game's
+creator. Until now a field kubb left standing went to the nearest free place of the attacked baseline
+by itself. Now the side whose half it stood in stands it anywhere legal on that baseline, before it
+throws, one kubb at a time. The computer takes the place a person is offered first.
+
+A kubb placed by hand in Baseball Kubb, left standing or a penalty kubb, may not touch another
+(`baseball.tune.placeClear`). In Kubb a penalty kubb still only may not overlap one.
+
+`need().variant.first` names the field kubbs standing on or by the baseline: they look like base
+kubbs, score nothing and must fall first, so a client can mark them.
+
 ## 4.1.2 (2026-12-24)
 
 - **Throws** as 4.1.1. No Kubb hash moves. Kubb 99 has new rules (4) and a new golden game.

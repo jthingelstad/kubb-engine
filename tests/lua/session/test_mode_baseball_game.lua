@@ -29,11 +29,11 @@ local function togo(s, log)
 end
 
 -- The contract's view (MODES.md "Baseball view"), whatever the state.
-local PHASE = { lag = true, choose = true, play = true, throwoff = true, over = true }
+local PHASE = { lag = true, choose = true, place = true, play = true, throwoff = true, over = true }
 local function checkView(s)
 	-- as a client reads it: through JSON
 	local v = json.decode(json.encode(s:need()), true).variant
-	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 3)
+	expect.eq(v.id, "baseball"); expect.eq(v.name, "Baseball Kubb"); expect.eq(v.rev, 4)
 	expect.truthy(PHASE[v.phase], v.phase)
 	expect.truthy(v.away == "A" or v.away == "B")
 	expect.truthy(v.inning >= 1 and v.inning <= 6 and v.strikes >= 0 and v.strikes <= 3)
@@ -153,4 +153,46 @@ test("baseball: a throw to go given up leaves the choice of bat to the other sid
 	restored(s)
 	expect.truthy(s:apply({ type = "variant", act = "choose", bat = "last" }).ok)
 	expect.eq(s:need().side, "A")
+end)
+
+test("baseball: a kubb left standing is placed by its defender, from either end, and by nobody else", function()
+	local placed = {}
+	for seed = 1, 12 do
+		local s = new { cpu = {}, seed = seed, teams = { A = { name = "Alex", players = { { name = "Alex", key = "m1" } } },
+			B = { name = "Sam", players = { { name = "Sam", key = "m2" } } } } }
+		local start, log, ctx = s:snapshot(), {}, { host = "nobody" }
+		togo(s, log)
+		local pick = { type = "variant", act = "choose", bat = "last" }
+		local who = s:need().side == "A" and "m1" or "m2"
+		s:apply(pick) log[#log + 1] = { a = pick, h = s:hash(), from = who }
+		local r = tw.autothrow.rng(seed)
+		for _ = 1, 60 do
+			local n = s:need()
+			if n.kind == "over" or (placed.A and placed.B) then break end
+			local mine, theirs = n.side == "A" and "m1" or "m2", n.side == "A" and "m2" or "m1"
+			local a
+			if n.kind == "variant" then
+				local p = checkView(s).place
+				expect.eq(checkView(s).phase, "place"); expect.eq(p.side, n.side)
+				-- as a client sends it: in the frame the view names
+				a = { type = "variant", act = "place", kubb = p.kubb, x = p.free[1].x0, frame = n.variant.frame }
+				expect.eq(trust.apply(s, a, { from = theirs, ctx = ctx }).refused, "sender")
+				expect.eq(s:apply({ type = "variant", act = "place", kubb = p.kubb, x = 9, frame = "A" }).ok, false)
+				expect.eq(restored(s):hash(), s:hash())
+				expect.truthy(trust.apply(s, a, { from = mine, ctx = ctx, check = true }).ok)
+				local k = s.m.game.kubbs[p.kubb]
+				expect.eq(k.kind, "base"); expect.eq(k.half, n.side)
+				expect.near(k.pose.x, n.variant.frame == "B" and -p.free[1].x0 or p.free[1].x0, 1e-9)
+				placed[n.side] = true
+			else
+				a = scriptedAction(s, r, 1)
+				expect.truthy(s:apply(a).ok)
+			end
+			log[#log + 1] = { a = a, h = s:hash(), from = mine }
+		end
+		local _, out = trust.rebuild { start = start, log = log, ctx = ctx, check = false }
+		expect.truthy(out.ok, out.why)
+		if placed.A and placed.B then break end
+	end
+	expect.truthy(placed.A and placed.B, "both ends placed one")
 end)

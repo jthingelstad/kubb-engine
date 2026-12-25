@@ -38,8 +38,15 @@ local function ten(g)
 	expect.eq(c.pitch + c.hand + c.out + c.punish, 10)
 end
 
--- Every kubb due is thrown in, standing, spread over the target half.
+-- Every kubb left standing goes where a person is offered it first.
+local function place(g)
+	while g.variant.phase == "place" do expect.truthy(g:placeKubb(g.variant.wait, g:autoPlace())) end
+end
+
+-- Every kubb due is thrown in, standing, spread over the target half (and the kubbs left
+-- standing in the half before are placed).
 local function inkast(g)
+	place(g)
 	local n = 0
 	while g.phase ~= "batons" and g.phase ~= "over" do
 		n = n + 1
@@ -123,6 +130,7 @@ test("baseball: the filmed game, of nine innings, baton by baton, gives its line
 		expect.eq(v.box[side].left - left, h[5], h[1] .. " left")
 		expect.eq(v.box.A.runs, h[6], h[1] .. " away"); expect.eq(v.box.B.runs, h[7], h[1] .. " home")
 		if h[1] == "B3" then
+			place(g)
 			expect.eq(#g:baseKubbs("A"), 3, "three bases behind Brad"); expect.eq(#g:baseKubbs("B"), 0)
 		end
 		for _ in h[3]:gmatch("%S+") do batons = batons + 1 end
@@ -341,24 +349,50 @@ end)
 
 -- ---------- the crowded baseline ----------
 
-test("baseball: a survivor takes the nearest free place, and scores from there", function()
+test("baseball: the defender places a kubb left standing anywhere legal on its baseline, and it scores", function()
 	local g = newGame()
 	play(g, "B2 M M M")            -- b1, b2 come in to A's half
 	inkast(g)
-	local x = g:fieldKubbs("A")[1].pose.x
-	expect.near(x, -1.75, 1e-9)
 	g.kubbs.a2.pose.y = 1          -- a2 has been pushed off its place: that place is free
 	for _, c in ipairs { "M", "M", "M" } do throw(g, c) end
-	expect.eq(events(g), "strike half joined"); expect.eq(#g.variant.events[3].kubbs, 2)
-	expect.eq(g.variant.box.B.left, 2)
-	expect.eq(g.kubbs.b1.kind, "base"); expect.eq(g.kubbs.b1.half, "A"); expect.near(g.kubbs.b1.pose.x, -1)
-	expect.near(g.kubbs.b1.pose.y, 0)
+	expect.eq(events(g), "strike half"); expect.eq(g.variant.box.B.left, 2)
+	local n = g:need()
+	expect.eq(n.kind, "variant"); expect.eq(n.side, "A", "whose half it was, and who throws next")
+	expect.eq(g.attacker, "A"); expect.eq(g.variant.half, "top"); expect.eq(g.variant.inning, 2)
+	expect.eq(shape(g), nil)
+	local p = view(g).place
+	expect.eq(p.kubb, "b1"); expect.eq(p.left, 2); expect.near(p.at.x, -1, 1e-9, "offered the free place nearest to it")
+	expect.eq(p.at.y, 0); expect.truthy(#p.free > 1)
+	-- refused, the game is as it was
+	expect.eq(g:placeKubb("B", 0.5), false, "not the other side's")
+	expect.eq(g:placeKubb("A", 0), false, "on a3")
+	expect.eq(g:placeKubb("A", 0.08), false, "touching a3")
+	expect.eq(g:placeKubb("A", 2.4), false, "by the stake")
+	expect.eq(g:placeKubb("A", 0.5, "b2"), false, "not that kubb yet")
+	expect.eq(#g.variant.place, 2)
+	-- beside a3 with room to spare, though a place is free
+	expect.truthy(g:placeKubb("A", 0.1))
+	expect.eq(events(g), "joined"); expect.eq(g.variant.events[1].kubbs[1], "b1")
+	expect.eq(g:placeKubb("A", 0.1), false, "b1 stands there now")
+	expect.eq(g:need().kind, "variant"); expect.eq(shape(g), nil)
+	expect.truthy(g:placeKubb("A", g:autoPlace()))
+	expect.eq(g.variant.phase, "play"); expect.eq(g.variant.wait, nil); expect.eq(g.variant.place, nil)
+	expect.eq(g.kubbs.b1.kind, "base"); expect.eq(g.kubbs.b1.half, "A"); expect.near(g.kubbs.b1.pose.x, 0.1)
+	expect.near(g.kubbs.b1.pose.y, 0); expect.near(g.kubbs.b2.pose.x, -1)
 	expect.eq(#g:baseKubbs("A"), 7)
 	expect.eq(g.phase, "batons", "nothing to throw in")
 	throw(g, "M"); throw(g, "M"); throw(g, "M")
 	g:throwBaton { toppled = { "b1" } }
 	expect.eq(g.variant.box.B.runs, 1, "a converted base is a run")
 	expect.eq(#g.hand.A, 1)
+end)
+
+test("baseball: a side may resign while it places, and nothing is left to place", function()
+	local g = newGame()
+	play(g, "B2 M M M"); play(g, "M M M")
+	expect.eq(g.variant.phase, "place")
+	g:resign()
+	expect.eq(g.phase, "over"); expect.eq(g.winner, "B"); expect.eq(g.variant.place, nil); expect.eq(shape(g), nil)
 end)
 
 test("baseball: all ten kubbs fit on one baseline and never touch", function()
@@ -369,6 +403,7 @@ test("baseball: all ten kubbs fit on one baseline and never touch", function()
 			k.kind, k.half, k.pose = "field", "B", { x = x, y = 5 + i * 0.4, standing = true, angle = 0 }
 		end
 		throw(g, "M"); throw(g, "M"); throw(g, "M")
+		place(g)
 		local b = g:baseKubbs("B")
 		expect.eq(#b, 10)
 		for i = 1, 10 do for j = i + 1, 10 do
@@ -377,6 +412,21 @@ test("baseball: all ten kubbs fit on one baseline and never touch", function()
 		for _, k in ipairs(b) do expect.truthy(math.abs(k.pose.x) < pitch.halfWidth - 0.2, "clear of the stakes") end
 		expect.eq(shape(g), nil)
 	end
+end)
+
+test("baseball: a penalty kubb touches no other, and one on the baseline is named to be hit first", function()
+	local g = newGame()
+	play(g, "B M M M")             -- b1 comes in to A's half
+	local out = { rest = { x = 4, y = 2, standing = false, angle = 0 }, moved = {} }
+	g:toss(out); g:toss(out)
+	expect.eq(g:need().kind, "punish"); expect.eq(g:need().side, "A")
+	local function at(x) return { x = x, y = 0, standing = true, angle = 0 } end
+	expect.eq((g:placePunishment(at(1.08))), false, "touching a4")
+	expect.truthy(g:placePunishment(at(1.1)))
+	local v = view(g)
+	expect.eq(#v.first, 1); expect.eq(v.first[1].id, "b1")
+	throw(g, "F1")
+	expect.eq(g.variant.box.B.runs, 0, "no run for it"); expect.eq(#view(g).first, 0)
 end)
 
 -- ---------- the last inning and the finish ----------
@@ -590,7 +640,11 @@ test("baseball: saved and restored after every action, any game plays on to the 
 			if through then g = through(g, seen) end
 			n = n + 1
 			assert(n < 3000, "runaway")
-			if g.phase == "toss" or g.phase == "rethrow" then
+			if g.variant.phase == "place" then
+				local free = g:placeFree()
+				local span = free[1 + rnd(#free)]
+				expect.truthy(g:placeKubb(g.attacker, rnd(3) == 0 and g:autoPlace() or span[1 + rnd(2)]))
+			elseif g.phase == "toss" or g.phase == "rethrow" then
 				local d = g.defender
 				local y = d == "B" and 4.6 + rnd(30) / 10 or 0.4 + rnd(30) / 10
 				g:toss { kingToppled = rnd(25) == 0, rest = { x = rnd(56) / 10 - 2.8, y = y, standing = false, angle = rnd(31) / 10 }, moved = {} }
