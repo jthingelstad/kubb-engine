@@ -143,6 +143,36 @@ test("seats: each side's client throws its own baton, either order, the same ver
 	expect.eq(ra.recording.result.text, rb.recording.result.text)
 end)
 
+-- (4.1.5) The first baton is in and its thrower waits. A session put back from the snapshot
+-- showed them the pitch from the far end: it was set up for the side that still owed one.
+test("restored while the other side's baton is awaited, the pitch stays as its thrower saw it", function()
+	for _, side in ipairs { "A", "B" } do
+		local start = newMatch { seed = 21 }:snapshot()
+		for _, control in ipairs { { sides = { side } }, { sides = { side }, togo = { side } } } do
+			local live = session.restore(start, control)
+			live:apply(personBaton(live, side, 31))
+			local snap = live:snapshot()
+			local back = session.restore(json.decode(json.encode(snap)), control)
+			local later = session.restore(json.decode(json.encode(snap)))
+			later:setControl(control)
+			for _, r in ipairs { back, later } do
+				expect.eq(r:need().setup, nil)
+				expect.eq(r.frameSide, side)
+				expect.eq(r:canAim(), false)
+				expect.eq(r:snapshot(), snap, "nothing of it is kept")
+				local v, w = r:view(), live:view()
+				expect.eq(json.encode(v.items), json.encode(w.items))
+				expect.eq(json.encode(v.camera), json.encode(w.camera))
+			end
+		end
+	end
+	-- a watcher controls neither side, and one device for both still owes the other's
+	local s = newMatch { seed = 21 }
+	s:apply(personBaton(s, "A", 31))
+	expect.eq(session.restore(s:snapshot(), { sides = {} }):need().setup, nil)
+	expect.eq(session.restore(s:snapshot()):need().setup.side, "B")
+end)
+
 test("a decided match replays from its start", function()
 	local s = newMatch { seed = 40 }
 	local start = s:snapshot()
