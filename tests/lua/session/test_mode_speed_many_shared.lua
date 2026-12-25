@@ -254,6 +254,16 @@ test("a replay's document is the shared pitch's, with its computers", function()
 	expect.truthy(d, tostring(why))
 	expect.eq(json.encode(d.match.players), json.encode(doc.match.players))
 	expect.eq(d.variantOptions.level, "pro")
+	expect.eq(json.encode(d.match.setup), json.encode(setup))
+	-- with other member ids than the racers' keys
+	rep = tw.web.replay.new { setup = setup, h0 = doc.match.hash, log = log, names = "check",
+		document = { ids = { A = { "other" }, C = { "third" } }, host = "other" } }
+	rep:finish()
+	local e, no = rep:document()
+	expect.truthy(e, tostring(no))
+	expect.eq(json.encode(e.teams), '{"A":["other","third"],"B":["m2"]}')
+	expect.eq(e.match.players.A[1].id, "other"); expect.eq(e.match.host, "other")
+	expect.eq(json.encode(e.match.setup), json.encode(setup))
 	expect.truthy(tw.web.namecheck.document(json.decode(json.encode(d)), MEMBERS).allowed)
 end)
 
