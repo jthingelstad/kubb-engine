@@ -68,6 +68,7 @@ local function install(session, Session, shared)
 		-- (1.5.0) a blind round's baton held for its seal and the reveals this client made:
 		-- this client's only, never in the snapshot, gone with the round
 		self.togoHeld, self.togoReveals = nil, {}
+		self.togoShown = nil -- the side whose view ts holds (togoWait)
 		self:togoPrepare()
 	end
 
@@ -89,6 +90,7 @@ local function install(session, Session, shared)
 		self.togoAt = side
 		if not side then
 			self.setup = nil
+			self:togoWait()
 			return
 		end
 		local setup = cmatch.togoSetup(self.m, side)
@@ -97,7 +99,7 @@ local function install(session, Session, shared)
 		ts.throwLevel = setup.thrower.throw
 		ts.kingGuard = nil -- a baton to go is thrown at the king
 		throw.prepare(ts, setup)
-		self.frameSide = side
+		self.frameSide, self.togoShown = side, side
 		ts.level = setup.thrower.level
 		ts.watching, ts.scripted = false, false
 		-- no wind: the two batons are judged against each other, thrown on two worlds
@@ -109,6 +111,22 @@ local function install(session, Session, shared)
 		throw.setTarget(ts, kx, ky, false)
 		self.rail = { r1 = "TO GO" }
 		ts.railName = self:railName(setup)
+	end
+
+	-- This client's baton is in and the other side's is not: the pitch stays as its thrower saw
+	-- it. A live session has it so; one restored meanwhile (4.1.5) was set up for the other side
+	-- before it knew which this client controls, or for neither. Display only.
+	function Session:togoWait()
+		local only, own = self.control.togo, nil
+		for _, s2 in ipairs { "A", "B" } do
+			if self.control[s2] and (not only or only[s2]) and not self:togoCpu(s2) then
+				if own then return end
+				own = s2
+			end
+		end
+		if not own or self.togoShown == own then return end
+		self.togoShown, self.frameSide = own, own
+		throw.prepare(self.ts, cmatch.togoSetup(self.m, own))
 	end
 
 	-- The computer's baton to go for `side` in this round: an action as a person's, made by

@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.5 (2026-12-25)
+
+- **Throws** as 4.1.4. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.1.x only, as 4.1.4.
+- **For clients** nothing beyond the sync.
+
+**A session restored while the other side's baton for first is awaited shows the pitch as its thrower saw
+it.** It was set up for the side that still owed a baton, or for none, so with `setView` the thrower's own
+pitch came turned: the far end, and sky. `restore` with a control, and `setControl`, now set the view up from
+the one side this client plays (`Session:togoWait`). Display only: no snapshot, hash or action changes, and a
+session that was never restored shows what it did.
+
 ## 4.1.4 (2026-12-25)
 
 - **Throws** as 4.1.3. No golden hash moves, of Kubb or of any mode.

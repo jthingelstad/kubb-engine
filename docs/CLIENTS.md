@@ -39,10 +39,10 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.4)
+## Taking the newest release (v4.1.5)
 
-App 4.0 uses [v4.1.4](https://github.com/jthingelstad/kubb-engine/tree/v4.1.4)
-for new games. Read [4.1.4](#414), [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
+App 4.0 uses [v4.1.5](https://github.com/jthingelstad/kubb-engine/tree/v4.1.5)
+for new games. Read [4.1.5](#415), [4.1.4](#414), [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
 shipping app 3.3 should follow [the 3.x instructions](#taking-v334-on-the-3x-line).
 
 ### Taking v3.3.4 on the 3.x line
@@ -55,6 +55,12 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.5
+
+Nothing to change beyond the sync. A session restored after this client's baton for first, while the other
+side's is awaited, shows the pitch from its own end. It needs its control (`restore`'s second argument, or
+`setControl`), as every client gives it.
 
 ## 4.1.4
 
