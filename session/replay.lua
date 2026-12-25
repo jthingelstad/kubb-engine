@@ -289,7 +289,7 @@ end
 -- "The full match"), built by the pitch's own reducers: the teams joined, the options set, START
 -- with the first snapshot, then (in step) every action committed with the snapshot and
 -- hash after it, over on the one that ends the match. new's `document` = true or { ids =
--- { A = { ... }, B = { ... } }, host }: the members' ids in throwing order (default each
+-- { A = { ... }, B = { ... } }, host } (a race of lanes: A to H): the members' ids in throwing order (default each
 -- player's key, else the side and number, "A1") and the host (default the first person).
 function startDoc(r, o)
 	o = type(o) == "table" and o or {}
@@ -375,9 +375,17 @@ function startDoc(r, o)
 		end
 	end
 	if not host then return nil, "a match with no person has no room" end
+	-- START holds a race's racers to the players' ids. Given other ids (`ids`), it is asked with
+	-- them as the keys, and the document keeps the match's own options, whose hash is h0.
+	local asked = setup
+	if shared then
+		asked = json.decode(json.encode(setup))
+		for i, p in ipairs(asked.variantOptions.players) do p.key = players[lobby.LANES[i]][1].id end
+	end
 	doc = lobby.startMatch(doc, { snap = r.firstSnap, hash = r.firstHash, players = players, cpu = cpu or NULL,
-		host = host, setup = setup, members = members })
+		host = host, setup = asked, members = members })
 	if not doc then return nil, "START refused" end
+	if shared then doc.match.setup = setup end
 	return doc
 end
 
