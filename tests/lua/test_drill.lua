@@ -477,7 +477,7 @@ end)
 
 test("the measured inkast aim inverts steep and folded rest curves in both spin directions", function()
 	local previous = drill.tune
-	expect.eq(previous.measuredAim, nil, "the core uses its original allowances and inverse")
+	expect.eq(previous.measuredAim, nil, "the core uses its original allowances and inverse")  ---@diagnostic disable-line: undefined-field
 	local t = {}
 	for k, v in pairs(previous) do t[k] = v end
 	local measured = { slideR = { 1, 2, 3, 4 }, slideSpins = { 0, 22 }, slideLofts = { 26, 47 } }
