@@ -307,8 +307,36 @@ function startDoc(r, o)
 	local doc = opts.variant and lobby.setPitch(nil, { variant = opts.variant, scene = opts.scene }) or nil
 	if opts.game then doc = lobby.setOptions(doc, { game = opts.game }) or doc end
 	if opts.variantOptions then doc = lobby.setOptions(doc, { variantOptions = opts.variantOptions }) or doc end
+	local shared = opts.variant and tw.modes.get(opts.variant, opts.game).pitch
+	if shared then
+		-- (4.1.4) a race of lanes: its people joined as they came, A first, and the lineup the
+		-- pitch makes of them is this race's
+		local level, k = nil, 0
+		for i, p in ipairs(r.s.seats) do
+			if p.cpu then level = level or p.level
+			else
+				k = k + 1
+				local L, side = lobby.LANES[i], k % 2 == 1 and "A" or "B"
+				local id = (ids[L] and ids[L][1]) or p.key or (L .. "1")
+				if type(id) ~= "string" then return nil, "a member id is a string" end
+				members[k] = { id = id, me = { name = p.name, level = p.level, engine = tw.engine.version, features = lobby.features() } }
+				doc = lobby.joinTeam(doc, id, side)
+				if not doc then return nil, "member " .. id .. " cannot join side " .. side end
+			end
+		end
+		if level then doc = lobby.setOptions(doc, { variantOptions = { level = level } }) or doc end
+		local lu = lobby.lineup(doc, members)
+		for i, L in ipairs(lobby.LANES) do
+			local p, q = r.s.seats[i], lu and lu.players[L] and lu.players[L][1]
+			if (p == nil) ~= (q == nil) or p and (p.name ~= q.name or (p.cpu == true) ~= (q.cpu == true)
+				or p.cpu and p.level ~= q.level) then
+				return nil, "not a race a shared pitch starts"
+			end
+		end
+		players = lu.players
+	end
 	for _, side in ipairs { "A", "B" } do
-		if side ~= cpu then
+		if side ~= cpu and not shared then
 			for i, p in ipairs(opts.teams[side].players) do
 				if p.cpu then
 					-- a computer player in a team (0.17.0): a computer seat, by the host's
@@ -342,7 +370,7 @@ function startDoc(r, o)
 	doc = lobby.setOptions(doc, options) or doc
 	local host = o.host
 	if not host then
-		for _, side in ipairs { "A", "B" } do
+		for _, side in ipairs { "A", "B" } do -- (a race's lane A is a person's)
 			for _, p in ipairs(players[side]) do if not host and not p.cpu then host = p.id end end
 		end
 	end

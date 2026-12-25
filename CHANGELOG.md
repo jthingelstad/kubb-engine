@@ -17,6 +17,24 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.4 (2026-12-25)
+
+- **Throws** as 4.1.3. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.1.x only. Kubb 99 on a shared pitch needs 4.1.4 on every device.
+- **For clients** Kubb 99 can be played on a shared pitch. See [docs/CLIENTS.md](docs/CLIENTS.md#414).
+
+**Kubb 99 on a shared pitch, for one to eight people.** The race always took eight lanes; the pitch
+seated one a side. Its lobby now holds up to four people a side. At START they take lanes A, B, C,
+... in the order they came and computers fill the rest to eight, at a level the host picks. The match's
+players are then by lane, `A` to `H`, and the calls that say who acts answer by lane. Its rules are as
+they were (4), and King Race and every other game are unchanged.
+
+On a pitch the host may also put out a person who has gone (`leave`), so nobody waits ten minutes for
+them and nobody wins by being away. The pitch server judges who has gone.
+
+A replay made from a race's options, not its first snapshot, now passes the names check when the race
+lists its own racers. Renaming a race's start also renames the two sides that carry the first racers' names.
+
 ## 4.1.3 (2026-12-25)
 
 - **Throws** as 4.1.2. No Kubb hash moves. Baseball Kubb has new rules (rev 4) and a new golden game.

@@ -39,10 +39,10 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.3)
+## Taking the newest release (v4.1.4)
 
-App 4.0 uses [v4.1.3](https://github.com/jthingelstad/kubb-engine/tree/v4.1.3)
-for new games. Read [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
+App 4.0 uses [v4.1.4](https://github.com/jthingelstad/kubb-engine/tree/v4.1.4)
+for new games. Read [4.1.4](#414), [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
 shipping app 3.3 should follow [the 3.x instructions](#taking-v334-on-the-3x-line).
 
 ### Taking v3.3.4 on the 3.x line
@@ -55,6 +55,50 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.4
+
+For a client that offers Kubb 99 (`speed`, game `many`) on a shared pitch. Nothing else changes.
+
+- **Must: announce `pitch.memberFeatures`** whole, as ever. It has two more: `variant:speed:2:many:pitch`,
+  which START of a shared Kubb 99 needs of every player but the host, and `variant:speed:2:level`.
+- **Must: read a match's players by lane.** `lineup`, `startCheck`, `startMatch` and `doc.match.players` have
+  the keys `A` to `H` for this game, one player in each, always all eight. King Race and the rest keep `A`
+  and `B`. A `winner` may be any lane.
+- **The lobby.** `setPitch { variant: "speed" }`, then `setOptions { game: "many" }`. `joinTeam` still names a
+  side and takes four on each: put a person on the side with fewer, A when level. Nobody needs to be shown
+  sides: `lineup` gives the eight places in order. `addComputer` does nothing here, as computers come by themselves.
+- **The computers' level** is `setOptions { variantOptions: { level } }`: `beginner` (the default, never in the
+  document), `club` or `pro`. `modes` lists it in the game's `pitch.options`, not in its `options`, since a game
+  at Home does not have it.
+- **START.** Pass `doc` to `startCheck` and show its `text`. Pass `matchOptions` whole to `new`, and as the
+  match's `setup`. The racers are its `variantOptions.players`, in lane order.
+- **Playing.** Pass `setControl` what `controlFor` gives with `me`, the member's id. `controlFor` lists a member's own
+  lane, the host's too. `playingSide` gives the lane (`sideOf` is the lobby's side). Nobody
+  throws for a person who is away. The host throws for the computers, and the next host does when that one goes.
+- **Someone who has gone** (the pitch server says when: 30 seconds) is put out by the host's client:
+  `{ type: "variant", act: "leave", lane, t }`, with `t` = `max(0, need().variant.lanes[lane].clock)`. `applyFrom`
+  takes it from the host as from the person; `out` is then `"left"`. Use that `t`, not the time now, which is
+  refused when every other lane is out. Without it a person who is away holds the race to its limit.
+
+The document in the lobby, three people and Club computers:
+
+```json
+{ "v": 1, "variant": "speed", "game": "many", "variantOptions": { "level": "club" },
+  "teams": { "A": ["m1", "m3"], "B": ["m2"] }, "started": false, "n": 0, "match": null, "open": false,
+  "options": { "surface": "grass", "opening": "2-4-6", "raising": "hand", "wind": "off", "set": "classic" } }
+```
+
+Its `lineup` (lanes E, F and G are as D and H):
+
+```json
+{ "cpu": null, "players": {
+  "A": [{ "id": "m1", "name": "Alex" }], "B": [{ "id": "m2", "name": "Sam" }], "C": [{ "id": "m3", "name": "Kim" }],
+  "D": [{ "id": "cpu:1", "name": "Club Bot", "level": "club", "cpu": true }],
+  "H": [{ "id": "cpu:5", "name": "Club Bot 5", "level": "club", "cpu": true }] } }
+```
+
+`doc.match.players` after START is the same `players`.
 
 ## 4.1.3
 
