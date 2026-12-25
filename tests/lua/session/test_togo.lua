@@ -5,6 +5,7 @@ import "session/session"
 import "session/json"
 import "session/check"
 import "session/replay"
+import "session/api"
 import "core/autothrow"
 import "core/togo"
 tw.web.session.useTune("pointer")
@@ -171,6 +172,42 @@ test("restored while the other side's baton is awaited, the pitch stays as its t
 	s:apply(personBaton(s, "A", 31))
 	expect.eq(session.restore(s:snapshot(), { sides = {} }):need().setup, nil)
 	expect.eq(session.restore(s:snapshot()):need().setup.side, "B")
+end)
+
+-- (4.1.6) The same as a client on a pitch does it: seats.controlFor leaves `togo` empty once its
+-- baton is in, a host's `sides` names both, and setView says whose end the pitch is shown from,
+-- before the restore or after it.
+test("restored on a pitch while the other side's baton is awaited: the view is this player's own", function()
+	local api = tw.web.api
+	local function call(method, a)
+		local r = json.decode(api.call(method, a and json.encode(a) or nil))
+		assert(not r.error, r.error)
+		return r
+	end
+	for _, side in ipairs { "A", "B" } do
+		for _, sides in ipairs { { side }, { "A", "B" } } do
+			call("setView", { side = side })
+			call("new", { mode = "match", seed = 21, start = START, togo = true })
+			call("setControl", { sides = sides, cpu = #sides == 2, togo = { side } })
+			local s = newMatch { seed = 21 }
+			expect.truthy(call("apply", personBaton(s, side, 31)).ok)
+			call("setControl", { sides = sides, cpu = #sides == 2, togo = {} })
+			local live, snap = call("view"), call("snapshot")
+			expect.eq(live.camera.kind, nil, "the thrower's own camera")
+			for _, first in ipairs { "view", "control" } do
+				call("setView", {})
+				if first == "view" then call("setView", { side = side }) end
+				call("restore", snap)
+				call("setControl", { sides = sides, cpu = #sides == 2, togo = {} })
+				call("setView", { side = side })
+				local back = call("view")
+				expect.eq(json.encode(back.camera), json.encode(live.camera), side .. ", " .. #sides .. " sides, " .. first .. " first")
+				expect.eq(json.encode(back.items), json.encode(live.items))
+				expect.eq(json.encode(call("snapshot")), json.encode(snap))
+			end
+		end
+	end
+	call("setView", {})
 end)
 
 test("a decided match replays from its start", function()

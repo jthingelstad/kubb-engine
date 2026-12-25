@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.6 (2026-12-25)
+
+- **Throws** as 4.1.5. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.1.x only, as 4.1.5.
+- **For clients** nothing beyond the sync. Take this one, not 4.1.5.
+
+**The view while the other side's baton for first is awaited is the player's own on a pitch too.** 4.1.5 told
+whose view it was from `control.togo`, which `seats.controlFor` leaves empty once the baton is in, and a host
+controls both sides: on a pitch its fix did nothing. The side is now the one `setView` shows the pitch from,
+else the only one controlled, and a `setView` that comes after the restore is followed. Display only.
+
 ## 4.1.5 (2026-12-25)
 
 - **Throws** as 4.1.4. No golden hash moves, of Kubb or of any mode.

@@ -115,16 +115,14 @@ local function install(session, Session, shared)
 
 	-- This client's baton is in and the other side's is not: the pitch stays as its thrower saw
 	-- it. A live session has it so; one restored meanwhile (4.1.5) was set up for the other side
-	-- before it knew which this client controls, or for neither. Display only.
+	-- before it knew which this client plays, or for neither. That is the side it shows the
+	-- pitch from (setView) (4.1.6), else the only one it controls: a host controls both, and
+	-- control.togo names nobody whose baton is in. Display only.
 	function Session:togoWait()
-		local only, own = self.control.togo, nil
-		for _, s2 in ipairs { "A", "B" } do
-			if self.control[s2] and (not only or only[s2]) and not self:togoCpu(s2) then
-				if own then return end
-				own = s2
-			end
-		end
-		if not own or self.togoShown == own then return end
+		if self.phase ~= "togo" or self.togoAt then return end
+		local own = session.viewSide
+		if not own and self.control.A ~= self.control.B then own = self.control.A and "A" or "B" end
+		if not own or not self.control[own] or self:togoCpu(own) or self.togoShown == own then return end
 		self.togoShown, self.frameSide = own, own
 		throw.prepare(self.ts, cmatch.togoSetup(self.m, own))
 	end
