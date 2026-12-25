@@ -338,7 +338,18 @@ a replay then holds each throw closer:
 - a computer's `to` is the rival the seed gives. The person's throw is in the log from its release
   and in the race only once its world is worked out, so a person who is out may be counted as in.
 
-Never pass it for a pitch: its log is in the order the pitch had the throws, and a slow line or
+**A person away on a pitch (4.1.4).** Rules 4 put nobody out for being away. Kubbs land only after a
+lane's own baton, so one that never throws never cracks. It loses to any lane still in at the limit, where
+the kubbs waiting count. But the rivals run out before then: with one computer left beside it nobody attacks
+that computer, so the race goes on to the limit. And if every other lane goes out first, the lane that
+was away is the last one in and wins (`_decide`).
+
+So on a pitch the host may send a person's `leave` (4.1.4, `raceSender`), and only that. The engine does
+not ask who is connected, since clients could disagree: the pitch server does. The rules are as they were.
+A `leave` after every other lane was out would still win (the later out ranks first), so the host's is
+refused then: it is sent at the lane's own `clock`.
+
+Never pass `oneDevice` for a pitch: its log is in the order the pitch had the throws, and a slow line or
 a host back from a pause is honestly behind.
 
 Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 540 measured games; 4.0.8's
@@ -370,8 +381,8 @@ that asks the definition and names no mode:
   4.0.4 as JavaScript writes 22.0 as 22, a person's throw is held to the dial in its lane).
 - `trust.rebuild`: the turn guard reads `s.m` only when there is one.
 - Still to do: `api.showAt` passing `a.lane`, so a client plays another lane's throw back
-  (the race's `showAt(t, lane)` takes it), and `pitch/seats.controlFor` giving a race the lanes
-  of this member's seats (a 1v1's lanes are its sides, so `sides` works today).
+  (the race's `showAt(t, lane)` takes it). `pitch/seats.controlFor` gives a race of more than two the
+  member's own lane since 4.1.4 (a 1v1's lanes are its sides).
 
 ## The calls a client makes
 

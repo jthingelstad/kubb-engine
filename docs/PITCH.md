@@ -253,7 +253,7 @@ replay. The web's highlight reels check a share this way (its `backend/reels/che
 
 - **lineup** `{ players: { A: [{ id, name, level, cpu?, throw? }], B: [...] }, cpu: "A" | "B" | null }`:
   a computer seat is in its place as `{ id: seatId, name, level, cpu: true }`; a person's
-  `throw` is there when it is `easy` or `hard`
+  `throw` is there when it is `easy` or `hard`. By lane, `A` to `H`, in "A pitch of lanes"
 - **members** the pitch's members in joined order: `[{ id, connected, me }]`, where `me`
   is what the member told the pitch about themselves: `{ name, level, engine, throw? }`. `engine`
   is the member's engine version (`engineVersion`); `throw` their throw level. Other member fields (the server's
@@ -275,7 +275,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | Call           | Fields                                                         | Value                                                                                                                                                                                                                           |
 | -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lobbyOf`      | `doc`                                                          | The document as it stands, cleaned (teams to strings, options to known values, `n` to an integer, `match` to an object or null), or a fresh lobby. Unknown top-level keys are kept.                                             |
-| `sideOf`       | `doc, id`                                                      | `"A"`, `"B"` or null (watching).                                                                                                                                                                                                |
+| `sideOf`       | `doc, id`                                                      | `"A"`, `"B"` or null (watching). In a match of lanes `playingSide` gives the lane.                                                                                                                                                                                                |
 | `joinTeam`     | `doc, id, side`                                                | Put `id` on `side` (`"A"`, `"B"`), or take them off both (`side: null`: sit out). Nothing while a match runs, for another side, when already there, or when the side holds six.                                                 |
 | `setOptions`   | `doc, options`                                                 | The host's game options merged in (unknown values ignored); `computer` and `togo` go to `settings`. With a scene named in the document the surface and the set are held to the scene's (difference 10). Since 3.0 a `scene` here is ignored: the scene is the pitch's (`setPitch`). Nothing while a match runs or when nothing changes. |
 | `setAccess`    | `doc, open`                                                    | Open (listed) or invite only. Nothing when unchanged. Since 3.0 no client sends it (who can join is the pitch's, `setPitch`); it stays for a 2.0 host's switch, which the pitch server takes on 1.13. |
@@ -303,7 +303,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `engineFor`    | `doc, members, host, me, carries`                              | The engine the next match runs on (below): `{ engine, missing: [ids], unknown: [ids] }`, `engine` null when none is carried by all. `me` (a member id) and `carries` (what `me` carries) are optional.            |
 | `carried`      | `me`                                                           | The major.minors a member's presence (`me`) says it carries, newest first.                                                                                                                                         |
 | `announce`     | `carries, engine`                                              | The presence fields a client carrying several engines sends while the pitch's engine is `engine`: `{ engine: "<engine>+engines", engines: [...], features: [...] }`. `features` (`"botNames"` since 3.0.3, `"togoRetract"`, `"togoForfeit"` and `"resignNow"` since 4.0.15, and the modes'), what this engine takes beyond its engines, and on this engine's own major.minor `engine` names its whole version (`"3.0.3+engines"`), so a stale `features` left by an older client's rejoin is not believed (`features` counts only while `engine` names 3.0.3 or later).                                                               |
-| `memberFeatures` |                                                              | Since 4.0.0: what this engine's client announces in `me.features`: `"botNames"`, `"togoRetract"`, `"togoForfeit"` and `"resignNow"` (4.0.15), and `"variant:<id>:<rev>"` for each game mode it carries. `announce` sends the same list.                                          |
+| `memberFeatures` |                                                              | Since 4.0.0: what this engine's client announces in `me.features`: `"botNames"`, `"togoRetract"`, `"togoForfeit"` and `"resignNow"` (4.0.15), and `"variant:<id>:<rev>"` for each game mode it carries, with its options, rules numbers and (4.1.4) pitches of lanes. `announce` sends the same list.                                          |
 | `speakAs`      | `members, engine`                                              | The members with `me.engine` set to `engine` for each that carries it, for a host passing them to `engine`'s own `startMatch`.                                                                                     |
 | `compareEngines` | `a, b`                                                       | -1, 0 or 1 as major.minor `a` is older than, equal to or newer than `b`; null when either is not a version.                                                                                                       |
 | `constants`    |                                                                | `DOC_VERSION, TEAM_MAX, SEATS, SIDES, NAME_MAX, LEVELS, OPTION_DEFAULTS, MATCH_OPTIONS, LOG_BUDGET, REPLAY_VERSION`, sync's `CLIENT` and `WITH_BYTES` (4096), `ENGINE` (this engine's major.minor) and `SEAT_LEVELS` (a seat's levels) and `THROW_LEVELS` (a person's throw levels, `easy`, `standard`, `hard`) and `SERIES` (`[3, 5, 7]`, since 1.13.1) and, since 3.0, `PITCH_FIELDS` (`[{ key, at }]`: `scene` at `settings.scene`, `open` at `open`, `name` at `pitchName`, `tag` at `pitchTag` (since 3.0.2), `pin` at null, not in the document) and `GAME_OPTIONS` (`opening, raising, togo, stacking, computer, wind, surface, set`; `stacking` since 3.3.0).                       |
@@ -326,7 +326,7 @@ forward-compatible fallback.
 | `shownActor`  | `need, ctx`     | Who to show as acting: the first who may, `"cpu"`, or null.                                                                                                                                                                                                                                                             |
 | `controlFor`  | `ctx, me, need?`| This client's `setControl` argument: `{ sides, cpu }`, its own team's side, every human side for the host, and the computer for the host. With a `togo` need, also `togo`: the sides whose baton to go `me` throws (`togoActor`).                                                                                                                                                                               |
 | `sameControl` | `a, b`          | Are two controls the same (so `setControl` need not be called again)?                                                                                                                                                                                                                                                   |
-| `playingSide` | `ctx, me`       | The side `me` plays for, or null (watching).                                                                                                                                                                                                                                                                            |
+| `playingSide` | `ctx, me`       | The side `me` plays for (since 4.1.4 their lane, `"A"` to `"H"`, in a race of lanes), or null (watching).                                                                                                                                                                                                                                                                            |
 | `teamIds`     | `ctx, side`     | The side's member ids in throwing order: its people (a computer player is not a member).                                                                                                                                                                                                                           |
 
 **Who computes a computer player's turn.** Exactly one client: the host's, the one
@@ -463,6 +463,32 @@ engine carries. An engine that does not know the key keeps it, as any top-level 
   engine's and does not keep it.
   `startMatch` gives nothing when the setup's mode is not the pitch's. `badges.facts` refuses
   a mode's match, so none counts toward Kubb's badges or records.
+
+### A pitch of lanes
+
+Since 4.1.4. Kubb 99 (`speed`, game `many`) is a race for eight, so its definition has a `pitch`
+(docs/MODES.md): `{ lanes: 8, choices }`, with `seats: 4`.
+
+- **In the lobby** the document is any pitch's: `teams` `{ A, B }`, at most four on each. No computer has a
+  seat there (`addComputer` does nothing, and `lobbyOf` drops one). The computers' level is
+  `variantOptions.level`, absent for Beginner. It stays in the document and is in no match.
+- **`lineup`** gives `players` by lane, `A` to `H`, one player in each and `cpu` null. People in the order
+  A1, B1, A2, B2, ... take the first lanes with no gap. Computers take the rest: ids `"cpu:1"` on, named by
+  their level (`names.botName`). A fifth on a side, or a member listed twice, is given no second place.
+- **`startCheck`** (with `doc`) and `startMatch` take exactly that: any other key, an empty lane, two in one,
+  one id twice, or a computer without a seat's id is `"size"`. Every player but the host must announce
+  `variant:<id>:<rev>:<game>:pitch`, and `variant:<id>:<rev>:level` when the document has a level.
+- **`matchOptions`** lists the racers in `variantOptions.players`, in lane order, each with its `key`.
+- **`match.players`** is by lane, and so is every answer about who acts: `playingSide` gives a lane, and
+  `controlFor` lists a member's own lane alone, the host's too. Nobody stands in for a
+  person who is away: `actorsFor` is empty for their throw. The host still acts for the computers.
+- **Someone away** keeps their lane and has it when they come back. Kubbs sent to them wait, since a kubb
+  lands only after its lane's own baton, and count against them at the time limit.
+- **Someone gone for good** is put out by the host: `{ type: "variant", act: "leave", lane, t }` for a person's
+  lane is taken from the host too in this game, and nothing else of theirs is. The engine does not judge
+  whether they are away; the pitch server does. `t` is `max(0, clock)`, the lane's `clock` in
+  `need().variant.lanes`, when it last acted. A `t` after every other lane was out is
+  refused, since the last lane in is the winner.
 
 ### Calls live play no longer makes
 

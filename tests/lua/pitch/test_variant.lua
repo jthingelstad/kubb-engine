@@ -110,7 +110,7 @@ test("a game's own rules number is announced, needed at START and held by mayPla
 	expect.eq(d2.game, "many")
 	local function start(doc, own)
 		local f = { "botNames", "variant:speed:" .. def.rev }
-		if own then f[3] = rules .. own end
+		if own then f[3], f[4] = rules .. own, "variant:speed:" .. def.rev .. ":many:pitch" end
 		return lobby.startCheck(lobby.lineup(doc, MEMBERS).players, { MEMBERS[1], { id = "m2", me = me("Sam", f) } }, "m1", false, doc)
 	end
 	expect.eq(start(d2, def.rules).ok, true)
