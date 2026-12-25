@@ -5,7 +5,7 @@ name: validate
 # the notation gate, engine.json and the play reference; the session's Lua tests in
 # shards; the Node tests under wasmoon (the strength gate among them) in shards; the golden
 # hashes with the version rule against the base; the physics fuzz gate and the headless
-# games. The last job, `validate`, is the check the main ruleset requires: it fails unless
+# games; the linter. The last job, `validate`, is the check the main ruleset requires: it fails unless
 # every job above passed. Rename them together. A pull request that changes only prose
 # (Markdown outside docs/reference and the code folders) runs none of them and `validate`
 # passes on the `changes` job alone.
@@ -102,6 +102,33 @@ jobs:
       - run: make -j"$(nproc)" --output-sync=target test-lua test-pitch test-node manifest-check refcheck names-check LUA=lua5.4 NODE=node
         env:
           GOLDEN_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
+  # The linter and type checker (make lint, tools/lint.mjs), with lua-language-server's release
+  # build pinned by version and sha256.
+  lint:
+    name: lint
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: install lua-language-server
+        env:
+          VERSION: 3.19.4
+          SHA256: a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/luals.tar.gz" \
+            "https://github.com/LuaLS/lua-language-server/releases/download/$VERSION/lua-language-server-$VERSION-linux-x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/luals.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/luals"
+          tar -xzf "$RUNNER_TEMP/luals.tar.gz" -C "$RUNNER_TEMP/luals"
+      - run: make lint LUA=lua5.4 NODE=node LUA_LS="$RUNNER_TEMP/luals/bin/lua-language-server"
 
   # The session's Lua tests (make test-session), each file a process of its own, the
   # runner's cores at a time; files balanced by measured seconds into the shards (tests/ci/shard.mjs),
@@ -250,7 +277,7 @@ jobs:
   # skipped for that reason. A failed, cancelled or otherwise skipped job fails it.
   validate:
     name: validate
-    needs: [changes, lua, session, wasm, golden, slices-rest, fuzz-games, tools]
+    needs: [changes, lint, lua, session, wasm, golden, slices-rest, fuzz-games, tools]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

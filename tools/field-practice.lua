@@ -1,5 +1,7 @@
 -- Appended only to the offline development session. Each reset uses the
--- normal throw and practice paths, including the meter, replay and rest.
+-- normal throw and practice paths, including the meter, replay and rest. Session, session and
+-- throw are the locals of the file it is appended to.
+---@diagnostic disable: undefined-global
 do
 	local function field(s)
 		if s.kind ~= "practice" or s.ts.drill then return end

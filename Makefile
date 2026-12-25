@@ -3,6 +3,8 @@
 
 LUA  ?= lua5.4
 NODE ?= node
+# only for `make lint`
+LUA_LS ?= lua-language-server
 # pk-kubb-score (for realgames and sync-notation): $PK_KUBB_SCORE, else a sibling checkout.
 PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
@@ -23,6 +25,13 @@ WASM_TESTS = tests/node/*.test.mjs
 test-session:
 	"$(LUA)" tests/lua/run.lua $(SESSION_TESTS)
 	"$(LUA)" tests/lua/run.lua $(DIRECT_TESTS)
+
+# The linter and type checker (tools/lint.mjs; CI's `lint` job): misspelled locals, module
+# functions, settings and methods, and calls with too many arguments. Needs
+# lua-language-server, so it is not part of `make test` (docs/AGENT-REFERENCE.md "The linter").
+.PHONY: lint
+lint:
+	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs
 
 .PHONY: list-session-tests list-node-tests
 list-session-tests:

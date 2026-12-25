@@ -221,7 +221,7 @@ test("meter: easy's bars are standard's (3.1.1) and hard's no wider, at every ra
 	for _, v in ipairs(plan.THROW_LEVELS) do expect.truthy(plan.isThrowLevel(v), v) end
 	expect.eq(plan.isThrowLevel("club"), false, "a computer's level is not a person's")
 	expect.eq(plan.isThrowLevel("kid"), false, "no Kid meter (2.1.1)")
-	expect.eq(plan.meters.kid, nil, "Kid mode went in 2.1.1")
+	expect.eq(plan.meters.kid, nil, "Kid mode went in 2.1.1")  ---@diagnostic disable-line: undefined-field
 	expect.eq(plan.meter("kid"), plan.meters.standard, "a name it does not know is the standard meter")
 	expect.eq(plan.THROW_DEFAULT, "standard")
 end)

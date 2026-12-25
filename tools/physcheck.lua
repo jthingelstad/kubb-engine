@@ -140,7 +140,7 @@ local function deepest(w, awakeOnly, over, pairBar, groundBar)
 		local a = bodies[i]
 		if not a.static then
 			if not awakeOnly or a.awake then
-				local g = groundDepth(a, w)
+				local g = groundDepth(a)
 				if g > gd then gd, gb = g, a end
 				if over and g > groundBar then over.ground[i] = g end
 			end
