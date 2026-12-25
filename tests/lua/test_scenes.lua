@@ -126,7 +126,7 @@ test("grid: still kubb: a shoved kubb falls, a good baton fells a kubb at 8 m", 
 		local d = 8
 		local w = world.new { surface = "grid", stakes = false, pieces = { { id = "k", kind = "kubb", x = 0, y = d } } }
 		local h, fwd, _, _, tip = flight.handAt(d)
-		local aimZ = tw.plan and tw.plan.aimZFor and tw.plan.aimZFor("baton", d) or 0.1
+		local aimZ = tw.plan and tw.plan.aimZFor and tw.plan.aimZFor("baton") or 0.1
 		local speed = flight.speedForCarry(d, math.rad(28 + i), h - aimZ, tw.flight.tune.dragK.baton)
 		world.launchBaton(w, 0, 0, 0, 28 + i, speed, 7, 0, "baton", h, fwd, tip)
 		world.run(w)

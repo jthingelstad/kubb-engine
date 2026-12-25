@@ -20,7 +20,7 @@
 -- which applied that set before 1.7.0, is accepted and changes nothing.
 --   node tools/slicebench.mjs [--reps 3] [--budgets 2,4,8] [--parts physics,session]
 --     [--only "cluster 5m,pile7 struck"] [--matches 2]
-local here = __here
+local here = __here  ---@diagnostic disable-line: undefined-global
 local fmt, max, min, huge = string.format, math.max, math.min, math.huge
 
 local reps, budgets, parts, only, nMatches = 3, { 2, 4, 8 }, { physics = true, session = true }, nil, 2

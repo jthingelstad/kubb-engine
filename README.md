@@ -79,6 +79,8 @@ Needs Lua 5.4 and Node; run `npm ci` once (wasmoon, for the wasm tests).
   `tests/pitch/vectors/`), the notation gate over `tests/fixtures/games/`, its refusal
   cases (`tests/fixtures/bad/`) and record mode's games (`tests/fixtures/record/`), the session under wasmoon, the golden hashes, the
   `engine.json` check, the play reference's check (`make refcheck`) and the names check.
+- `make lint`: the linter and type checker; needs `lua-language-server`
+  (docs/AGENT-REFERENCE.md "The linter").
 - `make golden`: rewrite the golden hashes (only with a minor version bump);
   `make golden-native`: how far desktop Lua agrees with them.
 - `make bundle`: the engine as one JSON file in `build/`.

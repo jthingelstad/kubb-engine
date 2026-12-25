@@ -479,6 +479,6 @@ end)
 test("the shared pitch's tables are not the field's geometry", function()
 	expect.truthy(tw.pitch and tw.pitch.halfWidth, "core/pitch's geometry is tw.pitch")
 	expect.truthy(not rawequal(tw.pitch, tw.shared), "tw.shared is its own table")
-	expect.eq(tw.pitch.lobby, nil)
+	expect.eq(tw.pitch.lobby, nil)  ---@diagnostic disable-line: undefined-field
 	expect.truthy(tw.shared.lobby and tw.shared.api and tw.shared.js, "the modules are on tw.shared")
 end)

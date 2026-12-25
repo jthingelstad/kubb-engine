@@ -1,7 +1,8 @@
 -- Ordinary dial throw in a seeded match. For an inkast, first play the
 -- opening batons the same way. Time only the requested throw and its replay.
 -- A king shot is the opening baton with the marker on the king.
--- node tools/releasecost.mjs [scene] [baton|king|inkast]
+-- node tools/releasecost.mjs [scene] [baton|king|inkast], which sets scene, kind and now.
+---@diagnostic disable: undefined-global
 local session = tw.web.session
 session.useTune("pointer")
 

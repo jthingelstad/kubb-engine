@@ -28,7 +28,7 @@ local function across(spin, pairRoll)
 end
 
 test("a baton rolling in the groove of two lying batons stops from the first step", function()
-	expect.eq(world.tune.pairRollAfter, nil, "no late start (0.18.0's 4 s)")
+	expect.eq(world.tune.pairRollAfter, nil, "no late start (0.18.0's 4 s)")  ---@diagnostic disable-line: undefined-field
 	for _, spin in ipairs { 3, 6 } do
 		local t, rest = across(spin)
 		expect.truthy(rest and t < 1, string.format("spin %d: at rest at %.2f s", spin, t))

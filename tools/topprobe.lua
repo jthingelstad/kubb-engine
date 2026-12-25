@@ -125,7 +125,7 @@ end
 local function pct(a, b) return b > 0 and fmt("%3.0f%%", 100 * a / b) or "  - " end
 
 print(fmt("topprobe: a lone standing kubb, %d throws a cell (%s, pieces %s); aimHeightShare %.2f, baton on a piece: friction %.2f, bounce %.2f",
-	n, SURFACE, piecesMode, plan.tune.aimHeightShare, world.tune.batonMu or world.tune.pairMu, world.tune.batonE or world.tune.pairE))
+	n, SURFACE, piecesMode, plan.tune.aimHeightShare, world.tune.pairMu, world.tune.pairE))
 print(" level     range |  hit | top side | skip | fell | top fell | stood: kept | rose 5cm+ (mean)")
 local tot = {}
 for _, lname in ipairs(levels) do

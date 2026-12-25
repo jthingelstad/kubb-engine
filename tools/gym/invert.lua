@@ -384,7 +384,7 @@ local function emit(o) out:write(json.encode(o), "\n") end
 local function one(s, a, base)
 	s:need()
 	local ts = s.ts
-	local o = { k = base.k, i = base.i, how = a.how, level = throw.levelFor(ts), engine = VERSION }
+	local o = { k = base.k, i = base.i, how = a.how, level = throw.levelFor(ts), engine = tw.engine and tw.engine.version }
 	if type(o.level) == "table" then o.level = nil end
 	if a.how ~= "baton" and a.how ~= "drill" then return end
 	if a.scripted or not a.swing then return end

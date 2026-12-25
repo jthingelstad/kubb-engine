@@ -63,6 +63,8 @@ const ELSEWHERE = {
   gym: 'CI gym jobs (node tools/gym.mjs --quick)',
   recordgames: 'make test-node (the notation gate)',
   pieces: 'a module every run above loads',
+  lint: 'CI lint job (make lint)',
+  types: 'CI lint job (make lint)',
   'gym/human-model.json': 'data, read by the gym',
 };
 

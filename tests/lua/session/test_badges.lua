@@ -153,7 +153,7 @@ test("Win streak: the most wins in a row, oldest first; a loss ends it, an unfin
 	-- a device match counts toward Matches, so toward the streak
 	list = { rec { result = "won", where = "device" }, rec { result = "won" }, rec { result = "won", where = "device" } }
 	expect.eq(byId(badges.count(list)).winStreak.level, "beginner")
-	expect.eq(badges.byId.bestOfFive, nil, "Best of five is retired")
+	expect.eq(badges.byId.bestOfFive, nil, "Best of five is retired")  ---@diagnostic disable-line: undefined-field
 end)
 
 test("bots earn nothing (nor 2.1.0's Kid facts); a device match only Throws and Matches", function()
