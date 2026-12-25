@@ -31,12 +31,13 @@ folders skips the jobs and `validate` passes at once.
 `make lint` (`tools/lint.mjs`, CI's `lint` job) runs `lua-language-server` over the engine, the
 tests and the tools on types `tools/types.lua` makes from the loaded engine, so nothing is annotated by hand.
 It fails on a global nobody defines, a field an engine module does not have (`tw.world.stpe`,
-`plan.tune.aimHieght`), and, in the engine's files, more arguments than an engine function takes and a
-method no file defines. It does not report what it cannot know: a value that may be nil, a field
-of a game's own table. Each run must also find every mistake in `tests/fixtures/lint/planted.lua`.
-A line that reads a missing field on purpose ends in `---@diagnostic disable-line: undefined-field`.
-`node tools/lint.mjs --unused` lists the locals nothing uses. An editor with the Lua language server
-reads the same settings from `.luarc.json`, and the types once `make lint` has run.
+`plan.tune.aimHieght`), a write to a module's setting that the module never reads, and, in the engine's
+files, more arguments than an engine function takes and a method no file defines. It does not report
+what it cannot know: a value that may be nil, a field of a game's own table. Each run must also find
+every mistake in `tests/fixtures/lint/planted.lua`. A line that reads a missing field on purpose ends
+in `---@diagnostic disable-line: undefined-field`. `node tools/lint.mjs --unused` lists the locals
+nothing uses. An editor with the Lua language server reads the same settings from `.luarc.json`,
+and the types once `make lint` has run.
 
 Install the checker with `brew install lua-language-server`. It is not in `make test`, which needs only Lua and
 Node. CI pins its version and sha256 in `validate.yml`.

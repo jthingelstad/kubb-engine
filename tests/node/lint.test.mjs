@@ -2,7 +2,9 @@
 // planted mistakes each `make lint` must report (tests/fixtures/lint/planted.lua).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { codeOnly, moduleNames, onModule, unknownMethods } from '../../tools/lint.mjs';
+import { codeOnly, modulePath, readsSetting, resolver, unknownMethods } from '../../tools/lint.mjs';
+
+const pathOf = (src, field) => modulePath(src, src.lastIndexOf(`.${field}`) + 1, resolver(src, 'tw'));
 
 test('comments and strings are blanked, line by line', () => {
   const src = 'a = "x:y()" -- b:c()\n--[[ d:e()\nf ]] g = [[h:i()]] .. \'j\\\'k:l()\'';
@@ -13,18 +15,29 @@ test('comments and strings are blanked, line by line', () => {
   assert.match(out, /g = /);
 });
 
-test('a local names a module only when set to a plain tw path', () => {
-  const names = moduleNames('local plan, w = tw.plan, tw.world.new {}\nlocal t = tw.plan.tune\nlocal n = 3');
-  assert.deepEqual([...names].sort(), ['plan', 't', 'tw']);
+test('a local names a module when set to a plain path, also through another local', () => {
+  assert.equal(pathOf('x = tw.plan.solve', 'solve'), 'tw.plan.solve');
+  assert.equal(pathOf('local w, plan <const> = tw.world, tw.plan\nplan.solve()', 'solve'), 'tw.plan.solve');
+  assert.equal(pathOf('local plan = tw.plan\nlocal t = plan.tune\nx = t.aim', 'aim'), 'tw.plan.tune.aim');
+  assert.equal(pathOf('local w = tw.world.new {}\nw.step()', 'step'), null);
+  assert.equal(pathOf('local plan = tw.plan\ns.plan.solve()', 'solve'), null);
 });
 
-test('a field is a module\'s only from the start of its path', () => {
-  const names = new Set(['tw', 'plan']);
-  const at = (line) => onModule(line, line.lastIndexOf('.') + 1, names);
-  assert.ok(at('x = tw.plan.solve'));
-  assert.ok(at('plan.solve'));
-  assert.ok(!at('s.plan.solve'));
-  assert.ok(!at('list[1].solve'));
+test('a name reused inside a block is the module again after it', () => {
+  const after = (block) => pathOf(`local plan = tw.plan\n${block}\nplan.solve()`, 'solve');
+  for (const block of ['function f(plan) return plan.a end', 'local f = function(plan)\nif plan then g() end\nend',
+    'for _, plan in ipairs(l) do g(plan.a) end', 'while x do local plan = {} g(plan.a) end', 'do local plan = 1 end',
+    'if x then local plan = {} elseif y then g() else local plan = 2 end', 'repeat local plan = {} until x',
+    'for i = 1, 2 do for _, plan in ipairs(l) do g() end end']) assert.equal(after(block), 'tw.plan.solve', block);
+  assert.equal(after('local plan = {}'), null);
+  assert.equal(pathOf('local plan = tw.plan\nif x then local plan = {} return plan.solve end', 'solve'), null);
+  assert.equal(pathOf('local plan = tw.plan\nif x then g() else local plan = {}\nplan.solve() end', 'solve'), null);
+});
+
+test('a name declared again is no longer the module', () => {
+  assert.equal(pathOf('local t = tw.plan.tune\nfunction f(t) return t.aim end', 'aim'), null);
+  assert.equal(pathOf('local t = tw.plan.tune\nfor _, t in ipairs(l) do t.aim() end', 'aim'), null);
+  assert.equal(pathOf('local t = tw.plan.tune\nlocal t = {}\nt.aim = 1', 'aim'), null);
 });
 
 test('a method nobody defines is found with its line', () => {
@@ -33,4 +46,10 @@ test('a method nobody defines is found with its line', () => {
     'b.lua': 'a:go()\na:stop()\na:rest()\n("x"):format(1)\n-- a:nope()\na:og()',
   });
   assert.deepEqual(found, [{ file: 'b.lua', line: 6, name: 'og' }]);
+});
+
+test('a setting is known when its own module reads it, not when only written or read elsewhere', () => {
+  const sources = { 'core/drill.lua': 'x = t.map\nt.wrote = 1\n-- t.said', 'core/plan.lua': 'x = t.other' };
+  const known = (name) => readsSetting(sources, `tw.drill.tune.${name}`);
+  assert.deepEqual(['map', 'wrote', 'said', 'other'].map(known), [true, false, false, false]);
 });
