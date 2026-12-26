@@ -36,7 +36,8 @@ function fnv(text) {
   return h.toString(16).padStart(8, '0');
 }
 
-// A match (it has seq) or a replay (v and log) keeps an `engine` only in the Lua.
+// A match (it has seq) or a replay (v and log) keeps an `engine` only in the Lua, and
+// matchOptions gives `drillTurns` (4.1.7) for a team of two or more people.
 function normalise(v, found = []) {
   if (Array.isArray(v)) return v.map((x) => normalise(x, found));
   if (v && typeof v === 'object') {
@@ -44,7 +45,7 @@ function normalise(v, found = []) {
     const strip = 'seq' in v || ('v' in v && 'log' in v);
     for (const [k, x] of Object.entries(v)) {
       if (strip && k === 'engine') found.push(x);
-      else out[k] = normalise(x, found);
+      else if (k !== 'drillTurns') out[k] = normalise(x, found);
     }
     return out;
   }

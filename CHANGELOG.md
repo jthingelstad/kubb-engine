@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.7 (2026-12-26)
+
+- **Throws** as 4.1.6. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.1.x, except a match with two or more people on a team: an older 4.1
+  does not know its start (`drillTurns`), so everyone in it needs 4.1.7.
+- **For clients** nothing beyond the sync.
+
+**Teammates take turns drilling.** On a team of two or three people the player listed first threw in every
+turn's kubbs. They now go round the team, turn by turn, as they already did on a team with a computer
+player. `matchOptions` asks for it with `drillTurns` when a team has two or more people, and the start keeps
+it, so a match already played or under way goes on as it was.
+
 ## 4.1.6 (2026-12-25)
 
 - **Throws** as 4.1.5. No golden hash moves, of Kubb or of any mode.
