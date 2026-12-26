@@ -385,7 +385,8 @@ every baton and kubb before the throw, within Rules V4.0 as far as a team's size
   doubles go round the team, and in the opening whoever did not throw opens the team's
   next turn.
 - **The inkast**: one inkaster a turn (first throws and rethrows), by default the turn's
-  first baton thrower (`o.inkaster`).
+  first baton thrower (`o.inkaster`); on a team with a computer player, or in a match with
+  `drillTurns` (4.1.7), each player in turn, turn by turn.
 - **Changes**: `order.change(o, n, pid, thrown)` gives baton n to another player, swapping
   with that player's first later baton, refused (`team`, `cap`, `distinct`, `thrown`) if
   the turn would break a rule; `order.setInkaster(o, pid)`.

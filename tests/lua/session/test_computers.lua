@@ -356,6 +356,30 @@ test("the kubbs go round a team with a computer player; a team of people keeps i
 	expect.eq(pb[q2], nil, "the second player never opens a turn of six")
 end)
 
+test("two people on a team take turns throwing the kubbs in, in a match a pitch starts (4.1.7)", function()
+	local s = new { maxTurns = 12, drillTurns = true, teams = {
+		A = { players = { "Mighty Maple", "Quiet Juniper" } }, B = { players = { "Proud Plum" } } } }
+	playOut(s)
+	local last, n = nil, 0
+	for _, t in ipairs(s.m.game.sheet.turns) do
+		if t.side == "A" and t.inkastOrder[1] then
+			for _, pid in ipairs(t.inkastOrder) do expect.eq(pid, t.inkastOrder[1], "one player a turn") end
+			if last and last.n == t.n - 2 then expect.truthy(last.pid ~= t.inkastOrder[1], "turn and turn about") end
+			last, n = { n = t.n, pid = t.inkastOrder[1] }, n + 1
+		end
+	end
+	expect.truthy(n > 1, "kubbs were thrown in on more than one turn")
+	expect.eq(s.opts.drillTurns, true, "the start says so")
+	-- a pitch asks for it only when people share a team
+	local function asks(a)
+		return tw.shared.lobby.matchOptions({}, { players = { A = a, B = { { id = "p", name = "Proud Plum" } } } }, 1, {}).drillTurns
+	end
+	local maple, juniper = { id = "m", name = "Mighty Maple" }, { id = "j", name = "Quiet Juniper" }
+	expect.eq(asks { maple, juniper }, true, "two people")
+	expect.eq(asks { maple }, nil, "one")
+	expect.eq(asks { maple, { id = "c", name = "Bot", cpu = true } }, nil, "a computer partner takes its turn already")
+end)
+
 test("setup.settled with mixed teams: a team of computers' raises are handed out; a person's team raises by hand", function()
 	local s = new { raising = "hand", maxTurns = 12, teams = {
 		A = { players = { { name = "Mighty Maple" }, { cpu = true, level = "pro" } } },

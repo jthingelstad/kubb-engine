@@ -38,13 +38,14 @@ local function subst(v, doc, engine)
 end
 
 -- Take out what the Lua adds on purpose: a match's (it has seq) or a replay's (v and
--- log) engine. Returns the copy and the engines found.
+-- log) engine, and matchOptions' drillTurns (4.1.7: teammates take turns throwing the
+-- kubbs in). Returns the copy and the engines found.
 local function normalise(v, found)
 	if type(v) ~= "table" or rawequal(v, NULL) then return v end
 	local strip = v.seq ~= nil or (v.v ~= nil and v.log ~= nil)
 	local out = setmetatable({}, getmetatable(v))
 	for k, x in pairs(v) do
-		if strip and k == "engine" then found[#found + 1] = x else out[k] = normalise(x, found) end
+		if strip and k == "engine" then found[#found + 1] = x elseif k ~= "drillTurns" then out[k] = normalise(x, found) end
 	end
 	return out
 end

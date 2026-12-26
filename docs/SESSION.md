@@ -401,7 +401,8 @@ teams: {
   team, one inkaster a turn) decides every throw, so a computer partner takes its share of
   the batons. The kubbs: in a team with a computer player the inkaster goes round the team
   turn by turn (`rotateInk`), so the partner takes its share of them too. A team of people
-  keeps the turn's first baton thrower; with one, two, three or six players and
+  takes turns too in a match started with `drillTurns: true` (4.1.7; `matchOptions` sets it
+  for a team of two or more people); without it, it keeps the turn's first baton thrower; with one, two, three or six players and
   six batons the deal opens every turn with the same player, who so throws every turn's
   kubbs, and a team of people can hand them on with the `thrower` action, which a
   computer cannot take. A person's throw waits for that person; a computer player's is
