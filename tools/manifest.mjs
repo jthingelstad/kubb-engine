@@ -19,7 +19,7 @@ import { root, engineFiles, bundleText } from './bundle.mjs';
 import { listCalls, listModes, tooEarly, withSince, callsRule, baseManifests } from './calls.mjs';
 import { cmpVersion } from '../tests/golden/rule.mjs';
 import { builtFrom as cHash } from './native/built-from.mjs';
-import { builtFrom } from '../native/web/runtime.mjs';
+import { builtFrom, ENGINE } from '../native/web/runtime.mjs';
 
 const manifestPath = path.join(root, 'engine.json');
 const sha = (f) => createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex');
@@ -73,6 +73,7 @@ async function main(mode) {
     if (builtFrom(new WebAssembly.Module(fs.readFileSync(path.join(root, WEB[0])))) !== cHash()) {
       bad.push(`${WEB[0]} was built from other C: run tools/native/web.sh`);
     }
+    if (ENGINE !== m.version) bad.push(`native/web/runtime.mjs says ENGINE ${ENGINE}, engine.json ${m.version}`);
     if (!m.bundle || m.bundle.sha256 !== bundleText().sha256) bad.push('the bundle does not match its hash');
     if (luaVersion() !== m.version) bad.push(`version.lua says ${luaVersion()}, engine.json ${m.version}`);
     if (!/^\d+\.\d+\.\d+$/.test(m.version || '')) bad.push(`version ${m.version} is not major.minor.patch`);

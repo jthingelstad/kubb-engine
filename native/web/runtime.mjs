@@ -2,12 +2,17 @@
 // in C (docs/NATIVE.md "On the web"). A browser, node and a Cloudflare Worker all take it: the
 // caller brings the WebAssembly.Module, however its platform loads one.
 //
-//   const lua = createLua(module, { physics: true });
-//   lua.module('core/world', source);      // each of the engine's modules
-//   lua.run(BOOT);                         // the `import` shim is here: boot(sources)
+//   const lua = createLua(module);
+//   lua.boot(sources);                     // { 'core/world': source, ... }: the engine's modules
 //   lua.call('engineVersion', '');         // kubbCall: text in, text out
 //
+// The C was made from one engine's Lua, ENGINE's: boot gives it to that engine and no other, so a
+// client that carries several runs them all on this one module, the others with their physics in Lua.
+//
 // Lua reads `__kubbClock()` (milliseconds, the caller's clock) and `__kubbSources`.
+
+// The engine this module's C belongs to (tools/manifest.mjs holds it to version.lua).
+export const ENGINE = '4.1.8';
 
 export const BOOT = `
 local imported = {}
@@ -61,7 +66,7 @@ export function createLua(module, { physics = true, clock = () => performance.no
   });
   wasm = instance.exports;
   wasm._initialize();
-  const state = wasm.kubb_new(physics ? 1 : 0);
+  const state = wasm.kubb_new();
   if (!state) throw new LuaError('no memory for Lua');
 
   // Text's place in the module's memory: [pointer, bytes].
@@ -98,6 +103,8 @@ export function createLua(module, { physics = true, clock = () => performance.no
     call: (method, text = '') => answer(enter(wasm.kubb_call, method, text)),
     // The engine from its module map ({ 'core/world': source, ... }).
     boot(sources) {
+      const version = /VERSION\b[^=]*=\s*"([^"]+)"/.exec(sources.version ?? '')?.[1];
+      if (physics && version === ENGINE) wasm.kubb_physics(state);
       for (const [name, source] of Object.entries(sources)) this.module(name, source);
       this.run(BOOT);
     },

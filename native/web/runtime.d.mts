@@ -1,4 +1,5 @@
 // The types of runtime.mjs.
+export const ENGINE: string;
 export const BOOT: string;
 export class LuaError extends Error {}
 export type Lua = {

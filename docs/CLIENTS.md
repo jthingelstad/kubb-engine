@@ -63,8 +63,8 @@ that compiles its own Lua also takes `native/phys*.c` and `.h` (`engine.json` "n
 builds `native/phys.c` with the flags in docs/NATIVE.md, and calls `kubb_physics_open(L)` before the engine
 is loaded. Check `tw.world.native` is true afterwards.
 
-A web client takes `native/web/kubb.wasm` and `runtime.mjs` in place of wasmoon (docs/NATIVE.md "On the web"),
-and gives this engine and no older one its physics in C.
+A web client takes `native/web/kubb.wasm` and `runtime.mjs` in place of wasmoon (docs/NATIVE.md "On the web"), for
+every engine it carries: only this one gets its physics in C, and the older ones play on it as they did.
 
 ## 4.1.7
 
