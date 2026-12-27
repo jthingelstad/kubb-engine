@@ -32,11 +32,23 @@ export class LuaError extends Error {}
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export function createLua(module, { physics = true, clock = () => performance.now(), print = (line) => console.log(line) } = {}) {
+// Started at once: node, a server or a worker.
+export function createLua(module, options) {
+  const { imports, open } = host(options);
+  return open(new WebAssembly.Instance(module, imports));
+}
+
+// The same for a page: a browser may refuse to start a module this size at once (Chrome before 115).
+export async function openLua(module, options) {
+  const { imports, open } = host(options);
+  return open(await WebAssembly.instantiate(module, imports));
+}
+
+function host({ physics = true, clock = () => performance.now(), print = (line) => console.log(line) } = {}) {
   let wasm = null;
   let line = '';
   const view = () => new DataView(wasm.memory.buffer);
-  const instance = new WebAssembly.Instance(module, {
+  const imports = {
     kubb: { clock },
     env: { emscripten_notify_memory_growth() {}, __syscall_dup3: () => -1 },
     wasi_snapshot_preview1: {
@@ -63,8 +75,11 @@ export function createLua(module, { physics = true, clock = () => performance.no
       fd_close: () => 8,
       fd_seek: () => 8,
     },
-  });
-  wasm = instance.exports;
+  };
+  return { imports, open: (instance) => start((wasm = instance.exports), physics) };
+}
+
+function start(wasm, physics) {
   wasm._initialize();
   const state = wasm.kubb_new();
   if (!state) throw new LuaError('no memory for Lua');
