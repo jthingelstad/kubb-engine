@@ -1,0 +1,80 @@
+# The physics in C
+
+The engine is Lua. One part of it, the world's step (`core/world`, `core/collide`, `core/body` and what
+they call), is also there in C, because it is nearly all of what a throw costs. A client that builds the C
+gets the same throws, to the last bit, in about a tenth of the time. A client that does not runs the Lua,
+as before.
+
+## One source
+
+`native/phys_gen.h` is made from the Lua by `tools/native/emit.mjs`: it reads the functions a step reaches,
+works out what each value is, and writes the same arithmetic in the same order in C. So a change to the
+physics is made in the Lua, once:
+
+1. Change `core/*.lua`.
+2. `make native-gen`. It stops, saying where, at Lua it cannot put in C; `tools/native/schema.mjs` names the
+   tables and their fields, so a new field goes there.
+3. `make native-test`, then the checks any physics change needs (AGENTS.md "Versions").
+
+The rest of `native/` is written by hand: `phys.c` carries a world between Lua and C, `phys_base.h` has Lua's
+arithmetic (its floored division, its `nil`), `phys_view.h` and `phys_hand.h` the pitch's material and the
+few functions the emitter does not make. `main.c` is a small Lua for the desk and is not for clients.
+
+## How it is used
+
+The host opens the module before it loads the engine, which leaves it on the global `kubbPhysics`:
+
+```c
+int kubb_physics_open(lua_State *L);   // pushes the module's table too: lua_pop(L, 1)
+```
+
+`core/world` takes it when it is there (`world.native` is then true; set it false to run the Lua).
+`world.run` and `playback.advance` then hand over a whole throw or a slice of one. The world's tables are
+read once, the steps run in C, and what changed is written back. The world's listeners (`onContact`,
+`onGround`) are called as they happen, with the bodies concerned brought up to date first.
+
+The Lua runs a world instead when the C says no (more pieces than its tables hold, a value it does not
+know), when a step is being timed (`world.prof`) or a tool has put its own `world.step` in. Nothing is
+written back in that case, so the Lua starts from the same world. If a throw gets more contacts than the
+tables hold partway, that step is dropped, the world goes back to the last one kept and the Lua carries on
+from there.
+
+A clock given to `playback.advance` is read between steps as before. A clock that looks at the world itself
+sees it only when the slice ends.
+
+## Building it
+
+C11, one file, `native/phys.c`, with the Lua 5.4 headers. The flags matter: they keep every sum as the Lua
+does it.
+
+    -O2 -ffp-contract=off -fno-builtin -fno-strict-aliasing
+
+It calls the maths library the Lua beside it calls, which must be musl's for a match shared between devices
+(docs/DETERMINISM.md).
+
+## What holds it to the Lua
+
+- `make native-check`: the C is what the Lua makes now. In `make test`.
+- `make native-test`: every golden match, a game of Kubb 99 and one of each other mode, played both ways;
+  the hash after every action agrees and no world is refused. Then in three matches every seventh step is
+  taken both ways from the same world and every field compared. The matches are also
+  played by a C built with hardly any room, so that the Lua takes over partway through nearly every throw. In CI.
+- `make golden-check` runs the Lua under wasmoon, the reference, as ever.
+
+## How fast it is
+
+`tools/physbench.lua` times only the physics, over whole seeded games between computer players.
+On an M4 Mac, with the Lua and maths the apps build (2026-12-27), a throw from release to rest:
+
+| Game | Typical, Lua | Typical, C | Slowest in ten, Lua | Slowest in ten, C | Whole game, Lua | Whole game, C |
+|---|---|---|---|---|---|---|
+| Kubb 99, eight players | 8.1 ms | 1.3 ms | 39 ms | 2.6 ms | 4.23 s | 0.37 s |
+| Kubb 99, four players | 8.0 ms | 1.3 ms | 35 ms | 2.4 ms | 2.71 s | 0.24 s |
+| Kubb, two pros | 21.5 ms | 1.4 ms | 68 ms | 4.0 ms | 2.28 s | 0.15 s |
+| Kubb on the beach | 17.4 ms | 1.6 ms | 48 ms | 3.2 ms | 1.06 s | 0.07 s |
+
+The same tool says so for any machine:
+
+    KUBB_RUNTIME=<the folder with CLua and CMusl> tools/native/build.sh
+    build/native/kubblua tools/physbench.lua
+    KUBB_LUA=1 build/native/kubblua tools/physbench.lua

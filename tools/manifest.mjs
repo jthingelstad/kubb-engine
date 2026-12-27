@@ -22,6 +22,8 @@ import { cmpVersion } from '../tests/golden/rule.mjs';
 const manifestPath = path.join(root, 'engine.json');
 const sha = (f) => createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex');
 const hashes = () => Object.fromEntries(engineFiles().map((f) => [f, sha(f)]));
+// The physics in C (docs/NATIVE.md): a client that builds it takes these too.
+const nativeHashes = () => Object.fromEntries(fs.readdirSync(path.join(root, 'native')).filter((f) => /^phys.*\.[ch]$/.test(f)).sort().map((f) => [`native/${f}`, sha(`native/${f}`)]));
 const read = () => JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const luaVersion = () => {
   const m = fs.readFileSync(path.join(root, 'version.lua'), 'utf8').match(/local VERSION <const> = "([^"]+)"/);
@@ -48,6 +50,7 @@ async function main(mode) {
   if (mode === 'write') {
     const m = read();
     m.files = hashes();
+    m.native = nativeHashes();
     m.bundle = { sha256: bundleText().sha256 };
     m.calls = withSince(await listCalls(), m.calls, m.version);
     m.modes = await listModes();
@@ -63,6 +66,7 @@ async function main(mode) {
       if (!(f in want)) bad.push(`${f} is in the engine but not in engine.json`);
       else if (want[f] !== have[f]) bad.push(`${f} does not match its hash`);
     }
+    if (JSON.stringify(m.native) !== JSON.stringify(nativeHashes())) bad.push('native/ does not match its hashes');
     if (!m.bundle || m.bundle.sha256 !== bundleText().sha256) bad.push('the bundle does not match its hash');
     if (luaVersion() !== m.version) bad.push(`version.lua says ${luaVersion()}, engine.json ${m.version}`);
     if (!/^\d+\.\d+\.\d+$/.test(m.version || '')) bad.push(`version ${m.version} is not major.minor.patch`);
