@@ -51,7 +51,7 @@ test("one to eight people take lanes in the order they came, computers the rest"
 		local setup = call("matchOptions", { doc = d, lineup = lu, seed = 7, start = START })
 		expect.eq(#setup.variantOptions.players, 8)
 		expect.eq(setup.variantOptions.players[1].key, "m1")
-		expect.eq(setup.variantRules, 4)
+		expect.eq(setup.variantRules, 5)
 		local s = tw.web.session.newFromSetup(json.decode(json.encode(setup)))
 		local doc = call("startMatch", { doc = d, snap = s:snapshot(), hash = s:hash(), players = lu.players,
 			cpu = lu.cpu, host = "m1", setup = setup, members = ms })

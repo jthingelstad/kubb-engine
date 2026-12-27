@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "4.1.8",
+  "version": "4.2.0",
   "extractedFrom": {
     "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",

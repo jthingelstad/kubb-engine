@@ -73,10 +73,12 @@ local IN_FLIGHT_OK = {
 	aim = true, aimState = true, engineVersion = true, scenes = true, setWide = true, setView = true,
 	setImpacts = true, setClient = true, modes = true, modeFacts = true, recording = true, sheet = true, reasons = true, replayInfo = true,
 	checkStart = true, renameStart = true, snapshotExpand = true,
+	take = true, -- (a served race keeps what comes until the throw is done)
 	new = true, restore = true, restorePractice = true, replayLoad = true,
 }
 -- Refused as an action is ({ ok = false, why, inFlight }), not as an error.
-local IN_FLIGHT_REFUSED = { apply = true, applyFrom = true, cpuPlay = true, togoSeal = true }
+local IN_FLIGHT_REFUSED = { apply = true, applyFrom = true, cpuPlay = true, togoSeal = true,
+	serve = true, serveAct = true, serveGone = true }
 
 local function inFlightWhy()
 	return "a " .. J.method .. " is in flight: advance or finish it first"
@@ -475,6 +477,18 @@ function M.cpuPlay(a)
 	if a.slice ~= nil then return startJob("cpuPlay", function() return s:cpuPlay(a) end, a.slice) end
 	return s:cpuPlay(a)
 end
+-- ---------- a race on a server (4.2.0, modes/speed/served.lua; docs/SESSION.md "A race on a server") ----------
+-- The server's: serve { now, most? }, serveAct { a, from, ctx, now }, serveGone { lane, now }.
+-- An app's: take { a?, lane, state, last?, landing?, nextAt?, events?, reset? }.
+local function onServer(method)
+	return function(a)
+		local s = act()
+		assert(type(a) == "table", method .. ": an object")
+		assert(s[method], method .. ": this match is not a race")
+		return s[method](s, a)
+	end
+end
+M.serve, M.serveAct, M.serveGone, M.take = onServer("serve"), onServer("serveAct"), onServer("serveGone"), onServer("take")
 -- ---------- the bots' emotes (session/banter.lua, 3.2.1; docs/SESSION.md "Banter") ----------
 -- banter {} after an action has been applied (any time: nothing new, nothing back), or
 -- banter { emote = "<id>", side?, now = <ms> } when the person sends one: { emote = {
