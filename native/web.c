@@ -34,9 +34,8 @@ size_t API(kubb_length)(void) { return length; }
 void *API(kubb_room)(size_t n) { return malloc(n ? n : 1); }
 void API(kubb_free)(void *p) { free(p); }
 
-// A Lua state. `physics` opens the C for an engine that takes it (4.1.8 on). No io, os or
-// package: the engine uses none of them.
-lua_State *API(kubb_new)(int physics) {
+// A Lua state. No io, os or package: the engine uses none of them.
+lua_State *API(kubb_new)(void) {
 	static const luaL_Reg LIBS[] = {
 		{ LUA_GNAME, luaopen_base }, { LUA_COLIBNAME, luaopen_coroutine }, { LUA_TABLIBNAME, luaopen_table },
 		{ LUA_STRLIBNAME, luaopen_string }, { LUA_MATHLIBNAME, luaopen_math }, { LUA_UTF8LIBNAME, luaopen_utf8 },
@@ -47,9 +46,10 @@ lua_State *API(kubb_new)(int physics) {
 	lua_register(L, "__kubbClock", l_clock);
 	lua_newtable(L);
 	lua_setglobal(L, "__kubbSources");
-	if (physics) { kubb_physics_open(L); lua_pop(L, 1); }
 	return L;
 }
+// The physics in C, before the engine it belongs to is loaded (runtime.mjs decides which that is).
+void API(kubb_physics)(lua_State *L) { kubb_physics_open(L); lua_pop(L, 1); }
 void API(kubb_close)(lua_State *L) { lua_close(L); }
 // Lua's memory, in bytes.
 double API(kubb_memory)(lua_State *L) { return lua_gc(L, LUA_GCCOUNT) * 1024.0 + lua_gc(L, LUA_GCCOUNTB); }

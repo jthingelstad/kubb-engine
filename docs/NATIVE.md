@@ -58,10 +58,10 @@ It calls the maths library the Lua beside it calls, which must be musl's for a m
 the little JavaScript that drives it: `createLua(module)`, `boot(sources)`, `call(method, text)`. The browser,
 node and a Cloudflare Worker take the same two files; each brings the `WebAssembly.Module` its own way. It
 replaces wasmoon in a client. It needs WebAssembly exceptions (Safari 15.2, Chrome 95, Firefox 100).
-`{ physics: false }` leaves the C out, for an engine before 4.1.8.
 
-The module belongs to the engine beside it: its C was made from that engine's Lua. A client that carries
-two engines gives each its own, or runs the older one's physics in Lua.
+The module's C was made from one engine's Lua, so `boot` gives it to that engine (`ENGINE` in `runtime.mjs`,
+bumped with the version) and no other. A client that carries several engines runs them all on the newest's
+module, the older ones with their physics in Lua. `{ physics: false }` leaves the C out of any.
 
 It is built by hand and kept here, so no client needs a compiler. After a change to `native/`:
 

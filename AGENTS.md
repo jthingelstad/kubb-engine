@@ -77,7 +77,7 @@ part it covers.
   moves without a major.minor above the newest release the base contains (its newest `v*`
   tag; an unreleased minor on `main` may take several pull requests) (`tests/golden/rule.mjs`). A format change an older client cannot read is a major bump; fields that only
   add, inside a match pinned to its major.minor, go with the minor (docs/VERSIONING.md).
-- Bump the version in `version.lua` and `engine.json` together (`make test` checks).
+- Bump the version in `version.lua`, `engine.json` and `native/web/runtime.mjs` together (`make test` checks).
 - The golden corpus is generated under wasmoon only, the reference platform
   (docs/DETERMINISM.md). Stock desktop Lua is for logic tests, never for hashes.
 - A release's notes go in `CHANGELOG.md` at the root, newest first: a `## X.Y.Z (date)`
