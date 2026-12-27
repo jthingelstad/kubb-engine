@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleLua } from '../../tools/bundle.mjs';
-import { createLua } from '../../native/web/runtime.mjs';
+import { openLua } from '../../native/web/runtime.mjs';
 import { goldenShards } from '../golden/golden.mjs';
 import { modeIds, read as readMode, difference } from '../golden/modes.mjs';
 
@@ -18,7 +18,7 @@ const [i, n] = (process.argv.slice(2).find((a) => /^\d+\/\d+$/.test(a)) ?? '1/1'
 const physics = !process.argv.includes('--lua');
 const want = JSON.parse(read('tests/golden/hashes.json')).matches;
 const names = goldenShards(want.map((m) => m.name), n)[i - 1];
-const lua = createLua(module, { physics });
+const lua = await openLua(module, { physics });
 lua.boot({ ...bundleLua(), 'tests/golden/drive': read('tests/golden/drive.lua') });
 lua.run('import "tests/golden/drive"');
 assert.equal(lua.run('return tostring(tw.world.native)'), String(physics));

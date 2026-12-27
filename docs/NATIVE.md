@@ -55,7 +55,7 @@ It calls the maths library the Lua beside it calls, which must be musl's for a m
 ## On the web
 
 `native/web/kubb.wasm` is Lua 5.4 with the C in it, one WebAssembly module, and `native/web/runtime.mjs` is
-the little JavaScript that drives it: `createLua(module)`, `boot(sources)`, `call(method, text)`. The browser,
+the little JavaScript that drives it: `createLua(module)` (`openLua`, a promise, on a page), `boot(sources)`, `call(method, text)`. The browser,
 node and a Cloudflare Worker take the same two files; each brings the `WebAssembly.Module` its own way. It
 replaces wasmoon in a client. It needs WebAssembly exceptions (Safari 15.2, Chrome 95, Firefox 100).
 

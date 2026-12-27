@@ -928,7 +928,7 @@
     "native/phys_hand.h": "1135dbaf5c1fe606f95d8c3355ba7696f75d6eb94214815cf32efc97d9803dbf",
     "native/phys_view.h": "d7d3199b64502ba6653c78aa2795d2df7798eb3f51e3a682d2a34d486c93bd07",
     "native/web/kubb.wasm": "2f87b623457f3fc4912ba5ca4651f4d7c6a1413049b4e8c93390147c859e9e71",
-    "native/web/runtime.d.mts": "8361d3baa5ea342d1b083bd8867399111c62ddbc4f9f164f62808b519a844d0f",
-    "native/web/runtime.mjs": "8772283d6a8619bbbd645046c10b4cebe4fc911a7b5cae8b7f767eb19373b0ea"
+    "native/web/runtime.d.mts": "c06df5aea1e1da6399470e041b5caefd023b342fcefeea53626f596eff4dcffd",
+    "native/web/runtime.mjs": "0aae7cef870d2146303abe0e349c5aac17dc63c6cbd259f8cb68130b2b75230d"
   }
 }

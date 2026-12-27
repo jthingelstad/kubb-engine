@@ -10,8 +10,7 @@ export type Lua = {
   memory(): { lua: number; total: number };
   close(): void;
 };
-export function createLua(
-  module: WebAssembly.Module,
-  options?: { physics?: boolean; clock?: () => number; print?: (line: string) => void },
-): Lua;
+export type Options = { physics?: boolean; clock?: () => number; print?: (line: string) => void };
+export function createLua(module: WebAssembly.Module, options?: Options): Lua;
+export function openLua(module: WebAssembly.Module, options?: Options): Promise<Lua>;
 export function builtFrom(module: WebAssembly.Module): string;
