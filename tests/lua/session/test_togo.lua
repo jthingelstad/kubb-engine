@@ -504,6 +504,19 @@ test("together: who lets the swing go by loses it; nobody good, and both throw a
 	expect.eq(r.recording.result.how, "missed")
 	expect.eq(r.recording.result.A.missed, true)
 	expect.eq(r.recording.projectiles.A, nil)
+	-- shown from A's end, who threw nothing: every piece where the recording has it, A's own side near
+	local report, at = tw.web.throw.reportItems(s.recording, s.recordSource), {}
+	for _, it in ipairs(report) do at[it.id] = it end
+	expect.eq(s.recordSource.side, "A")
+	local still = 0
+	for _, it in ipairs(r.recording.items) do
+		if it.kind == "kubb" then
+			expect.near(at[it.id].y, it.y, 0.05, it.id)
+			expect.near(at[it.id].x, it.x, 0.05, it.id)
+			still = still + 1
+		end
+	end
+	expect.eq(still, 10)
 	expect.eq(s:need().kind, "throw")
 	expect.eq(s.m.game.attacker, "B")
 	expect.truthy(tw.web.namecheck.isTogoText(s.m.game.firstBy))
