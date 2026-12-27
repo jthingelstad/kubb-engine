@@ -33,6 +33,11 @@ test-session:
 lint:
 	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs
 
+# The linters for the JavaScript and Python (CI's `lint` job; docs/AGENT-REFERENCE.md "The linter").
+.PHONY: lint-tools
+lint-tools:
+	tools/lint-tools.sh
+
 .PHONY: list-session-tests list-node-tests
 list-session-tests:
 	@printf '%s\n' $(SESSION_TESTS) $(DIRECT_TESTS)

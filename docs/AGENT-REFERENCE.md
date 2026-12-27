@@ -42,6 +42,12 @@ and the types once `make lint` has run.
 Install the checker with `brew install lua-language-server`. It is not in `make test`, which needs only Lua and
 Node. CI pins its version and sha256 in `validate.yml`.
 
+The JavaScript and Python have `make lint-tools`, in the same CI job: oxlint and ruff, at
+versions pinned in its script, which `npx` and `pipx` fetch on first use. The rules are named in
+`.oxlintrc.json` and `ruff.toml`: names that do not exist, code nothing uses, promises nobody
+waits for, comparisons that cannot be true. No style and no layout. What was there when it
+came is excused by file at the end of each; new code is not.
+
 ## Layout
 
 - `core/`: the rules, physics and notation (the Playdate vendors this part).
