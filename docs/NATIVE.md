@@ -52,13 +52,31 @@ does it.
 It calls the maths library the Lua beside it calls, which must be musl's for a match shared between devices
 (docs/DETERMINISM.md).
 
+## On the web
+
+`native/web/kubb.wasm` is Lua 5.4 with the C in it, one WebAssembly module, and `native/web/runtime.mjs` is
+the little JavaScript that drives it: `createLua(module)`, `boot(sources)`, `call(method, text)`. The browser,
+node and a Cloudflare Worker take the same two files; each brings the `WebAssembly.Module` its own way. It
+replaces wasmoon in a client. It needs WebAssembly exceptions (Safari 15.2, Chrome 95, Firefox 100).
+`{ physics: false }` leaves the C out, for an engine before 4.1.8.
+
+The module belongs to the engine beside it: its C was made from that engine's Lua. A client that carries
+two engines gives each its own, or runs the older one's physics in Lua.
+
+It is built by hand and kept here, so no client needs a compiler. After a change to `native/`:
+
+    KUBB_RUNTIME=<the folder with CLua> tools/native/web.sh && make manifest
+
+`make manifest-check` fails while the module was built from other C.
+
 ## What holds it to the Lua
 
 - `make native-check`: the C is what the Lua makes now. In `make test`.
 - `make native-test`: every golden match, a game of Kubb 99 and one of each other mode, played both ways;
   the hash after every action agrees and no world is refused. Then in three matches every seventh step is
   taken both ways from the same world and every field compared. The matches are also
-  played by a C built with hardly any room, so that the Lua takes over partway through nearly every throw. In CI.
+  played by a C built with hardly any room, so that the Lua takes over partway through nearly every throw. Then
+  `native-web-test`: `kubb.wasm` gives every hash of the golden corpus and of each mode's. In CI, in three jobs.
 - `make golden-check` runs the Lua under wasmoon, the reference, as ever.
 
 ## How fast it is
@@ -93,4 +111,3 @@ V8 keeps the quick first version of a function until it is called again, and the
 both were run with `--no-liftoff --no-wasm-tier-up`. Without them the same Lua takes up to half as long
 again in one build as in another. On a busy machine count instructions (`/usr/bin/time -l`), not time.
 
-No client has this build. The web and the pitch server run wasmoon, which would have to be built with the C in it.

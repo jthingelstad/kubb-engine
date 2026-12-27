@@ -290,7 +290,7 @@ clean:
 # The physics in C (docs/NATIVE.md). `native-gen` makes native/phys_gen.h from core/*.lua;
 # `native-check` fails when it is not what the Lua makes now. `native` builds it for the
 # desktop Lua with the C compiler here, and `native-test` holds it to the Lua, bit for bit.
-.PHONY: native native-gen native-check native-test
+.PHONY: native native-gen native-check native-test native-test-full native-test-tight native-web-test
 CC ?= cc
 NATIVE_PARTS ?= 7
 LUA_INC ?= $(firstword $(wildcard /opt/homebrew/opt/lua@5.4/include/lua5.4 /usr/include/lua5.4 /usr/local/include/lua5.4))
@@ -310,6 +310,13 @@ build/native/kubbphys.so build/native/tight/kubbphys.so: $(NATIVE_SRC)
 	$(CC) -std=gnu11 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-strict-aliasing -Wall -Wno-unused -Wno-parentheses -Wno-unknown-warning-option -Wno-parentheses-equality \
 		-I"$(LUA_INC)" $(NATIVE_ROOM) native/phys.c -o $@ $(NATIVE_LINK)
 
-native-test: native
+native-test: native-test-full native-test-tight native-web-test
+native-test-full: native
 	seq 1 $(NATIVE_PARTS) | LUA_CPATH="$(CURDIR)/build/native/?.so" xargs -P $(NATIVE_PARTS) -I{} "$(LUA)" tests/native/same.lua {}/$(NATIVE_PARTS)
+native-test-tight: native
 	seq 1 $(NATIVE_PARTS) | KUBB_TIGHT=1 LUA_CPATH="$(CURDIR)/build/native/tight/?.so" xargs -P $(NATIVE_PARTS) -I{} "$(LUA)" tests/native/same.lua {}/$(NATIVE_PARTS)
+# What the web and the pitch server run (native/web/kubb.wasm), over every golden match and mode,
+# and a part of them again with its physics in Lua.
+native-web-test:
+	seq 1 $(NATIVE_PARTS) | xargs -P $(NATIVE_PARTS) -I{} "$(NODE)" tests/native/web.mjs {}/$(NATIVE_PARTS)
+	"$(NODE)" tests/native/web.mjs 1/8 --lua

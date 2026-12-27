@@ -27,7 +27,7 @@ release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code 
 **The physics in C.** `native/` holds the world's step in C, made from the Lua by `make native-gen`, so the
 Lua is still the one source. A host that builds it and opens it before the engine loads has whole throws
 run in C, about a tenth of the time, to the same last bit. Without it the engine runs as before: the
-Playdate and stock wasmoon need nothing. How it works, and what holds it to the Lua: docs/NATIVE.md.
+Playdate and stock wasmoon need nothing. `native/web/` has it built for the web and for a server. How it works, and what holds it to the Lua: docs/NATIVE.md.
 
 ## 4.1.7 (2026-12-26)
 
