@@ -157,7 +157,7 @@ until that match's game has a higher version (or the engine a higher major.minor
 
 ## A shared pitch
 
-A pitch is one mode's for life, one a side by default (a race may seat more, above), and invite only. A client announces
+A pitch is one mode's for life, one a side by default (`seats` says otherwise: six for Power Kubb since 4.2.1; a race's are above), and invite only. A client announces
 the modes it plays, with their revisions and any rules number of a game's own, in `me.features`
 (`pitch.memberFeatures`), and START
 is refused in words while a player's differs. docs/PITCH.md "A game mode's pitch" has the rules.
