@@ -253,7 +253,7 @@ replay. The web's highlight reels check a share this way (its `backend/reels/che
 
 - **lineup** `{ players: { A: [{ id, name, level, cpu?, throw? }], B: [...] }, cpu: "A" | "B" | null }`:
   a computer seat is in its place as `{ id: seatId, name, level, cpu: true }`; a person's
-  `throw` is there when it is `easy` or `hard`. By lane, `A` to `H`, in "A pitch of lanes"
+  `throw` is there when it is `easy` or `hard`. By lane, `A` to `L`, in "A pitch of lanes"
 - **members** the pitch's members in joined order: `[{ id, connected, me }]`, where `me`
   is what the member told the pitch about themselves: `{ name, level, engine, throw? }`. `engine`
   is the member's engine version (`engineVersion`); `throw` their throw level. Other member fields (the server's
@@ -281,6 +281,7 @@ Each is `pitch.<name>`; the fields are the argument object's. "nothing" is `valu
 | `setAccess`    | `doc, open`                                                    | Open (listed) or invite only. Nothing when unchanged. Since 3.0 no client sends it (who can join is the pitch's, `setPitch`); it stays for a 2.0 host's switch, which the pitch server takes on 1.13. |
 | `setPitch`     | `doc, pitch`                                                   | Since 3.0: the pitch's fields written, `pitch` `{ scene?, open?, name?, tag? }` (below, "The pitch and the game"; `tag` since 3.0.2). Each taken only when valid; a tag only while the document holds none; nothing when nothing would change. |
 | `pitchOf`      | `doc`                                                          | Since 3.0: `{ scene, open, name, tag, house }` as the document holds them: `scene` as written (none: `"day"`), `name` the `pitchName` when `checkName` takes it (else null), `tag` (since 3.0.2) the `pitchTag` in its one form when it is a tag (else null), `house` a house pitch's level or null. |
+| `setGame`      | `doc, game`                                                    | Since 4.3.0: what is played next, `game` `{ variant?, game?, scene? }` (below, "A game mode's pitch"). Nothing while a match runs, for one this engine does not have, or when nothing would change. |
 | `openListing`  | `doc, members, over`                                           | What the host lists for an open pitch: `{ players, seats, state: "waiting" \| "playing" \| "over" }`, or null while invite only. The pitch server counts players itself; the web sends `seats` and `state`.                     |
 | `pruneTeams`   | `doc, present`                                                 | Forget members no longer on the pitch (`present`: their ids). Between matches only; nothing when nobody went.                                                                                                                   |
 | `lineup`       | `doc, members, engine?, botNames?`                             | Who plays: the teams with each member's cleaned name (`Player n` when none) and level, each computer seat in its place (`cpu: true`), the computer on an empty side; a person's `throw` when their `me.throw` is `easy` or `hard`. Null when nobody is on a team. Since 3.0.3 a seat with no kept name is named by its level ("Club Bot", "Club Bot 2") when every member announces `"botNames"` in `me.features` (or `botNames` is true), else a generated name rolled from its seat number; `"Computer"` when `engine` (the pitch's engine, from `engineFor`) is before 3.0. |
@@ -439,14 +440,20 @@ bots, and wind) are the host's, set before each START. Engine feature `pitchFixe
 
 ### A game mode's pitch
 
-Since 4.0.0 (docs/MODES.md). A pitch is one mode's for life: the top-level `variant`, written
-once by `setPitch { variant }` before anything is played there, and only for a mode this
+Since 4.0.0 (docs/MODES.md). The top-level `variant` is the mode being played there now, absent for Kubb:
+`setPitch { variant }` writes the first, before anything is played there, and only a mode this
 engine carries. An engine that does not know the key keeps it, as any top-level key.
+
+- **Any mode on any pitch** (4.3.0; before, a pitch was one mode's for life, and invite only). `setGame { variant?,
+  game?, scene? }` is the host's, between matches: the mode's id or `"kubb"`, one of its games, one of its scenes.
+  Everyone keeps their seat, and the pitch its name, its tag and who may join. The mode's options start as it
+  has them, a series ends, and a race's lobby drops the bots, as it fills its own lanes. Kubb's own options are
+  kept while another mode is played. An older client on the pitch must be told before the mode is one it lacks:
+  that is the pitch server's to do.
 
 - **What it holds.** The mode's own number of players a side (`seats`), its own scenes
   (`setPitch` takes no other, and a pitch that names none plays the mode's first), and no
-  series, stacking, wind, throw to go option or bots' `computer` option. It is always invite
-  only: `open` reads false, and `setAccess` and `openListing` give nothing.
+  series, stacking, wind, throw to go option or bots' `computer` option.
 - **Options.** `setOptions { variantOptions }` takes the mode's own, whole, checked by the
   mode, and `game` one of its games, for a mode of several (its options then start again).
   An option the mode lists in `modes` (`options`, 4.0.10) is absent from the document at its
@@ -466,18 +473,19 @@ engine carries. An engine that does not know the key keeps it, as any top-level 
 
 ### A pitch of lanes
 
-Since 4.1.4. Kubb 99 (`speed`, game `many`) is a race for eight, so its definition has a `pitch`
-(docs/MODES.md): `{ lanes: 8, choices }`, with `seats: 4`.
+Since 4.1.4. Kubb 99 (`speed`, game `many`) is a race for more than two, so its definition has a `pitch`
+(docs/MODES.md): since 4.3.0 `{ lanes: 12, fill: 8, choices }`, with `seats: 6`. King Race has one too,
+with `fill: 2`. A match has as many lanes as people, and never fewer than `fill`.
 
-- **In the lobby** the document is any pitch's: `teams` `{ A, B }`, at most four on each. No computer has a
+- **In the lobby** the document is any pitch's: `teams` `{ A, B }`, at most six on each. No computer has a
   seat there (`addComputer` does nothing, and `lobbyOf` drops one). The computers' level is
   `variantOptions.level`, absent for Beginner. It stays in the document and is in no match.
-- **`lineup`** gives `players` by lane, `A` to `H`, one player in each and `cpu` null. People in the order
-  A1, B1, A2, B2, ... take the first lanes with no gap. Computers take the rest: ids `"cpu:1"` on, named by
-  their level (`names.botName`). A fifth on a side, or a member listed twice, is given no second place.
-- **`startCheck`** (with `doc`) and `startMatch` take exactly that: any other key, an empty lane, two in one,
+- **`lineup`** gives `players` by lane, `A` to `L`, one player in each and `cpu` null. People in the order
+  A1, B1, A2, B2, ... take the first lanes with no gap. Computers take what is left up to `fill`: ids `"cpu:1"` on, named by
+  their level (`names.botName`). A seventh on a side, or a member listed twice, is given no second place.
+- **`startCheck`** (with `doc`) and `startMatch` take exactly that: any other key, an empty lane, a gap, fewer than `fill`, two in one,
   one id twice, or a computer without a seat's id is `"size"`. Every player but the host must announce
-  `variant:<id>:<rev>:<game>:pitch`, and `variant:<id>:<rev>:level` when the document has a level.
+  `variant:<id>:<rev>:<game>:pitch:12`, and `variant:<id>:<rev>:level` when the document has a level.
 - **`matchOptions`** lists the racers in `variantOptions.players`, in lane order, each with its `key`.
 - **`match.players`** is by lane, and so is every answer about who acts: `playingSide` gives a lane, and
   `controlFor` lists a member's own lane alone, the host's too. Nobody stands in for a

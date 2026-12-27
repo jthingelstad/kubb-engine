@@ -196,3 +196,52 @@ test("baseball: a kubb left standing is placed by its defender, from either end,
 	end
 	expect.truthy(placed.A and placed.B, "both ends placed one")
 end)
+
+-- (4.3.0) Teams of up to six a side, as Kubb's.
+local function team(side, n, cpu)
+	local ps = {}
+	for i = 1, n do
+		ps[i] = { name = side .. " player " .. i, key = not cpu and side .. i or nil, cpu = cpu, level = "pro" }
+	end
+	return { name = "Team " .. side, players = ps }
+end
+
+test("baseball: six a side, seven refused", function()
+	local s = new { cpu = {}, teams = { A = team("A", 6), B = team("B", 6) } }
+	expect.eq(#s.opts.teams.B.players, 6)
+	local ok, why = pcall(new, { cpu = {}, teams = { A = team("A", 7), B = team("B", 1) } })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("a side", 1, true), tostring(why))
+end)
+
+test("baseball: teams play to the end, everyone throwing, and the log plays again", function()
+	local s = new { cpu = {}, togo = true, teams = { A = team("A", 6, true), B = team("B", 2, true) } }
+	local start = s:snapshot()
+	local steps = s:cpuPlay { recordings = false }.steps
+	expect.eq(s:need().kind, "over")
+	local threw, t = {}, session.restore(start)
+	for _, x in ipairs(steps) do
+		if x.a.type == "throw" then
+			local id = t:need().setup.thrower.id
+			threw[id] = (threw[id] or 0) + 1
+		end
+		expect.truthy(t:apply(x.a).ok ~= false)
+		expect.eq(t:hash(), x.h)
+	end
+	local n = 0
+	for _ in pairs(threw) do n = n + 1 end
+	expect.eq(n, 8, "everyone threw")
+end)
+
+test("baseball: a teammate may throw; the other side may not", function()
+	local s = new { cpu = "B", teams = { A = team("A", 3), B = team("B", 1) } }
+	togo(s)
+	if s:need().side == "A" then s:apply { type = "variant", act = "choose", bat = "first" } end
+	s:cpuPlay()
+	expect.eq(s:need().side, "A"); expect.eq(s:need().kind, "throw")
+	local a = scriptedAction(s, tw.autothrow.rng(9), 1)
+	local o = function(from) return { from = from, ctx = { host = "nobody" } } end
+	expect.eq(trust.apply(s, a, o "B1").refused, "sender")
+	local r = trust.apply(s, a, o "A3")
+	expect.truthy(r.ok, tostring(r.why))
+end)

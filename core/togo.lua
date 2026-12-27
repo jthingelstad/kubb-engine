@@ -45,7 +45,7 @@ togo.tune = {
 	-- under a person's at the same spot on the meter of the same standing.
 	markerShort = 1.4,                        -- m: a person's starting circle
 	arc = true,                               -- a person's baton starts on togo.arc()
-	count = 3000,                             -- ms: 3, 2, 1, before both sides swing (4.2.1)
+	count = 3000,                             -- ms: 3, 2, 1, before both sides swing (4.3.0)
 	misses = 3,                               -- the round that neither side swings in which gives A the first turn
 	-- (1.12.0: beginner 1.25 -> 1.8 once its baton took the hand with its tilt apart, whose
 	-- steadier tilt sends its long batons into the king more often)
@@ -96,7 +96,7 @@ function togo.mm(gap)
 	return floor(gap * 1000 + 0.5)
 end
 
--- The verdict for both batons: e = { A = { gap, toppled }, B = { gap, toppled } }. (4.2.1) A side
+-- The verdict for both batons: e = { A = { gap, toppled }, B = { gap, toppled } }. (4.3.0) A side
 -- whose thrower let the swing go by is { missed = true }: it loses to a baton that leaves the
 -- king standing, and with neither side good both throw again.
 function togo.decide(e)

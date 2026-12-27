@@ -581,7 +581,7 @@ local function checkSnapshot(rep, d, from)
 		local prefix, pids = (from == "" and "" or (from .. ".")), {}
 		local laneNames = {}
 		local letters = list(d.race.lanes)
-		-- (4.1.4) the race's lanes are A, B, C, ... to H, and it has no other
+		-- (4.1.4) the race's lanes are A, B, C, ... to L, and it has no other
 		local isLane = {}
 		for i, L in ipairs(letters) do
 			if L ~= lobby.LANES[i] then refuse(rep, prefix .. "race.lanes[" .. (i - 1) .. "]", L, "text", "not a lane") else isLane[L] = true end

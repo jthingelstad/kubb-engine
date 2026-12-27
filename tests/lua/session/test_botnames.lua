@@ -42,9 +42,10 @@ test("core/botnames: the names, and nothing else", function()
 	expect.eq(B.name("pro", 2), "Pro Bot 2")
 	expect.eq(B.name("club", 6), "Club Bot 6")
 	expect.eq(B.name("club", 7), "Club Bot 7", "a race's seventh computer (4.0.8)")
-	expect.eq(B.name("club", 8), nil, "past a race's most")
+	expect.eq(B.name("club", 11), "Club Bot 11", "a race's eleventh (4.3.0)")
+	expect.eq(B.name("club", 12), nil, "past a race's most")
 	expect.eq(B.parse("Beginner Bot 7"), "beginner")
-	expect.eq(B.parse("Beginner Bot 8"), nil)
+	expect.eq(B.parse("Beginner Bot 12"), nil)
 	expect.eq(B.name("club", 0), nil)
 	expect.eq(B.name("club", 1.5), nil)
 	expect.eq(B.name("kid"), nil, "no Kid computer since 2.1.1")
@@ -52,14 +53,14 @@ test("core/botnames: the names, and nothing else", function()
 	expect.eq(B.MAX, tw.speedRace.MAX_LANES - 1, "numbered up to a race's most computers")
 	for i, l in ipairs(B.LEVELS) do expect.eq(lobby.SEAT_LEVELS[i], l, "the seat levels, in order") end
 	local all = B.all()
-	expect.eq(#all, 21)
+	expect.eq(#all, 33)
 	for _, t in ipairs(all) do
 		local level, n = B.parse(t)
 		expect.eq(B.name(level, n), t, t)
 	end
 	for _, bad in ipairs {
-		"Club Bot 1", "club bot", "Club bot", "CLUB BOT", "Club  Bot", " Club Bot", "Club Bot ", "Club Bot 8",
-		"Club Bot 10", "Club Bot 02", "Kid Bot", "Expert Bot", "Bot", "Club", "Club Bots", "Club Robot", "Pro Bot 2!",
+		"Club Bot 1", "club bot", "Club bot", "CLUB BOT", "Club  Bot", " Club Bot", "Club Bot ", "Club Bot 12",
+		"Club Bot 20", "Club Bot 111", "Club Bot 02", "Kid Bot", "Expert Bot", "Bot", "Club", "Club Bots", "Club Robot", "Pro Bot 2!",
 	} do
 		expect.eq(B.parse(bad), nil, bad)
 	end
@@ -72,14 +73,14 @@ test("names.botName, names.botRules, names.valid's bot; a typed name never is on
 	expect.eq(call("names.botName", { level = "pro", n = 3 }).name, "Pro Bot 3")
 	expect.truthy(refused("names.botName", { level = "kid" }))
 	expect.eq(call("names.botName", { level = "club", n = 7 }).name, "Club Bot 7")
-	expect.truthy(refused("names.botName", { level = "club", n = 8 }))
+	expect.truthy(refused("names.botName", { level = "club", n = 12 }))
 	expect.truthy(refused("names.botName", { level = "club", n = 1.5 }))
 	local r = call("names.botRules")
 	expect.eq(r.word, "Bot")
-	expect.eq(r.max, 7)
+	expect.eq(r.max, 11)
 	expect.eq(#r.levels, 3)
 	expect.eq(r.levels[2].word, "Club")
-	expect.eq(#r.names, 21)
+	expect.eq(#r.names, 33)
 	local v = call("names.valid", { kind = "player", text = "Club Bot 2" })
 	expect.eq(v.ok, false, "not a generated name")
 	expect.eq(v.bot, true)

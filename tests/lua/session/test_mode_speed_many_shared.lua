@@ -9,6 +9,7 @@ tw.web.session.useTune("pointer")
 local session, json, trust = tw.web.session, tw.web.json, tw.web.trust
 local lobby, seats = tw.shared.lobby, tw.shared.seats
 local START = { year = 2026, month = 12, day = 25, hour = 12, min = 0 }
+local EIGHT = { table.unpack(lobby.LANES, 1, 8) }
 local NAMES = { m1 = "Alex", m2 = "Sam", m3 = "Kim" }
 
 local MEMBERS = {}
@@ -162,7 +163,7 @@ test("three people and five computers, from the lobby to the end: every client o
 		expect.truthy(f.ok, tostring(f.why or f.step))
 		expect.eq(f.winner, s.race.winner)
 		local places = {}
-		for _, L in ipairs(lobby.LANES) do
+		for _, L in ipairs(EIGHT) do
 			places[f.seats[L].place] = true
 			expect.eq(f.seats[L].cpu, (L > "C") or nil)
 		end
@@ -207,11 +208,11 @@ test("a person who has gone: the host's leave puts them out, and they never win 
 	o.teams = nil
 	local s0 = session.newFromSetup(o)
 	local begin, players = s0:snapshot(), {}
-	for i, L in ipairs(lobby.LANES) do players[L] = { { id = "m" .. i, name = PEOPLE[i] } } end
+	for i, L in ipairs(EIGHT) do players[L] = { { id = "m" .. i, name = PEOPLE[i] } } end
 	ctx.players = players
 	local cs = { session.restore(begin), session.restore(begin), session.restore(begin) }
 	local log = {}
-	for i, L in ipairs(lobby.LANES) do
+	for i, L in ipairs(EIGHT) do
 		if L ~= "C" then log[#log + 1] = both(cs, leave(L, 40000 + i), "m" .. i) end
 	end
 	expect.eq(cs[1].race.phase, "photo"); expect.eq(cs[1].race.leader, "C")
@@ -242,7 +243,7 @@ test("a replay's document is the shared pitch's, with its computers", function()
 	local doc, setup = shared(5)
 	-- (a short log: the computers only let the time run out, which no live check would take)
 	local s, log = session.newFromSetup(json.decode(json.encode(setup))), {}
-	for i, L in ipairs(lobby.LANES) do
+	for i, L in ipairs(EIGHT) do
 		local a = { type = "variant", act = i <= 3 and "leave" or "mark", lane = L, t = i <= 3 and 5000 + i or 600000 }
 		expect.truthy(s:apply(a).ok)
 		log[i] = { a = a, h = s:hash() }
@@ -283,11 +284,11 @@ test("nobody sends another lane's action, and only the host a computer's", funct
 		{ type = "throw", lane = "C", t = 1000, seq = 0 } } do
 		expect.truthy(trust.sender(s, a, "m1", ctx), "nothing else of hers is the host's: " .. a.type)
 	end
-	-- King Race is as it was: no host there says it
+	-- King Race on a pitch is the same (4.3.0)
 	local kr = lobby.joinTeam(lobby.joinTeam(lobby.setPitch(nil, { variant = "speed" }), "m1", "A"), "m2", "B")
 	local lu = lobby.lineup(kr, MEMBERS)
 	local king = session.newFromSetup(json.decode(json.encode(lobby.matchOptions(kr, lu, 5, START))))
-	expect.truthy(trust.sender(king, { type = "variant", act = "leave", lane = "B", t = 1000 }, "m1", { players = lu.players, host = "m1" }))
+	expect.eq(trust.sender(king, { type = "variant", act = "leave", lane = "B", t = 1000 }, "m1", { players = lu.players, host = "m1" }), nil)
 	for _, a in ipairs { { type = "variant", act = "leave", lane = "I", t = 1000 }, { type = "resign", side = "I" },
 		{ type = "throw", lane = "I", t = 1000, seq = 0 }, { type = "variant", act = "leave", lane = 3, t = 1000 },
 		{ type = "variant", act = "leave", lane = "H", t = 1000 } } do

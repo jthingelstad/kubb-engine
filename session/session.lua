@@ -557,7 +557,7 @@ local function matchOptions(o)
 	-- commits to its baton, then reveals it. Kept only with the throw to go on and asked
 	-- for (a shared pitch's host asks), so every other match has the start it always had
 	if out.togo and o.togoBlind == true then out.togoBlind = true end
-	-- (4.2.1) both sides swing at once, after a count (docs/SESSION.md "The throw to go together")
+	-- (4.3.0) both sides swing at once, after a count (docs/SESSION.md "The throw to go together")
 	if out.togo and o.togoTogether == true then out.togoTogether, out.togoBlind = true, nil end
 	return out
 end
@@ -1823,7 +1823,7 @@ function Session:frame(inp)
 		-- the actor runs the action exactly as every other browser will: through JSON
 		action = json.decode(json.encode(action))
 		if togoPhase and self.opts.togoTogether then
-			-- (4.2.1) the action is the client's to send, or with nobody to send it to, to apply: it
+			-- (4.3.0) the action is the client's to send, or with nobody to send it to, to apply: it
 			-- counts once it comes back, so no side sees the other's early
 			self.togoHeld = action
 			out.action = action
