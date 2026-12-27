@@ -48,8 +48,9 @@ test("a clocked slice respects playback's allowance for the next costly step", f
 	local job = S.new("throw", function() return S.rest(pb) end)
 	-- Each step costs 3 ms. A second would take a 4 ms slice to 6 ms.
 	-- Switch to a step budget and then finish the same job in one go.
-	local old = _G.__kubbClock
-	_G.__kubbClock = function() return w.steps * 3 end
+	-- (This clock reads the world as it is stepped, which only the step in Lua shows.)
+	local old, native = _G.__kubbClock, W.native
+	_G.__kubbClock, W.native = function() return w.steps * 3 end, false
 	local ran, err = pcall(function()
 		expect.eq(S.resume(job, { budgetMs = 4 }), false)
 		expect.eq(job.steps, 1)
@@ -61,7 +62,7 @@ test("a clocked slice respects playback's allowance for the next costly step", f
 		expect.eq(job.steps, pb.steps)
 		expect.eq(pb.completion, "rest")
 	end)
-	_G.__kubbClock = old
+	_G.__kubbClock, W.native = old, native
 	if not ran then error(err, 0) end
 end)
 

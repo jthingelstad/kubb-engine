@@ -39,7 +39,7 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.7)
+## Taking the newest release (v4.1.8)
 
 App 4.0 uses [v4.1.7](https://github.com/jthingelstad/kubb-engine/tree/v4.1.7)
 for new games. Read [4.1.7](#417), [4.1.6](#416), [4.1.5](#415), [4.1.4](#414), [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
@@ -55,6 +55,13 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.1.8
+
+Nothing to change beyond the sync, and the engine then runs as 4.1.7 did. To run the physics in C, a client
+that compiles its own Lua also takes `native/phys*.c` and `.h` (`engine.json` "native" has their hashes),
+builds `native/phys.c` with the flags in docs/NATIVE.md, and calls `kubb_physics_open(L)` before the engine
+is loaded. Check `tw.world.native` is true afterwards.
 
 ## 4.1.7
 

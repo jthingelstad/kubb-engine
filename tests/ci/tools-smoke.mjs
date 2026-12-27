@@ -25,6 +25,7 @@ const NODE = process.execPath;
 const RUNS = [
   { name: 'columnprobe', run: [LUA, 'tools/columnprobe.lua', '--only', 'col6-0.002'] },
   { name: 'slicebench', run: [NODE, 'tools/slicebench.mjs', '--reps', '1', '--budgets', '2', '--parts', 'session'] },
+  { name: 'physbench', run: [LUA, 'tools/physbench.lua', 'beach'] },
   { name: 'clusters', run: [LUA, 'tools/clusters.lua', '--n', '1'] },
   { name: 'trustcheck', run: [LUA, 'tools/trustcheck.lua', '--golden', '1', '--matches', '1', '--hands', '1'] },
   { name: 'terrainrest', run: [NODE, 'tools/terrainrest.mjs'] },

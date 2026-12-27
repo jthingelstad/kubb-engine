@@ -48,6 +48,12 @@ versions pinned in its script, which `npx` and `pipx` fetch on first use. The ru
 waits for, comparisons that cannot be true. No style and no layout. What was there when it
 came is excused by file at the end of each; new code is not.
 
+## The physics in C
+
+`make native-check` (in `make test`) fails when `native/phys_gen.h` is not what `core/*.lua` makes now;
+`make native-test` builds it and holds it to the Lua (CI's `physics in C` job runs both);
+`tools/physbench.lua` times it. All in [NATIVE.md](NATIVE.md).
+
 ## Layout
 
 - `core/`: the rules, physics and notation (the Playdate vendors this part).

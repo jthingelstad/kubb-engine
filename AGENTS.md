@@ -40,6 +40,8 @@ part it covers.
 
 - `core/` is pure Lua 5.4. No `playdate.*`, no `CoreLibs`, no browser or iOS APIs
   (`test_harness` fails the build on `playdate`).
+- The physics also runs in C (`native/`, docs/NATIVE.md), made from the Lua: change the Lua, then
+  `make native-gen` and `make native-test`. Never edit `native/phys_gen.h`.
 - No `os.*`, `io.*` or `math.random` in `core/`: times and random seeds are passed in,
   so the same inputs give the same results on every client.
 - A person's plan and measured swing determine the release, including inkasts. A seed

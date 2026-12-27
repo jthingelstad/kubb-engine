@@ -10,7 +10,7 @@ PKSCORE := $(or $(PK_KUBB_SCORE),$(CURDIR)/../pk-kubb-score)
 
 .PHONY: names names-check slices slices-all slicebench tools-smoke test test-lua test-session test-pitch test-node test-wasm golden-check golden golden-core-check golden-core golden-native bundle manifest manifest-check refcheck games realgames batonvalue physfuzz fuzz-check fuzz-grass fuzz-sand fuzz-snow fuzz-core-grass fuzz-core-sand fuzz-core-snow games-rules games-phys games-mixed games-core games-togo gym mjref sync-notation clean
 
-test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check
+test: test-lua test-session test-pitch test-node test-wasm golden-check slices manifest-check refcheck names-check fuzz-check native-check
 
 # The core's tests, then the session's in a Lua state of their own: the session's
 # tests load the pointer tune, which changes the core's swing and autothrow tables.
@@ -286,3 +286,30 @@ sync-notation:
 
 clean:
 	rm -rf build
+
+# The physics in C (docs/NATIVE.md). `native-gen` makes native/phys_gen.h from core/*.lua;
+# `native-check` fails when it is not what the Lua makes now. `native` builds it for the
+# desktop Lua with the C compiler here, and `native-test` holds it to the Lua, bit for bit.
+.PHONY: native native-gen native-check native-test
+CC ?= cc
+NATIVE_PARTS ?= 7
+LUA_INC ?= $(firstword $(wildcard /opt/homebrew/opt/lua@5.4/include/lua5.4 /usr/include/lua5.4 /usr/local/include/lua5.4))
+NATIVE_LINK := $(if $(filter Darwin,$(shell uname)),-bundle -undefined dynamic_lookup,-shared -lm)
+NATIVE_SRC := native/phys.c native/phys_gen.h native/phys_base.h native/phys_hand.h native/phys_view.h
+
+native-gen:
+	"$(NODE)" tools/native/emit.mjs
+
+native-check:
+	"$(NODE)" tools/native/emit.mjs --check
+
+native: build/native/kubbphys.so build/native/tight/kubbphys.so
+build/native/tight/kubbphys.so: NATIVE_ROOM = -DCAP_contacts=12
+build/native/kubbphys.so build/native/tight/kubbphys.so: $(NATIVE_SRC)
+	@mkdir -p $(@D)
+	$(CC) -std=gnu11 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-strict-aliasing -Wall -Wno-unused -Wno-parentheses -Wno-unknown-warning-option -Wno-parentheses-equality \
+		-I"$(LUA_INC)" $(NATIVE_ROOM) native/phys.c -o $@ $(NATIVE_LINK)
+
+native-test: native
+	seq 1 $(NATIVE_PARTS) | LUA_CPATH="$(CURDIR)/build/native/?.so" xargs -P $(NATIVE_PARTS) -I{} "$(LUA)" tests/native/same.lua {}/$(NATIVE_PARTS)
+	seq 1 $(NATIVE_PARTS) | KUBB_TIGHT=1 LUA_CPATH="$(CURDIR)/build/native/tight/?.so" xargs -P $(NATIVE_PARTS) -I{} "$(LUA)" tests/native/same.lua {}/$(NATIVE_PARTS)

@@ -17,6 +17,18 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.1.8 (2026-12-27)
+
+- **Throws** as 4.1.7. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.1.x, as 4.1.7 does.
+- **For clients** nothing beyond the sync, and nothing changes until a client builds the C:
+  docs/CLIENTS.md "4.1.8".
+
+**The physics in C.** `native/` holds the world's step in C, made from the Lua by `make native-gen`, so the
+Lua is still the one source. A host that builds it and opens it before the engine loads has whole throws
+run in C, about a tenth of the time, to the same last bit. Without it the engine runs as before: the
+Playdate and stock wasmoon need nothing. How it works, and what holds it to the Lua: docs/NATIVE.md.
+
 ## 4.1.7 (2026-12-26)
 
 - **Throws** as 4.1.6. No golden hash moves, of Kubb or of any mode.

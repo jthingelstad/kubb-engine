@@ -1,7 +1,8 @@
 # The Kubb Engine
 
 The Kubb Engine runs the rules, physics, computer players and scoring for
-Kubb: Throwing Wood in pure Lua 5.4. Clients handle input, drawing, storage
+Kubb: Throwing Wood in pure Lua 5.4, with the physics also in C
+([docs/NATIVE.md](docs/NATIVE.md)). Clients handle input, drawing, storage
 and networking. The [session](docs/SESSION.md) and [shared pitch](docs/PITCH.md)
 use one JSON interface, `kubbCall`. [Record mode](docs/RECORD.md) scores a
 real game in Planet Kubb Notation.
