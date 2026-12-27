@@ -78,3 +78,19 @@ The same tool says so for any machine:
     KUBB_RUNTIME=<the folder with CLua and CMusl> tools/native/build.sh
     build/native/kubblua tools/physbench.lua
     KUBB_LUA=1 build/native/kubblua tools/physbench.lua
+
+As WebAssembly, on the same Mac under node 26 (2026-12-27): the web's wasmoon 1.16 running the Lua, and Lua with
+the C built by `tools/native/wasm.sh`. The digests agree with each other and with the table above.
+
+| Game | Typical, wasmoon | Typical, C | Slowest in ten, wasmoon | Slowest in ten, C | Whole game, wasmoon | Whole game, C |
+|---|---|---|---|---|---|---|
+| Kubb 99, eight players | 12.9 ms | 1.3 ms | 60 ms | 3.0 ms | 6.7 s | 0.57 s |
+| Kubb 99, four players | 13.1 ms | 1.3 ms | 56 ms | 2.7 ms | 4.4 s | 0.27 s |
+| Kubb, two pros | 34 ms | 1.6 ms | 112 ms | 4.2 ms | 3.7 s | 0.16 s |
+| Kubb on the beach | 29 ms | 1.6 ms | 77 ms | 3.3 ms | 1.7 s | 0.08 s |
+
+V8 keeps the quick first version of a function until it is called again, and the benchmark is one long call, so
+both were run with `--no-liftoff --no-wasm-tier-up`. Without them the same Lua takes up to half as long
+again in one build as in another. On a busy machine count instructions (`/usr/bin/time -l`), not time.
+
+No client has this build. The web and the pitch server run wasmoon, which would have to be built with the C in it.
