@@ -18,20 +18,26 @@ local function game()
 	if GAME then return GAME end
 	local r = many(bots(8), 3)
 	local start = r:snapshot()
-	-- every baton: what the view said it would bring, and what it did ("a baton's landing")
-	local seen, record = {}, MANY.record
+	-- every landing: what the view said was next, and what landed ("a landing: ..."); and every
+	-- baton's events and what the view says of it
+	local seen, batons, land, record = {}, {}, MANY.land, MANY.record
+	MANY.land = function(x, L, a)
+		local said = x:raceView().lanes[L].next[1]
+		local ev = land(x, L, a)
+		seen[#seen + 1] = { said = said, a = a, ev = ev, last = json.decode(json.encode(x.landings[L])), out = x.race.rec[L].out }
+		return ev
+	end
 	MANY.record = function(x, L, t, before, a)
-		local said = MANY.nextAt(x:raceView().lanes[L].next, t)
 		local ev = record(x, L, t, before, a)
-		seen[#seen + 1] = { said = said, ev = ev, last = json.decode(json.encode(x.last[L])), out = x.race.rec[L].out }
+		batons[#batons + 1] = { ev = ev, last = json.decode(json.encode(x.last[L])) }
 		return ev
 	end
 	local ok, steps = pcall(function() return r:cpuPlay {}.steps end)
-	MANY.record = record
+	MANY.land, MANY.record = land, record
 	assert(ok, steps)
 	local log, maxSnap = {}, 0
 	for _, st in ipairs(steps) do log[#log + 1] = st.a end
-	GAME = { r = r, seen = seen, start = start, steps = steps, log = log }
+	GAME = { r = r, seen = seen, batons = batons, start = start, steps = steps, log = log }
 	return GAME
 end
 
@@ -62,7 +68,7 @@ test("many is Speed Kubb's second game: two to eight lanes, its name in one plac
 	expect.eq(kr:need().variant.many, nil)
 end)
 
-test("the pressure: x1, then x2 from 45 s and one more every 30 s; more land with it", function()
+test("the pressure: x1, then x2 from 45 s and one more every 30 s; kubbs land closer together with it", function()
 	expect.eq(MANY.pressure(0), 1)
 	expect.eq(MANY.pressure(44999), 1)
 	expect.eq(MANY.pressure(45000), 2)
@@ -71,9 +77,9 @@ test("the pressure: x1, then x2 from 45 s and one more every 30 s; more land wit
 	expect.eq(MANY.pressure(135000), 5)
 	local r = many(bots(2))
 	r:setClock(0)
-	expect.eq(r:need().variant.many.landMax, 2)
+	expect.eq(r:need().variant.many.landGap, 5000)
 	r:setClock(75000)
-	expect.eq(r:need().variant.many.landMax, 4)
+	expect.eq(r:need().variant.many.landGap, 2500)
 end)
 
 -- A race of three pros in which lane A has sent `n` kubbs to lane B, due at 1 s.
@@ -97,21 +103,35 @@ local function throwB(r, t, as)
 	return by, r:need().variant.lanes.B, a
 end
 
-test("kubbs sent land standing in the field, clear of all that is there, and say whose they are", function()
+-- The next kubb to reach lane B lands.
+local function landB(r)
+	local a = r:landNext("B")
+	expect.truthy(a, "a kubb is due")
+	expect.truthy(r:raceCheck(a).ok)
+	local res = r:apply(a)
+	expect.truthy(res.ok, res.why)
+	local by = {}
+	for _, e in ipairs(r.events) do by[e.kind] = e end
+	return by, r:need().variant.lanes.B, a
+end
+
+test("kubbs sent land one at a time, standing, clear of all that is there, and say whose they are", function()
 	local sp = MANY.RULES.spot
 	for seed = 1, 6 do
 		local r = sentTo(5, seed)
-		for i = 1, 3 do
-			local ev, v = throwB(r)
-			expect.eq(ev.land.n, i < 3 and 2 or 1)
-			expect.eq(#ev.land.kubbs, ev.land.stood)
-			expect.eq(#v.field, math.min(5, 2 * i))
-			expect.eq(v.standing, 5 + #v.field)
-			expect.eq(v.incoming, 5 - #v.field)
-			expect.eq(v.waiting[1] and v.waiting[1].n, i < 3 and 5 - #v.field or nil)
+		for i = 1, 5 do
+			local ev, v, a = landB(r)
+			expect.eq(a.t, 1000 + (i - 1) * 5000, "the gap between them")
+			expect.eq(ev.land.n, 1)
+			expect.eq(#ev.land.kubbs, 1)
+			expect.eq(#v.field, i)
+			expect.eq(v.standing, 5 + i)
+			expect.eq(v.incoming, 5 - i)
+			expect.eq(v.waiting[1] and v.waiting[1].n, i < 5 and 5 - i or nil)
 			expect.eq(v.left, 5, "the five stand as they did")
-			expect.eq(ev.land.at, r.race.rec.B.known)
+			expect.eq(ev.land.at, r.race.rec.B.clock)
 		end
+		expect.eq(r:landNext("B"), nil, "no more")
 		local g = r.lanes.B.m.game
 		for _, f in ipairs(r:need().variant.lanes.B.field) do
 			expect.eq(f.from, "A")
@@ -144,7 +164,7 @@ test("a base kubb struck while a field kubb stands is stood up again and sends n
 		if x.race.rec.B.down == 1 then
 			-- ... thrown again after a kubb has landed
 			tried = tried + 1
-			throwB(r)
+			landB(r)
 			local sent = r.race.rec.B.sent
 			local ev, v = throwB(r, nil, a)
 			if ev.early and not ev.field then
@@ -166,8 +186,7 @@ test("two kubbs that land in line and fall to one baton are a multi, each worth 
 	local lines = 0
 	for seed = 1, 60 do
 		local r = sentTo(4, seed)
-		throwB(r)
-		throwB(r)
+		for _ = 1, 4 do landB(r) end
 		local rec = r.race.rec.B
 		local held, sent, before = MANY.fieldCount(rec), rec.sent, rec.batons
 		expect.eq(held, 4)
@@ -192,27 +211,28 @@ test("two kubbs that land in line and fall to one baton are a multi, each worth 
 	expect.truthy(lines >= 3, "lines come by chance: " .. lines .. " in 60")
 end)
 
-test("a full field cracks and is swept; the last crack leaves it standing; never before the grace", function()
+test("a full field cracks and is swept; the last crack leaves it standing", function()
 	local r = sentTo(40)
-	-- before the grace the kubbs over the field's room are lost
-	for _ = 1, 3 do throwB(r) end
+	for _ = 1, 5 do landB(r) end
 	local rec = r.race.rec.B
-	expect.truthy(rec.clock < MANY.RULES.grace)
+	-- (the fifth lands at 21 s, so no field is full before the grace)
+	expect.truthy(rec.clock >= MANY.RULES.grace)
 	expect.eq(MANY.fieldCount(rec), 5)
 	expect.eq(rec.cracks, 0)
-	local ev, v = throwB(r, MANY.RULES.grace)
+	local ev, v = landB(r)
 	expect.eq(ev.crack.by, "A")
 	expect.eq(ev.crack.cracks, 1)
 	expect.eq(ev.crack.swept, 5)
 	expect.eq(v.cracks, 1)
-	expect.eq(#v.field, 1, "swept, and the baton's second kubb landed")
+	expect.eq(#v.field, 0, "swept")
 	for _ = 1, 40 do
 		if rec.out then break end
-		ev, v = throwB(r)
+		ev, v = landB(r)
 		rec = r.race.rec.B
 		expect.eq(session.restore(r:snapshot()):hash(), r:hash())
 	end
 	expect.eq(rec.out, "cracked")
+	expect.eq(rec.batons, 0, "a lane that never throws goes out")
 	expect.eq(ev.cracked.by, "A")
 	expect.eq(ev.crack.swept, 0)
 	expect.eq(#v.field, 5)
@@ -221,9 +241,35 @@ test("a full field cracks and is swept; the last crack leaves it standing; never
 	expect.eq(r:need().variant.lanes.A.ko, 1)
 end)
 
+test("a landing that is too soon, of no kubb or under the lane's baton is refused, changing nothing", function()
+	local r = sentTo(3)
+	local _, _, first = landB(r)
+	local h = r:hash()
+	local function bad(f, why)
+		local a = r:landNext("B")
+		f(a)
+		expect.eq(r:apply(a).ok, false, why)
+		expect.eq(r:hash(), h, why .. ": nothing changed")
+	end
+	bad(function(a) a.t = first.t + 4999 end, "inside the gap")
+	bad(function(a) a.got = 1 end, "a kubb it has not got")
+	bad(function(a) a.got = nil end, "no got")
+	bad(function(a) a.lane = "Q" end, "no such lane")
+	bad(function(a) a.t = -1 end, "before the start")
+	throwB(r, 5900)
+	h = r:hash()
+	expect.truthy(r.race.rec.B.known > 6000 and r:landNext("B").t >= r.race.rec.B.known, "after the baton's result")
+	bad(function(a) a.t = r.race.rec.B.known - 1 end, "its baton is in flight")
+	-- a kubb nobody sent: taken live, and caught by the check at the end
+	local x = sentTo(1)
+	landB(x)
+	expect.eq(x:raceCheck({ type = "variant", act = "land", lane = "B", t = 9000, got = 2 }, true).ok, false)
+end)
+
 test("a field that lists a kubb twice is refused on restore", function()
 	local r = sentTo(2)
-	throwB(r)
+	landB(r)
+	landB(r)
 	local d = json.decode(r:snapshot())
 	local rec = d.race.rec.B
 	expect.eq(#rec.field, 6)
@@ -281,31 +327,22 @@ test("a kubb waiting for a lane counts as landed in its place, once it is due", 
 	expect.eq(places(32000), "1 3 1")
 end)
 
-test("a lane that never throws does not win at the limit", function()
+test("a lane that never throws is put out by the kubbs that land in it", function()
 	local r = many({ { name = "Mighty Maple" }, bots(2)[1], bots(2)[2] }, 5)
 	local rs = r.race
-	-- A only watches; B and C throw as the computer does until the limit
+	-- A only watches; B and C throw as the computer does
 	for _ = 1, 4000 do
-		if rs.phase == "over" then break end
-		local best
+		if rs.rec.A.out or rs.phase == "over" then break end
+		local best = r:landNext("A")
 		for _, L in ipairs { "B", "C" } do
-			local a = r:cpuNext(L)
+			local a = r:laneNext(L)
 			if a and (not best or a.t < best.t) then best = a end
 		end
-		best = best or r:markDue("A", rs.limit)
 		expect.truthy(best and r:apply(best).ok)
 	end
-	expect.eq(rs.phase, "over")
-	expect.eq(rs.how, "time")
 	expect.eq(rs.rec.A.batons, 0)
-	expect.eq(rs.rec.A.cracks, 0)
-	expect.truthy(rs.winner and rs.winner ~= "A", "winner " .. tostring(rs.winner))
-	-- the live standing just before the end, the final places and the order agree
-	r:setClock(rs.limit)
-	local v = r:need().variant.lanes
-	for i, L in ipairs(rs.order) do expect.eq(v[L].place, i, L) end
-	expect.eq(r:facts("A").result, "lost")
-	-- kept and opened again it is the same result
+	expect.eq(rs.rec.A.out, "cracked")
+	expect.truthy(rs.rec.A.outAt < rs.limit / 2, "out at " .. tostring(rs.rec.A.outAt))
 	expect.eq(session.restore(r:snapshot()):hash(), r:hash())
 end)
 
@@ -752,9 +789,9 @@ end)
 -- Written out, not read from RULES: a changed number is another version of the game. Raise
 -- MANY.rules with it, then change this (docs/MODES.md "Preview revisions"). The golden game
 -- holds most of these too; the grace and the limits it never meets.
-test("the numbers of rules 4", function()
-	expect.eq(MANY.rules, 4)
-	local want = { limit = 600000, landMax = 2, landRise = 1, fieldMax = 5, crackSweeps = true, fieldWorth = 1,
+test("the numbers of rules 5", function()
+	expect.eq(MANY.rules, 5)
+	local want = { limit = 600000, landEvery = 10000, landMax = 2, landRise = 1, fieldMax = 5, crackSweeps = true, fieldWorth = 1,
 		baseWorth = 1, delay = 1500, grace = 20000, cracksOut = 3, clearSend = 2, healOnClear = 1,
 		pressureFrom = 45000, pressureStep = 30000, preferPeople = 0, sheetKeep = 0, lag = 20000, settle = 5000,
 		TARGET_PURPOSE = 9, SPOT_PURPOSE = 10 }
@@ -766,58 +803,59 @@ test("the numbers of rules 4", function()
 	expect.eq(many(bots(2)).game.closeWait, 5000)
 end)
 
-test("a baton's landing: the view says what the next one brings, and the last what it did", function()
-	local none, cracked, blocked = 0, 0, 0
-	for _, x in ipairs(game().seen) do
+test("a landing: the view says when the next one comes and what it brings; a baton says what it blocked", function()
+	local g, stood, cracked, blocked = game(), 0, 0, 0
+	for _, x in ipairs(g.seen) do
 		local last, by = x.last, {}
-		for _, e in ipairs(x.ev) do by[e.kind] = by[e.kind] or e end
-		if last.took and not by.clear and last.took == 0 then
-			none = none + 1
-			expect.eq(last.blocked, 0)
-			expect.eq(x.said.lands, last.landed)
-			expect.eq(x.said.cracks, last.cracked)
-			expect.eq(x.said.out == true, x.out == "cracked")
-		end
-		if last.took then
-			expect.eq(last.blocked, by.cancel and by.cancel.n or 0)
-			expect.eq(last.landed, by.land and by.land.stood + by.land.cracked or 0)
-			if last.blocked > 0 then blocked = blocked + 1 end
-		end
+		for _, e in ipairs(x.ev) do by[e.kind] = e end
+		expect.eq(x.said.at, x.a.t)
+		expect.eq(last.t, x.a.t)
+		expect.eq(x.said.from, last.from)
+		expect.eq(x.said.cracks == true, by.crack ~= nil)
+		expect.eq(x.said.out == true, x.out == "cracked")
 		expect.eq(last.full ~= nil, by.crack ~= nil)
 		if by.crack then
 			cracked = cracked + 1
-			expect.eq(last.by, by.crack.by)
-			expect.eq(last.swept > 0, x.out ~= "cracked" or last.cracked > 1)
+			expect.eq(last.from, by.crack.by)
+			expect.eq(last.swept > 0, x.out ~= "cracked")
 			expect.eq(#last.full, MANY.RULES.fieldMax)
 			for _, k in ipairs(last.full) do expect.truthy(k.id and k.from and k.x and k.y) end
+		else
+			stood = stood + 1
+			expect.eq(last.id, by.land.kubbs[1].id)
 		end
 	end
-	expect.truthy(none > 20 and cracked > 5 and blocked > 5, none .. " " .. cracked .. " " .. blocked)
+	for _, x in ipairs(g.batons) do
+		local by = {}
+		for _, e in ipairs(x.ev) do by[e.kind] = e end
+		if x.last.took then
+			expect.eq(x.last.blocked, by.cancel and by.cancel.n or 0)
+			if x.last.blocked > 0 then blocked = blocked + 1 end
+		end
+	end
+	expect.truthy(stood > 20 and cracked > 5 and blocked > 5, stood .. " " .. cracked .. " " .. blocked)
 end)
 
-test("what the next baton brings, from each time on", function()
-	local function of(attacks, clock, field)
+test("when the next kubbs land, if the lane knocks nothing down", function()
+	local function of(attacks, clock, landed)
 		local r = many(bots(3, "pro"), 2)
 		r.race.rec.A.hits, r.race.rec.A.sent = attacks, 0
 		for i = 3, #attacks, 3 do r.race.rec.A.sent = r.race.rec.A.sent + attacks[i] end
 		r = session.restore(r:snapshot())
-		for _ = 1, field or 0 do throwB(r) end
+		for _ = 1, landed or 0 do landB(r) end
 		r:setClock(clock)
-		return r:need().variant.lanes.B.next, r
+		local out = {}
+		for i, x in ipairs(r:need().variant.lanes.B.next) do
+			expect.eq(x.from, "A")
+			out[i] = x.at .. (x.cracks and " cracks" or "") .. (x.out and " out" or "")
+		end
+		return table.concat(out, ", ")
 	end
-	local function line(x) return table.concat({ x.at, x.lands, x.cracks, x.wait, x.air }, " ") end
-	local none = of({}, 0)
-	expect.eq(#none, 1); expect.eq(line(none[1]), "0 0 0 0 0")
-	-- three in the air until 1 s, two more until 2 s; at 45 s three land at once, at 75 s all four
-	local list = of({ "B", 1000, 3, "B", 2000, 2 }, 500)
-	local said = {}
-	for i, x in ipairs(list) do said[i] = line(x) end
-	expect.eq(table.concat(said, ", "), "500 0 0 0 5, 1000 2 0 1 2, 2000 2 0 3 0, 45000 3 0 2 0, 75000 4 0 1 0, 105000 5 0 0 0")
-	expect.eq(line(MANY.nextAt(list, 1999)), "1000 2 0 1 2")
-	expect.eq(line(MANY.nextAt(list, 0)), "500 0 0 0 5", "before the first: the first")
-	-- a full field, and two more due: before the grace they are gone, after it the first is a crack
-	local full = of({ "B", 1000, 8 }, 15000, 3)
-	expect.eq(line(full[1]), "15000 0 0 0 0")
-	expect.eq(line(full[2]), "20000 2 1 0 0", "it cracks, is swept, and the other stands")
-	expect.eq(full[2].out, nil)
+	expect.eq(of({}, 0), "")
+	expect.eq(of({ "B", 1000, 3, "B", 12000, 2 }, 500), "1000, 6000, 11000, 16000, 21000")
+	expect.eq(of({ "B", 1000, 1, "B", 12000, 1 }, 500), "1000, 12000", "none before it is due")
+	-- from 45 s they come closer together
+	expect.eq(of({ "B", 44000, 4 }, 44000), "44000, 49000, 52333, 55666")
+	-- a full field: the next cracks it, and the rest stand on the swept one
+	expect.eq(of({ "B", 1000, 8 }, 25000, 5), "26000 cracks, 31000, 36000")
 end)

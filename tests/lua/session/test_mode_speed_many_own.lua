@@ -13,10 +13,11 @@ local function own()
 	if OWN then return OWN end
 	local p = bots(8)
 	p[1] = { name = "Alex" }
-	local r = many(p, 3)
+	local r = many(p, 5)
 	local start = r:snapshot()
 	r:setControl { lanes = { "A" }, cpu = true }
 	local log, arms, at = {}, nil, 1
+	local lands, mid = 0, 0 -- the kubbs that landed in the person's lane, and those under a swing
 	-- back past the power it asks for, then through to its release
 	local function swing()
 		local sol = r.ts.sol
@@ -34,12 +35,18 @@ local function own()
 			if not arms then arms, at = swing(), 1 end
 			arm, at = arms[at], math.min(at + 1, #arms)
 		end
+		local busy, landed, thrown = tw.web.throw.swingBusy(r.ts), false, false
 		for _, a in ipairs(r:frame { dt = 1 / 60, now = now, arm = arm }.actions) do
-			if a.lane == "A" and a.type == "throw" then arms = nil end
+			if a.lane == "A" and a.type == "throw" then arms, thrown = nil, true end
+			if a.lane == "A" and a.act == "land" then lands, landed = lands + 1, true end
 			log[#log + 1] = { a = json.decode(json.encode(a)) }
 		end
+		if busy and landed then
+			mid = mid + 1
+			expect.truthy(thrown or tw.web.throw.swingBusy(r.ts), "the swing goes on when a kubb lands")
+		end
 	end
-	OWN = { start = start, log = log, r = r }
+	OWN = { start = start, log = log, r = r, lands = lands, mid = mid }
 	return OWN
 end
 local function facts(log, more)
@@ -64,6 +71,7 @@ test("the game as it was played passes, and says what it did without the option"
 	expect.truthy(mine.ok, tostring(mine.why))
 	expect.eq(json.encode(mine), json.encode(any))
 	expect.truthy(own().r.race.rec.A.got > 0, "the person was sent kubbs")
+	expect.truthy(own().lands > 5 and own().mid > 0, own().lands .. " landed, " .. own().mid .. " in a swing")
 end)
 
 test("the log is in the order of its throws' times, to 5 s", function()

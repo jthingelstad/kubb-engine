@@ -6,6 +6,7 @@
 -- King Race's description of itself to the race.
 import "core/modes"
 import "modes/speed/race"
+import "modes/speed/served"
 import "modes/speed/many"
 
 local race = tw.speedRace
