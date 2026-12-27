@@ -51,10 +51,10 @@ the snapshot at once, where they would have played another game.
 ## A pitch for more than two
 
 (4.1.4) A race may seat more than one a side on a shared pitch: `seats` people a side in the lobby and
-`pitch = { lanes, choices? }`, how many lanes the match has. The people take the first lanes and computers the
-rest. `choices` are the pitch's own options, in the form above: its document keeps them and no match does,
-so a game at Home is the same with or without them. `modes` reports `pitch` `{ seats, lanes, options }` in the
-game's entry. A client announces `variant:<id>:<rev>:<game>:pitch`. The document and the calls are
+`pitch = { lanes, fill?, choices? }`: the most lanes a match has, and the fewest (4.3.0; absent, `lanes`). The
+people take the first lanes, and computers those left up to `fill`. `choices` are the pitch's own options, in the form above: its document keeps them and no match does,
+so a game at Home is the same with or without them. `modes` reports `pitch` `{ seats, lanes, fill, options }` in the
+game's entry. A client announces `variant:<id>:<rev>:<game>:pitch:<lanes>`. The document and the calls are
 docs/PITCH.md "A pitch of lanes".
 
 ## State
@@ -157,7 +157,7 @@ until that match's game has a higher version (or the engine a higher major.minor
 
 ## A shared pitch
 
-A pitch is one mode's for life, one a side by default (`seats` says otherwise: six for Power Kubb since 4.2.1; a race's are above), and invite only. A client announces
+Any mode may be played on a pitch (4.3.0): `pitch.setGame` changes it between matches. A mode seats one a side by default (`seats` says otherwise: six for Power Kubb and Baseball since 4.3.0; a race's are above). A client announces
 the modes it plays, with their revisions and any rules number of a game's own, in `me.features`
 (`pitch.memberFeatures`), and START
 is refused in words while a player's differs. docs/PITCH.md "A game mode's pitch" has the rules.

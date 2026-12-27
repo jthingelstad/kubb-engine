@@ -20,13 +20,13 @@ local function pitchDoc(scene)
 	return lobby.joinTeam(d, "m2", "B")
 end
 
-test("the mode is written once, and holds the pitch to itself", function()
+test("setPitch writes the first mode, and the mode says what the pitch holds", function()
 	local d = pitchDoc()
 	expect.eq(d.variant, "tally")
-	expect.eq(d.open, false, "invite only")
-	expect.eq(lobby.setAccess(d, true), nil)
-	expect.eq(lobby.openListing(d, MEMBERS), nil)
-	expect.eq(lobby.setPitch(d, { variant = "other" }), nil, "never changed")
+	expect.eq(d.open, true, "any pitch may be open (4.3.0)")
+	expect.eq(lobby.openListing(d, MEMBERS).seats, 2)
+	expect.eq(lobby.openListing(lobby.setAccess(d, false), MEMBERS), nil)
+	expect.eq(lobby.setPitch(d, { variant = "other" }), nil, "setGame changes it")
 	expect.eq(lobby.setPitch(d, { scene = "beach" }), nil, "no scene of Kubb's")
 	expect.eq(lobby.setPitch(d, { scene = "ledger" }).settings.scene, "ledger")
 	expect.eq(lobby.pitchOf(d).scene, "abacus")
@@ -109,8 +109,8 @@ test("a game's own rules number is announced, needed at START and held by mayPla
 	local kr, d2 = d, lobby.setOptions(d, { game = "many" })
 	expect.eq(d2.game, "many")
 	local function start(doc, own)
-		local f = { "botNames", "variant:speed:" .. def.rev }
-		if own then f[3], f[4] = rules .. own, "variant:speed:" .. def.rev .. ":many:pitch" end
+		local f = { "botNames", "variant:speed:" .. def.rev, "variant:speed:" .. def.rev .. ":kingrace:pitch:12" }
+		if own then f[4], f[5] = rules .. own, "variant:speed:" .. def.rev .. ":many:pitch:12" end
 		return lobby.startCheck(lobby.lineup(doc, MEMBERS).players, { MEMBERS[1], { id = "m2", me = me("Sam", f) } }, "m1", false, doc)
 	end
 	expect.eq(start(d2, def.rules).ok, true)
@@ -138,7 +138,7 @@ test("a game's own rules number is announced, needed at START and held by mayPla
 	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true, "as a race keeps it")
 end)
 
-test("Power Kubb's pitch seats up to six a side, people and bots (4.2.1)", function()
+test("Power Kubb's pitch seats up to six a side, people and bots (4.3.0)", function()
 	local d = lobby.setPitch(nil, { variant = "power", open = true })
 	local members = {}
 	for i = 1, 6 do
@@ -156,4 +156,60 @@ test("Power Kubb's pitch seats up to six a side, people and bots (4.2.1)", funct
 	local s = tw.web.session.newFromSetup(json.decode(json.encode(lobby.matchOptions(d, lobby.lineup(d, members), 1, START))))
 	expect.eq(#s.opts.teams.B.players, 6)
 	expect.eq(s.opts.teams.B.players[6].cpu, true)
+end)
+
+-- (4.3.0) A pitch is where people play; any mode may be played on it.
+test("the host changes what is played between matches, and everyone stays", function()
+	local wire = function(d) return json.decode(json.encode(d)) end
+	local NAME = lobby.pitchOf(lobby.setPitch(nil, { name = tw.pitchnames.house.club })).name
+	local d = lobby.setPitch(nil, { scene = "beach", open = true, name = NAME })
+	for i = 1, 12 do d = lobby.joinTeam(d, "m" .. i, i % 2 == 1 and "A" or "B") end
+	d = lobby.setOptions(d, { stacking = "on", raising = "hand", games = "3", computer = "pro" })
+	local members = {}
+	for i = 1, 12 do members[i] = { id = "m" .. i, me = me("Player" .. i) } end
+	local function plays(doc, id, game, lanes)
+		doc = wire(doc)
+		expect.eq(doc.variant, id); expect.eq(doc.open, true); expect.eq(doc.pitchName, NAME)
+		expect.eq(#doc.teams.A, 6); expect.eq(#doc.teams.B, 6)
+		local lu = lobby.lineup(doc, members)
+		expect.eq(lobby.startCheck(lu.players, members, "m1", false, doc).ok, true)
+		local setup = lobby.matchOptions(doc, lu, 5, START)
+		local s = tw.web.session.newFromSetup(wire(setup))
+		expect.eq(setup.variant, id); expect.eq(setup.game, game)
+		if lanes then expect.eq(#s.race.lanes, lanes) end
+		if id then expect.eq(setup.raising, lobby.OPTION_DEFAULTS.raising, "Kubb's options are Kubb's") end
+		return doc
+	end
+	d = plays(d, nil, nil)
+	for _, x in ipairs { { "speed", "many", 12 }, { "speed", "kingrace", 12 }, { "baseball" }, { "power" } } do
+		local to = lobby.setGame(d, { variant = x[1], game = x[2] })
+		expect.truthy(to, x[1])
+		expect.eq(to.series, nil); expect.eq(to.variantOptions, nil)
+		d = plays(to, x[1], x[2], x[3])
+		expect.eq(lobby.setGame(d, { variant = x[1], game = x[2] }), nil, "nothing to change")
+	end
+	d = plays(lobby.setGame(d, { variant = "kubb", scene = "snow" }), nil, nil)
+	expect.eq(d.settings.scene, "snow"); expect.eq(d.settings.computer, "pro")
+	expect.eq(d.stacking, "on"); expect.eq(d.options.raising, "hand")
+	-- a scene alone, one of the mode's own
+	expect.eq(lobby.setGame(d, { scene = "speedway" }), nil)
+	expect.eq(lobby.setGame(d, { scene = "beach" }).settings.scene, "beach")
+	expect.eq(lobby.setGame(d, { variant = "speed", scene = "beach" }), nil)
+	-- and what there is no such thing as
+	for _, bad in ipairs { { variant = "nosuch" }, { variant = "speed", game = "nosuch" }, { game = "many" }, { variant = 3 }, {} } do
+		expect.eq(lobby.setGame(d, bad), nil)
+	end
+	expect.eq(lobby.setGame(d, nil), nil)
+	-- not while a match runs
+	local going = wire(d); going.started = true
+	expect.eq(lobby.setGame(going, { variant = "speed" }), nil)
+end)
+
+test("a race's lobby has no bots' seats, and a mode for fewer refuses a full pitch", function()
+	local d = lobby.joinTeam(lobby.setPitch(nil, {}), "m1", "A")
+	d = lobby.addComputer(d, "B", "club")
+	expect.eq(#lobby.setGame(d, { variant = "power" }).teams.B, 1)
+	local r = lobby.setGame(d, { variant = "speed" })
+	expect.eq(#r.teams.B, 0); expect.eq(r.computers, nil); expect.eq(r.teams.A[1], "m1")
+	expect.eq(lobby.setGame(lobby.joinTeam(d, "m2", "A"), { variant = "tally" }), nil)
 end)

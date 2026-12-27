@@ -39,9 +39,9 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.2.1)
+## Taking the newest release (v4.3.0)
 
-Read [4.2.1](#421): teams in Power Kubb, and the throw to go together. Read [4.2.0](#420): Kubb 99's kubbs land by themselves, and a race can run on a server. A client that
+Read [4.3.0](#430): teams in Power Kubb, and the throw to go together. Read [4.2.0](#420): Kubb 99's kubbs land by themselves, and a race can run on a server. A client that
 plays with 4.1 clients carries both minors.
 
 App 4.0 uses [v4.1.7](https://github.com/jthingelstad/kubb-engine/tree/v4.1.7)
@@ -59,11 +59,19 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
 
-## 4.2.1
+## 4.3.0
 
-- **Power Kubb seats six a side** (`modes` says `seats: 6`). A client that assumed one a side needs a lobby with
+- **Baseball and Power Kubb seat six a side** (`modes` says `seats: 6`). A client that assumed one a side needs a lobby with
   teams, a START the host presses, and whose throw it is by name. A pitch whose match would run on 4.1 is still
   one a side, and START says so.
+- **A race seats up to twelve on a pitch**, King Race too, which has a `pitch` of its own now. `modes` reports
+  `pitch` `{ seats: 6, lanes: 12, fill, options }`: a match has `fill` to `lanes` lanes (8 to 12 in Kubb 99, 2 to
+  12 in King Race), so read `match.players` for how many. Lanes are `A` to `L`. King Race's racers are in
+  `variantOptions.players` as Kubb 99's are, and its computers come by themselves. The feature is
+  `variant:speed:<rev>:<game>:pitch:12`.
+- **A pitch plays any mode**: `pitch.setGame { doc, game: { variant, game, scene } }` between matches, the host's.
+  `"kubb"` is Kubb. The scene is chosen with the game, no longer with the pitch. A mode's pitch may be open.
+- **Bots are numbered to 11** (`names.botRules().max`).
 - **The throw to go together**: start a match a server runs with `togoTogether: true` in place of `togoBlind`.
   What the client does is in docs/SESSION.md "The throw to go together". Matches passed between apps
   keep the blind one.

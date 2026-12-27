@@ -173,7 +173,9 @@ due only records it.
 
 The snapshot of eight lanes in Kubb 99 is at most 47.6 KB of the pitch's 64 in some 500 games. The
 largest lane seen is 5.8 KB and the largest race record 7.7 KB, so eight of the largest lanes at once
-would still be 55 KB.
+would still be 55 KB. Twelve lanes (4.3.0) take more: about 65 KB in Kubb 99 and up to 85 KB at the end
+of a King Race, in a few dozen measured games. So a pitch that plays twelve takes a snapshot of 128 KB, as
+server 76 does.
 
 ## Snapshots, rebuild and replay
 
@@ -186,7 +188,7 @@ held to the shape a lane writes, and each seat's names must be its lane's. The n
 lane's racer, with nothing in the lane saying whether that racer is a computer, so it is judged as
 the next lane judges its own side A (a bot's name passes only for a computer) and held to be
 exactly those names; the lanes are then restored without checking names again. Two lanes of King
-Race are about 10 KB at the end of a race; the pitch takes 64 KB. Rebuild and replay apply the log in order through the race's `apply`, as for Kubb.
+Race are about 10 KB at the end of a race; the pitch takes 128 KB (64 before server 76). Rebuild and replay apply the log in order through the race's `apply`, as for Kubb.
 
 ## A race on a server
 
@@ -197,7 +199,7 @@ Since 4.2.0 one session can play the whole race on a server, and an app only its
   its own landings, as before, and then takes the server's answer, which is nearly always the same
   text. When it is not, the lane is set to the server's and what the app did since is played again on it.
 - **Other lanes come as they are.** An app is given another lane's new state, never its throw to work
-  out. With eight people an app works out one lane in eight.
+  out. With twelve people an app works out one lane in twelve.
 - **A throw is judged by when it was made**, not by when it arrived. So the server waits `race.HOLD`
   (2 s) past its time before it lands a kubb in a person's lane or marks it, and a throw made first is
   played first. A throw says how many landings its app had seen (`seen`, never in the log): one the
@@ -234,7 +236,7 @@ grows with the race. Kubb 99, below, needs none of it.
 ## Kubb 99 (4.0.8, its rules made again in 4.0.9)
 
 Speed Kubb's second game (`many`; `modes/speed/many.lua`, every number in its `RULES`, the
-name in `MANY.name`): two to eight lanes, and the kubbs a lane knocks down land on its rivals.
+name in `MANY.name`): two to twelve lanes (eight before 4.3.0), and the kubbs a lane knocks down land on its rivals.
 It began as version A of the many-player design study (2026-12-21). In 4.0.8 a kubb sent stood
 a knocked base kubb back up, and a player could not tell a kubb sent from one of their own.
 Since 4.0.9 it lands in the lane's field:
@@ -376,7 +378,7 @@ refused then: it is sent at the lane's own `clock`.
 Never pass `oneDevice` for a pitch: its log is in the order the pitch had the throws, and a slow line or
 a host back from a pause is honestly behind.
 
-Eight lanes fit the pitch's 64 KB snapshot (at most about 47 KB in 540 measured games; 4.0.8's
+Eight lanes fit a pitch's old 64 KB snapshot (at most about 47 KB in 540 measured games; 4.0.8's
 were 36 KB):
 - a lane's score sheet keeps no batons (a race writes no notation);
 - a lane's attacks are one flat list;

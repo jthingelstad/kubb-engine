@@ -1,4 +1,4 @@
--- (4.1.4) A pitch of Kubb 99: a lobby of up to four a side, a match of eight lanes (pitch/lobby
+-- (4.1.4) A pitch of Kubb 99: a lobby of up to six a side, a match of eight to twelve lanes (pitch/lobby
 -- "a game of lanes", core/modes `pitch`). Played whole: tests/lua/session/test_mode_speed_many_shared.lua.
 import "session/api"
 import "pitch/api"
@@ -6,8 +6,8 @@ tw.web.session.useTune("pointer")
 local json, lobby, seats, E = tw.web.json, tw.shared.lobby, tw.shared.seats, tw.shared.engines
 local START = { year = 2026, month = 12, day = 25, hour = 12, min = 0 }
 local LANES = { "A", "B", "C", "D", "E", "F", "G", "H" }
-local PITCH = "variant:speed:" .. tw.modes.get("speed").rev .. ":many:pitch"
-local NAMES = { "Alex", "Sam", "Kim", "Lou", "Max", "Pat", "Ida", "Bo", "Ann" }
+local PITCH = "variant:speed:" .. tw.modes.get("speed").rev .. ":many:pitch:12"
+local NAMES = { "Alex", "Sam", "Kim", "Lou", "Max", "Pat", "Ida", "Bo", "Ann", "Joe", "Liv", "Tom", "Eva" }
 
 local function wire(v) return json.decode(json.encode(v), true) end
 local function call(name, a)
@@ -59,8 +59,19 @@ test("one to eight people take lanes in the order they came, computers the rest"
 		expect.eq(s:laneCpu("H"), n < 8)
 		expect.eq(call("engineFor", { doc = d, members = ms, host = "m1" }).engine, lobby.ENGINE)
 	end
-	local d = pitch(8)
-	for _, side in ipairs { "A", "B" } do expect.eq(lobby.joinTeam(d, "m9", side), nil, "no ninth") end
+	for n = 9, 12 do
+		local d, ms = pitch(n), members(n)
+		local lu = call("lineup", { doc = d, members = ms })
+		for i, L in ipairs(lobby.LANES) do expect.eq(i <= n, lu.players[L] ~= nil and lu.players[L][1].id == "m" .. i, n .. " " .. L) end
+		expect.eq(call("startCheck", { players = lu.players, members = ms, host = "m1", doc = d }).ok, true, n .. " may start")
+		local setup = call("matchOptions", { doc = d, lineup = lu, seed = 7, start = START })
+		local s = tw.web.session.newFromSetup(json.decode(json.encode(setup)))
+		expect.eq(#s.race.lanes, n)
+		expect.truthy(call("startMatch", { doc = d, snap = s:snapshot(), hash = s:hash(), players = lu.players,
+			cpu = lu.cpu, host = "m1", setup = setup, members = ms }))
+	end
+	local d = pitch(12)
+	for _, side in ipairs { "A", "B" } do expect.eq(lobby.joinTeam(d, "m13", side), nil, "no thirteenth") end
 	expect.eq(lobby.lineup(empty(), members(2)), nil, "nobody plays")
 	expect.eq(lobby.lineup(pitch(2), {}), nil, "nobody is there")
 end)
@@ -104,18 +115,24 @@ test("the computers' level is the pitch's, and no match has it", function()
 	-- how a client finds it: not one of the game's options, so no card at Home grows a row
 	for _, m in ipairs(tw.modes.offered()) do
 		if m.id == "speed" then
-			expect.eq(m.seats, 1); expect.eq(m.games[1].pitch, nil); expect.eq(m.games[1].seats, 1)
+			expect.eq(m.seats, 6); expect.eq(m.games[1].pitch.fill, 2); expect.eq(m.games[1].pitch.lanes, 12); expect.eq(m.games[1].seats, 6)
 			local g = m.games[2]
 			expect.eq(g.options, nil)
-			expect.eq(g.seats, 4); expect.eq(g.pitch.seats, 4); expect.eq(g.pitch.lanes, 8)
+			expect.eq(g.seats, 6); expect.eq(g.pitch.seats, 6); expect.eq(g.pitch.lanes, 12); expect.eq(g.pitch.fill, 8)
 			expect.eq(g.pitch.options[1].id, "level"); expect.eq(#g.pitch.options[1].choices, 3)
 		end
 	end
 	expect.eq(lobby.addComputer(d, "B", "club"), nil, "computers come by themselves")
-	expect.eq(lobby.setOptions(pitch(3), { game = "kingrace" }), nil, "three do not fit King Race")
+	-- King Race with the same three: a lane each, and no computer unless one person is alone
+	local kr = lobby.setOptions(pitch(3), { game = "kingrace" })
+	local three = lobby.lineup(kr, members(3))
+	expect.eq(three.players.C[1].id, "m3"); expect.eq(three.players.D, nil)
+	expect.eq(#tw.web.session.newFromSetup(wire(lobby.matchOptions(kr, three, 7, START))).race.lanes, 3)
+	local one = lobby.lineup(lobby.setOptions(pitch(1), { game = "kingrace" }), members(1))
+	expect.eq(one.players.B[1].name, "Beginner Bot"); expect.eq(one.players.C, nil)
 end)
 
-test("START needs the pitch feature of everyone but the host; King Race does not", function()
+test("START needs the pitch feature of everyone but the host, each game its own", function()
 	local d, ms = pitch(3), members(3)
 	local lu = lobby.lineup(d, ms)
 	local old = {}
@@ -144,7 +161,8 @@ test("hostile: a lineup that is not one player in each of eight lanes never star
 	end
 	expect.truthy(start(good.players))
 	local bad = {
-		["a ninth"] = function(p) p.I = { { id = "m9", name = "Ann" } } end,
+		["a gap"] = function(p) p.J = { { id = "m9", name = "Ann" } } end,
+		["a thirteenth"] = function(p) p.M = { { id = "m9", name = "Ann" } } end,
 		["a lane missing"] = function(p) p.D = nil end,
 		["an empty lane"] = function(p) p.D = {} end,
 		["two in a lane"] = function(p) p.B[2] = { id = "m9", name = "Ann" } end,
@@ -172,8 +190,8 @@ test("hostile: a lineup that is not one player in each of eight lanes never star
 		change(s.variantOptions.players)
 		expect.eq(start(good.players, s), nil, what)
 	end
-	-- a document of any shape is read, and seats no more than eight, once each
-	local all = members(9)
+	-- a document of any shape is read, and seats no more than six a side, once each
+	local all = members(13)
 	for _, teams in ipairs {
 		{ A = { "m1", "m2", "m3", "m4", "m5", "m6" }, B = { "m1", "m1", "m7", "m8", "m9" }, C = { "m9" } },
 		{ A = { "cpu:1", "m1", 7, { } }, B = "m2" },
@@ -186,7 +204,7 @@ test("hostile: a lineup that is not one player in each of eight lanes never star
 		for _, L in ipairs(LANES) do
 			expect.eq(seen[lu.players[L][1].id], nil); seen[lu.players[L][1].id] = true
 		end
-		expect.eq(lu.players.I, nil)
+		expect.eq(lu.players.M, nil)
 		expect.eq(call("startCheck", { players = lu.players, members = all, host = "m1", doc = x }).ok, true)
 	end
 	local x = wire(d)
@@ -237,7 +255,7 @@ test("names: a document's players are read in every lane, and a key that is none
 	for what, change in pairs {
 		["a lane's player"] = function(m) m.players.H[1].name = "<b>hi</b>" end,
 		["a person as a bot"] = function(m) m.players.C[1].name = "Club Bot" end,
-		["a ninth player"] = function(m) m.players.I = m.players.H end,
+		["a thirteenth player"] = function(m) m.players.M = m.players.H end,
 		["a racer of the setup"] = function(m) m.setup.variantOptions.players[3].name = "<b>hi</b>" end,
 		["a racer named as a bot"] = function(m) m.setup.variantOptions.players[3].name = "Club Bot" end,
 		["a racer's key"] = function(m) m.setup.variantOptions.players[3].key = string.rep("x", 65) end,

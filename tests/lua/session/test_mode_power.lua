@@ -314,7 +314,7 @@ test("power: a bomb thrown in slices is the bomb thrown whole", function()
 	expect.eq(json.encode(r.need.variant), json.encode(whole.need.variant))
 end)
 
--- (4.2.1) Teams of up to six a side, as Kubb's.
+-- (4.3.0) Teams of up to six a side, as Kubb's.
 local function team(side, n, cpu)
 	local ps = {}
 	for i = 1, n do

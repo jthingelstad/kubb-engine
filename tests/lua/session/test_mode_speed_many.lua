@@ -41,7 +41,7 @@ local function game()
 	return GAME
 end
 
-test("many is Speed Kubb's second game: two to eight lanes, its name in one place", function()
+test("many is Speed Kubb's second game: two to twelve lanes, its name in one place", function()
 	local r = many(bots(8))
 	expect.eq(r.race.game, "many")
 	expect.eq(#r.race.lanes, 8)
@@ -54,10 +54,10 @@ test("many is Speed Kubb's second game: two to eight lanes, its name in one plac
 	expect.eq(v.lanes.C.incoming, 0)
 	local def = tw.modes.get("speed", "many")
 	expect.eq(def.gameName, MANY.name)
-	-- two lanes is a race too; nine is not
+	-- two lanes is a race too; thirteen is not
 	expect.eq(#many(bots(2)).race.lanes, 2)
-	local ok = pcall(many, bots(9))
-	expect.eq(ok, false, "nine lanes refused")
+	local ok = pcall(many, bots(13))
+	expect.eq(ok, false, "thirteen lanes refused")
 	-- King Race is as it was: its records carry nothing of this game
 	local kr = session.new { mode = "match", variant = "speed", scene = "speedway", seed = 3, start = START,
 		teams = { A = { name = "Alex", players = { { name = "Alex", level = "pro", cpu = true } } },

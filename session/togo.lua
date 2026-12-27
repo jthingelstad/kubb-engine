@@ -227,7 +227,7 @@ local function install(session, Session, shared)
 		local kingFrom = (e.A.toppled and "A") or (e.B.toppled and "B") or v.first or "A"
 		local result = { togo = true, A = res.A, B = res.B, first = v.first, how = v.how, why = v.why, round = rounds }
 		result.text = togo.text(e, v, rounds)
-		-- (4.2.1) neither swung: nothing to show
+		-- (4.3.0) neither swung: nothing to show
 		if missed.A and missed.B then
 			self.togoLast = result
 			-- the match does not wait for ever on two people who do nothing: A goes first
@@ -338,7 +338,7 @@ local function install(session, Session, shared)
 		return { ok = true, recording = rec, need = self:need() }
 	end
 
-	-- (4.2.1) { type = "togoMiss", side, round }: in a throw to go together, `side`'s thrower let the
+	-- (4.3.0) { type = "togoMiss", side, round }: in a throw to go together, `side`'s thrower let the
 	-- swing go by. Its people say so, or the server for them. Returns as applyTogo.
 	function Session:applyTogoMiss(a)
 		local tg = self.togo

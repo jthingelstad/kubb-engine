@@ -447,7 +447,7 @@ test("the other side's baton arriving leaves this client's aim as it is", functi
 	expect.eq(after.plan.release, before.plan.release, "the arc kept")
 end)
 
--- (4.2.1) The throw to go together: both sides swing after one count, and a server holds each baton
+-- (4.3.0) The throw to go together: both sides swing after one count, and a server holds each baton
 -- until both are in (docs/SESSION.md "The throw to go together").
 local function together(o)
 	o = o or {}

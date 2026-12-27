@@ -1578,7 +1578,7 @@ verifies a head it is offered instead of adopting it.
 
 ### The throw to go together
 
-Since 4.2.1, for a match a server runs and for one played on one device: `newMatch { togo = true, togoTogether =
+Since 4.3.0, for a match a server runs and for one played on one device: `newMatch { togo = true, togoTogether =
 true }`. Both sides see 3, 2, 1, and both swings start at the same moment. Nothing is sealed, because no side is
 told of the other's baton before both are in. It takes the place of `togoBlind` (given both, this one).
 
