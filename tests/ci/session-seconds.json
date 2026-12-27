@@ -35,6 +35,7 @@
   "tests/lua/session/test_namecheck.lua": 39,
   "tests/lua/session/test_mode_power.lua": 37,
   "tests/lua/session/test_mode_js.lua": 33,
+  "tests/lua/session/test_mode_speed_served.lua": 29,
   "tests/lua/session/test_stamps.lua": 28,
   "tests/lua/session/test_settledsurround.lua": 25,
   "tests/lua/session/test_mode_baseball_game.lua": 24,
@@ -54,12 +55,14 @@
   "tests/lua/session/test_cpuplay.lua": 9,
   "tests/lua/session/test_scenes.lua": 9,
   "tests/lua/session/test_throwlevel.lua": 9,
+  "tests/lua/session/test_mode_speed_served_gone.lua": 9,
   "tests/lua/session/test_square.lua": 8,
   "tests/lua/session/test_close_drive.lua": 7,
   "tests/lua/session/test_watch.lua": 7,
   "tests/lua/session/test_view.lua": 7,
   "tests/lua/session/test_slices.lua": 6,
   "tests/lua/session/test_raiseorder.lua": 6,
+  "tests/lua/session/test_mode_speed_served_back.lua": 6,
   "tests/lua/session/test_mode_shared.lua#3/5": 1,
   "tests/lua/session/test_mode_shared.lua#4/5": 1
 }

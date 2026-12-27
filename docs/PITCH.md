@@ -482,8 +482,9 @@ Since 4.1.4. Kubb 99 (`speed`, game `many`) is a race for eight, so its definiti
 - **`match.players`** is by lane, and so is every answer about who acts: `playingSide` gives a lane, and
   `controlFor` lists a member's own lane alone, the host's too. Nobody stands in for a
   person who is away: `actorsFor` is empty for their throw. The host still acts for the computers.
-- **Someone away** keeps their lane and has it when they come back. Kubbs sent to them wait, since a kubb
-  lands only after its lane's own baton, and count against them at the time limit.
+- **Someone away** keeps their lane and has it when they come back. Kubbs sent to them go on landing (4.2.0):
+  on a server's race the server lands them. On one the phones keep, only their own app does, so they wait
+  until it is back and count against them at the time limit.
 - **Someone gone for good** is put out by the host: `{ type: "variant", act: "leave", lane, t }` for a person's
   lane is taken from the host too in this game, and nothing else of theirs is. The engine does not judge
   whether they are away; the pitch server does. `t` is `max(0, clock)`, the lane's `clock` in

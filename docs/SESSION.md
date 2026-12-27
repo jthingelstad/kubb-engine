@@ -1337,11 +1337,12 @@ While it is on:
   throw is chosen before it is shown, so the speed never changes what it throws:
   x1, x2 and x4 give the same action in fewer frames. A person's frames ignore it. The
   playback's own speed is `showAt`'s.
-- **Skipping it**: `cpuPlay({ at?, recordings? })` returns `{ steps, need, view }`. It
+- **Skipping it**: `cpuPlay({ at?, recordings?, most? })` returns `{ steps, need, view }`. It
   plays every computer throw (and the raises the engine makes between them) with no
   frames, until a person is needed or the match is over.
-  - Each step is `{ a, h, seq, side, text, short, ruling, recording? }`: the action, the
-    hash after it, its ruling and, with `recordings: true`, its recording in its
+  - `most` (4.2.0) is the most steps it plays: a server plays the computers' throws one at a time.
+  - Each step is `{ a, h, seq, side, text, short, ruling, seconds, recording? }`: the action, the
+    hash after it, its ruling, how long the throw lasts and, with `recordings: true`, its recording in its
     thrower's frame (in the viewer's with `setView`; in the world's, Team A's, with
     `setWide`, and `view` then comes at the wide camera, as `view()` gives it).
   - The actions are exactly the ones a watched turn makes. A watched turn and `cpuPlay`
@@ -1691,6 +1692,38 @@ gives the same reasons whoever threw; never in the snapshot or hash. The raise's
 - **Know presence.** A host may stand in for either side; only the server knows whether
   that side's player was connected.
 
+## A race on a server
+
+Since 4.2.0 (`modes/speed/served.lua`; why it is so: docs/notes/races.md "A race on a server"). A match of
+turns needs little of its own: the server checks and plays a person's throw with
+`applyFrom { check: true, recording: false }` and the computers' with `cpuPlay { most: 1 }`, each once the last
+throw's `seconds` are over, and an app takes `setControl { cpu: false }`. In a race everything happens
+at once, so:
+
+**The server** restores the match's start and calls `setControl { server: true }`. `now` is ms since GO on its
+own clock.
+
+| Call | Returns |
+|---|---|
+| `serve { now, most? }` | `{ acts, next, over }`: the computers' throws, landings, marks and close due by `now`, at most `most` (16). `next`: when to call again, ms since GO |
+| `serveAct { a, from, ctx, now }` | `{ ok, acts, next, over }`: a person's `throw`, or their leaving (`resign`, or `leave`), checked as `applyFrom` does with `check`. Refused: `ok: false`, `refused`, `why`, and `lane` and `state`, for its sender alone |
+| `serveGone { lane, now }` | `{ ok, acts, next, over }`: a person who has gone is out |
+
+Each of `acts` is `{ a, lane, state, last, landing, nextAt?, events }`: the action for the log, and the lane as it
+is after it. Send each to every app, in order. `state` is a text: pass it on as it is (a number read
+and written again by JavaScript is not always the same text). `ctx.host` is an id no member has. Whoever
+joins or comes back is given `snapshot`, then every act after it.
+
+**An app** restores the snapshot and calls `setControl { served: true, me }` (a watcher's `me` has no lane).
+
+- `frame` as ever. `actions` has this lane's own throws alone: send them. `landed: true` says that a kubb
+  landed in this lane this frame; read `view` again.
+- `take { a, lane, state, last, landing, nextAt, events }` for each of the server's acts, in order. `changed` says
+  the pitch is not what this app had: read `view` again. It is false for nearly every answer to this app's own
+  throw. `held` says a throw is being worked out, and that the act is taken when it is done.
+- After a refusal: `take { lane, state, reset: true }`.
+- Marks, the close and the computers' throws are never an app's to send.
+
 ## Sliced throws
 
 A throw is computed whole at the release: the world is run to rest in the call that makes
@@ -1724,7 +1757,7 @@ and every recording with the unsliced run, and that run with tests/golden/hashes
 | `frame` | `{ ..., slice }` | On the release: `{ event, action, dial, inFlight: true, flight }` at once (the action is the one to send); no `recording`, `need`, `camera` or `aim` yet. Without a release, as without `slice`. |
 | `apply` | `{ a: <action>, slice }` (the action itself is unsliced) | `{ inFlight, flight }`, or apply's answer when the first slice completed it |
 | `applyFrom` | `{ a, from, ctx, check, slice }` | `{ inFlight, flight }`, or applyFrom's answer |
-| `cpuPlay` | `{ at?, recordings?, slice }` | `{ inFlight, flight }`, or cpuPlay's `{ steps, need, view }` |
+| `cpuPlay` | `{ at?, recordings?, most?, slice }` | `{ inFlight, flight }`, or cpuPlay's `{ steps, need, view }` |
 | `rebuild` | `{ ..., slice }` | `{ inFlight, flight }`, or rebuild's answer (with `use`, the rebuilt match becomes the session when it completes, not before) |
 | `replayStep`, `replayFinish` | `{ slice }` | `{ inFlight, flight }`, or their answer |
 | `advance` | `{ budgetMs }` or `{ steps }` (absent: the default) | In flight: `{ inFlight: true, flight }`. Complete: the call's own answer, exactly what the unsliced call returns (through the wide view and a view from one side as that call would be), merged with the first answer's fields (a frame's `action` and `event`), with `flight.done = true`. No job: `{ idle: true }`. |
