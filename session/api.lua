@@ -316,14 +316,15 @@ function M.apply(a)
 	return s:apply(a)
 end
 -- ---------- a shared match you do not have to trust (session/trust.lua, 1.5.0) ----------
--- applyFrom { a, from, ctx, check? }: the checked apply: refused (ok = false, refused, why),
+-- applyFrom { a, from, ctx, check?, recording? }: the checked apply: refused (ok = false, refused, why),
 -- before anything changes, when member `from` may not send `a` now, and with check = true
 -- when a person's throw is not one the dial could make or the computer's throw is not its
--- own. ctx = { host (an id or a list), players? }.
+-- own. ctx = { host (an id or a list), players? }. recording = false (4.2.0): `seconds`, how
+-- long the throw lasts, in place of its recording.
 function M.applyFrom(a)
 	assert(type(a) == "table", "applyFrom: { a, from, ctx, check }")
 	local s = act()
-	local o = { from = a.from, ctx = a.ctx, check = a.check == true }
+	local o = { from = a.from, ctx = a.ctx, check = a.check == true, recording = a.recording }
 	if a.slice ~= nil then
 		-- (1.7.0) the check and the throw as a sliced job
 		return startJob("applyFrom", function() return tw.web.trust.apply(s, a.a, o) end, a.slice)
@@ -469,7 +470,7 @@ function M.checkThrow(a)
 	if s.checkThrow then return s:checkThrow(a) end
 	return check.throw(s, a)
 end
--- cpuPlay { at?, recordings? } (1.4.0, docs/SESSION.md "The computer's turn, fast"): every
+-- cpuPlay { at?, recordings?, most? } (1.4.0, docs/SESSION.md "The computer's turn, fast"): every
 -- computer throw until a person is needed, no frames: { steps, need, view }
 function M.cpuPlay(a)
 	local s = act()

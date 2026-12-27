@@ -17,6 +17,23 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.2.0 (2026-12-27)
+
+- **Throws** as 4.1.8 in Kubb, King Race, Baseball and Power Kubb. A seeded Kubb 99 plays differently. Every
+  golden hash moves, because a snapshot names its engine's minor (`make golden-as REF=v4.1.8`).
+- **Shares a match with** 4.2.x. A client that carries 4.1 too plays its matches on 4.1.
+- **For clients**: one that shows Kubb 99 draws kubbs as they land. docs/CLIENTS.md "4.2.0".
+
+**Kubbs land between throws in Kubb 99.** A kubb sent to a player landed only after that player's next baton. It
+now lands when it is due, one at a time: every 5 seconds at first, faster as the pressure rises. A player's aim
+and swing carry on when one lands. A player who stops throwing is out in about three minutes, where they used
+to stay in to the end.
+
+**A match can run on a server.** One session plays the whole race, with every computer, every landing and the clock,
+and each app plays its own lane and is told the rest. The
+calls are `serve`, `serveAct`, `serveGone` and `take`: docs/SESSION.md "A race on a server". In a match of turns a
+server plays the computers' throws one at a time (`cpuPlay { most: 1 }`), and is told how long each throw lasts.
+
 ## 4.1.8 (2026-12-27)
 
 - **Throws** as 4.1.7. No golden hash moves, of Kubb or of any mode.

@@ -20,6 +20,9 @@ The rest of `native/` is written by hand: `phys.c` carries a world between Lua a
 arithmetic (its floored division, its `nil`), `phys_view.h` and `phys_hand.h` the pitch's material and the
 few functions the emitter does not make. `main.c` is a small Lua for the desk and is not for clients.
 
+On a processor without an instruction for them (plain x86-64), `floor`, `ceil` and `sqrt` become calls to the maths
+library: link one, with `-fno-math-errno` for `sqrt`. They are exact in every library, so any will do.
+
 ## How it is used
 
 The host opens the module before it loads the engine, which leaves it on the global `kubbPhysics`:

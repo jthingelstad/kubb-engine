@@ -40,6 +40,7 @@ A lane's action is a lane session's action with two fields more:
     { type = "variant", act = "mark", lane = "B", t = 98000 }                  "I am at t"
     { type = "variant", act = "leave", lane = "B", t = 51000 }                 out of the race
     { type = "variant", act = "close", t = 105000 }                            the wait is over
+    { type = "variant", act = "land", lane = "A", t = 61000, got = 3 }         a kubb lands (Kubb 99)
 
 - `t` is whole milliseconds since GO, the lane's own clock. `seq` is the lane's own throw
   count (the lane session's `throws`), not the pitch's sequence.
@@ -187,6 +188,27 @@ the next lane judges its own side A (a bot's name passes only for a computer) an
 exactly those names; the lanes are then restored without checking names again. Two lanes of King
 Race are about 10 KB at the end of a race; the pitch takes 64 KB. Rebuild and replay apply the log in order through the race's `apply`, as for Kubb.
 
+## A race on a server
+
+Since 4.2.0 one session can play the whole race on a server, and an app only its own lane
+(`modes/speed/served.lua`; the calls are in docs/SESSION.md "A race on a server"). What decided its shape:
+
+- **The server says what happens; an app shows its own throw at once.** The app works out its own throw and
+  its own landings, as before, and then takes the server's answer, which is nearly always the same
+  text. When it is not, the lane is set to the server's and what the app did since is played again on it.
+- **Other lanes come as they are.** An app is given another lane's new state, never its throw to work
+  out. With eight people an app works out one lane in eight.
+- **A throw is judged by when it was made**, not by when it arrived. So the server waits `race.HOLD`
+  (2 s) past its time before it lands a kubb in a person's lane or marks it, and a throw made first is
+  played first. A throw says how many landings its app had seen (`seen`, never in the log): one the
+  server owes and the app had not shown comes after it.
+- **A clock cannot be used to go back.** A throw's time is at most now, at least `race.LATE` (3 s) ago, and
+  never before the lane's last result.
+- Every act the server made, in order, is an ordinary log: it replays and passes `modeFacts`.
+
+`test_mode_speed_served*.lua` plays whole games with messages up to 400 ms on the way each way: every app
+ends with the server's snapshot, byte for byte.
+
 ## Cross events
 
 A game that lets lanes touch declares `cross(race, lane, action, result)`: after a lane's throw
@@ -217,8 +239,12 @@ It began as version A of the many-player design study (2026-12-21). In 4.0.8 a k
 a knocked base kubb back up, and a player could not tell a kubb sent from one of their own.
 Since 4.0.9 it lands in the lane's field:
 
-- **Landing.** After every baton up to two waiting kubbs land, and one more for each step of
-  the pressure, one after another. Each stands in the field, at a spot drawn from the seed
+- **Landing** (4.2.0, rules 5). Kubbs land one at a time, when they are due, whether the lane throws
+  or not: 5 s apart, then 3.3 s, 2.5 s, 2 s as the pressure rises (`MANY.landGap`). None lands while
+  the lane's own baton is in flight. Each landing is an action of the lane, `land`, so its place among
+  the lane's throws is exact. (Until 4.1.x they landed only after the lane's own baton, up to two at once.) A
+  landing leaves a player's circle, feet, arc and swing as they were (`throw.carryAim`), and waits up to
+  3 s for a swing already under way at an open king (`race.KING_WAIT`), whom it would close. Each stands in the field, at a spot drawn from the seed
   (`RULES.spot`): an area 1.2 m square, 1 m past the middle line. It only never overlaps or touches
   what is there. Kubbs are not spread out and not lined up on purpose: those that happen to
   line up let one baton take two or three, which is how a lane catches up. (4.0.11; 4.0.9 kept them 0.35 m apart in the whole field.)
@@ -241,11 +267,9 @@ Since 4.0.9 it lands in the lane's field:
 - Three cracks, or an early king, and the lane is out. The last lane in wins; at the limit the
   fewest cracks, then the fewest standing, field and base, which is also a lane's `place` while
   it is in.
-- **Kubbs still waiting count** in that order as landed (4.1.2, `MANY.liveKey`). They land only after
-  a lane's own baton, so until then a lane that never threw had no cracks and could win at the
-  limit. Counting them needs no clock on a player: a phone that locks for a minute costs only the
-  kubbs sent to it, and a lane that throws has few waiting. A lane that does not throw stays in
-  until the limit, so when every rival goes out (a king down early), it is still the last one in.
+- **Kubbs still waiting count** in that order as landed (4.1.2, `MANY.liveKey`). A lane that never
+  throws fills and cracks like any other since rules 5: it is out at about 2:50 (of eight Beginner
+  lanes, 300 games), where before it stayed in until the limit.
 - **The computer** is Kubb's, unchanged: it goes for the field, then the five, then the king. At
   every level it throws at the lane with the most kubbs in line (field.roles), and Pro also
   moves along the baseline to find one (field.line).
@@ -257,7 +281,7 @@ number among all that were cancelled or landed). Whose a kubb was is read from e
 `hits` by that number when the view or an event wants it, and is never kept: a lane's state
 stays a function of its own actions.
 
-**The rules have a number of their own** (`MANY.rules`, 4 since 4.1.2). `rev` is the whole mode's, and
+**The rules have a number of their own** (`MANY.rules`, 5 since 4.2.0). `rev` is the whole mode's, and
 raising it would refuse King Race's games. A race and its lanes keep the number in
 `variantOptions.rules`, and `modes` reports it in the game's entry. `race.restore` refuses another
 with the code "rules" beside the words (`modes.refuse`), as `modeFacts` does of an old replay's

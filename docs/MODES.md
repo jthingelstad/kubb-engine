@@ -91,7 +91,8 @@ the definition's `race = { new, restore }` makes it, and each lane is a match of
 (ms since GO) and commute, so every order of the log gives one hash; a computer lane's pace
 is drawn from the seed. A restore holds the race's own table to exact keys, types and words,
 its result to its records and its records to its lanes. The design, the actions and the view
-are [docs/notes/races.md](notes/races.md).
+are [docs/notes/races.md](notes/races.md). A server can play the whole race, each app its own lane alone
+([docs/SESSION.md](SESSION.md#a-race-on-a-server)).
 
 A definition's `throwLevels` lists the throw levels it takes, the first the one everyone else is
 held to (absent: all); a race of one level is the same for every player.

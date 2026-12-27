@@ -2103,15 +2103,15 @@ end
 -- Session:frame would have made (cpuAction) applied as any action is (applyThrow), so the
 -- match ends exactly as a watched one does, throw for throw and hash for hash. Only
 -- where this client throws for the computer (control.cpu). o = { at? } (a host's stamp
--- for every action it makes). Returns { steps = [{ a, h, seq, side, text, short, ruling,
--- recording? }], need, view }: each step's action and the hash after it (a log's entry,
+-- for every action it makes; most: at most this many steps, 4.2.0). Returns { steps = [{ a, h, seq, side, text, short, ruling,
+-- seconds, recording? }], need, view }: each step's action and the hash after it (a log's entry,
 -- docs/SESSION.md "Replay"), what it did, and, with o.recordings, its recording; then the
 -- need and the view as they stand (a person's throw, a raise by hand, or the end).
 function Session:cpuPlay(o)
 	o = o or {}
 	local steps = {}
 	local acts = 0 -- a mode's actions since the last throw
-	while self.control.cpu and cpuNext(self) do
+	while self.control.cpu and cpuNext(self) and not (o.most and #steps >= o.most) do
 		tw.web.slice.point() -- (1.7.0) a sliced cpuPlay may stop between throws
 		local side = self.setup and self.setup.side or modeWait(self)
 		local a = self:cpuAction(o.at)
@@ -2126,7 +2126,8 @@ function Session:cpuPlay(o)
 		acts = 0
 		local rec = self:applyThrow(a)
 		local st = { a = a, h = self:hash(), seq = a.seq, side = side, text = self.m.text,
-			short = self.m.text and session.short(self.m.text) or nil, ruling = rec.result.ruling }
+			short = self.m.text and session.short(self.m.text) or nil, ruling = rec.result.ruling,
+			seconds = rec.duration }
 		if o.recordings then st.recording = rec end
 		steps[#steps + 1] = st
 		::continue::

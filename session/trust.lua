@@ -200,6 +200,8 @@ function trust.apply(s, a, o)
 	local ok, r = pcall(s.apply, s, a)
 	if not ok then return refuse(s, "engine", tostring(r)) end
 	if type(r) == "table" and r.ok == false then r.refused = "engine" end
+	-- (4.2.0) a server draws nothing: how long the throw lasts, in place of its recording
+	if o.recording == false and r.recording then r.seconds, r.recording = r.recording.duration, nil end
 	return r
 end
 

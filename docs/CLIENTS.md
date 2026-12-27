@@ -39,7 +39,10 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.1.8)
+## Taking the newest release (v4.2.0)
+
+Read [4.2.0](#420): Kubb 99's kubbs land by themselves, and a race can run on a server. A client that
+plays with 4.1 clients carries both minors.
 
 App 4.0 uses [v4.1.7](https://github.com/jthingelstad/kubb-engine/tree/v4.1.7)
 for new games. Read [4.1.7](#417), [4.1.6](#416), [4.1.5](#415), [4.1.4](#414), [4.1.3](#413), [4.1.2](#412), [4.1.1](#411), [4.1.0](#410) and the intervening 4.0 sections. Clients
@@ -55,6 +58,28 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.2.0
+
+A new minor: a match is shared only with 4.2.x. Kubb 99's games are of rules 5, so a kept one of rules 4 plays
+only on the engine it was made on.
+
+For a client that offers Kubb 99 (`speed`, game `many`):
+
+- **Must: draw a kubb whenever it lands**, not only after a baton. `frame` answers a new action,
+  `{ type: "variant", act: "land", lane, t, got }`, among `actions`, the player's own lane included and also during
+  their swing. Send and log it like any other. The player's aim and swing go on.
+- **`lanes[L].next`** is now one entry a kubb, in order: `[{ at, from, cracks?, out? }]`, up to eight. `at` is
+  when it lands if the lane knocks nothing down. `lands`, `wait` and `air` are gone.
+- **`lanes[L].landing`** is the lane's last landing: `{ t, from, id }` for one that stands, else
+  `{ t, from, full, cracked, swept }`. `last` keeps `blocked`, and no longer has `landed`, `cracked`, `swept`, `by` or
+  `full`.
+- **`many.landGap`** (ms from one landing to the next now) replaces `landMax`.
+
+For a pitch server, and an app on one that runs the match: docs/SESSION.md "A race on a server".
+
+A client that builds the C physics for an Intel processor needs its maths library linked for `floor`,
+`ceil` and `sqrt` too (docs/NATIVE.md).
 
 ## 4.1.8
 
