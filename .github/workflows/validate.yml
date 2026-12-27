@@ -260,7 +260,11 @@ jobs:
   # The physics in C (docs/NATIVE.md): made from the Lua as it is now, built, and held to it
   # bit for bit over every golden match and a game of each mode.
   native:
-    name: physics in C
+    name: physics in C (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [full, tight, web]
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
@@ -272,7 +276,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: make native-check native-test LUA=lua5.4 NODE=node
+      - run: make native-check native-${{ matrix.part == 'web' && 'web-test' || format('test-{0}', matrix.part) }} LUA=lua5.4 NODE=node
 
   # The fuzz gate's six runs and the headless games' five folders, side by side.
   fuzz-games:
