@@ -137,3 +137,23 @@ test("a game's own rules number is announced, needed at START and held by mayPla
 	setup.variantRules, setup.variantOptions = nil, { rules = def.rules }
 	expect.eq(lobby.mayPlay(tw.engine.version, match).ok, true, "as a race keeps it")
 end)
+
+test("Power Kubb's pitch seats up to six a side, people and bots (4.2.1)", function()
+	local d = lobby.setPitch(nil, { variant = "power", open = true })
+	local members = {}
+	for i = 1, 6 do
+		for _, side in ipairs { "A", "B" } do
+			local id = side .. i
+			members[#members + 1] = { id = id, me = me("Player " .. id) }
+			if side == "A" or i < 6 then d = lobby.joinTeam(d, id, side) end
+		end
+	end
+	expect.eq(lobby.joinTeam(d, "x", "A"), nil, "full")
+	d = lobby.addComputer(d, "B", "club")
+	expect.truthy(d, "a bot in the last seat")
+	expect.eq(#lobby.lobbyOf(d).teams.A, 6)
+	expect.eq(#lobby.lobbyOf(d).teams.B, 6)
+	local s = tw.web.session.newFromSetup(json.decode(json.encode(lobby.matchOptions(d, lobby.lineup(d, members), 1, START))))
+	expect.eq(#s.opts.teams.B.players, 6)
+	expect.eq(s.opts.teams.B.players[6].cpu, true)
+end)

@@ -17,6 +17,22 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.2.1 (2026-12-27)
+
+- **Throws** as 4.2.0. No golden hash moves, of Kubb or of any mode.
+- **Shares a match with** 4.2.x, except a Power Kubb match with more than one player on a side and a match
+  that opens with a throw to go together: 4.2.0 takes neither.
+- **For clients**: a team lobby for Power Kubb, and the throw to go together where a server runs the match.
+  docs/CLIENTS.md "4.2.1".
+
+**Power Kubb is played by teams.** Up to six a side, people and bots, as Kubb is. A side has one store of power,
+and whoever is throwing may spend it.
+
+**The throw to go, both at once.** With `togoTogether` both sides swing after one count of 3, 2, 1. Nothing is
+sealed: whoever runs the match holds each baton until both are in. A thrower who lets the swing go by loses the
+throw to go (`togoMiss`), and with neither side good both throw again (at the third
+time neither swings, Team A goes first).
+
 ## 4.2.0 (2026-12-27)
 
 - **Throws** as 4.1.8 in Kubb, King Race, Baseball and Power Kubb. A seeded Kubb 99 plays differently. Every

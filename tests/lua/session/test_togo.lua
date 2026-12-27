@@ -446,3 +446,102 @@ test("the other side's baton arriving leaves this client's aim as it is", functi
 	expect.near(after.marker.y, 3.0, 1e-9)
 	expect.eq(after.plan.release, before.plan.release, "the arc kept")
 end)
+
+-- (4.2.1) The throw to go together: both sides swing after one count, and a server holds each baton
+-- until both are in (docs/SESSION.md "The throw to go together").
+local function together(o)
+	o = o or {}
+	return session.new { mode = "match", seed = o.seed or 11, start = START, togo = true, togoTogether = true,
+		cpu = o.cpu, teams = o.teams }
+end
+local function miss(side, round) return { type = "togoMiss", side = side, round = round or 1 } end
+
+test("together: open batons, never sealed, the same verdict as without", function()
+	local s, plain = together(), newMatch {}
+	expect.eq(session.new { mode = "match", seed = 11, start = START, togo = true, togoBlind = true, togoTogether = true }.opts.togoBlind, nil)
+	expect.eq(session.new { mode = "match", seed = 11, start = START, togoTogether = true }.opts.togoTogether, nil)
+	expect.eq(s:need().together.count, togo.tune.count)
+	expect.eq(plain:need().together, nil)
+	expect.eq(plain:apply(miss("A")).ok, false)
+	for _, side in ipairs { "B", "A" } do
+		local b = personBaton(s, side, 5)
+		expect.truthy(s:apply(b).ok)
+		expect.truthy(plain:apply(b).ok)
+	end
+	expect.eq(s.togoLast.text, plain.togoLast.text)
+	expect.eq(s:need().kind, plain:need().kind)
+end)
+
+test("together: a release is held until it comes back, and a restore may not hold it", function()
+	local s = together()
+	s:setControl { sides = { "A" }, A = true, B = false }
+	local api = tw.web.session
+	expect.eq(s:need().side, "A")
+	local before = s:snapshot()
+	-- the client's own release, without a meter: what frame leaves behind
+	s.togoHeld = personBaton(s, "A", 3)
+	s:togoPrepare()
+	expect.eq(s:need().side, nil)
+	expect.eq(s:need().together.held, "A")
+	expect.eq(s:snapshot(), before, "nothing is in the match yet")
+	expect.eq(api.restore(before):need().together.held, nil)
+	expect.truthy(s:apply(s.togoHeld).ok)
+	expect.eq(s:need().together.held, nil)
+	expect.eq(s:need().thrown.A, true)
+end)
+
+test("together: who lets the swing go by loses it; nobody good, and both throw again", function()
+	local s = together()
+	expect.truthy(s:apply(miss("A")).ok)
+	expect.eq(s:apply(miss("A")).ok, false)
+	expect.eq(s:apply(personBaton(s, "A", 3)).ok, false, "in already")
+	local snap = s:snapshot()
+	expect.eq(session.restore(snap, nil, { strict = true, names = "check" }):hash(), s:hash())
+	-- far short of the king: its king stands
+	local r = s:apply(personBaton(s, "B", 4, 0.5))
+	expect.truthy(r.ok and r.recording)
+	expect.eq(r.recording.result.first, "B")
+	expect.eq(r.recording.result.how, "missed")
+	expect.eq(r.recording.result.A.missed, true)
+	expect.eq(r.recording.projectiles.A, nil)
+	expect.eq(s:need().kind, "throw")
+	expect.eq(s.m.game.attacker, "B")
+	expect.truthy(tw.web.namecheck.isTogoText(s.m.game.firstBy))
+	expect.eq(session.restore(s:snapshot(), nil, { strict = true, names = "check" }):hash(), s:hash())
+
+	local t = together()
+	expect.eq(t:apply(miss("A")).recording, nil)
+	local again = t:apply(miss("B"))
+	expect.truthy(again.ok)
+	expect.eq(again.recording, nil)
+	expect.eq(t:need().kind, "togo")
+	expect.eq(t:need().round, 2)
+	expect.eq(t:need().again.why, "missed")
+	expect.eq(t:apply(miss("A", 1)).ok, false, "last round's")
+	for round = 2, 3 do
+		expect.eq(t:need().round, round)
+		t:apply(miss("B", round))
+		t:apply(miss("A", round))
+	end
+	expect.eq(t:need().kind, "throw", "it does not go on for ever")
+	expect.eq(t.m.game.attacker, "A")
+	expect.truthy(tw.web.namecheck.isTogoText(t.m.game.firstBy))
+	expect.eq(session.restore(t:snapshot(), nil, { strict = true, names = "check" }):hash(), t:hash())
+end)
+
+test("together: against the computer a miss gives it the first turn, and the log plays again", function()
+	local s = together { cpu = "B" }
+	local start, log = s:snapshot(), {}
+	for _ = 1, 9 do
+		local a = miss("A", s.togo and s.togo.round)
+		local r = s:apply(a)
+		expect.truthy(r.ok and r.recording)
+		log[#log + 1] = { a = a, h = s:hash() }
+		if s:need().kind ~= "togo" then break end
+	end
+	expect.eq(s.m.game.attacker, "B")
+	local r = tw.web.replay.new { start = start, log = log, checkThrows = true, checkCpu = true }
+	local info = r:finish()
+	expect.eq(info.differs, false)
+	expect.eq(info.outOfBounds, false)
+end)

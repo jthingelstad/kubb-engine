@@ -382,7 +382,7 @@ for _, w in ipairs { "opts", "save", "game", "teams", "players", "name", "id", "
 -- togo.text's words: "throw to go: Team A 0.42 m, Team B king down" and, after rounds
 -- thrown again, "; 2 rounds". Or togo.forfeitText's: "throw to go: Team A forfeit".
 local function togoPart(p, side)
-	if p == "Team " .. side .. " king down" then return true end
+	if p == "Team " .. side .. " king down" or p == "Team " .. side .. " no throw" then return true end
 	return p:match("^Team " .. side .. " %d+%.%d%d m$") ~= nil
 end
 function nc.isTogoText(v)

@@ -313,3 +313,60 @@ test("power: a bomb thrown in slices is the bomb thrown whole", function()
 	expect.eq(json.encode(r.recording.result.blast), json.encode(whole.recording.result.blast))
 	expect.eq(json.encode(r.need.variant), json.encode(whole.need.variant))
 end)
+
+-- (4.2.1) Teams of up to six a side, as Kubb's.
+local function team(side, n, cpu)
+	local ps = {}
+	for i = 1, n do
+		ps[i] = { name = side .. " player " .. i, key = not cpu and side .. i or nil, cpu = cpu, level = "pro" }
+	end
+	return { name = "Team " .. side, players = ps }
+end
+
+test("power: six a side, seven refused", function()
+	local s = session.new(opts { cpu = {}, teams = { A = team("A", 6), B = team("B", 6) } })
+	expect.eq(#s.opts.teams.A.players, 6)
+	local ok, why = pcall(session.new, opts { cpu = {}, teams = { A = team("A", 7), B = team("B", 1) } })
+	expect.eq(ok, false)
+	expect.truthy(tostring(why):find("6 a side", 1, true) or tostring(why):find("a side", 1, true), tostring(why))
+end)
+
+test("power: teams play to the end, everyone throwing, and the log plays again", function()
+	local s = session.new(opts { cpu = {}, teams = { A = team("A", 3, true), B = team("B", 2, true) } })
+	local start = s:snapshot()
+	local steps = s:cpuPlay { recordings = false }.steps
+	expect.eq(s:need().kind, "over")
+	local threw, bought, log, t = {}, 0, {}, session.restore(start)
+	for i, x in ipairs(steps) do
+		if x.a.type == "throw" then threw[t:need().setup.thrower.id] = true end
+		if x.a.type == "variant" then bought = bought + 1 end
+		expect.truthy(t:apply(x.a).ok ~= false)
+		expect.eq(t:hash(), x.h)
+		log[i] = { a = x.a, h = x.h }
+	end
+	local n = 0
+	for _ in pairs(threw) do n = n + 1 end
+	expect.eq(n, 5, "everyone threw")
+	expect.truthy(bought > 0, "the teams bought moves")
+	local f = tw.web.badgefacts.ofMode { start = start, log = log }
+	expect.truthy(f.ok, tostring(f.why))
+end)
+
+test("power: a teammate may buy and throw; the other side may not", function()
+	local trust = tw.web.trust
+	local o = function(from) return { from = from, ctx = { host = "nobody" }, check = true } end
+	local s = session.new(opts { cpu = "B", teams = { A = team("A", 3), B = team("B", 1) } })
+	while s:need().side ~= "A" or s:need().kind ~= "throw" do s:cpuPlay { most = 1 } end
+	give(s, "A", 280)
+	local a
+	for _, m in ipairs(s:need().variant.moves) do
+		if m.ok and (not m.aim or m.aim == "kubb") then
+			a = { type = "variant", act = "buy", move = m.id, kubb = m.targets and m.targets[1] or nil }
+			break
+		end
+	end
+	expect.truthy(a, "a move to buy")
+	expect.eq(trust.apply(s, a, o "B1").refused, "sender")
+	local r = trust.apply(s, a, o "A3")
+	expect.truthy(r.ok, tostring(r.why))
+end)

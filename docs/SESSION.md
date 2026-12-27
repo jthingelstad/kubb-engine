@@ -1576,6 +1576,25 @@ The shape check cannot know that the match was played: a well-formed "over, Team
 snapshot is well formed. Only a rebuild from the log can tell, which is why a client
 verifies a head it is offered instead of adopting it.
 
+### The throw to go together
+
+Since 4.2.1, for a match a server runs and for one played on one device: `newMatch { togo = true, togoTogether =
+true }`. Both sides see 3, 2, 1, and both swings start at the same moment. Nothing is sealed, because no side is
+told of the other's baton before both are in. It takes the place of `togoBlind` (given both, this one).
+
+- `need.together` is `{ count, held? }` while the throw to go is on: `count` (3,000 ms) is how long to count, and
+  `held` the side whose baton this client has thrown and not had back.
+- **The clock is the host's.** The engine has none here. The server says when a round's count starts, once
+  the thrower of every owed side is there. A round that is thrown again has a count of its own.
+- **At zero the swing starts by itself.** The aim may be set before and during the count.
+- `frame` answers a release with `action` and no recording, and has not applied it. The client sends it
+  and applies it, with the other side's, when the server sends them. With no server the client applies it at once.
+- `{ type = "togoMiss", side, round }`: that side's thrower let the swing go by. The client sends it, and the server
+  makes it for a side that has said nothing in time. Its people or a host may send it, as they may a baton.
+- **The verdict.** A miss loses to a baton that leaves the king standing: `how` is `"missed"`, the side's part of the
+  result is `{ missed = true }` and has no projectile. With no good baton both throw again, `why` `"missed"`; when
+  neither swung there is no recording. If neither swings in the third round or later, Team A goes first.
+
 ### The blind throw to go
 
 The throw to go is meant to be blind, but on a pitch an open baton to go reaches the
