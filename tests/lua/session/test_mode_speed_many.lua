@@ -20,6 +20,7 @@ local function game()
 	local start = r:snapshot()
 	-- every landing: what the view said was next, and what landed ("a landing: ..."); and every
 	-- baton's events and what the view says of it
+	local detached = 0
 	local seen, batons, land, record = {}, {}, MANY.land, MANY.record
 	MANY.land = function(x, L, a)
 		local said = x:raceView().lanes[L].next[1]
@@ -28,13 +29,22 @@ local function game()
 		return ev
 	end
 	MANY.record = function(x, L, t, before, a)
+		local old = x.lanes[L]
 		local ev = record(x, L, t, before, a)
+		local lane = x.lanes[L]
+		if old ~= lane and old.m.game.phase ~= "over" then
+			assert(lane.opts ~= old.opts and lane.opts.teams ~= old.opts.teams)
+			assert(lane.m.game ~= old.m.game)
+			if old.m.debris then assert(lane.m.debris ~= old.m.debris) end
+			detached = detached + 1
+		end
 		batons[#batons + 1] = { ev = ev, last = json.decode(json.encode(x.last[L])) }
 		return ev
 	end
 	local ok, steps = pcall(function() return r:cpuPlay {}.steps end)
 	MANY.land, MANY.record = land, record
 	assert(ok, steps)
+	assert(detached > 0, "no lane settled")
 	local log, maxSnap = {}, 0
 	for _, st in ipairs(steps) do log[#log + 1] = st.a end
 	GAME = { r = r, seen = seen, batons = batons, start = start, steps = steps, log = log }

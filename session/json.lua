@@ -149,8 +149,11 @@ local value
 
 local function decodeString(s, i)
 	-- i is just after the opening quote
+	-- A plain key or value needs only one scan and no parts table.
+	local j = find(s, '["\\]', i)
+	if not j then fail(s, #s + 1, "unterminated string") end
+	if byte(s, j) == 34 then return sub(s, i, j - 1), j + 1 end
 	local parts, n = {}, 0
-	local j = i
 	while true do
 		local c = byte(s, j)
 		if not c then fail(s, j, "unterminated string") end

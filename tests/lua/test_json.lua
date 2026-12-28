@@ -30,3 +30,14 @@ test("json: numbers: what it takes beyond JSON and what it refuses", function()
 		expect.eq(pcall(json.decode, bad), false, "refused: " .. bad)
 	end
 end)
+
+test("JSON strings keep plain spans and escapes, including in keys", function()
+	local long = string.rep("Kubb Å ", 1024)
+	local v = { [""] = "", [long] = long, ['a"b'] = long .. '\\' .. long .. '\n"x"\0' }
+	local d = json.decode(json.encode(v))
+	for k, text in pairs(v) do expect.eq(d[k], text) end
+	expect.eq(json.decode([["a\tb\/c\\d\u0065"]]), "a\tb/c\\de")
+	for _, bad in ipairs { '"abc', '"abc\\', '"abc\\x"', '"abc\\"' } do
+		expect.eq(pcall(json.decode, bad), false)
+	end
+end)

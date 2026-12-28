@@ -76,17 +76,17 @@ local function drop(w, id, x, z)
 end
 -- The first kubb hits the ground before another impact in the same step
 -- overflows the contact table. Both paths must deliver the first hit once.
-local function crowded()
+local function crowded(delayed)
 	local w = W.new { stakes = false }
 	if tight then
-		for i = 1, 4 do drop(w, "k" .. i, i * 0.4, i == 1 and 0.075 or 0.079) end
+		for i = 1, 4 do drop(w, "k" .. i, i * 0.4, delayed and 0.4 or (i == 1 and 0.075 or 0.079)) end
 	else
 		for i = 1, 30 do
 			W.addPiece(w, { id = "p" .. i, kind = "kubb", x = i % 7 * 0.004, y = 4 + i % 5 * 0.004,
 				stacked = true, z = 0.075, yaw = i })
 		end
-		drop(w, "trigger", 0.01, 0.227)
-		drop(w, "k1", 1.5, 0.075)
+		drop(w, "trigger", 0.01, delayed and 0.42 or 0.227)
+		if not delayed then drop(w, "k1", 1.5, 0.075) end
 	end
 	return w
 end
@@ -123,6 +123,39 @@ for _, advance in ipairs { false, true } do
 	for _, overflow in ipairs { false, true } do
 		local want = trace(false, advance, overflow)
 		assert(trace(true, advance, overflow) == want, "impact sequence or body state differed")
+	end
+end
+
+-- Run out of room after several frames, with too little budget to replay
+-- them all. The next small slice must make progress without retrying C.
+local function checkFrames(pb)
+	for _, r in ipairs(pb.rec) do
+		local count = r.start < 0 and 0 or pb.frames - r.start + 1
+		assert(#r.data == 7 * count, "uncommitted poses after rollback")
+	end
+end
+do
+	local pb, ticks = P.new(crowded(true), 1/50), 0
+	local function clock() ticks = ticks + 1; return ticks end
+	calls, rollbacks = 0, 0
+	P.advance(pb, tight and 32 or 24, clock)
+	assert(rollbacks == 1 and pb.frames == 0, "missed the delayed rollback")
+	checkFrames(pb)
+	assert(P.advance(pb, 6, clock) == 6 and calls == 1, "retried the failed step")
+	checkFrames(pb)
+	if tight then
+		P.finish(pb)
+		checkFrames(pb)
+		W.native = false
+		local ref = P.new(crowded(true), 1/50)
+		P.finish(ref)
+		W.native = true
+		assert(ref.frames == pb.frames and ref.steps == pb.steps)
+		for i, r in ipairs(ref.rec) do
+			local actual = pb.rec[i]
+			assert(actual.start == r.start and #actual.data == #r.data)
+			for j, v in ipairs(r.data) do assert(actual.data[j] == v) end
+		end
 	end
 end
 
