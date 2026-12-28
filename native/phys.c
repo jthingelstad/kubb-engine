@@ -332,8 +332,11 @@ static void call(Ctx *X, lua_State *L, int args, int results) {
 static Impact *remember(Ctx *X, double t, Body *a, Body *b, double peak, int ground) {
 	if (X->fault) return NULL;
 	if (H.pending == H.room) {
+		// Beach m34 reaches 70 in one step. Cap retained snapshots below 1.5 MiB.
+		const int limit = 96;
+		if (H.room == limit) { X->fault = 1; return NULL; }
 		int room = H.room ? 2 * H.room : 4;
-		if (room > 64) { X->fault = 1; return NULL; }
+		if (room > limit) room = limit;
 		Impact *more = realloc(H.impacts, room * sizeof(Impact));
 		if (!more) { X->fault = 1; return NULL; }
 		H.impacts = more; H.room = room;
