@@ -4,16 +4,16 @@
 #define CAP_bodies 64
 #endif
 #ifndef CAP_contacts
-#define CAP_contacts 1024
+#define CAP_contacts 256
 #endif
 #ifndef CAP_slots
-#define CAP_slots 40
+#define CAP_slots 28
 #endif
 #ifndef CAP_lines
 #define CAP_lines 512
 #endif
 #ifndef CAP_warm
-#define CAP_warm 64
+#define CAP_warm 24
 #endif
 #ifndef CAP_cand
 #define CAP_cand 1024

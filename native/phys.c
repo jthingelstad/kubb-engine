@@ -332,7 +332,7 @@ static void call(Ctx *X, lua_State *L, int args, int results) {
 static Impact *remember(Ctx *X, double t, Body *a, Body *b, double peak, int ground) {
 	if (X->fault) return NULL;
 	if (H.pending == H.room) {
-		// m36-sand-off-B-near-stacking reaches 70 in one step. Cap retained snapshots below 1.5 MiB.
+		// m36-sand-off-B-near-stacking reaches 70 in one step. Keep the queue below 1 MiB.
 		const int limit = 96;
 		if (H.room == limit) { X->fault = 1; return NULL; }
 		int room = H.room ? 2 * H.room : 4;
@@ -348,6 +348,7 @@ static Impact *remember(Ctx *X, double t, Body *a, Body *b, double peak, int gro
 	return e;
 }
 static void ev_onContact(Ctx *X, double t, Body *a, Body *b, double peak, double net) {
+	if (!b && H.skipLanding) return;
 	Impact *e = remember(X, t, a, b, peak, 0);
 	if (e) e->net = net;
 }
@@ -388,9 +389,26 @@ static int completion(Ctx *X, World *w) {
 // a call and then before each step of a crowded world: a crowd builds up over many steps, and one
 // that did not would only be played again from further back.
 // Never roll back across a delivered callback.
-static int checkpoint(Ctx *X, int64_t n) { return !n || H.pending || H.world.contacts > CAP_contacts / 8; }
+// contacts counts touches across substeps. The record capacity is per substep.
+static int checkpoint(Ctx *X, int64_t n) { return !n || H.pending || H.world.contacts > 128; }
+
+// Only the listener that opted out can skip projectile-only contacts.
+// Read its choice after the previous step committed, also across slices.
+static int skipLanding(lua_State *L) {
+	lua_getfield(L, A_W, "skipLandingFor");
+	int skip = lua_isfunction(L, -1);
+	if (skip) {
+		lua_getfield(L, A_W, "onContact");
+		skip = lua_rawequal(L, -1, -2);
+		lua_pop(L, 1);
+	}
+	lua_pop(L, 1);
+	return skip;
+}
+
 static int step(Ctx *X, lua_State *L) {
 	H.pending = 0;
+	H.skipLanding = H.world.onContact && skipLanding(L);
 	world_step(X, &H.world);
 	if (X->fault) return 0;
 	if (H.pending) deliver(X, L);
@@ -558,9 +576,22 @@ static int l_free(lua_State *L) {
 	return 0;
 }
 
+// session/fnv.lua over the same bytes, including embedded zeroes.
+static int l_fnv(lua_State *L) {
+	size_t n;
+	luaL_checktype(L, 1, LUA_TSTRING);
+	const unsigned char *text = (const unsigned char *)lua_tolstring(L, 1, &n);
+	uint32_t h = 0x811c9dc5u;
+	for (size_t i = 0; i < n; i++) h = (h ^ text[i]) * 0x01000193u;
+	char out[8];
+	for (int i = 7; i >= 0; i--, h >>= 4) out[i] = "0123456789abcdef"[h & 15];
+	lua_pushlstring(L, out, sizeof out);
+	return 1;
+}
+
 // Puts the table `kubbPhysics` in the globals: call it before the engine is loaded.
 int kubb_physics_open(lua_State *L) {
-	static const luaL_Reg FNS[] = { { "run", l_run }, { "advance", l_advance }, { NULL, NULL } };
+	static const luaL_Reg FNS[] = { { "run", l_run }, { "advance", l_advance }, { "fnv", l_fnv }, { NULL, NULL } };
 	lua_newtable(L);
 	*(Ctx **)lua_newuserdatauv(L, sizeof(Ctx *), 0) = NULL;
 	lua_newtable(L);

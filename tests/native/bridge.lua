@@ -6,6 +6,13 @@ tw.web.session.useTune("pointer")
 local W, P = tw.world, tw.playback
 assert(W.native)
 local tight = ...
+-- The native checksum consumes the exact snapshot bytes, even embedded NULs.
+assert(tw.web.session.fnv == kubbPhysics.fnv)
+for _, text in ipairs { "", "a", "Kubb", "åäö", "x\0y\255", string.rep("xyz", 8192) } do
+	assert(tw.web.session.fnv(text) == tw.web.fnv(text), "snapshot checksum changed")
+end
+local json = tw.web.json
+assert(json.encode({ x = 1, ['x"'] = 2, id = "y" }) == [[{"id":"y","x":1,"x\"":2}]])
 local carry, calls, rollbacks = W.carry, 0, 0
 function W.carry(...)
 	local n, more = carry(...)
@@ -33,6 +40,34 @@ for _, budget in ipairs { 1, 2, 64 } do
 	assert(not S.resume(job, { steps = budget }))
 	assert(calls == 1 and job.steps == budget, "counted slice re-entered C")
 end
+
+-- Keep every point at the first landing, even across counted slices. The
+-- opt-out must leave ground effects and a replacement listener alone.
+local function land(optOut, replace)
+	local pb = flight()
+	local w, ticks = pb.w, 0
+	local first, points, later, effects = nil, {}, 0, {}
+	local function contact(t, _, other, peak)
+		if other then return end
+		first = first or t
+		if t == first then points[#points + 1] = peak else later = later + 1 end
+		if optOut then w.skipLandingFor = contact end
+	end
+	w.onContact = contact
+	w.onGround = function(t, _, peak) effects[#effects + 1] = t .. " " .. peak end
+	local function clock() ticks = ticks + 1; return ticks end
+	while not pb.done do
+		P.advance(pb, 8, clock)
+		if replace and first then w.onContact = function(...) contact(...) end end
+	end
+	assert(first and #effects > 0)
+	return table.concat(points, " ") .. "/" .. table.concat(effects, "/"), later
+end
+local full, repeated = land(false, false)
+local filtered, extra = land(true, false)
+local replaced, resumed = land(true, true)
+assert(full == filtered and filtered == replaced and repeated > 0 and resumed > 0)
+assert(extra == 0, "repeated landing callbacks")
 
 local function drop(w, id, x, z)
 	local b = W.addPiece(w, { id = id, kind = "kubb", x = x, y = 4, z = z, stacked = true })

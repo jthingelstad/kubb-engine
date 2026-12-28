@@ -17,6 +17,16 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.3.2 (2026-12-27)
+
+- **Throws** as 4.3.1. No golden hash moves.
+- **Shares a match with** 4.3.x.
+- **For clients** sync as usual. See docs/CLIENTS.md "4.3.2".
+
+The native physics context uses less memory and skips repeated landing notifications
+the throw has finished listening for. Session hashes run in C when available. The JSON
+writer reuses the spelling of common snapshot keys.
+
 ## 4.3.1 (2026-12-27)
 
 - **Throws** as 4.3.0. No golden hash moves.
