@@ -165,3 +165,36 @@ test("cached raise checks agree across rotated, leaning and lying neighbours", f
 		compare(c, points)
 	end
 end)
+
+test("session carries: reuse both answers only for an exact match, even across collisions", function()
+	local calls = 0
+	local flight = { tune = { g = 9.81, carryStep = 0.01 } }
+	function flight.speedForCarry()
+		calls = calls + 1
+		return calls, -calls
+	end
+	local carry = tw.carrycache.session(flight)
+	local function check(n, R, angle, height, drag, law)
+		local speed, time = carry(R, angle, height, drag, law)
+		expect.eq(speed, n)
+		expect.eq(time, -n)
+	end
+	check(1, 3, 0.15, 0.5, 0.03)
+	check(2, 4, 0.15, 0.5, 0.03)
+	check(1, 3, 0.15, 0.5, 0.03)
+	-- The same slot with slightly different inputs must miss.
+	check(3, 3 + 1e-9, 0.15, 0.5, 0.03)
+	check(4, 3, 0.15, 0.5, 0.03)
+	check(5, 3, 0.15 + 1e-9, 0.5, 0.03)
+	check(6, 3, 0.15, 0.6, 0.03)
+	check(7, 3, 0.15, 0.6, 0.04)
+	flight.tune.g = 8
+	check(8, 3, 0.15, 0.6, 0.04)
+	flight.tune.carryStep = 0.02
+	check(9, 3, 0.15, 0.6, 0.04)
+	local law = { g = 3.71, drag = 0.01 }
+	check(10, 3, 0.15, 0.6, 0.04, law)
+	law.drag = 0
+	check(11, 3, 0.15, 0.6, 0.04, law)
+	check(9, 3, 0.15, 0.6, 0.04)
+end)

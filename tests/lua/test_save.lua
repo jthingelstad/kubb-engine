@@ -61,3 +61,16 @@ test("save: a core/match table packs whole, debris and all, and sets up again", 
 	expect.eq(s2.label, s1.label)
 	expect.eq(#s2.pieces, #s1.pieces)
 end)
+
+test("save: report the offending path after copying a deeper sibling", function()
+	local function rejects(v, message)
+		local ok, err = pcall(save.plain, v)
+		expect.eq(ok, false)
+		expect.eq(err:sub(-#message), message)
+	end
+	local turn = { throws = { { id = "a" } } }
+	rejects({ turns = { turn, turn } }, "save: a table met twice at .turns[2]")
+	rejects({ turns = { turn, { id = function() end } } }, "save: a function at .turns[2].id")
+	rejects({ turns = { turn, { 1, id = "b" } } }, "save: a list with named keys at .turns[2]")
+	rejects({ turns = { turn, { [false] = 1 } } }, "save: a boolean key at .turns[2]")
+end)

@@ -450,3 +450,28 @@ profile("a shaft just outside the inset box keeps both rounded supports",functio
 		end
 	end
 end)
+
+profile("matching sections share points but keep independent contact slots", function()
+	local a, b = body.new("kubb"), body.new("kubb")
+	expect.truthy(a.ring and a.ring == b.ring)
+	for _, key in ipairs({ "S", "F", "B", "N", "X", "Y", "Z" }) do
+		expect.eq(#a.pw[key], 24)
+		expect.truthy(a.pw[key] ~= b.pw[key])
+	end
+	a.pw.B[1], a.pw.S[1], a.pw.N[1] = b, 1, 2
+	expect.eq(b.pw.B[1], false)
+	expect.eq(b.pw.S[1], -1)
+	expect.eq(b.pw.N[1], 0)
+	local k = {}
+	for key, v in pairs(body.kinds.kubb) do k[key] = v end
+	for _, key in ipairs({ "hx", "hy", "sideRadius", "endRadius" }) do
+		k[key] = k[key] + 0.0001
+		local other = body.new("kubb", "other", k)
+		expect.truthy(other.ring ~= b.ring)
+		local expected = piece.ring(k, k.endRadius)
+		for i, row in ipairs(expected) do
+			for j, v in ipairs(row) do expect.eq(other.ring[i][j], v) end
+		end
+		b = other
+	end
+end)

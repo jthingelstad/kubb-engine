@@ -41,3 +41,20 @@ test("JSON strings keep plain spans and escapes, including in keys", function()
 		expect.eq(pcall(json.decode, bad), false)
 	end
 end)
+
+test("json: shorter siblings, nested calls and failed writes leave no stale output", function()
+	local child = setmetatable({ x = 2 }, { __pairs = function(t)
+		expect.eq(json.encode({ z = 1 }), '{"z":1}')
+		return next, t, nil
+	end })
+	local v = { { b = 2, a = 1 }, child, {}, { 3 }, json.object(), { c = { b = 4 }, a = 0 } }
+	expect.eq(json.encode(v), '[{"a":1,"b":2},{"x":2},[],[3],{},{"a":0,"c":{"b":4}}]')
+	local ok, err = pcall(json.encode, { a = 1, b = { bad = function() end } })
+	expect.eq(ok, false)
+	expect.eq(err, "json: a function at .b.bad")
+	expect.eq(json.encode({ 1 }), "[1]")
+	local large = {}
+	for i = 1, 5000 do large[i] = 0 end
+	expect.eq(json.encode(large), "[" .. string.rep("0,", 4999) .. "0]")
+	expect.eq(json.encode(true), "true")
+end)
