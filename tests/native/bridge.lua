@@ -7,7 +7,7 @@ local W, P = tw.world, tw.playback
 assert(W.native)
 local tight = ...
 -- The native checksum consumes the exact snapshot bytes, even embedded NULs.
-assert(tw.web.session.fnv == kubbPhysics.fnv)
+assert(tw.web.session.fnv == rawget(_G, "kubbPhysics").fnv)
 for _, text in ipairs { "", "a", "Kubb", "åäö", "x\0y\255", string.rep("xyz", 8192) } do
 	assert(tw.web.session.fnv(text) == tw.web.fnv(text), "snapshot checksum changed")
 end
