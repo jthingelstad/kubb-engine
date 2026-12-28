@@ -20,7 +20,12 @@ const want = JSON.parse(read('tests/golden/hashes.json')).matches;
 const names = goldenShards(want.map((m) => m.name), n)[i - 1];
 const lua = await openLua(module, { physics });
 lua.boot({ ...bundleLua(), 'tests/golden/drive': read('tests/golden/drive.lua') });
+// Imported chunks can release their text. A late import still runs exactly once.
+assert.equal(lua.run('return __kubbSources["session/api"] == nil'), 'true');
+assert.equal(lua.run('return type(__kubbSources["tests/golden/drive"])'), 'string');
 lua.run('import "tests/golden/drive"');
+assert.equal(lua.run('return __kubbSources["tests/golden/drive"] == nil'), 'true');
+lua.run('import "tests/golden/drive.lua"');
 assert.equal(lua.run('return tostring(tw.world.native)'), String(physics));
 if (physics && i === n) lua.run(read('tests/native/bridge.lua'));
 let actions = 0;

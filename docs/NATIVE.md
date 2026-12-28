@@ -63,7 +63,9 @@ written back in that case, so the Lua starts from the same world. If a throw get
 tables hold partway, that step is dropped, the world goes back to the last one kept and the Lua carries on
 from there. The same applies if a step needs more than 96 callbacks. The queue starts at
 four entries on the first impact, grows only as needed, and is reused. A failed step
-discards its pending callbacks.
+discards its pending callbacks. Playback also trims the Lua pose arrays to the
+checkpoint. If a slice ends before Lua has replayed the failed step, `pb.luaUntil`
+keeps subsequent slices in Lua until they have crossed it.
 
 The default capacities in `tools/native/schema.mjs` are 256 contacts per substep,
 28 ground slots per piece and 24 warm entries. The 64-body limit is unchanged.
@@ -91,6 +93,10 @@ It calls the maths library the Lua beside it calls, which must be musl's for a m
 (docs/DETERMINISM.md).
 
 ## On the web
+
+The runtime keeps a module's source in Lua until it compiles the module on first
+import. It then drops that source string. The import registry still prevents
+duplicate execution, and modules imported later retain their text until needed.
 
 `native/web/kubb.wasm` is Lua 5.4 with the C in it, one WebAssembly module, and `native/web/runtime.mjs` is
 the little JavaScript that drives it: `createLua(module)` (`openLua`, a promise, on a page), `boot(sources)`, `call(method, text)`. The browser,

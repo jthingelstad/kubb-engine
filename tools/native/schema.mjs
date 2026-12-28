@@ -70,5 +70,5 @@ export const REVIEWED = {
   'world.completion': 'a82bd907f04c1a7033601cf7dca87d21ab452f52f84353eb858550a2616d6ff4',
   'world.run': 'a089850a470e1f6b80a82a11871f50f5edd1972c2dec6957f3d9e4d677686a08',
   'playback.record': '24d4f71e9d3afec54961752d53f0b4b728fcc4ff925d947caf50c41ca2ca11c3',
-  'playback.advance': '4cd02d97a2949f1c0265f0bef25c0752a95187604e4e8dd5f9d43d6f0e02078d',
+  'playback.advance': 'ac6cffdfe070bb19d1a2705dad9d3c8badbda44c7b6cca9f1ffe1fd655dfc703',
 };

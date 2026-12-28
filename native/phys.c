@@ -516,7 +516,25 @@ static int l_advance(lua_State *L) {
 	H.busy = 1;
 	while ((double)at.frames < want) {
 		if (checkpoint(X, at.n)) { keep(X); good = at; }
-		if (!step(X, L)) { goBack(X); at = good; break; }
+		if (!step(X, L)) {
+			goBack(X);
+			// Pose arrays live in Lua. Remove the uncommitted suffix, including
+			// every sample of a piece first woken after the checkpoint.
+			for (int64_t i = 1; i <= nb; i++) {
+				if (begun[i] < 0) continue;
+				int t = data + (int)i;
+				int64_t keep = good.begun[i] < 0 ? 0 : (good.frames - good.begun[i] + 1) * 7;
+				for (int64_t k = (int64_t)lua_rawlen(L, t); k > keep; k--) {
+					lua_pushnil(L);
+					lua_rawseti(L, t, k);
+				}
+			}
+			// A short slice may end before Lua reaches the failed step.
+			lua_pushinteger(L, w->steps + (at.n - good.n) + 1);
+			lua_setfield(L, A_PB, "luaUntil");
+			at = good;
+			break;
+		}
 		at.n++;
 		if (w->awakeCount > at.awakeMax) at.awakeMax = w->awakeCount;
 		if (w->contacts > at.contactsMax) at.contactsMax = w->contacts;
