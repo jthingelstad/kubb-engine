@@ -15,7 +15,9 @@ every hook, and `test_modes.lua` beside it plays it through the session, a repla
   (`tests/lua/session/test_mode_<id>_*.lua`). Removing it is deleting those.
 - Nothing outside its folder asks which mode is playing. Shared code asks the definition for
   a hook (`tw.modes.hook(g, name)`); a place that needs to differ gets a hook, not a branch.
-- `modes/` is outside `core/`, so the Playdate never carries it. Physics a mode needs goes in
+- `modes/` is outside `core/`, so a client on the core alone (the Playdate) carries only the
+  modes it plays, one folder each, without `modes/list.lua`. A mode's `mode.lua` and what it
+  imports must load on the core alone for that. Physics a mode needs goes in
   `core/` as a general feature that is off unless asked for.
 - The key is `variant` in code, on the wire and in storage (`mode` already means other
   things). Players see the word "mode" and the definition's `name`.
