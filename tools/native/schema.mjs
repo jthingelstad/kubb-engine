@@ -1,7 +1,7 @@
 // What the emitter cannot read off the Lua: which tables are which C struct, how big the
 // arrays are, and the few functions written by hand (native/phys_hand.h).
 // A field not named here is a double, and nil is a NaN with a payload of its own.
-export const CAPS = { bodies: 64, contacts: 1024, slots: 40, lines: 512, warm: 64, cand: 1024, small: 72 };
+export const CAPS = { bodies: 64, contacts: 256, slots: 28, lines: 512, warm: 24, cand: 1024, small: 72 };
 
 export const STRUCTS = {
   Body: {

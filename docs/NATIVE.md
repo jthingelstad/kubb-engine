@@ -47,6 +47,16 @@ read once, the steps run in C, and what changed is written back. The world's lis
 bodies with their poses and velocities from the instant of the impact. A checkpoint before
 the next step keeps Lua from repeating any callback already delivered.
 
+The built-in throw listener sets `w.skipLandingFor` to itself once it has heard the
+baton's first landing, or immediately when throwing a kubb. C checks the identity at
+the start of each step. All points of the first landing still count toward its peak.
+Only later `onContact` calls without a second body are skipped for that listener.
+Pair contacts, `onGround` effects and replacement listeners keep their full stream.
+
+The module also exposes `kubbPhysics.fnv(text)` to the session. It computes the same
+eight-digit FNV-1a checksum as `session/fnv.lua` over every byte. The Lua function
+remains available when the native module or its checksum is absent.
+
 The Lua runs a world instead when the C says no (more pieces than its tables hold, a value it does not
 know), when a step is being timed (`world.prof`) or a tool has put its own `world.step` in. Nothing is
 written back in that case, so the Lua starts from the same world. If a throw gets more contacts than the
@@ -55,10 +65,16 @@ from there. The same applies if a step needs more than 96 callbacks. The queue s
 four entries on the first impact, grows only as needed, and is reused. A failed step
 discards its pending callbacks.
 
+The default capacities in `tools/native/schema.mjs` are 256 contacts per substep,
+28 ground slots per piece and 24 warm entries. The 64-body limit is unchanged.
+The peak indices in the desktop comparison were 34 for contacts and 19 for warm
+entries. Keep room for other games and for the rows of a rounded piece. Count
+contacts across the whole step separately when deciding to checkpoint a crowd.
+
 Crown edge storage is allocated per distinct edge table in a world. The next call reuses
-the storage and reads the tables anew. On arm64 the fixed context is 4.40 MiB, down from
-6.43 MiB. One crown profile adds 32 KiB, and four queued impacts add 59 KiB. The
-context releases both allocations when the module is collected.
+the storage and reads the tables anew. On arm64 the fixed context is 1.80 MiB, down from
+4.40 MiB in 4.3.1. One crown profile adds 32 KiB, and four queued impacts add 35 KiB.
+The context releases both allocations when the module is collected.
 
 `playback.advance` gives C its first clock reading. C reads it once between steps, so
 a counting clock with a budget of 64 advances 64 steps in one call during a long flight. A clock that looks at the world itself

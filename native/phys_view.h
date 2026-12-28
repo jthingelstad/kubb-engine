@@ -30,7 +30,7 @@ typedef struct {
 	CrownEdges edges[CAP_bodies];
 	int profiles;
 	Impact *impacts;
-	int pending, room;
+	int pending, room, skipLanding;
 	Surf surf; Tex texture, field; Law law; Special special; Blast charge;
 	struct { World world; Body body[CAP_bodies + 1]; Note first, hit, shield; Body *firstWith, *hitWith; Blast blast; int64_t epoch; } good;   // where a step that runs out of room goes back to
 	int bodyKeys, bodies;         // where the listeners' tables are on the stack

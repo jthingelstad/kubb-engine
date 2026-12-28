@@ -1,6 +1,6 @@
 {
   "name": "kubb-engine",
-  "version": "4.3.1",
+  "version": "4.3.2",
   "extractedFrom": {
     "repository": "jthingelstad/throwingwood-playdate",
     "path": "source/core",
@@ -104,7 +104,7 @@
     "session/banter.lua": "e85a2cee6b9647d6728122717af90db7331370dfdad9d92363218a0f200a1ac1",
     "session/check.lua": "1d83621039158a92011ede3ee9cda6edb56d82fd09c28406fc05534762a84312",
     "session/fnv.lua": "5767b06c34abce99f6fdf2aed47f9240ac55ff1fa1e90d9f7841dfeba2cba473",
-    "session/json.lua": "8ffc45f74e880e9b5f0e963b773104985c62f22b0841bba105f41c0b44bd7904",
+    "session/json.lua": "d1ccf40a9d93fa9ef190888313dd269583ad0f234c82c5f1378f45d89c48601b",
     "session/look.lua": "aba472941a209ef12dad38ac08ee8389131329d02dbfd6adedfbeb27bf5e4541",
     "session/namecheck.lua": "b5c62d27c5f954d614e1e8904fe6dc69767b6b2b60a8425e1d5ad6b9a4cf3d84",
     "session/names.lua": "867c656a65e04642bc25af6196f419139f63e1b9a5d45a8a7a2cb2c008a07db3",
@@ -113,12 +113,12 @@
     "session/record.lua": "550a23b2727d771704fc8aa48dfd57050f843992d3fc3aee6a271975c37db7f6",
     "session/recording.lua": "7c3042eb2ff585731b53d22618576c64ac4c263231d856f3f3538fd1e8cf520a",
     "session/replay.lua": "e6e7833cc846b19fc3e26705b026ffcbf5d8bac91c751dfe056e0ce21a74c1b8",
-    "session/session.lua": "648620fe87612a3e014f97520d481acdad6c41d1f1c11bdcf153ae571e76bf5e",
+    "session/session.lua": "c2a62e79976675fb5d1ca7bd38974a048ae8213dc0c01053946374bb23cd59b0",
     "session/sha256.lua": "ae2c23ba7dd0897b138799f9c81a2798a94487723ec71be7c0c79e751568c2cf",
     "session/shape.lua": "2203dabfe29578b9f43a3c297de0469b4fabdcd1cb5d8ee24cba05d3441d9132",
     "session/slice.lua": "0ae934a4b1ed47084522e1eec9d83434f2283cb9947993ac92199bc28d2e3f8f",
     "session/snapshottransfer.lua": "bb08d79b3854b799a460d9a6af427f5489cb98078d3ffa2ac50b36f753a493f4",
-    "session/throw.lua": "1c335eb4bffb29a3ccbd5ed3630d0efeea4d90c96696e144ebdacc93132286ac",
+    "session/throw.lua": "b9c42e495b9c23f2eee0789dc89717903e55461cf6aafdc8ba0410ec0687cab4",
     "session/togo.lua": "030ef12009039fb0a4b91cfe95dc9a5ade59e23d76a14463d8268462cae9429b",
     "session/touch.lua": "2317cee0d9def04274669d080e7a30a7079d266d00776c8ba64e3974d06e80e1",
     "session/trust.lua": "0bd22431b35169db68fd3c1ac44650f00a79be57277b030b340ed872bd03b0e4",
@@ -129,10 +129,10 @@
     "tune/fieldaim.lua": "54c6279454367bc1971eb8f59579bdedbaf4c7c0d6e32d2a99002e14336679ba",
     "tune/pointer.lua": "d67f0524eb31724dc650bfd054df100b065f34e27a5a597162835dfd0abec59f",
     "tune/touch.lua": "9aba1340b7d6e09b2cbdcfba6dcf2ffa5e9e03211e8221151455431fccb35c0a",
-    "version.lua": "a3b8397f7e4692da929cb0c366b1d50d78bb2f3c0dbac204a4f4c62ce220cfce"
+    "version.lua": "9b95d99b8890d1ad53c3331495276fe6d7bc7bc2e222961dbd4e1f2035e85a71"
   },
   "bundle": {
-    "sha256": "9fe8687c3d7671ddf48c7c258079714a37145cf945498f04bcb28aad363bfcbb"
+    "sha256": "0457bb43198255fcc87dab19048567297e3e43dc213655234003825969c4ce8e"
   },
   "calls": [
     {
@@ -944,13 +944,13 @@
     }
   ],
   "native": {
-    "native/phys.c": "1f7ed0629cee0aa8ebedf7cc57b5cc4c7cef78ed70ffe1ea684b7f9bd799cf14",
+    "native/phys.c": "585dd090b059949464f0940959cb464d7804f9fc777c657b2a72acf09647c7f6",
     "native/phys_base.h": "649546b645f07c5a4a63f534dcaf3093414e79defc4bf2a74d68fb02da2b6a79",
-    "native/phys_gen.h": "509c3763660a462778bb210cf6d2ca4fc78b42b847b041924f157493a1a48ac8",
+    "native/phys_gen.h": "cdf91ea925d8434e320e3b9969ee4d31939342f80d55feb237e570b079a7fe96",
     "native/phys_hand.h": "1135dbaf5c1fe606f95d8c3355ba7696f75d6eb94214815cf32efc97d9803dbf",
-    "native/phys_view.h": "c41842c140372f31b0e796bb2e2b3b3d941481ed5c0f9c454c458284ff906aaa",
-    "native/web/kubb.wasm": "63834f591aa19ebf092e9bb8057fd5ec2a37a5fab90ee9c0c628104de05dc2d8",
+    "native/phys_view.h": "6a083ad18e2c4e5e3c87f3e5e1b2047557aac0ba8fb38beb90693144e3e3a8da",
+    "native/web/kubb.wasm": "f2582186e6c75df2c6b955f96129f9f5fc59961336efe612f43b5ac0f9290811",
     "native/web/runtime.d.mts": "c06df5aea1e1da6399470e041b5caefd023b342fcefeea53626f596eff4dcffd",
-    "native/web/runtime.mjs": "f99b3858fdacb367c45ce709868f3546f054bee514d0ed013a5127078bb3f0f9"
+    "native/web/runtime.mjs": "b11afa607ef393b55ce9a03959abe564d608c2a513dfbc02d79ff350966892ba"
   }
 }
