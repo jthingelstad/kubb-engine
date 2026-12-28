@@ -3,7 +3,7 @@
 -- both sides call the same ones.
 --   LUA_CPATH=build/native/?.so lua5.4 tests/native/same.lua [part/parts]
 -- 1. Games: every golden match (tests/golden/drive.lua) and one of each game mode, played
---    both ways; the hash after every action must agree, and no world may be refused.
+--    both ways; the hash after every action must agree, and no world may be refused or handed back partway.
 -- 2. Steps: in three of the matches, every 7th step taken both ways from the same world,
 --    every field of every piece compared.
 require "kubbphys"
@@ -43,7 +43,10 @@ for _, k in ipairs { "run", "advance" } do
 	local f = native[k]
 	native[k] = function(...)
 		local a, b, more = f(...)
-		if more then left = left + 1 end
+		if more then
+			left = left + 1
+			if not tight then refused[#refused + 1] = "partial " .. k end
+		end
 		if a then runs = runs + 1 elseif not tight then refused[#refused + 1] = b end
 		return a, b, more
 	end

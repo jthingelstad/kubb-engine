@@ -51,7 +51,7 @@ The Lua runs a world instead when the C says no (more pieces than its tables hol
 know), when a step is being timed (`world.prof`) or a tool has put its own `world.step` in. Nothing is
 written back in that case, so the Lua starts from the same world. If a throw gets more contacts than the
 tables hold partway, that step is dropped, the world goes back to the last one kept and the Lua carries on
-from there. The same applies if a step needs more than 64 callbacks. The queue starts at
+from there. The same applies if a step needs more than 96 callbacks. The queue starts at
 four entries on the first impact, grows only as needed, and is reused. A failed step
 discards its pending callbacks.
 
@@ -95,7 +95,7 @@ It is built by hand and kept here, so no client needs a compiler. After a change
 
 - `make native-check`: the C is what the Lua makes now. In `make test`.
 - `make native-test`: every golden match, a game of Kubb 99 and one of each other mode, played both ways;
-  the hash after every action agrees and no world is refused. Then in three matches every seventh step is
+  the hash after every action agrees and no world is refused or handed back partway. Then in three matches every seventh step is
   taken both ways from the same world and every field compared. The matches are also
   played by a C built with hardly any room, so that the Lua takes over partway through nearly every throw. Then
   `native-web-test`: `kubb.wasm` gives every hash of the golden corpus and of each mode's. In CI, in three jobs.
