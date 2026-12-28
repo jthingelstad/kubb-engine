@@ -124,6 +124,18 @@ static void once(Ctx *X, lua_State *L, int t, const Fld *f, void *to) {
 	take(X, L, t, keys(L, f), f, to);
 	lua_settop(L, top);
 }
+// Kings normally share a single immutable profile. Reuse the storage between
+// calls, but compare table identities only within this bind, while Lua holds them.
+static Row *crownEdges(Ctx *X, lua_State *L, int e) {
+	const void *source = lua_topointer(L, e);
+	for (int j = 0; j < H.profiles; j++) if (H.edges[j].source == source) return H.edges[j].rows;
+	CrownEdges *profile = &H.edges[H.profiles++];   // at most one new profile per body
+	if (!profile->rows) profile->rows = calloc(CAP_lines + 1, sizeof(Row));
+	if (!profile->rows) { lose(X, "memory"); return NULL; }
+	takeRows(X, L, e, profile->rows, 6, CAP_lines);
+	profile->source = source;
+	return profile->rows;
+}
 static void bindBody(Ctx *X, lua_State *L, int t, int64_t i) {
 	Body *b = &H.body[i];
 	int top = lua_gettop(L), s;
@@ -142,8 +154,7 @@ static void bindBody(Ctx *X, lua_State *L, int t, int64_t i) {
 	if ((s = sub(L, t, "crown"))) {
 		once(X, L, s, F_Crown, &H.crown[i]);
 		int e = sub(L, s, "edges");
-		if (e) takeRows(X, L, e, H.edges[i], 6, CAP_lines); else lose(X, "edges");
-		H.crown[i].edges = H.edges[i];
+		if (e) H.crown[i].edges = crownEdges(X, L, e); else lose(X, "edges");
 		b->crown = &H.crown[i];
 	}
 	lua_getfield(L, t, "propBy");
@@ -170,8 +181,9 @@ static void pushBody(Ctx *X, lua_State *L, const Body *b, int no) {
 	else if (no) lua_pushboolean(L, 0);
 	else lua_pushnil(L);
 }
-static void giveBody(Ctx *X, lua_State *L, int64_t i) {
-	Body *b = &H.body[i], *w = &H.was[i];
+static void giveBody(Ctx *X, lua_State *L, const Body *b) {
+	int64_t i = b->index;
+	Body *w = &H.was[i];
 	w->isle = b->isle;
 	int t = H.bodies + (int)i, top = lua_gettop(L), s;
 	give(L, t, H.bodyKeys, F_Body, b, w);
@@ -210,7 +222,7 @@ static const Note SEEN = { 0 };
 static int bind(Ctx *X, lua_State *L) {
 	World *w = &H.world;
 	int s;
-	X->fault = 0; H.lost = 0; H.why = NULL;
+	X->fault = 0; H.lost = 0; H.why = NULL; H.profiles = H.pending = 0;
 	luaL_checkstack(L, 400 + CAP_bodies * 2, "the physics");
 	lua_getfield(L, A_W, "n");
 	int64_t n = lua_tointeger(L, -1);
@@ -269,7 +281,6 @@ static int bind(Ctx *X, lua_State *L) {
 	if (H.lost) return 0;
 	H.worldWas = *w;
 	memcpy(&H.was[1], &H.body[1], (size_t)n * sizeof(Body));
-	H.L = L;
 	return 1;
 }
 static void note(lua_State *L, const char *name, const Note *n) {
@@ -290,7 +301,7 @@ static void idOf(Ctx *X, lua_State *L, const Body *b) {
 static void unbind(Ctx *X, lua_State *L) {
 	World *w = &H.world, *o = &H.worldWas;
 	int top = lua_gettop(L);
-	for (int64_t i = 1; i <= w->n; i++) giveBody(X, L, i);
+	for (int64_t i = 1; i <= w->n; i++) giveBody(X, L, &H.body[i]);
 	give(L, A_W, keys(L, F_World), F_World, w, o);
 	if (w->lone != o->lone) { pushBody(X, L, w->lone, 1); lua_setfield(L, A_W, "lone"); }
 	if (w->firstContact != o->firstContact) { note(L, "firstContact", w->firstContact); idOf(X, L, H.firstWith); lua_setfield(L, -2, "with"); }
@@ -316,22 +327,48 @@ static void unbind(Ctx *X, lua_State *L) {
 static void call(Ctx *X, lua_State *L, int args, int results) {
 	if (lua_pcall(L, args, results, 0) != LUA_OK) { H.busy = 0; lua_error(L); }
 }
-static void heard(Ctx *X, const Body *b) { if (b) giveBody(X, H.L, b - H.body); }
+// Only a completed step may call out. If the queue fills, take the same
+// fallback as a full contact table, before any listener has heard this step.
+static Impact *remember(Ctx *X, double t, Body *a, Body *b, double peak, int ground) {
+	if (X->fault) return NULL;
+	if (H.pending == H.room) {
+		int room = H.room ? 2 * H.room : 4;
+		if (room > 64) { X->fault = 1; return NULL; }
+		Impact *more = realloc(H.impacts, room * sizeof(Impact));
+		if (!more) { X->fault = 1; return NULL; }
+		H.impacts = more; H.room = room;
+	}
+	Impact *e = &H.impacts[H.pending++];
+	e->t = t; e->peak = peak; e->ground = ground;
+	e->a = *a; e->pair = b != NULL;
+	if (b) e->b = *b;
+	return e;
+}
 static void ev_onContact(Ctx *X, double t, Body *a, Body *b, double peak, double net) {
-	if (X->fault) return;
-	lua_State *L = H.L;
-	heard(X, a); heard(X, b);
-	lua_getfield(L, A_W, "onContact");
-	lua_pushnumber(L, t); pushBody(X, L, a, 0); pushBody(X, L, b, 0); lua_pushnumber(L, peak); lua_pushnumber(L, net);
-	call(X, L, 5, 0);
+	Impact *e = remember(X, t, a, b, peak, 0);
+	if (e) e->net = net;
 }
 static void ev_onGround(Ctx *X, double t, Body *a, double peak, double x, double y, double speed) {
-	if (X->fault) return;
-	lua_State *L = H.L;
-	heard(X, a);
-	lua_getfield(L, A_W, "onGround");
-	lua_pushnumber(L, t); pushBody(X, L, a, 0); lua_pushnumber(L, peak); lua_pushnumber(L, x); lua_pushnumber(L, y); lua_pushnumber(L, speed);
-	call(X, L, 6, 0);
+	Impact *e = remember(X, t, a, NULL, peak, 1);
+	if (e) { e->x = x; e->y = y; e->speed = speed; }
+}
+static void deliver(Ctx *X, lua_State *L) {
+	for (int j = 0; j < H.pending; j++) {
+		const Impact *e = &H.impacts[j];
+		giveBody(X, L, &e->a);
+		if (e->pair) giveBody(X, L, &e->b);
+		lua_getfield(L, A_W, e->ground ? "onGround" : "onContact");
+		lua_pushnumber(L, e->t);
+		lua_pushvalue(L, H.bodies + (int)e->a.index);
+		if (e->ground) {
+			lua_pushnumber(L, e->peak); lua_pushnumber(L, e->x); lua_pushnumber(L, e->y); lua_pushnumber(L, e->speed);
+			call(X, L, 6, 0);
+		} else {
+			if (e->pair) lua_pushvalue(L, H.bodies + (int)e->b.index); else lua_pushnil(L);
+			lua_pushnumber(L, e->peak); lua_pushnumber(L, e->net);
+			call(X, L, 5, 0);
+		}
+	}
 }
 
 enum { MOVING, REST, DEADLINE };
@@ -347,7 +384,15 @@ static int completion(Ctx *X, World *w) {
 // Lua carries on from there. Keeping it costs as much as a step, so that is done at the start of
 // a call and then before each step of a crowded world: a crowd builds up over many steps, and one
 // that did not would only be played again from further back.
-static int crowded(const World *w, int64_t n) { return n == 0 || w->contacts > CAP_contacts / 8; }
+// Never roll back across a delivered callback.
+static int checkpoint(Ctx *X, int64_t n) { return !n || H.pending || H.world.contacts > CAP_contacts / 8; }
+static int step(Ctx *X, lua_State *L) {
+	H.pending = 0;
+	world_step(X, &H.world);
+	if (X->fault) return 0;
+	if (H.pending) deliver(X, L);
+	return 1;
+}
 static void keep(Ctx *X) {
 	H.good.world = H.world; memcpy(&H.good.body[1], &H.body[1], (size_t)H.world.n * sizeof(Body));
 	H.good.first = H.first; H.good.hit = H.hit; H.good.shield = H.shield;
@@ -398,9 +443,9 @@ static int l_run(lua_State *L) {
 	int64_t n = 0;
 	H.busy = 1;
 	int64_t kept = 0;
-	while (!completion(X, w) && (w->time < stop - EPSILON || (w->blast && !seconds)) && !X->fault) {
-		if (crowded(w, n)) { keep(X); kept = n; }
-		world_step(X, w);
+	while (!completion(X, w) && (w->time < stop - EPSILON || (w->blast && !seconds))) {
+		if (checkpoint(X, n)) { keep(X); kept = n; }
+		if (!step(X, L)) break;
 		n++;
 	}
 	H.busy = 0;
@@ -412,13 +457,13 @@ static int l_run(lua_State *L) {
 	return 3;
 }
 
-// advance(w, tunes.., epoch, loneFlight, pb, want, until, clock): playback.advance's loop.
+// advance(w, tunes.., epoch, loneFlight, pb, want, until, clock, start): playback.advance's loop.
 // Gives the epoch, the steps taken and whether it ran out of room.
 static int l_advance(lua_State *L) {
-	enum { A_PB = A_REST, A_WANT, A_UNTIL, A_CLOCK };
+	enum { A_PB = A_REST, A_WANT, A_UNTIL, A_CLOCK, A_START };
 	Ctx *X = start(L);
 	if (!X || H.busy) return refused(L, X);
-	lua_settop(L, A_CLOCK);
+	double last = luaL_checknumber(L, A_START);
 	double want = lua_tonumber(L, A_WANT), stop = lua_tonumber(L, A_UNTIL);
 	if (!bind(X, L)) return refused(L, X);
 	World *w = &H.world;
@@ -448,13 +493,9 @@ static int l_advance(lua_State *L) {
 	const double dt = X->world_tune.dt;
 	int ends = MOVING;
 	H.busy = 1;
-	lua_pushvalue(L, A_CLOCK); call(X, L, 0, 1);
-	double last = lua_tonumber(L, -1);
-	lua_pop(L, 1);
 	while ((double)at.frames < want) {
-		if (crowded(w, at.n)) { keep(X); good = at; }
-		world_step(X, w);
-		if (X->fault) { goBack(X); at = good; break; }
+		if (checkpoint(X, at.n)) { keep(X); good = at; }
+		if (!step(X, L)) { goBack(X); at = good; break; }
 		at.n++;
 		if (w->awakeCount > at.awakeMax) at.awakeMax = w->awakeCount;
 		if (w->contacts > at.contactsMax) at.contactsMax = w->contacts;
@@ -503,7 +544,16 @@ static int l_advance(lua_State *L) {
 	lua_pushboolean(L, X->fault);
 	return 3;
 }
-static int l_free(lua_State *L) { Ctx **p = lua_touserdata(L, 1); free(*p); *p = NULL; return 0; }
+static int l_free(lua_State *L) {
+	Ctx **p = lua_touserdata(L, 1);
+	Ctx *X = *p;
+	if (X) {
+		for (int i = 0; i < CAP_bodies; i++) free(H.edges[i].rows);
+		free(H.impacts);
+		free(X); *p = NULL;
+	}
+	return 0;
+}
 
 // Puts the table `kubbPhysics` in the globals: call it before the engine is loaded.
 int kubb_physics_open(lua_State *L) {

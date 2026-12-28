@@ -39,9 +39,9 @@ is new and optional.
   carry no common engine says who must update (`engineFor`'s `missing`). The Playdate shares
   no match, and Pitchside plays none.
 
-## Taking the newest release (v4.3.0)
+## Taking the newest release (v4.3.1)
 
-Read [4.3.0](#430): teams in Power Kubb, and the throw to go together. Read [4.2.0](#420): Kubb 99's kubbs land by themselves, and a race can run on a server. A client that
+Read [4.3.1](#431) for the native physics patch. Read [4.3.0](#430): teams in Power Kubb, and the throw to go together. Read [4.2.0](#420): Kubb 99's kubbs land by themselves, and a race can run on a server. A client that
 plays with 4.1 clients carries both minors.
 
 App 4.0 uses [v4.1.7](https://github.com/jthingelstad/kubb-engine/tree/v4.1.7)
@@ -58,6 +58,12 @@ From 3.2.0, read [3.3.4](#334), [3.3.3](#333), [3.3.2](#332), [3.3.1](#331), [3.
 3.2.0 adoption decision below supersedes the overlap instructions in the tagged guide and
 older release sections. Clients coming from before 3.1.1 should also read the intervening
 API changes.
+
+## 4.3.1
+
+Sync as usual. A client that uses C must rebuild it with this tag or take the matching
+WebAssembly runtime. Playback passes its starting clock reading to the native loop. The
+public session calls, recordings and match compatibility are unchanged.
 
 ## 4.3.0
 

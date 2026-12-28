@@ -1,5 +1,5 @@
 // What the emitter cannot read off the Lua: which tables are which C struct, how big the
-// arrays are, and the few functions written by hand (tools/native/phys_hand.h).
+// arrays are, and the few functions written by hand (native/phys_hand.h).
 // A field not named here is a double, and nil is a NaN with a payload of its own.
 export const CAPS = { bodies: 64, contacts: 1024, slots: 40, lines: 512, warm: 64, cand: 1024, small: 72 };
 
@@ -55,4 +55,20 @@ export const PARAMS = {
 export const HAND = {
   'world.noteContact': 'void', 'world.contactGroups.prepare': 'int', 'world.contactGroups.solve': 'void', 'world.setOff': 'void', 'ground.stuff': ['num', 'num'],
   'world.manifoldFrame': 'void',
+};
+
+// Lua bodies last checked against native/phys_hand.h and native/phys.c.
+// Update a pin only after reviewing its counterpart and testing both paths.
+export const REVIEWED = {
+  'world.noteContact': '4b70ea4e2d62881b2b93d567b6c4bddaa083ceb568659c6e246c1e75853f277b',
+  'world.contactGroups.prepare': '14a2f27bec73a1704b7c8a0d99f8f35b0965bca39f314c51cc2538950da2cfc8',
+  'world.contactGroups.solve': 'f65352770cf1757dee5dac99aab922cafb2ae1a9d25d97e0fbd70ad6592fead9',
+  'world.setOff': '4eb1355cb5311b26fa4b40c2eec4edfaf1a01632a6d383d632e124050c5a9e87',
+  'ground.stuff': 'e94def3b5c887563c861d396c29e9458259888decf8aa3d65a3d53959f7deb3f',
+  'world.manifoldFrame': '3c551168aa0983eda86992d12d36f0cd837299caa126e7780ba397358100e9a3',
+  'ground.cell': '19b4d1cb0488610b69bb142a79f3eb87da86a72163f54382f992793e71f3e4e8',
+  'world.completion': 'a82bd907f04c1a7033601cf7dca87d21ab452f52f84353eb858550a2616d6ff4',
+  'world.run': 'a089850a470e1f6b80a82a11871f50f5edd1972c2dec6957f3d9e4d677686a08',
+  'playback.record': '24d4f71e9d3afec54961752d53f0b4b728fcc4ff925d947caf50c41ca2ca11c3',
+  'playback.advance': '4cd02d97a2949f1c0265f0bef25c0752a95187604e4e8dd5f9d43d6f0e02078d',
 };

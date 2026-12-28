@@ -6,14 +6,15 @@
 //
 // The types are worked out from the code (a number, an integer, a truth value, a pointer to a
 // struct, an array), helped by tools/native/schema.mjs. nil is NIL, a NaN with its own payload.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from './parse.mjs';
-import { STRUCTS, TABLES, ARRAYS, PARAMS, HAND, CAPS } from './schema.mjs';
+import { STRUCTS, TABLES, ARRAYS, PARAMS, HAND, REVIEWED, CAPS } from './schema.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const MODULES = ['quat', 'piece', 'body', 'roundcontact', 'collide', 'ground', 'world'];
+const MODULES = ['quat', 'piece', 'body', 'roundcontact', 'collide', 'ground', 'world', 'playback'];
 const ROOTS = ['world.step', 'world.hasAwakeBody', 'world.timeLimit'];
 
 // ---- types
@@ -160,6 +161,24 @@ for (const name of MODULES) {
 }
 // `local contactGroups = {}` and `local friction = {}` are read as arrays; they also hold functions
 const fnByName = new Map(fns.map((f) => [f.name, f]));
+
+// These functions have C counterparts outside the generated step. Compare the
+// parsed Lua before resolution adds links and types. Line moves and comments
+// do not change the digest. Neither --check nor generation updates the pins.
+const manual = [...Object.keys(HAND), 'ground.cell', 'world.completion', 'world.run', 'playback.record', 'playback.advance'];
+let stale = false;
+for (const name of manual) {
+  const f = fnByName.get(name);
+  if (!f) throw new Error(`missing Lua for the handwritten C: ${name}`);
+  const tree = JSON.stringify(f.fn, (k, v) => k === 'line' || k === 'end' ? undefined : v);
+  const digest = createHash('sha256').update(tree).digest('hex');
+  if (REVIEWED[name] !== digest) {
+    console.error(`${name} changed: reconcile the handwritten C, then update REVIEWED in tools/native/schema.mjs`);
+    console.error(`  '${name}': '${digest}',`);
+    stale = true;
+  }
+}
+if (stale) process.exit(1);
 
 // ---- symbols: every local gets one, so that a name used twice is two C variables
 function resolve(f) {

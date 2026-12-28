@@ -18,7 +18,16 @@ physics is made in the Lua, once:
 
 The rest of `native/` is written by hand: `phys.c` carries a world between Lua and C, `phys_base.h` has Lua's
 arithmetic (its floored division, its `nil`), `phys_view.h` and `phys_hand.h` the pitch's material and the
-few functions the emitter does not make. `main.c` is a small Lua for the desk and is not for clients.
+few functions the emitter does not make.
+
+`make native-check` and `make native-gen` also compare the parsed Lua functions implemented
+by hand with the fingerprints in `REVIEWED` in `tools/native/schema.mjs`. A mismatch stops
+both commands before writing the header. Compare the named function with its C equivalent,
+update the C and the tests as needed, then replace just that fingerprint with the one
+printed and rerun the checks. The fingerprints cover the bodies and signatures of those
+functions. Review changes to constants they read outside their bodies separately.
+
+`main.c` is a small Lua for the desk and is not for clients.
 
 On a processor without an instruction for them (plain x86-64), `floor`, `ceil` and `sqrt` become calls to the maths
 library: link one, with `-fno-math-errno` for `sqrt`. They are exact in every library, so any will do.
@@ -34,15 +43,25 @@ int kubb_physics_open(lua_State *L);   // pushes the module's table too: lua_pop
 `core/world` takes it when it is there (`world.native` is then true; set it false to run the Lua).
 `world.run` and `playback.advance` then hand over a whole throw or a slice of one. The world's tables are
 read once, the steps run in C, and what changed is written back. The world's listeners (`onContact`,
-`onGround`) are called as they happen, with the bodies concerned brought up to date first.
+`onGround`) hear impacts in order once a step succeeds. Each callback receives the original Lua
+bodies with their poses and velocities from the instant of the impact. A checkpoint before
+the next step keeps Lua from repeating any callback already delivered.
 
 The Lua runs a world instead when the C says no (more pieces than its tables hold, a value it does not
 know), when a step is being timed (`world.prof`) or a tool has put its own `world.step` in. Nothing is
 written back in that case, so the Lua starts from the same world. If a throw gets more contacts than the
 tables hold partway, that step is dropped, the world goes back to the last one kept and the Lua carries on
-from there.
+from there. The same applies if a step needs more than 64 callbacks. The queue starts at
+four entries on the first impact, grows only as needed, and is reused. A failed step
+discards its pending callbacks.
 
-A clock given to `playback.advance` is read between steps as before. A clock that looks at the world itself
+Crown edge storage is allocated per distinct edge table in a world. The next call reuses
+the storage and reads the tables anew. On arm64 the fixed context is 4.40 MiB, down from
+6.43 MiB. One crown profile adds 32 KiB, and four queued impacts add 59 KiB. The
+context releases both allocations when the module is collected.
+
+`playback.advance` gives C its first clock reading. C reads it once between steps, so
+a counting clock with a budget of 64 advances 64 steps in one call during a long flight. A clock that looks at the world itself
 sees it only when the slice ends.
 
 ## Building it
@@ -80,6 +99,9 @@ It is built by hand and kept here, so no client needs a compiler. After a change
   taken both ways from the same world and every field compared. The matches are also
   played by a C built with hardly any room, so that the Lua takes over partway through nearly every throw. Then
   `native-web-test`: `kubb.wasm` gives every hash of the golden corpus and of each mode's. In CI, in three jobs.
+- `tests/native/bridge.lua` compares callback order and body state on a throw and an
+  overflowing step, checks counted budgets, and exercises shared and distinct crowns.
+  It runs under both desktop builds and the WebAssembly module.
 - `make golden-check` runs the Lua under wasmoon, the reference, as ever.
 
 ## How fast it is

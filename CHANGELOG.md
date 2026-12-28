@@ -17,6 +17,17 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.3.1 (2026-12-27)
+
+- **Throws** as 4.3.0. No golden hash moves.
+- **Shares a match with** 4.3.x.
+- **For clients** sync the Lua and its C or WebAssembly together. See docs/CLIENTS.md "4.3.1".
+
+The physics in C sends each impact once even when Lua takes over a crowded step. A counted
+slice uses its full step budget in one call. Kings with the same crown share its edges, saving
+about 2 MiB of reserved space per physics context before impact buffers. The generator now
+checks changes to the Lua functions whose C is maintained by hand.
+
 ## 4.3.0 (2026-12-27)
 
 - **Throws** as 4.2.0, in Kubb and in every mode. Every golden hash moves, because a snapshot names its engine's

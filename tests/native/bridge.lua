@@ -1,0 +1,120 @@
+-- Loaded in its own engine by the desktop and web tests. A hash does not include
+-- a listener's calls, the pose it saw, or how many times a slice crossed into C.
+import "session/api"
+import "core/bench"
+tw.web.session.useTune("pointer")
+local W, P = tw.world, tw.playback
+assert(W.native)
+local tight = ...
+local carry, calls, rollbacks = W.carry, 0, 0
+function W.carry(...)
+	local n, more = carry(...)
+	if W.native then
+		assert(n, "unexpected native refusal")
+		calls = calls + 1
+		if more then rollbacks = rollbacks + 1 end
+	end
+	return n, more
+end
+
+local function flight()
+	local w = W.new { stakes = false }
+	W.launchBaton(w, 0, 0, 0, 20, 7, 5, 0)
+	return P.new(w, 1/50)
+end
+for _, budget in ipairs { 1, 2, 64 } do
+	local ticks = 0
+	local function clock() ticks = ticks + 1; return ticks end
+	local n = P.advance(flight(), budget, clock)
+	assert(n == budget and ticks == budget + 2, "counted clock read out of step")
+	local S, pb = tw.web.slice, flight()
+	local job = S.new("throw", function() return S.rest(pb) end)
+	calls = 0
+	assert(not S.resume(job, { steps = budget }))
+	assert(calls == 1 and job.steps == budget, "counted slice re-entered C")
+end
+
+local function drop(w, id, x, z)
+	local b = W.addPiece(w, { id = id, kind = "kubb", x = x, y = 4, z = z, stacked = true })
+	W.wake(b)
+	b.vz = -2
+end
+-- The first kubb hits the ground before another impact in the same step
+-- overflows the contact table. Both paths must deliver the first hit once.
+local function crowded()
+	local w = W.new { stakes = false }
+	if tight then
+		for i = 1, 4 do drop(w, "k" .. i, i * 0.4, i == 1 and 0.075 or 0.079) end
+	else
+		for i = 1, 30 do
+			W.addPiece(w, { id = "p" .. i, kind = "kubb", x = i % 7 * 0.004, y = 4 + i % 5 * 0.004,
+				stacked = true, z = 0.075, yaw = i })
+		end
+		drop(w, "trigger", 0.01, 0.227)
+		drop(w, "k1", 1.5, 0.075)
+	end
+	return w
+end
+local function trace(native, advance, overflow)
+	W.native = native
+	local w = overflow and crowded() or tw.bench.world(false)
+	local events, hits, pairs = {}, 0, 0
+	local function log(kind, time, a, b, ...)
+		assert(w.bodies[a.index] == a and (not b or w.bodies[b.index] == b))
+		events[#events + 1] = table.concat({ kind, time, a.id, b and b.id or "-", a.vz, a.qx, b and b.vz or "-", ... }, " ")
+	end
+	w.onGround = function(time, a, ...)
+		if a.id == "k1" then hits = hits + 1 end
+		log("ground", time, a, nil, ...)
+	end
+	w.onContact = function(time, a, b, ...)
+		if b then pairs = pairs + 1 end
+		log("contact", time, a, b, ...)
+	end
+	calls, rollbacks = 0, 0
+	if advance then
+		local pb = P.new(w, 1/50)
+		if overflow then
+			local ticks = 0
+			P.advance(pb, 1, function() ticks = ticks + 1; return ticks end)
+		else P.finish(pb) end
+	else W.run(w, overflow and W.tune.dt or nil) end
+	if overflow then
+		assert(w.steps == 1 and hits > 0 and (not native or rollbacks == 1), "missed the rollback")
+	else assert(pairs > 0 and (not native or calls > 0), "missed the pair impacts") end
+	return table.concat(events, "\n")
+end
+for _, advance in ipairs { false, true } do
+	for _, overflow in ipairs { false, true } do
+		local want = trace(false, advance, overflow)
+		assert(trace(true, advance, overflow) == want, "impact sequence or body state differed")
+	end
+end
+
+-- Two kings share their profile. A third has a different edge table. Both
+-- must survive rebinding a different world on the same native context.
+local function kings(native)
+	W.native = native
+	local w = W.new { stakes = false }
+	for i = 1, 3 do
+		local b = W.addPiece(w, { kind = "king", id = "king" .. i, x = i - 2, y = 4,
+			z = 0.18, qw = 0, qx = 1, qy = 0, qz = 0 })
+		if i == 3 then
+			local c = {}
+			for key, value in pairs(b.crown) do c[key] = value end
+			c.edges = { table.unpack(c.edges) }
+			b.crown = c
+		end
+		W.wake(b)
+	end
+	assert(w.bodies[1].crown.edges == w.bodies[2].crown.edges)
+	W.run(w, 0.15)
+	local out = {}
+	for i, b in ipairs(w.bodies) do out[i] = string.pack("ddd", b.x, b.z, b.vz) end
+	return table.concat(out)
+end
+local expected = kings(false)
+assert(kings(true) == expected)
+P.finish(flight())
+assert(kings(true) == expected)
+W.carry = carry
