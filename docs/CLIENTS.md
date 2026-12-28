@@ -28,7 +28,8 @@ is new and optional.
   - **Android** sets `TAG` in `scripts/vendor.py` and runs it with `sync`, then
     `check` (the lock, `scripts/vendor.json`, records the tag and every file's hash). Its engine tests compare the
     golden matches on both native build types (docs/PORTING.md there).
-  - **Playdate** takes the core and `version.lua` with `make vendor-sync TAG=vX.Y.Z`.
+  - **Playdate** takes the core, `version.lua`, the native physics headers and the folders of
+    the modes it plays (`modes/baseball/`) with `make vendor-sync TAG=vX.Y.Z`.
     Run `make test` for the vendor check.
   - **Pitchside** stays on its own record-mode tag. When updating it separately,
     set `TAG` in `scripts/vendor-engine.sh` and run that script with `sync` and `check`.

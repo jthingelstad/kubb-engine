@@ -48,7 +48,7 @@ Five clients run this engine unchanged:
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
 Each vendors a tagged release (`vX.Y.Z`) byte for byte and never edits its copy: the
-Playdate takes `core/`, the web, the iPhone, Android and Pitchside the whole engine, as files or as
+Playdate takes `core/`, the native physics and the modes it plays, the web, the iPhone, Android and Pitchside the whole engine, as files or as
 the bundle (`make bundle`: `build/kubb-engine-sources.json`, one JSON module map, and its
 sha256). `engine.json` holds the engine's name and version, a sha256 for every engine
 Lua file and the bundle's, so a client can check its copy.
