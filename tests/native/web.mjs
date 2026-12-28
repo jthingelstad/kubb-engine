@@ -22,6 +22,7 @@ const lua = await openLua(module, { physics });
 lua.boot({ ...bundleLua(), 'tests/golden/drive': read('tests/golden/drive.lua') });
 lua.run('import "tests/golden/drive"');
 assert.equal(lua.run('return tostring(tw.world.native)'), String(physics));
+if (physics && i === n) lua.run(read('tests/native/bridge.lua'));
 let actions = 0;
 const t0 = performance.now();
 for (const name of names) {

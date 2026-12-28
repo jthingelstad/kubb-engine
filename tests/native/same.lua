@@ -34,6 +34,10 @@ part, parts = tonumber(part), tonumber(parts)
 -- KUBB_TIGHT: the C was built with hardly any room (make native-test), so it is refused worlds
 -- and drops steps halfway through throws, and the Lua must carry on from there unnoticed.
 local tight = os.getenv("KUBB_TIGHT")
+if part == parts then
+	assert(loadfile("tests/native/bridge.lua", "t", engine(true)))(tight)
+	print("same callbacks, counted slices and crowns")
+end
 local refused, runs, left = {}, 0, 0
 for _, k in ipairs { "run", "advance" } do
 	local f = native[k]
