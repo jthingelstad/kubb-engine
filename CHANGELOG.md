@@ -17,6 +17,20 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.3.5 (2026-12-29)
+
+- **Throws** as 4.3.4, but for one rare crowded collision in C (below). No golden hash moves.
+- **Shares a match with** 4.3.x.
+- **For clients** sync as usual, with the native physics or the web runtime. See docs/CLIENTS.md "4.3.5".
+
+The C physics gives the Lua's result again when a thrown piece is driven deep into kubbs that
+stand close together. The Lua told "the two pieces keep their order" (false) from "nothing to recover"
+(nil); the C has one value for both and threw a good recovery away. In a test of 1,500 crowded throws five differed.
+The generator now refuses Lua that compares a true or false with nil.
+
+A restore, new, practice restore or replay load that fails leaves the session there was. A
+damaged save could replace it and then return an error.
+
 ## 4.3.4 (2026-12-27)
 
 - **Throws** as 4.3.3. No golden hash moves.

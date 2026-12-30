@@ -492,7 +492,7 @@ function bin(n) {
   if (op === '==' || op === '~=') {
     const c = op === '==' ? '==' : '!=', no = op === '==' ? '' : '!';
     if (a?.k === 'nil' && b?.k === 'nil') return op === '==' ? '1' : '0';
-    if (b?.k === 'nil' || a?.k === 'nil') { const [y, t] = b?.k === 'nil' ? [A, a] : [B, b]; if (t.k === 'num') return `${no}isnil(${y})`; if (t.k === 'bool') return op === '==' ? `!(${y})` : `(${y})`; if (t.k === 'int') return `(${y} ${c} NILI)`; return `((${y}) ${c} NULL)`; }
+    if (b?.k === 'nil' || a?.k === 'nil') { const [y, t] = b?.k === 'nil' ? [A, a] : [B, b]; if (t.k === 'num') return `${no}isnil(${y})`; if (t.k === 'bool') throw new Error(`${where}, line ${n.line}: a true or false compared with nil. The C has one value for false and nil: give two answers instead`); if (t.k === 'int') return `(${y} ${c} NILI)`; return `((${y}) ${c} NULL)`; }
     if (a.k === 'bool' && b.k === 'bool') return `(!(${A}) ${c} !(${B}))`;
     if (a.k !== b.k) { if (['num', 'int'].includes(a.k) && ['num', 'int'].includes(b.k)) return `(${conv(A, a, NUM)} ${c} ${conv(B, b, NUM)})`; warn(`line ${n.line}: ${show(a)} ${op} ${show(b)}`); return op === '==' ? '0' : '1'; }
     if (a.k === 'num' && !nonnil(n.a) && !nonnil(n.b)) return `${no}same(${A}, ${B})`;   // nil equals nil
