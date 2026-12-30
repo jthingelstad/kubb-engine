@@ -185,4 +185,28 @@ local expected = kings(false)
 assert(kings(true) == expected)
 P.finish(flight())
 assert(kings(true) == expected)
+
+-- A thrown kubb driven deep into five that stand close: the overlap is recovered with the two pieces
+-- in their own order, which the C once took for a recovery that had failed (4.3.0 to 4.3.4).
+local function crowded(native)
+	W.native = native
+	local pieces = {}
+	for i, p in ipairs {
+		{ -2.4500000000000002, 7.9714238596388247, 0.0010098990616434714 },
+		{ -2.3760000000000003, 7.9714238596388247, 0.0088376045920129896 },
+		{ -2.302, 7.9714238596388247, 1.126105897652966e-05 },
+		{ -2.4500000000000002, 7.8974238596388249, 0.0035825778560631804 },
+		{ -2.3760000000000003, 7.8974238596388249, 0.0046156900257876563 },
+	} do pieces[i] = { kind = "kubb", id = "k" .. i, x = p[1], y = p[2], yaw = p[3] } end
+	local w = W.new { scene = "neon", surface = tw.scenes.get("neon").surface, side = "A", pieces = pieces }
+	W.launchKubb(w, "thrown", -2.4500000000000002, 0, -0.00033781933553566967, 7, 15.051493545366123, 0)
+	P.finish(P.new(w, 1/50))
+	local out = {}
+	for i = 1, w.n do
+		local b = w.bodies[i]
+		out[i] = string.pack("ddddd", b.x, b.y, b.z, b.qw, b.qx)
+	end
+	return table.concat(out)
+end
+assert(crowded(true) == crowded(false), "a crowded throw differs in C")
 W.carry = carry
