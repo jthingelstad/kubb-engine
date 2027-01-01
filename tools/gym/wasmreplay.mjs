@@ -15,6 +15,7 @@ import { LuaFactory } from 'wasmoon';
 import { mkdtempSync, rmSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { extractEngine, git } from './pool.mjs';
 
 const BOOT = `
@@ -101,3 +102,31 @@ export async function browserToRoom(lines) {
   }
   return { lines: out, stats };
 }
+
+// browserToRoom over `jobs` threads, the longest matches dealt first. Each match is replayed
+// on its own, so the lines are the same whatever the number, back in the order read.
+export async function browserToRoomOn(lines, jobs = 1) {
+  const games = lines.filter(l => l.kind === 'browser');
+  const n = Math.min(jobs, games.length);
+  if (n < 2) return browserToRoom(lines);
+  const hands = Array.from({ length: n }, () => ({ load: 0, lines: [] }));
+  for (const l of [...games].sort((a, b) => b.actions.length - a.actions.length)) {
+    const h = hands.reduce((x, y) => (y.load < x.load ? y : x));
+    h.load += l.actions.length;
+    h.lines.push(l);
+  }
+  const done = await Promise.all(hands.map(h => new Promise((ok, no) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { browserLines: h.lines } });
+    w.once('message', ok);
+    w.once('error', no);
+    w.once('exit', c => { if (c) no(new Error(`gym: a replay thread ended with ${c}`)); });
+  })));
+  const byMatch = new Map(), stats = {};
+  for (const d of done) {
+    for (const l of d.lines) { if (!byMatch.has(l.k)) byMatch.set(l.k, []); byMatch.get(l.k).push(l); }
+    for (const [k, v] of Object.entries(d.stats)) stats[k] = (stats[k] || 0) + v;
+  }
+  return { lines: lines.flatMap(l => (l.kind === 'browser' ? byMatch.get(l.k) || [] : [l])), stats };
+}
+
+if (!isMainThread && workerData && workerData.browserLines) parentPort.postMessage(await browserToRoom(workerData.browserLines));

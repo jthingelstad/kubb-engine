@@ -6,9 +6,9 @@
 -- no longer changes a person's throw), makes a swing with a person's errors in
 -- it, drawn from a model fitted to recorded swings (tools/gym/fit.mjs writes
 -- tools/gym/human-model.json; the level only picks which fitted part), and turns
--- it into the launch exactly as throw.playerLaunch does: plan.launch against the
--- plan, the meter's forgiveness, and the nerves seeded by the swing
--- (plan.swingSeed). An engine before 0.13 (no plan.meter) plans at the level.
+-- it into the launch exactly as throw.playerLaunch does: plan.timedLaunch against the
+-- plan (3.2 on), before it plan.launch with the meter's forgiveness and the nerves seeded
+-- by the swing (plan.swingSeed). An engine before 0.13 (no plan.meter) plans at the level.
 -- Desktop only, a measuring tool.
 --
 --   local human = dofile("tools/gym/human.lua")    -- after core/autothrow is imported
@@ -23,7 +23,8 @@
 -- share of swings with a full flick), shake (0..1) and pullRight (the share
 -- pulled right). Each part is drawn on its own (the parts' correlation is
 -- reported by the fit, not modelled). A level with no recorded swings uses the
--- level the model's `use` names for it.
+-- level the model's `use` names for it. Model 3 adds `people`, how people differ:
+-- human.person draws one, and match.lua keeps one a side for a whole match.
 import "core/autothrow"
 import "core/throwplan"
 import "core/swing"
@@ -59,19 +60,42 @@ local function draw(q, u)
 end
 human.draw = draw
 
+-- One person, drawn from how people differ (model 3's `people`; nil: a model without it):
+-- a size of miss and a few small habits. who.field, who.base (a base kubb or the king) and
+-- who.drill give human.swing the person's back and release misses at each; the same r, the
+-- same person.
+function human.person(model, r)
+	local P = model.people
+	if not P then return nil end
+	local who = { size = math.exp(r.normal(P.steady)) }
+	local zb = r.normal(1) -- a habit of winding up long or short is one habit for both
+	local baton, drill = r.normal(1), r.normal(1)
+	for at, e in pairs(P.each) do
+		who[at] = { back = e.back, release = e.release, backHabit = zb * e.back.habit,
+			releaseHabit = (at == "drill" and drill or baton) * e.release.habit }
+	end
+	return who
+end
+
+local function miss(e, habit, size, u)
+	return e.mid + habit + size * draw(e.q, u)
+end
+
 -- A person's swing for solution sol from model part p: core/swing's result
--- fields. Always draws seven values from r.
-function human.swing(sol, p, r, out)
+-- fields. Always draws seven values from r. who (human.person): that person's, not
+-- everyone's, at what it is thrown at (target: "field", "base" or "drill").
+function human.swing(sol, p, r, out, who, target)
 	out = out or {}
 	local st = swing.tune
 	local u1, u2, u3, u4, u5, u6, u7 = r.next(), r.next(), r.next(), r.next(), r.next(), r.next(), r.next()
-	local back = sol.back + draw(p.back, u1)
+	local w = who and who[target]
+	local back = sol.back + (w and miss(w.back, w.backHabit, who.size, u1) or draw(p.back, u1))
 	if back > st.backswingMaxDeg then back = st.backswingMaxDeg end
 	-- a swing records no backswing short of startBackDeg (the wind-up starts there, core/swing),
 	-- so no person's throw has one: the live check refuses it (1.7.0; was 0)
 	if back < st.startBackDeg then back = st.startBackDeg end
 	out.back = back
-	local rel = sol.release + draw(p.release, u2)
+	local rel = sol.release + (w and miss(w.release, w.releaseHabit, who.size, u2) or draw(p.release, u2))
 	if rel < 1 then rel = 1 end
 	out.how = rel >= st.skyDeg and "sky" or "stopped"
 	out.releaseAngle = rel
@@ -123,9 +147,9 @@ function human.nearest(s, P)
 end
 
 -- A throw for match setup s at throw level `level` (a name) by a person
--- whose swing is drawn from model, its misses times hand (human.scale; nil: 1). Returns what autothrow.choose returns
+-- whose swing is drawn from model (who, human.person: one person's), its misses times hand (human.scale; nil: 1). Returns what autothrow.choose returns
 -- (autothrow.launch puts it into a world), with a.human = the model level used.
-function human.choose(s, r, level, model, hand)
+function human.choose(s, r, level, model, hand, who)
 	-- the computer's choice of target and stance, thrown clean (scale 0: no
 	-- mistakes, no nerves; it still draws its numbers from r)
 	-- (1.7.0) with the computer's hand tilt apart from its shake (autothrow.tune.tiltApart) the
@@ -149,7 +173,15 @@ function human.choose(s, r, level, model, hand)
 	end
 	local q = { projectile = kubb and "kubb" or "baton", px = P.px, py = P.py, tx = P.tx, ty = P.ty,
 		level = level, meter = plan.meter and plan.meter(human.meterName) or nil, surface = s.surface, spin = taps }
-	if kubb then
+	-- (3.2.0) the session launches a person's throw with the computer's own call
+	-- (plan.timedLaunch: POWER sets the backswing, the release tap steers, ARC the angle).
+	-- (3.3.0) a kubb is aimed where it lands, and the computer's plan then names that spot
+	local target = "drill"
+	local timed = plan.timedLaunch and autothrow.solve and true or false
+	if timed then q.law = s.law end
+	if kubb and timed and at.sharedHand == 1 and at.aimLanding == 1 then
+		q.landing, q.release = true, P.release
+	elseif kubb then
 		q.release = plan.arcFor("drill")
 	else
 		-- an engine before 0.8 does not name its target: the standing piece nearest
@@ -163,18 +195,20 @@ function human.choose(s, r, level, model, hand)
 		-- (the distance: an engine whose default arc goes by it takes it; one
 		-- whose arc goes by the target alone ignores it)
 		local d = math.sqrt((P.tx - P.px) ^ 2 + (P.ty - P.py) ^ 2)
+		target = (role == "field" and not s.kingShot) and "field" or "base"
 		if s.kingShot or role == "king" then
-			q.release, q.aimZ = plan.arcFor("baton", d), plan.aimZFor("king")
+			q.release, q.aimZ = plan.arcFor("baton", d, q.law), plan.aimZFor("king")
 		else
-			q.release, q.aimZ = plan.arcFor("baton", d), plan.aimZFor("kubb")
+			q.release, q.aimZ = plan.arcFor("baton", d, q.law), plan.aimZFor("kubb")
 		end
 	end
-	local sol = plan.solve(q, {})
+	local sol = timed and autothrow.solve(q, human.meterName) or plan.solve(q, {})
 	local part, used = human.part(model, level, kubb and "drill" or "baton")
-	local sw = human.scale(human.swing(sol, part, r, {}), sol, hand)
+	local sw = human.scale(human.swing(sol, part, r, {}, who, target), sol, hand)
 	-- the player's launch (session/throw playerLaunch): nerves seeded by the swing
-	local L = plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = taps,
-		level = not q.meter and level or nil, nerves = true }, {})
+	local L = timed and plan.timedLaunch(sol, sw, 0, taps, s)
+		or plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = taps,
+			level = not q.meter and level or nil, nerves = true }, {})
 	local a = { x = P.px, y = P.py, swivel = L.swivel, loftDeg = L.loft, speed = L.speed, tumbleRate = L.tumble,
 		tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = a0.on, human = used, tip = L.tip }
 	if kubb then

@@ -227,14 +227,14 @@ test("a decided match replays from its start", function()
 end)
 
 -- The computer never topples the king more often than a person of its standing (the
--- brief; togo.tune). A person here is the Gym's recorded hand (tools/gym/human-model.json,
+-- brief; togo.tune). A person here is the Gym's recorded hand (tools/gym/human-model-0.13.json,
 -- its club baton part) at the person's starting circle, its misses scaled as the meter
 -- probe scales them: x2 a newcomer on the easy meter beside the Beginner computer, x1 on
 -- standard beside Club, x0.5 a master on hard beside Pro. The same count of throws each;
 -- seeded, so the counts are fixed on desktop Lua; one throw of slack for the draw.
 test("the computer topples the king no more often than a person of its standing", function()
 	local human = dofile("tools/gym/human.lua")
-	local model = human.load("tools/gym/human-model.json")
+	local model = human.load("tools/gym/human-model-0.13.json")
 	local plan = tw.plan
 	local N = 150
 	for _, row in ipairs { { "beginner", "easy", 2 }, { "club", "standard", 1 }, { "pro", "hard", 0.5 } } do

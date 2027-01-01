@@ -37,3 +37,25 @@ test('browserToRoom: a browser match that names no engine goes on to the inverte
   assert.equal(r.stats.passed, 2);
   assert.equal(r.stats.cut, 0);
 });
+
+test('readRecords: a browser match sent twice is read once; since leaves out earlier engines and other modes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gymrecords-'));
+  try {
+    const day = join(dir, 'browser', '2026-12-20');
+    mkdirSync(day, { recursive: true });
+    const put = (name, game) => writeFileSync(join(day, name), JSON.stringify({ game: { start: '{}', actions: [{ type: 'throw', n: 1 }], ...game } }));
+    put('a.json', { engine: '3.2.0' });
+    put('a-again.json', { engine: '3.2.0' });
+    put('b.json', { engine: '4.3.5', actions: [{ type: 'throw', n: 2 }] });
+    put('old.json', { engine: '3.1.9', actions: [{ type: 'throw', n: 3 }] });
+    put('mode.json', { engine: '4.0.0', actions: [{ type: 'throw', n: 4 }], options: { variant: 'golf' } });
+    const all = readRecords(dir);
+    assert.equal(all.lines.length, 4);
+    assert.equal(all.info.twice, 1);
+    const now = readRecords(dir, { since: '3.2' });
+    assert.deepEqual(now.lines.map(l => l.e).sort(), ['3.2.0', '4.3.5']);
+    assert.equal(now.info.modes, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

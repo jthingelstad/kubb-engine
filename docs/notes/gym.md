@@ -152,7 +152,8 @@ players, one match 35% of them, all on engine 0.13.1 and its wider kubb bars (0.
 a thrown kubb's bars to a baton's). The person's bars have not been narrowed on this
 evidence: that waits for the owner's word (Q19 in docs/reference/QUESTIONS.md) and for more
 recorded matches, about 200 throws a cell from 10 or more matches and 5 or more players.
-Gym runs use fit 2 by default (`tools/gym/human-model.json`); `test_meter` and the meter's
+Gym runs use fit 3 by default (`tools/gym/human-model.json`, "Fitting the human thrower"
+below); the tests written on fit 2 keep it (`tools/gym/human-model-0.13.json`), and the meter's
 tuning still judge against fit 1 (`tools/gym/human-model-0.7.json`), the hand the bars were
 tuned with.
 
@@ -160,6 +161,41 @@ Fit 2's basis, how thin each cell is and the rows it moves are in "Fitting the h
 thrower" below.
 
 ## Fitting the human thrower
+
+**Fit 3 (2027-01-01, model 3, the default)** is people on the controls of 3.2 and later:
+`node tools/gym.mjs fit <records> --since 3.2 --write`. It rests on 2,345 of 2,345 throws
+(1,482 batons, 863 thrown kubbs) by 69 people in 58 matches of plain kubb, 3.2.0 to 4.3.5,
+each match counted once (a browser's record sent twice is the same start and actions). Each
+throw is planned again and matched on the engine it was played on.
+
+Two things were wrong before it, and the first was the larger:
+- **The Gym's person was still throwing 3.1's throw.** Since 3.2 a session launches a
+  person's throw with `plan.timedLaunch`, and since 3.3 a kubb is aimed where it lands.
+  `human.choose` now plans and launches that way on an engine that has it.
+- **Everyone was the same person.** `people` in the model says how people differ: one is
+  steadier or looser in everything (one standard deviation is 1.46 times the usual miss, or
+  that much less), and releases a little early or late by habit (5.6 degrees with a baton,
+  2.5 with a kubb). Each side of a Gym match is now one person drawn from that
+  (`human.person`), the same all match. A person's misses are also drawn by what they throw
+  at: people release about 10 degrees late at a field kubb and 3 at a base kubb or the king.
+
+Club, 40 matches a run (fit 3: two runs, seeds 5101 and 6101; the scored games were not used
+in the fit, so that column is a test of it):
+
+| | before (fit 2, the old throw) | fit 2, today's throw | fit 3 | 150 scored games |
+|---|---|---|---|---|
+| turns a game | 21.1 | 21.4 | 10.6, 10.6 | 8.9 |
+| base kubb from 8 m, % | 35.0 | 25.8 | 32.5, 31.4 | 32.7 |
+| base kubb from an advantage line, % | 29.9 | 34.3 | 53.0, 58.1 | 51.7 |
+| king shots that toppled it, % | 80.5 | 79.5 | 82.2, 92.7 | 83.8 |
+| field batons: missed, % | 50.9 | 38.1 | 37.5, 40.4 | 24.7 |
+| kubbs thrown again, % | 50.7 | 26.6 | 19.0, 18.4 | 14.1 |
+| punishment kubbs, % | 37.9 | 12.1 | 7.5, 9.2 | 1.3 |
+
+What is still off: the recorded people throw 11.7% of their kubbs again, this person 19. It
+takes the computer's mark for a kubb, and people choose their own. People who play the game
+also miss field kubbs more than the scored teams do (54% of targets down in the records; this
+person 57 to 60).
 
 `node tools/gym.mjs fit <records> --write` reads a folder of recorded online matches (the
 web repository's `npm run games:pull` writes one). The records are private: names and room
@@ -196,7 +232,7 @@ full flicks), the shake, and the share pulled right. Each part is drawn on its o
 prints their correlations, which are small (backswing and release -0.16, the rest under
 0.07).
 
-Fit 2 (2026-11-22, model 2, the default; fit 1 is kept as `tools/gym/human-model-0.7.json`,
+Fit 2 (2026-11-22, model 2, `tools/gym/human-model-0.13.json`; fit 1 is kept as `tools/gym/human-model-0.7.json`,
 selected with `--model` on any run, `versus` and `tools/meterprobe.lua`). Fit 1 rests on
 throws made before the person's meter (0.13), so it says nothing about how people swing at
 it. Reading the meter-era records takes three things:

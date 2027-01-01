@@ -391,6 +391,12 @@ local function one(s, a, base)
 	local before = s:snapshot()
 	local r = invert(ts, a)
 	o.kind = kindOf(ts, a)
+	-- who threw (the lineup's place, never a name) and whether a kubb was being thrown again
+	local st = s.setup
+	if st then
+		o.side, o.who = st.side, tostring(st.side) .. ":" .. tostring(st.thrower and st.thrower.id or "")
+		if a.how == "drill" then o.again = st.rethrow and true or false end
+	end
 	o.dist = sqrt((ts.markerX - ts.playerX) ^ 2 + (ts.markerY - ts.playerY) ^ 2)
 	o.verdicts = a.verdicts
 	o.legal = not (a.launch and a.launch.legal == false)

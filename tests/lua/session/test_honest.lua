@@ -1,5 +1,5 @@
 -- The live check takes honest play (1.5.0; docs/SESSION.md "A shared match you do not have
--- to trust"): every person's throw from the Gym's recorded hand (tools/gym/human-model.json,
+-- to trust"): every person's throw from the Gym's recorded hand (tools/gym/human-model-0.13.json,
 -- its misses x2, x1 and x0.5) passes check.throw, and the same throw bent a little does
 -- not. The golden corpus's every throw and baton to go is held to the check as the corpus is
 -- played (tests/golden/drive.lua, `make golden-check`); tools/trustcheck.lua does both
