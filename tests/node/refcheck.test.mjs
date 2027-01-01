@@ -194,6 +194,7 @@ test('a play needs every required field, each filled', () => {
 test('Says who cites unless the basis is only estimate, and the basis words are known', () => {
   onlyProblem(good({ 'plays/inkast.md': `## inkast.deep: T\n\n${play({ 'Says who': 'nobody' })}\n` }), 'plays/inkast.md', /cites no observation/);
   assert.deepEqual(run(good({ 'plays/inkast.md': `## inkast.deep: T\n\n${play({ 'Says who': 'nobody', Basis: 'estimate' })}\n` })), []);
+  assert.deepEqual(run(good({ 'plays/inkast.md': `## inkast.deep: T\n\n${play({ 'Says who': 'the Gym', Basis: 'gym' })}\n` })), []);
   onlyProblem(good({ 'plays/inkast.md': `## inkast.deep: T\n\n${play({ 'Says who': 'nobody', Basis: 'estimate, coach' })}\n` }), 'plays/inkast.md', /cites no observation/);
   onlyProblem(good({ 'plays/inkast.md': `## inkast.deep: T\n\n${play({ Basis: 'player hearsay' })}\n` }), 'plays/inkast.md', /basis "hearsay"/);
 });

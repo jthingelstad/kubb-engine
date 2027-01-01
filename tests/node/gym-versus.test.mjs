@@ -5,9 +5,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSpec, tally, sideOf, teamZ, unread, probeSpecs, versusRun, versusRepro } from '../../tools/gym/versus.mjs';
+import { count, valueOf, LEAN } from '../../tools/gym/value.mjs';
+import { SPACE, specOf, keeps, looksBetter } from '../../tools/gym/search.mjs';
 import { blankGames } from '../../tools/gym/score.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -146,4 +150,64 @@ test('a setting that changes nothing is refused', () => {
   assert.throws(() => probeSpecs(o, parseSpec('level=pro'), parseSpec('level=pro;autothrow.tune.inkast.pro.row=1'), 'Grass'), /refused[^]*already has/);
   assert.throws(() => probeSpecs(o, parseSpec('raise=sideways'), parseSpec(''), 'Grass'), /refused[^]*no raising policy sideways/);
   assert.throws(() => probeSpecs(o, parseSpec('autothrow.tune.nothing=1'), parseSpec(''), 'Grass'), /refused[^]*not a number in the engine/);
+});
+
+// ---------- results only (match.lua --fast), position values, looking ahead ----------
+
+const worker = (...a) => execFileSync(LUA, ['tools/gym/match.lua', ...a], { cwd: root, encoding: 'utf8' })
+  .split('\n').filter(Boolean).map(l => JSON.parse(l));
+
+test('a fast match ends as the ordinary one does', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gymfast-'));
+  try {
+    const args = ['--level', 'pro', '--seed', '77', '--from', '1', '--to', '2', '--maxturns', '4'];
+    execFileSync(LUA, ['tools/gym/match.lua', ...args, '--out', dir], { cwd: root });
+    const full = readdirSync(dir).filter(f => f.startsWith('throws-'))
+      .flatMap(f => readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))).filter(x => x.over);
+    assert.equal(full.length, 2);
+    assert.deepEqual(worker('--fast', ...args), full);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('positions: every throw is one, with the finest key first, and the values lean on the coarser', () => {
+  const [m] = worker('--fast', '--positions', '--level', 'pro', '--seed', '3', '--to', '1');
+  assert.ok(m.pos.length > 10);
+  for (const p of m.pos) assert.match(p, /^[AB](t\d+\|\d\|\d\|\d+\|\d+ .* t|b\d\|\d+\|\d+\|\d\|\d\|\d .* b|k\d\|\d k\d k)$/);
+  const table = new Map();
+  count(table, ['b1|0', 'b'], true);
+  for (let i = 0; i < 99; i++) count(table, ['b'], false);
+  assert.ok(Math.abs(valueOf(table, ['b']) - 0.01) < 1e-12);
+  assert.ok(Math.abs(valueOf(table, ['b1|0', 'b']) - (1 + 0.01 * LEAN) / (1 + LEAN)) < 1e-12);
+  assert.equal(valueOf(table, ['x']), undefined);
+  // the worker's reading of a table is the same sum
+  const lua = `local p = dofile("tools/gym/position.lua"); print(p.lean); p.keys = function() return { "b1|0", "b" } end
+    print(string.format("%.12f", p.value({ ["b1|0"] = { 1, 1 }, b = { 100, 1 } }, {})))`;
+  const [lean, v] = execFileSync(LUA, ['-e', lua], { cwd: root, encoding: 'utf8' }).trim().split('\n');
+  assert.equal(Number(lean), LEAN);
+  assert.ok(Math.abs(Number(v) - valueOf(table, ['b1|0', 'b'])) < 1e-9);
+});
+
+test('a team that looks ahead plays the same match twice, and says what it changed', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gymahead-'));
+  try {
+    const file = path.join(dir, 'value.lua');
+    writeFileSync(file, 'return { b = { 100, 50 }, t = { 100, 40 }, k = { 100, 80 } }\n');
+    const args = ['--fast', '--a', 'level=pro;ahead=3', '--b', 'level=pro', '--swap', '0', '--seed', '5', '--from', '1', '--to', '1',
+      '--maxturns', '3', '--value', file];
+    const one = worker(...args), two = worker(...args);
+    assert.deepEqual(one, two);
+    const m = one.find(x => x.over);
+    assert.ok(m.looked > 0);
+    assert.ok(m.changed.length <= m.looked);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the search keeps only what is sure to be better, and builds on what it kept', () => {
+  const t = (v, se) => ({ paired: { v, se } });
+  assert.equal(keeps(t(0.52, 0.005)), true);
+  assert.equal(keeps(t(0.51, 0.005)), false);
+  assert.equal(looksBetter(t(0.49, 0.005)), false);
+  assert.equal(keeps(t(0.5, 0)), false);
+  assert.equal(specOf('pro', { raise: 'apart', 'cpu.tune.depth.gap': 0.02 }), 'level=pro;raise=apart;cpu.tune.depth.gap=0.02');
+  for (const [level, list] of Object.entries(SPACE)) for (const [p, vs] of list) for (const v of vs) parseSpec(specOf(level, { [p]: v }));
 });

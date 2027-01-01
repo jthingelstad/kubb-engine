@@ -30,7 +30,14 @@ export function runPool(tasks, jobs, onDone) {
         const p = spawn(t.cmd || LUA, t.args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
         let err = '';
         p.stderr.on('data', d => { err += d; });
-        p.stdout.on('data', () => {});
+        // a task with `lines` is given each line its worker prints
+        let tail = '';
+        p.stdout.on('data', d => {
+          if (!t.lines) return;
+          const l = (tail + d).split('\n');
+          tail = l.pop();
+          for (const x of l) if (x) t.lines(x);
+        });
         p.on('close', code => {
           running--;
           if (code !== 0) { fail(new Error(`gym: worker failed (${t.args.join(' ')}):\n${err}`)); return; }

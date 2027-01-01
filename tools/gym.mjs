@@ -14,6 +14,8 @@
 //   node tools/gym.mjs versus --a "<spec>" --b "<spec>" [--n 300] [--seed 1]
 //       [--surfaces Grass] [--jobs N] [--json file] [--maxturns 40] [--probe 2]
 //       spec: level=pro;thrower=cpu;raise=apart;<tune path>=<number>... (';' or ',')
+//       --fast: who wins and nothing else, the physics in C (make native first; about 20
+//       times as fast); --from: the first match number; --value: a position table, for ahead=
 //       --core: the core's pieces and hand, the Playdate's (since 1.7.0 every run plays the web's
 //       and the iPhone's by default: tune/faithful.lua and tune/faithfulplan.lua, as
 //       tune/pointer.lua applies them, tools/pieces.lua; --faithful, the flag before, is that)
@@ -68,6 +70,9 @@ function parse(argv) {
     else if (a === '--core') o.core = true;
     else if (a === '--write') o.write = true;
     else if (a === '--keep') o.keep = true;
+    else if (a === '--fast') o.fast = true;
+    else if (a === '--value') o.value = resolve(take());
+    else if (a === '--from') o.from = Number(take());
     else if (a === '--gate') o.gate = true;
     else if (a.startsWith('--')) throw new Error(`gym: unknown option ${a}`);
     else o.pos.push(a);
@@ -358,10 +363,16 @@ async function main(argv) {
   }
   if (o.cmd === 'versus') {
     if (o.a === undefined || o.b === undefined) { console.error('usage: node tools/gym.mjs versus --a "<spec>" --b "<spec>" [--n 300] [--seed 1] [--surfaces Grass]'); return 2; }
-    const { parseSpec, versusRun, printVersus } = await import('./gym/versus.mjs');
+    const { parseSpec, versusRun, printVersus, fastVersus, printFast } = await import('./gym/versus.mjs');
     const A = parseSpec(o.a, 'A'), B = parseSpec(o.b, 'B');
     const runs = [];
     for (const sf of o.surfaces) {
+      if (o.fast) {
+        const t = await fastVersus(o, A, B, sf);
+        console.log(printFast(o, A, B, t, sf));
+        runs.push({ surface: sf, tally: t });
+        continue;
+      }
       const r = await versusRun(o, A, B, sf);
       console.log(printVersus(o, A, B, r));
       runs.push(r);

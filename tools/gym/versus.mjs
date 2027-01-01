@@ -45,6 +45,10 @@ export function parseSpec(str, label = 'A') {
         throw new Error(`gym versus: team ${label}: team is 1 to 6 of beginner, club, pro joined by +, got ${v}`);
       }
       spec.team = levels;
+    } else if (k === 'ahead') {
+      // a computer that tries each baton this many times first (tools/gym/ahead.lua)
+      if (!/^[1-9]\d*$/.test(v)) throw new Error(`gym versus: team ${label}: ahead is a whole number of tries, got ${v}`);
+      spec.ahead = Number(v);
     } else if (k === 'hand') {
       if (v === '' || !(Number(v) > 0)) throw new Error(`gym versus: team ${label}: hand is a positive number, got ${v}`);
       spec.hand = Number(v);
@@ -63,7 +67,7 @@ export function parseSpec(str, label = 'A') {
     const rank = { beginner: 1, club: 2, pro: 3 };
     spec.level = spec.team.reduce((a, b) => (rank[b] > rank[a] ? b : a));
   }
-  spec.text = [...(spec.team ? [`team=${spec.team.join('+')}`] : [`level=${spec.level}`]), `thrower=${spec.thrower}`, `raise=${spec.raise}`,
+  spec.text = [...(spec.team ? [`team=${spec.team.join('+')}`] : [`level=${spec.level}`]), `thrower=${spec.thrower}`, `raise=${spec.raise}`, ...(spec.ahead ? [`ahead=${spec.ahead}`] : []),
     ...(spec.hand !== undefined ? [`hand=${spec.hand}`] : []), ...(spec.throw ? [`throw=${spec.throw}`] : []), ...spec.sets.map(([p, v]) => `${p}=${v}`)].join(';');
   return spec;
 }
@@ -150,6 +154,7 @@ function workerArgs(o, A, B, surface, swap, from, to, extra) {
     '--maxturns', String(o.maxturns)];
   if (A.thrower === 'human' || B.thrower === 'human') a.push('--model', o.model);
   for (const s of o.sets || []) a.push('--set', s);
+  if (o.value) a.push('--value', o.value);
   if (o.core) a.push('--core');
   if (o.engine) a.push('--engine', o.engine);
   return a.concat(extra);
@@ -211,6 +216,30 @@ export function probeSpecs(o, A, B, surface) {
       + `\n  (--probe N plays more probe games, for a number read only rarely)`);
   }
   return reads;
+}
+
+// Plays two specs with no examination of the throws (match.lua --fast, the physics in C):
+// games won and nothing else, as versusRun's tally. from: the first match number, so
+// fresh games are the next ones of the same seed.
+export async function fastVersus(o, A, B, surface = 'Grass', onOver) {
+  if (!o.engine && !existsSync(join(root, 'build', 'native', 'kubbphys.so'))) throw new Error('gym: --fast needs the physics in C: make native first');
+  const overs = [], from = o.from || 1, last = from + o.n - 1;
+  const chunk = Math.max(2, Math.ceil(o.n * 2 / (o.jobs * 8)));
+  const tasks = [];
+  const lines = x => { const j = JSON.parse(x); if (!j.over) return; if (onOver) onOver(j); delete j.pos; overs.push(j); };
+  for (let f = from; f <= last; f += chunk) for (const swap of o.swaps || [0, 1]) {
+    tasks.push({ lines, args: workerArgs(o, A, B, surface, swap, f, Math.min(last, f + chunk - 1), ['--fast', ...(onOver ? ['--positions'] : [])]) });
+  }
+  await runPool(tasks, o.jobs);
+  return tally(overs);
+}
+
+export function printFast(o, A, B, t, surface) {
+  const pc = x => (100 * x).toFixed(1);
+  return [`Kubb Gym versus, results only: ${t.games} games on ${surface}, seed ${o.seed}, from match ${o.from || 1}`,
+    `A  ${A.text}`, `B  ${B.text}`,
+    `A won ${t.A}, B won ${t.B}${t.limit ? `, ${t.limit} at the turn limit` : ''}`,
+    `A's share ${pc(t.paired.v)}% (${pc(t.paired.lo)} to ${pc(t.paired.hi)}, 95 in 100)`].join('\n');
 }
 
 // Plays and counts one surface. Returns { tally, cards: { A, B }, z, reads, mirror, clusters }.

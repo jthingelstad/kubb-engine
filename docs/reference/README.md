@@ -33,7 +33,10 @@ in `plays/`.
 2. **Every play cites observations.** A claim with no source is tagged `estimate` and
    says so.
 3. **Nobody adds strategy from general knowledge.** If it is not in an observation, it is
-   not in a play.
+   not in a play. One other source counts since 2027-01-01 (the owner's decision): a play
+   the Gym found by playing itself (docs/notes/gym.md "The Gym that looks for better play").
+   It is tagged `gym`, cites the run that found it and the fresh games that proved it, and is
+   switched on only after the owner has watched it.
 4. **A disagreement between sources is a question, not a decision.** It goes in
    `QUESTIONS.md` with both sides cited, a recommendation, and what would settle it: the
    rules text, a count from scored games, a comparison in the Gym, or a better source.
@@ -138,6 +141,8 @@ The key before the colon is the play's id: the phase, a dot, a word. `When`, `Pl
 - `player`: a named tournament player's own words about their own play.
 - `coach`: taught in a lesson.
 - `estimate`: worked out from the others. Nobody has measured it or said it.
+- `gym`: the Gym found it playing itself (rule 3): the run, the fresh games that proved it,
+  and the date the owner watched it. Until that date it stays switched off.
 
 `player` is new here; PLAY.md and `play-levels.json` use the other four.
 

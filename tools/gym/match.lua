@@ -24,6 +24,14 @@
 --     which team plays which side. --probe plays the matches without forensics and prints
 --     how often each team's tune settings were read while that team acted (JSON).
 --
+--   --fast: no forensics, so the physics runs in C where it is built (`make native`): the
+--     same games to the last bit, several times sooner, with the game files and each
+--     match's result but no line a throw. Without --out it prints each match's result (one
+--     line of JSON) and writes nothing. --positions adds to that line, as `pos`, every
+--     position met: the side to throw, then its keys (tools/gym/position.lua).
+--     A spec's ahead=N (with --value FILE, a table tools/gym/value.mjs wrote) is a team that
+--     tries each baton N times in the physics first (tools/gym/ahead.lua).
+--
 -- Match i of seed s is the same match whichever worker plays it: its stream is
 -- autothrow.rng(s * 7919 + i) and its teams are physmatch's (Team A (i - 1) % 6 + 1
 -- players, Team B (i + 1) % 6 + 1), so the computer's matches are physmatch's to the bit.
@@ -43,6 +51,17 @@ local sourceDir = here .. "/../.."
 -- --engine DIR: the engine (core, session, version) from another tree, the tools from
 -- this one (tools/gym.mjs compare runs a git ref's engine this way)
 for k = 1, #arg - 1 do if arg[k] == "--engine" then sourceDir = arg[k + 1] end end
+-- --fast: the physics in C where it is built (`make native`), for throws nothing examines.
+-- It must be in the globals before the engine loads, and it is this checkout's C, so
+-- another engine (--engine) plays in Lua.
+local fastWanted, otherEngine = false, false
+for k = 1, #arg do
+	if arg[k] == "--fast" then fastWanted = true elseif arg[k] == "--engine" then otherEngine = true end
+end
+if fastWanted and not otherEngine and not rawget(_G, "kubbPhysics") then
+	package.cpath = here .. "/../../build/native/?.so;" .. package.cpath
+	pcall(require, "kubbphys")
+end
 import = dofile(here .. "/../import.lua")(sourceDir)
 
 import "core/match"
@@ -92,6 +111,9 @@ while i <= #arg do
 	elseif a == "--b" then opt.specB = v; i = i + 1
 	elseif a == "--swap" then opt.swap = tonumber(v); i = i + 1
 	elseif a == "--probe" then opt.probe = true
+	elseif a == "--fast" then opt.fast = true
+	elseif a == "--value" then opt.value = v; i = i + 1
+	elseif a == "--positions" then opt.positions = true
 	else error("unknown argument " .. a) end
 	i = i + 1
 end
@@ -216,8 +238,26 @@ local function nearestTarget(s, P)
 	return best and best.id
 end
 
+-- (1.8.0, world.tune.ground on) the match's pitch, as the session makes one (play, below)
+local GROUND = nil
+local function newWorld(s)
+	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = GROUND, side = s.side }
+end
+
+-- The defender stands the turn's kubbs, and places its punishment kubbs, as its team does.
+local function settleFor(m)
+	local n = m.game:need()
+	if n.kind == "raise" or n.kind == "punish" then
+		local d = teamOf(m.game.defender)
+		versus.use(d.label)
+		m.game.raisePolicy = versus.policy(d)
+		match.settle(m)
+	end
+end
+
 local lastFacts
-local function choose(s, r)
+local ahead
+local function choose(s, r, m)
 	local a
 	local level, thrower, hand = opt.level, opt.thrower, opt.hand
 	if teams then
@@ -231,6 +271,17 @@ local function choose(s, r)
 		-- a team's throw level (throw=, 1.3.0) is the meter its person plans on
 		human.meterName = teams and teamOf(s.side).throw or nil
 		a = human.choose(s, r, level, model, hand)
+	elseif teams and teamOf(s.side).ahead then
+		if not ahead then
+			ahead = dofile(here .. "/ahead.lua")
+			ahead.setup { value = dofile(assert(opt.value, "ahead= needs --value FILE")), position = dofile(here .. "/position.lua"),
+				world = newWorld, settle = function(c, side)
+					-- the trial's defender raises as its own team; the trials go on as the thrower's
+					settleFor(c)
+					versus.use(teamOf(side).label)
+				end }
+		end
+		a = ahead.choose(s, r, level, m, teamOf(s.side).ahead)
 	else a = autothrow.choose(s, r, opt.scatter, level) end
 	-- the computer's reason for a baton (cpu.last), for the king rows (field.king)
 	lastFacts = nil
@@ -369,12 +420,6 @@ local function lyingOf(s, w)
 	return { n = n, touching = touching, most = most }
 end
 
--- (1.8.0, world.tune.ground on) the match's pitch, as the session makes one (play, below)
-local GROUND = nil
-local function newWorld(s)
-	return world.new { surface = s.surface, pieces = match.worldPieces(s), ground = GROUND, side = s.side }
-end
-
 local function ctxOf(s, a)
 	local P = a.plan or {}
 	return { stanceX = a.x, stanceY = a.y, aimX = P.tx, aimY = P.ty, on = a.on, lineY = s.lineY }
@@ -445,18 +490,12 @@ local function play(gi, each)
 			-- the defender raises the turn's kubbs and places its punishment kubbs with
 			-- its own policy and numbers (match.setup's settle then finds nothing to do);
 			-- the rest of the setup, the throw and its ruling are the attacker's
-			local n = m.game:need()
-			if n.kind == "raise" or n.kind == "punish" then
-				local d = teamOf(m.game.defender)
-				versus.use(d.label)
-				m.game.raisePolicy = versus.policy(d)
-				match.settle(m)
-			end
+			settleFor(m)
 			versus.use(teamOf(m.game.attacker).label)
 		end
 		local s = match.setup(m)
 		if not s then break end
-		local a = choose(s, r)
+		local a = choose(s, r, m)
 		ti = ti + 1
 		local how = each and each(s, a, ti, m) or "forensics"
 		if how == "stop" then return m, throws, true end
@@ -624,20 +663,43 @@ end
 
 -- ---------- a run ----------
 
-assert(opt.out, "--out DIR")
-os.execute('mkdir -p "' .. opt.out .. '/games"')
-local jf = assert(io.open(fmt("%s/throws-%05d-%05d.jsonl", opt.out, opt.from, opt.to), "w"))
+assert(opt.out or opt.fast, "--out DIR")
+if opt.out then os.execute('mkdir -p "' .. opt.out .. '/games"') end
+local jf = opt.out and assert(io.open(fmt("%s/throws-%05d-%05d.jsonl", opt.out, opt.from, opt.to), "w")) or io.stdout
+local position = opt.positions and dofile(here .. "/position.lua")
 local t0 = os.clock()
-local nThrows = 0
+local nThrows, fastThrows = 0, 0
 for gi = opt.from, opt.to do
-	local m, throws = play(gi)
+	local seen, before = position and {}, fastThrows
+	local looked, changed = 0, {}
+	local m, throws = play(gi, opt.fast and function(s)
+		fastThrows = fastThrows + 1
+		local al = ahead and ahead.last
+		if al then
+			-- what looking ahead changed: the match's throw, the gain it expects, the piece and
+			-- the stance across the line it chose, and the level's own
+			looked = looked + 1
+			if al.took > 1 then
+				changed[#changed + 1] = fmt("%d %.3f %s@%.2f %s@%.2f %s", fastThrows - before, al.gain, al.intent.on,
+					al.intent.stance.x, al.own.on, al.own.stance.x, ahead.key(s))
+			end
+			ahead.last = nil
+		end
+		if seen then
+			local p = position.read(s)
+			seen[#seen + 1] = s.side .. table.concat(position.keys(p), " ")
+		end
+		return "plain"
+	end or nil)
 	local bad = order.checkSheet(m.game)
 	if #bad > 0 then error("gym match " .. gi .. ": " .. bad[1]) end
-	local finish = notation.addMinutes(notation.addMinutes(base, (gi - 1) * 41), 5 + m.game.turn * 2)
-	local text, name = match.file(m, finish, tw.engine and tw.engine.version or "0.0.0")
-	local f = assert(io.open(opt.out .. "/games/" .. fmt("%05d-", gi) .. name, "w"))
-	f:write(text)
-	f:close()
+	if opt.out then
+		local finish = notation.addMinutes(notation.addMinutes(base, (gi - 1) * 41), 5 + m.game.turn * 2)
+		local text, name = match.file(m, finish, tw.engine and tw.engine.version or "0.0.0")
+		local f = assert(io.open(opt.out .. "/games/" .. fmt("%05d-", gi) .. name, "w"))
+		f:write(text)
+		f:close()
+	end
 	for _, o in ipairs(throws) do jf:write(json(o), "\n") end
 	nThrows = nThrows + #throws
 	local over = { m = gi, over = true, turns = m.game.turn, how = m.game.how, winner = m.game.winner }
@@ -682,8 +744,11 @@ for gi = opt.from, opt.to do
 		over.winnerTeam = m.game.winner and teamOf(m.game.winner).label
 		over.firstTeam = teamOf(m.game.first).label
 	end
+	if seen then over.pos = seen end
+	if looked > 0 then over.looked, over.changed = looked, changed end
 	jf:write(json(over), "\n")
 end
 if teams then jf:write(json { reads = readsJson() }, "\n") end
-jf:close()
-print(fmt("gym: matches %d-%d, %d throws, %.2f s", opt.from, opt.to, nThrows, os.clock() - t0))
+if opt.out then jf:close() end
+if opt.out then print(fmt("gym: matches %d-%d, %d throws, %.2f s%s", opt.from, opt.to, nThrows + fastThrows, os.clock() - t0,
+	opt.fast and (world.native and ", physics in C" or ", physics in Lua") or "")) end

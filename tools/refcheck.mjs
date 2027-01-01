@@ -20,7 +20,7 @@ const NO_URL_KINDS = ['owner', 'book'];
 const STATUSES = ['found', 'observed', 'set-aside'];
 const PHASES = ['inkast', 'field', 'baseline', 'king', 'raise', 'punish', 'rules', 'practice', 'surface', 'levels'];
 const MARKS = ['said', 'shown', 'points', 'inferred', 'unclear'];
-const BASES = ['measured', 'owner', 'player', 'coach', 'estimate'];
+const BASES = ['measured', 'owner', 'player', 'coach', 'estimate', 'gym'];
 const FRONT_KEYS = ['source', 'observed', 'method', 'schema'];
 const PLAY_FIELDS = ['When', 'Play', 'Says who', 'Basis', 'Engine'];
 
@@ -286,8 +286,8 @@ export function checkReference(root, opts = {}) {
       const basis = b.Basis ? b.Basis.value.trim() : '';
       if (b.Basis) for (const w of basis.split(/[\s,]+/).filter(Boolean))
         if (!BASES.includes(w)) say(b.Basis.n, `basis ${JSON.stringify(w)} is not one of ${BASES.join(', ')}`);
-      if (b['Says who'] && basis !== 'estimate' && citationsIn(b['Says who'].value).length === 0)
-        say(b['Says who'].n, 'Says who cites no observation (<source id>#<anchor>); a claim with none has Basis estimate');
+      if (b['Says who'] && basis !== 'estimate' && basis !== 'gym' && citationsIn(b['Says who'].value).length === 0)
+        say(b['Says who'].n, 'Says who cites no observation (<source id>#<anchor>); a claim with none has Basis estimate, or gym when the Gym found it');
       if (b.Against) for (const m of b.Against.value.matchAll(/\bQ(\d+)\b/g))
         if (!questions.has(Number(m[1]))) say(b.Against.n, `Against names Q${m[1]}, which is not in QUESTIONS.md`);
     }
