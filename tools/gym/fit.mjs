@@ -55,8 +55,6 @@ export async function recover(dir, { jobs = 4, played = true } = {}) {
   chmodSync(tmp, 0o700);
   const done = () => rmSync(tmp, { recursive: true, force: true });
   try {
-    const input = join(tmp, 'in.jsonl');
-    writeFileSync(input, lines.map(l => JSON.stringify(l)).join('\n') + '\n');
     const tags = (git(['tag', '-l', 'v*', '--sort=version:refname']) || '').split('\n').filter(Boolean);
     const engines = [];
     for (const t of tags) {
@@ -66,9 +64,6 @@ export async function recover(dir, { jobs = 4, played = true } = {}) {
       engines.push({ name: t, dir: d });
     }
     engines.push({ name: 'checkout', dir: root });
-    const tasks = engines.map(e => ({ e, args: [join('tools', 'gym', 'invert.lua'), '--engine', e.dir, '--in', input,
-      '--out', join(tmp, `inv-${e.name}.jsonl`)] }));
-    await runPool(tasks, jobs);
     // The engine that planned a throw: the one its record names, when that one rebuilds
     // the launch; else the oldest that does (records without one predate the first tag).
     // Any engine whose plan is close enough rebuilds a launch exactly (the draws take up
@@ -77,7 +72,7 @@ export async function recover(dir, { jobs = 4, played = true } = {}) {
     for (const l of lines) if (l.e) named.set(l.k, `v${l.e}`);
     const best = new Map();
     const inverts = {};
-    for (const e of engines) {
+    const read1 = (e) => {
       let ok = 0;
       for (const line of readFileSync(join(tmp, `inv-${e.name}.jsonl`), 'utf8').split('\n')) {
         if (!line) continue;
@@ -91,8 +86,21 @@ export async function recover(dir, { jobs = 4, played = true } = {}) {
         if (!b || (good && (!bGood || (mine && !b.mine))) || (!good && !bGood && o.err != null && (b.err == null || o.err < b.err)))
           best.set(key, { ...o, eng: e.name, mine });
       }
-      inverts[e.name] = ok;
-    }
+      inverts[e.name] = (inverts[e.name] || 0) + ok;
+    };
+    const invert = async (todo) => { // todo: [[engine, lines]]
+      await runPool(todo.map(([e, ls]) => {
+        const f = join(tmp, `in-${e.name}.jsonl`);
+        writeFileSync(f, ls.map(l => JSON.stringify(l)).join('\n') + '\n');
+        return { args: [join('tools', 'gym', 'invert.lua'), '--engine', e.dir, '--in', f, '--out', join(tmp, `inv-${e.name}.jsonl`)] };
+      }), jobs);
+      for (const [e] of todo) read1(e);
+    };
+    // each throw on the engine its record names first; only what that leaves goes to them all
+    const own = engines.map(e => [e, lines.filter(l => l.kind === 'room' && named.get(l.k) === e.name)]).filter(x => x[1].length);
+    await invert(own);
+    const left = lines.filter(l => { const b = best.get(`${l.k}:${l.i}`); return !(l.kind === 'room' && b && b.err != null && b.err < ACCEPT); });
+    if (left.length) await invert(engines.map(e => [e, left]));
     const throws = [...best.values()];
     if (played) {
       // the recorded launch on the engine that planned it: what really happened, with forensics

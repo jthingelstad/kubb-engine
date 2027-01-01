@@ -138,6 +138,8 @@ test('the same seed gives the same result twice; a team\'s settings are read by 
   assert.ok(e.reads.B > 0 && e.reads.A > 0, JSON.stringify(e));
   assert.equal(e.reads.none, 0);
   assert.ok(versusRepro(o, A, B, 'Grass', 1, { m: 2, t: 5 }).includes(`--a "${A.text}" --b "${B.text}" --swap 1`));
+  assert.ok(!versusRepro(o, A, B, 'Grass', 1, { m: 2, t: 5 }).includes('--value'));
+  assert.ok(versusRepro({ ...o, value: path.join(root, 'build/v.lua') }, A, B, 'Grass', 1, { m: 2, t: 5 }).includes(' --value build/v.lua --repro'));
 });
 
 test('a setting that changes nothing is refused', () => {
@@ -203,11 +205,15 @@ test('a team that looks ahead plays the same match twice, and says what it chang
 });
 
 test('the search keeps only what is sure to be better, and builds on what it kept', () => {
-  const t = (v, se) => ({ paired: { v, se } });
+  const t = (v, se, seeds = 1000) => ({ seeds, paired: { v, se } });
   assert.equal(keeps(t(0.52, 0.005)), true);
   assert.equal(keeps(t(0.51, 0.005)), false);
   assert.equal(looksBetter(t(0.49, 0.005)), false);
   assert.equal(keeps(t(0.5, 0)), false);
+  // pairs that all went one way have no spread to measure: many are sure, one is not
+  assert.equal(keeps(t(1, 0, 20)), true);
+  assert.equal(looksBetter(t(1, 0, 1)), false);
+  assert.equal(keeps(t(0, 0, 20)), false);
   assert.equal(specOf('pro', { raise: 'apart', 'cpu.tune.depth.gap': 0.02 }), 'level=pro;raise=apart;cpu.tune.depth.gap=0.02');
   for (const [level, list] of Object.entries(SPACE)) for (const [p, vs] of list) for (const v of vs) parseSpec(specOf(level, { [p]: v }));
 });

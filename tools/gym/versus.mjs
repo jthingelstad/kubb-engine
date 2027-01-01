@@ -169,6 +169,7 @@ export function versusRepro(o, A, B, surface, swap, t) {
   for (const s of o.sets || []) parts.push(`--set ${s}`);
   if (o.core) parts.push('--core');
   if (o.engine) parts.push(`--engine ${rel(o.engine)}`);
+  if (o.value) parts.push(`--value ${rel(o.value)}`);
   parts.push(`--repro ${t.m}:${t.t}`);
   return parts.join(' ');
 }
