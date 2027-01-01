@@ -15,6 +15,9 @@ Paths are from the repo root.
 | `node tools/gym.mjs compare <A> <B>` | two scorecards (`--json` files), engine folders or git refs; prints only what moved |
 | `node tools/gym.mjs sweep <path> <v1,v2,...>` | the scorecard once per value of one tuning number |
 | `node tools/gym.mjs versus --a "<spec>" --b "<spec>"` | two teams that play differently: games won, and each team's rows side by side (below) |
+| `node tools/gym.mjs versus --fast ...` | who wins and nothing else, about twenty times as fast ("Results only", below) |
+| `node tools/gym/value.mjs --level pro --n 20000 --out <file>` | what a position is worth ("Position values", below) |
+| `node tools/gym/search.mjs --hours 9 --out <dir>` | tries the computer's choices one at a time and keeps what wins ("The search", below) |
 | `node tools/gym.mjs fit <records> [--write]` | recovers recorded swings and fits the human thrower |
 | `node tools/gym.mjs bank <records>` | throws every recorded swing again (also `--records <dir>` on a run) |
 | `lua5.4 tools/gym/match.lua ... --repro M:T` | plays match M up to throw T and prints that throw in full |
@@ -764,6 +767,44 @@ The computers, before (0.12.0's tune) and after:
   of their field), counted as halves.
 - The ladder between the computers is steeper than in 0.12.0: club beats the new
   beginner every game, pro beats the new club 94.5 in 100.
+
+## The Gym that looks for better play (2027-01-01)
+
+The owner, 2027-01-01: the engine playing itself should make the engine better, "not bug
+hunting, instead driving improvement". Four tools, none of which changes the engine.
+
+**Results only.** `versus --fast` (and `match.lua --fast`) plays the same matches, to the
+byte of the game file, with the physics in C (`make native` first; docs/NATIVE.md) and no
+forensics: eight pro matches took 1.5 s against 34.5 s, one process. It answers one question,
+who won, so it has no rows; run `versus` without it to see how the play differs. `--from N`
+starts at match N of the seed, so games nobody has looked at yet are the next ones.
+
+**Position values** (`tools/gym/position.lua`, `tools/gym/value.mjs`). The chance the team
+about to throw wins, counted from a level's own games. A position is read as a few counts:
+the throws left, the field kubbs standing and the batons they take at best (kubbs within
+20 cm stand in one chain), the base kubbs of each side, how far forward the team may stand,
+and for an inkast how many heaps the kubbs already down lie in. A rare position leans on
+coarser readings of itself. One game in ten is held back, and the tool prints how often the
+team won beside what the table said.
+
+**Looking ahead** (`tools/gym/ahead.lua`, `ahead=N` in a spec, with `--value <table>`). Before
+each baton the team lists what it could throw at and from where, throws each of them in the
+physics with its own level's mistakes, and takes the one that leaves the best position by the
+values, when it beats the level's own choice by more than a standard error. It is far too slow for a
+game. It says how much better choices are worth at a level, and the match's line lists every
+choice it changed, which is where to look for a play.
+
+**The search** (`tools/gym/search.mjs`). Each of the computer's choices is tried at a few
+values against the best found so far, 1,500 seeds both ways round. What looks better plays
+10,000 fresh seeds and is kept only if it wins those too, 99 in 100 sure. Each proof uses
+seeds no other proof has used. It looks at choices only: a better hand always wins, and how
+well a level throws is the owner's. Every result is a line of `log.jsonl`, and a run that
+stops goes on where it was.
+
+What these find is a finding and not yet a play: see docs/reference/README.md rule 3. Winning
+is also not the only test. A change moves the level's rows
+(docs/reference/play-levels.json), and a trick no real player would use is more likely a
+fault in the physics than a discovery.
 
 ## Speed
 

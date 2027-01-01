@@ -97,7 +97,9 @@ kubbs in hand, field kubbs and the groups they form, the lines a baton could tak
 them from any stance, which thrown kubbs lie on a line, how many the defender will have a
 choice on (`raising.options`), batons left, the score. It decides nothing.
 
-**Value** is the yardstick (`levels.value`): the average batons a team at a level needs
+(Since 2027-01-01 the Gym has position values of its own, the chance of winning from a
+position, `tools/gym/value.mjs`: docs/notes/gym.md "The Gym that looks for better play". They
+are not in the engine.) **Value** is the yardstick (`levels.value`): the average batons a team at a level needs
 to finish a position. A table per level, counted from that level's own Gym games with
 `tools/batonvalue.mjs`, and checked against the table counted from the scored tournament
 games. Choose compares two options by what each leaves to be done.
@@ -194,7 +196,8 @@ is scheduled.
   by the front kubbs; the raise looks ahead a set depth), and no decision allocates per
   physics step. `core/world` and `core/collide` are not touched.
 - **No play without a source.** A choice in `core/cpu.lua` names a play, and the play
-  cites its observations.
+  cites its observations, or the Gym run that found it (Basis `gym`: docs/reference/README.md
+  rule 3). One the Gym found is switched on only after the owner has watched it.
 - **No play without a result.** A play is switched on for a level only after the Gym has
   played it side against side and it won, or moved the level toward real play without
   losing.

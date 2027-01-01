@@ -107,6 +107,11 @@ function versus.parse(str, label)
 					error("versus: team " .. label .. ": this engine has no " .. v .. " meter (1.3.0)", 0)
 				end
 				spec.throw = v
+			elseif k == "ahead" then
+				-- a computer that tries each baton this many times first (tools/gym/ahead.lua)
+				local n = math.tointeger(tonumber(v))
+				if not (n and n > 0) then error("versus: team " .. label .. ": ahead is a whole number of tries, got " .. v, 0) end
+				spec.ahead = n
 			elseif k == "hand" then
 				local n = tonumber(v)
 				if not (n and n > 0) then error("versus: team " .. label .. ": hand is a positive number, got " .. v, 0) end
