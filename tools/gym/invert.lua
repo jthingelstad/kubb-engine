@@ -408,6 +408,7 @@ local function one(s, a, base)
 		o.releaseLo, o.releaseHi = sol.releaseLo, sol.releaseHi
 		o.flick, o.shake, o.pull, o.z = r.flick, r.shake, r.pull, r.z
 		o.arcSet, o.release, o.tiltPlan, o.spinPlan = r.arcSet, r.release, r.tiltPlan, r.spinPlan
+		o.mx = ts.markerX
 		o.powerV, o.releaseV, o.steady = r.L.powerV, r.L.releaseV, r.L.steady
 	end
 	if opt.played then

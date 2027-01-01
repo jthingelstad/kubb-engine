@@ -151,7 +151,8 @@ function part(ts) {
 // How people differ (model 3). A person is steady or loose in everything at once (power and
 // timing, batons and kubbs), and has small habits of their own. `steady` is the sd of the log
 // of a person's size of miss, from how the four sizes move together, so that the noise of a
-// short match is not counted as a difference; `habit` the sd of a person's middle miss, less
+// short match is not counted as a difference (a person is one player in one match: the
+// records do not say who plays twice); `habit` the sd of a person's middle miss, less
 // that noise. `each` is the misses with the person's own habit and size taken out (each
 // shrunk by how much is known of them), so a drawn person gives them back. Counts and
 // quantiles only: no one person's figures are in it.
@@ -202,7 +203,13 @@ export function peopleOf(ok) {
       for (const t of ts) if (t.how === how) left[targetOf(t)][j].push((off(t, j) - b - mid[j]) / Math.exp(z));
     });
   });
-  const out = { people: all.length, counted: counted.length, steady: +steady.toFixed(3), each: {} };
+  // the spin a person gives a kubb: about half never spin one, the rest nearly always do
+  const kubbs = all.map(ts => ts.filter(t => t.how === 'drill' && t.spinPlan != null)).filter(ts => ts.length >= 4);
+  const spins = kubbs.filter(ts => ts.filter(t => t.spinPlan !== 0).length > ts.length / 2);
+  const spun = spins.flat().filter(t => t.spinPlan !== 0);
+  const spin = { of: kubbs.length, share: +(spins.length / (kubbs.length || 1)).toFixed(3), q: spun.length ? quantiles(spun.map(t => Math.abs(t.spinPlan))) : null,
+    toMark: +(spun.filter(t => (t.spinPlan > 0) === (t.mx > 0)).length / (spun.length || 1)).toFixed(3) };
+  const out = { spin, people: all.length, counted: counted.length, steady: +steady.toFixed(3), each: {} };
   PARTS.forEach(([how, part], j) => {
     for (const g of how === 'baton' ? ['field', 'base'] : ['drill'])
       (out.each[g] ||= { n: left[g][j].length })[part] = { mid: +(mid[j] + usual[g][j]).toFixed(3), habit: +habit[j].toFixed(3), q: quantiles(left[g][j]) };
@@ -300,7 +307,8 @@ export function printFit({ model, report }) {
   }
   if (model.people) {
     const P = model.people;
-    l.push(`  how ${P.counted} people with enough throws (of ${P.people}) differ: size of miss times or over ${Math.exp(P.steady).toFixed(2)} (one sd); habits (sd, deg) `
+    l.push(`  a kubb's spin: ${Math.round(P.spin.share * 100)}% of ${P.spin.of} people spin it, ${P.spin.q ? `median ${P.spin.q[10]} taps` : 'none'}, ${Math.round(P.spin.toMark * 100)}% of them the way of the mark's side`);
+    l.push(`  how ${P.counted} people in a match with enough throws (of ${P.people}) differ: size of miss times or over ${Math.exp(P.steady).toFixed(2)} (one sd); habits (sd, deg) `
       + Object.entries(P.each).map(([h, x]) => `${h} back ${x.back.habit}, release ${x.release.habit} about ${x.release.mid}`).join('; '));
   }
   if (Object.keys(model.use).length) l.push(`  levels with no recorded swings use: ${Object.entries(model.use).map(([k, v]) => `${k} -> ${v}`).join(', ')}`);

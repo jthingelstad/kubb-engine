@@ -48,13 +48,14 @@ test('readRecords: a browser match sent twice is read once; since leaves out ear
     put('a-again.json', { engine: '3.2.0' });
     put('b.json', { engine: '4.3.5', actions: [{ type: 'throw', n: 2 }] });
     put('old.json', { engine: '3.1.9', actions: [{ type: 'throw', n: 3 }] });
-    put('mode.json', { engine: '4.0.0', actions: [{ type: 'throw', n: 4 }], options: { variant: 'golf' } });
+    put('mode.json', { engine: '4.0.0', actions: [{ type: 'throw', n: 4 }], start: '{"opts":{"variant":"golf"}}' });
+    put('mars.json', { engine: '4.1.3', actions: [{ type: 'throw', n: 5 }], start: '{"opts":{"surface":"regolith"}}' });
     const all = readRecords(dir);
-    assert.equal(all.lines.length, 4);
+    assert.equal(all.lines.length, 5);
     assert.equal(all.info.twice, 1);
     const now = readRecords(dir, { since: '3.2' });
     assert.deepEqual(now.lines.map(l => l.e).sort(), ['3.2.0', '4.3.5']);
-    assert.equal(now.info.modes, 1);
+    assert.equal(now.info.modes, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

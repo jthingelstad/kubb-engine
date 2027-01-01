@@ -55,11 +55,18 @@ export const TEST_PITCHES = new Set(['qatrnmtgx', 'qawn6mk9tp', 'qawnbszxah', 'q
 // Every recorded person's throw, as lines for tools/gym/invert.lua, and what they are:
 // { lines, matches, clients, engines, rooms, browser }. Throws by the computer
 // (scripted) are left out by the worker.
-// since ('3.2'): only matches of plain kubb played on that engine or a later one. A match
+// since ('3.2'): only matches of plain kubb on Earth, played on that engine or a later one (the
+// snapshot names another mode as opts.variant, and Mars by its ground, regolith). A match
 // of one browser sent twice (the same start and actions) is read once.
 export function readRecords(dir, { since = null } = {}) {
   const num = v => String(v || '0').split('.').slice(0, 2).map(Number);
   const early = e => { if (!since) return false; const [a, b = 0] = num(e), [c, d = 0] = num(since); return a < c || (a === c && b < d); };
+  const otherGame = snap => {
+    if (!since) return false;
+    let o;
+    try { o = JSON.parse(snap).opts || {}; } catch { return false; }
+    return !!o.variant || o.surface === 'regolith';
+  };
   const seen = new Set();
   if (!existsSync(dir)) throw new Error(`gym: no records folder at ${dir}`);
   const lines = [];
@@ -98,6 +105,7 @@ export function readRecords(dir, { since = null } = {}) {
             const st = steps.get(0);
             const e = st && st.b.meta && st.b.meta.version ? st.b.meta.version : null;
             if (early(e)) continue;
+            if (otherGame(st && st.b.snap)) { info.modes = (info.modes || 0) + 1; continue; }
             const mk = `m${k + 1}`;
             let any = false;
             for (const seq of [...steps.keys()].sort((x, y) => x - y)) {
@@ -129,7 +137,7 @@ export function readRecords(dir, { since = null } = {}) {
           if (!g || typeof g.start !== 'string' || !Array.isArray(g.actions)) continue;
           const people = g.actions.filter(a => a.type === 'throw' && !a.scripted).length;
           if (!people || early(g.engine)) continue;
-          if (since && g.options && g.options.variant) { info.modes = (info.modes || 0) + 1; continue; }
+          if (otherGame(g.start)) { info.modes = (info.modes || 0) + 1; continue; }
           const id = createHash('sha1').update(g.start).update(JSON.stringify(g.actions)).digest('hex');
           if (seen.has(id)) { info.twice = (info.twice || 0) + 1; continue; }
           seen.add(id);

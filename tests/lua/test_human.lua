@@ -39,3 +39,19 @@ test("a steadier person misses by less, and the same seven numbers are drawn", f
 	expect.eq(n1, n2)
 	expect.eq(n1, n3)
 end)
+
+test("the timed control bounds a person's swing as it does a player's", function()
+	local plan, st = tw.plan, tw.swing.tune
+	local sw = human.timedBounds { back = 199, releaseAngle = 400, how = "sky" }
+	expect.eq(sw.back, plan.timedBackLimit())
+	expect.truthy(sw.releaseAngle < st.skyDeg)
+	sw = human.timedBounds { back = 120, releaseAngle = 90 }
+	expect.eq(sw.back, 120)
+	expect.eq(sw.releaseAngle, 90)
+end)
+
+test("about half the people never spin a kubb", function()
+	local flat = 0
+	for seed = 1, 200 do if human.person(model, rng(seed)).spin == 0 then flat = flat + 1 end end
+	expect.truthy(flat > 60 and flat < 140, flat .. " of 200 never spin")
+end)
