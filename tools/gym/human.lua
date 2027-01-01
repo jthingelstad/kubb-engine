@@ -62,14 +62,19 @@ human.draw = draw
 
 -- One person, drawn from how people differ (model 3's `people`; nil: a model without it):
 -- a size of miss and a few small habits. who.field, who.base (a base kubb or the king) and
--- who.drill give human.swing the person's back and release misses at each; the same r, the
--- same person.
+-- who.drill give human.swing the person's back and release misses at each; who.spin is the
+-- taps they give a kubb (0: never). The same r, the same person.
 function human.person(model, r)
 	local P = model.people
 	if not P then return nil end
 	local who = { size = math.exp(r.normal(P.steady)) }
 	local zb = r.normal(1) -- a habit of winding up long or short is one habit for both
 	local baton, drill = r.normal(1), r.normal(1)
+	local u1, u2, u3 = r.next(), r.next(), r.next()
+	local sp = P.spin
+	if sp and sp.q then -- taps on a kubb, turning to (+) or from the side its mark is on
+		who.spin = u1 < sp.share and draw(sp.q, u2) * (u3 < sp.toMark and 1 or -1) or 0
+	end
 	for at, e in pairs(P.each) do
 		who[at] = { back = e.back, release = e.release, backHabit = zb * e.back.habit,
 			releaseHabit = (at == "drill" and drill or baton) * e.release.habit }
@@ -132,6 +137,16 @@ function human.scale(sw, sol, k)
 	return sw
 end
 
+-- (3.2.0) the timed control takes no longer backswing than plan.timedBackLimit and no stop
+-- at or past the sky (core/hand, core/autothrow timedTaps): a person's swing kept inside it.
+function human.timedBounds(sw)
+	local st = swing.tune
+	sw.back = math.max(st.startBackDeg, math.min(plan.timedBackLimit(), sw.back))
+	sw.releaseAngle = math.max(1, math.min(st.skyDeg - 1 / plan.tune.timedPrecision, sw.releaseAngle))
+	sw.how = "stopped"
+	return sw
+end
+
 -- The standing kubb or king nearest a plan's aim point: the target of an engine whose
 -- autothrow does not name it (before 0.8).
 function human.nearest(s, P)
@@ -166,11 +181,13 @@ function human.choose(s, r, level, model, hand, who)
 	local P = a0.plan
 	local kubb = s.kind == "toss"
 	-- a kubb's spin is the computer's for the level (from 0.11 the taps set the roll,
-	-- and a person at the level spins as its computer does); none on an older engine
+	-- and a person at the level spins as its computer does, unless the model says how
+	-- people spin); none on an older engine
 	local taps = 0
 	if kubb and a0.drill and tw.drill.plannedSpin then
 		taps = tw.drill.plannedSpin(a0.drill.spin) / plan.tune.spinPerStep
 	end
+	if kubb and who and who.spin then taps = P.tx < 0 and -who.spin or who.spin end
 	local q = { projectile = kubb and "kubb" or "baton", px = P.px, py = P.py, tx = P.tx, ty = P.ty,
 		level = level, meter = plan.meter and plan.meter(human.meterName) or nil, surface = s.surface, spin = taps }
 	-- (3.2.0) the session launches a person's throw with the computer's own call
@@ -205,6 +222,7 @@ function human.choose(s, r, level, model, hand, who)
 	local sol = timed and autothrow.solve(q, human.meterName) or plan.solve(q, {})
 	local part, used = human.part(model, level, kubb and "drill" or "baton")
 	local sw = human.scale(human.swing(sol, part, r, {}, who, target), sol, hand)
+	if timed then human.timedBounds(sw) end
 	-- the player's launch (session/throw playerLaunch): nerves seeded by the swing
 	local L = timed and plan.timedLaunch(sol, sw, 0, taps, s)
 		or plan.launch(sol, sw, { projectile = q.projectile, tilt = 0, spin = taps,
