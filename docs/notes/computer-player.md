@@ -822,3 +822,10 @@ Use the play for the increase in multiples and the observed trade of
 more retries for a tighter group. The penalty rates round to the same
 value. The grouped turns share games and the extra throws take time.
 This comparison does not establish faster human matches.
+
+On 20,000 fresh games (2027-01-01, engine 4.3.5, grass, seed 910002, 10,000 seeds
+both ways round, `gym versus --fast`: `level=pro` against
+`level=pro;autothrow.tune.inkast.pro.corner=0`) the corner play won 50.1%
+(49.6 to 50.7). It opens bigger and wins no more often: whatever it gains is under
+about half a game in a hundred. It stays on as a real play that costs nothing, and the 600 games
+above are what too few games look like.
