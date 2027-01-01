@@ -148,7 +148,7 @@ export function teamZ(a, b) {
 
 // ---------- running ----------
 
-function workerArgs(o, A, B, surface, swap, from, to, extra) {
+export function workerArgs(o, A, B, surface, swap, from, to, extra) {
   const a = [join('tools', 'gym', 'match.lua'), '--a', A.text, '--b', B.text, '--swap', String(swap),
     '--surface', surface, '--seed', String(o.seed), '--from', String(from), '--to', String(to),
     '--maxturns', String(o.maxturns)];
