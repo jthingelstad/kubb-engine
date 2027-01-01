@@ -55,6 +55,7 @@ export async function recover(dir, { jobs = 4, played = true } = {}) {
   chmodSync(tmp, 0o700);
   const done = () => rmSync(tmp, { recursive: true, force: true });
   try {
+    writeFileSync(join(tmp, 'in.jsonl'), lines.map(l => JSON.stringify(l)).join('\n') + '\n'); // every throw, for the bank
     const tags = (git(['tag', '-l', 'v*', '--sort=version:refname']) || '').split('\n').filter(Boolean);
     const engines = [];
     for (const t of tags) {
