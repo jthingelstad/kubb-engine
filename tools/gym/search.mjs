@@ -35,8 +35,9 @@ export const SPACE = {
 };
 
 export const specOf = (level, best) => [`level=${level}`, ...Object.entries(best).map(([k, v]) => `${k}=${v}`)].join(';');
-// how sure: the paired share's distance from even, in standard errors
-export const sure = t => (t.paired.se > 0 ? (t.paired.v - 0.5) / t.paired.se : 0);
+// how sure: the paired share's distance from even, in standard errors. The error is never
+// taken as under half a pair in all the seeds: pairs that all went one way measure none.
+export const sure = t => (t.paired.v - 0.5) / Math.max(t.paired.se, 0.5 / t.seeds);
 export const keeps = t => sure(t) > 2.33;
 export const looksBetter = t => sure(t) > 1;
 
