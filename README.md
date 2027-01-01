@@ -7,12 +7,15 @@ and networking. The [session](docs/SESSION.md) and [shared pitch](docs/PITCH.md)
 use one JSON interface, `kubbCall`. [Record mode](docs/RECORD.md) scores a
 real game in Planet Kubb Notation.
 
-## Release 3.2
+The game is at [throwingwood.com](https://throwingwood.com/), where the
+[engine page](https://throwingwood.com/engine/) explains the engine without the code.
 
-Vendor [v3.2.0](https://github.com/jthingelstad/kubb-engine/tree/v3.2.0)
-and verify the files against its `engine.json`. Follow the
-[3.2 client guide](docs/CLIENTS.md#320) for the web and Apple cutoff.
-A 3.2 client plays and replays 3.2 matches only.
+## Releases
+
+Vendor the newest [tag](https://github.com/jthingelstad/kubb-engine/tags) and verify the
+files against its `engine.json`. The [changelog](CHANGELOG.md) says what changed in each
+release and the [client guide](docs/CLIENTS.md) what a client does to take it. Clients play
+a match together only on the same major.minor version.
 
 - [Timed release](docs/SESSION.md#arc-and-timed-release-32) explains POWER
   and steering. People and the computer share the same timed launch.
@@ -43,7 +46,7 @@ Five clients run this engine unchanged:
 
 - the Playdate game (`throwingwood-playdate`),
 - the browser version at play.throwingwood.com (`throwingwood-web`),
-- the iPhone and iPad app (`throwingwood-apple`), with its Apple TV and Vision Pro apps,
+- the iPhone and iPad app (`throwingwood-apple`), with its Apple TV app,
 - the Android app (`throwingwood-kotlin`), with its desktop build for Steam,
 - Kubb: Pitchside (`pitchside`), which scores real games in record mode.
 
