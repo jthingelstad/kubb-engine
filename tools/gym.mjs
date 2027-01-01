@@ -10,7 +10,7 @@
 //       engine folders (core, session, tune, pitch (room before 0.13), version.lua) or git refs
 //   node tools/gym.mjs sweep <path> <v1,v2,...> [run options]
 //   node tools/gym.mjs bank <records dir> [--json file] [--engine dir]
-//   node tools/gym.mjs fit <records dir> [--write]
+//   node tools/gym.mjs fit <records dir> [--since 3.2] [--write]
 //   node tools/gym.mjs versus --a "<spec>" --b "<spec>" [--n 300] [--seed 1]
 //       [--surfaces Grass] [--jobs N] [--json file] [--maxturns 40] [--probe 2]
 //       spec: level=pro;thrower=cpu;raise=apart;<tune path>=<number>... (';' or ',')
@@ -68,6 +68,7 @@ function parse(argv) {
     else if (a === '--probe') o.probe = Number(take());
     else if (a === '--faithful') o.core = false;
     else if (a === '--core') o.core = true;
+    else if (a === '--since') o.since = take();
     else if (a === '--write') o.write = true;
     else if (a === '--keep') o.keep = true;
     else if (a === '--fast') o.fast = true;
@@ -393,7 +394,7 @@ async function main(argv) {
   if (o.cmd === 'fit') {
     if (o.pos.length !== 1) { console.error('usage: node tools/gym.mjs fit <records dir> [--write]'); return 2; }
     const { fit, printFit } = await import('./gym/fit.mjs');
-    const r = await fit(o.pos[0], { jobs: o.jobs });
+    const r = await fit(o.pos[0], { jobs: o.jobs, since: o.since || null });
     console.log(printFit(r));
     if (o.write) {
       writeFileSync(o.model, JSON.stringify(r.model, null, 1).replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*)\s*\]/g, (m, x) => `[${x.split(/,\s*/).join(', ')}]`) + '\n');

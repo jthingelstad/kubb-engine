@@ -353,7 +353,7 @@ test("meter: the recorded hand fells a lone kubb about as the reference's club r
 	-- fit 2 (2026-11-22, the default model: people at the 0.13 meter), the hand the 1.3.0
 	-- meter was set with (docs/notes/throw.md "The honest meter"); until 1.3.0 this test
 	-- held fit 1 (tools/gym/human-model-0.7.json) to the 0.13 meter
-	local model = human.load(here .. "/../../tools/gym/human-model.json")
+	local model = human.load(here .. "/../../tools/gym/human-model-0.13.json")
 	local p = human.part(model, "club", "baton")
 	-- tools/meterprobe.lua's TARGETS for the recorded hand (x1), at 200 throws a range:
 	-- within 8 points (twice the 4 the meter is tuned to, for the smaller sample)

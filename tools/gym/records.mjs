@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 
 const GAP_MS = 24 * 3600 * 1000;
 
@@ -54,7 +55,12 @@ export const TEST_PITCHES = new Set(['qatrnmtgx', 'qawn6mk9tp', 'qawnbszxah', 'q
 // Every recorded person's throw, as lines for tools/gym/invert.lua, and what they are:
 // { lines, matches, clients, engines, rooms, browser }. Throws by the computer
 // (scripted) are left out by the worker.
-export function readRecords(dir) {
+// since ('3.2'): only matches of plain kubb played on that engine or a later one. A match
+// of one browser sent twice (the same start and actions) is read once.
+export function readRecords(dir, { since = null } = {}) {
+  const num = v => String(v || '0').split('.').slice(0, 2).map(Number);
+  const early = e => { if (!since) return false; const [a, b = 0] = num(e), [c, d = 0] = num(since); return a < c || (a === c && b < d); };
+  const seen = new Set();
   if (!existsSync(dir)) throw new Error(`gym: no records folder at ${dir}`);
   const lines = [];
   const info = { matches: 0, rooms: 0, browser: 0, clients: new Set(), engines: new Set(), throwsRecorded: 0 };
@@ -91,6 +97,7 @@ export function readRecords(dir) {
           for (const [, steps] of [...byMatch].sort((x, y) => x[0] - y[0])) {
             const st = steps.get(0);
             const e = st && st.b.meta && st.b.meta.version ? st.b.meta.version : null;
+            if (early(e)) continue;
             const mk = `m${k + 1}`;
             let any = false;
             for (const seq of [...steps.keys()].sort((x, y) => x - y)) {
@@ -121,7 +128,11 @@ export function readRecords(dir) {
           const g = parse(join(dd, f)).game;
           if (!g || typeof g.start !== 'string' || !Array.isArray(g.actions)) continue;
           const people = g.actions.filter(a => a.type === 'throw' && !a.scripted).length;
-          if (!people) continue;
+          if (!people || early(g.engine)) continue;
+          if (since && g.options && g.options.variant) { info.modes = (info.modes || 0) + 1; continue; }
+          const id = createHash('sha1').update(g.start).update(JSON.stringify(g.actions)).digest('hex');
+          if (seen.has(id)) { info.twice = (info.twice || 0) + 1; continue; }
+          seen.add(id);
           k++;
           info.matches++; info.browser++; info.throwsRecorded += people;
           if (g.client) info.clients.add(String(g.client).split(' ')[0]);
@@ -141,7 +152,7 @@ export function readRecords(dir) {
       for (const r of m.steps) {
         const d = r.doc.match;
         const w = r.with;
-        const a = w && w.n === d.n && w.seq === d.seq ? w.a : null;
+        const a = w && w.n === d.n && w.seq === d.seq && !early(w.e) ? w.a : null;
         if (prev && prev.seq === d.seq - 1 && a && a.type === 'throw' && !a.scripted && a.swing) {
           lines.push({ k: mk, i: d.seq, kind: 'room', before: prev.snap, a, hash: d.hash, e: w.e || null });
           any = true;

@@ -512,7 +512,7 @@ illegal throws were 34.2% of beginner's batons and 53.8% of its king shots, 40.2
 king shots. The owner (`owner-2026-11-28#s19`): "Helicopters throwing at the king are very
 rare. Helicopters in general are very rare." The 150 scored games record no illegal throw
 (`Z`) in 5,610 batons (none in 129 at the king). The recorded people on the meter
-(`tools/gym/human-model.json`, 133 batons) give no rate: the fit keeps the shake's
+(`tools/gym/human-model-0.13.json`, 133 batons) give no rate: the fit keeps the shake's
 quantiles, not a count of illegal throws. Its largest recovered shake, 0.36, tilts a baton
 about 9 degrees on the Standard meter before any over-swing; the Gym's human thrower, drawn
 from the fit, throws 1.0% of its batons illegal (hand x1), by over-swinging.

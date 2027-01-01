@@ -586,7 +586,7 @@ players, one match 35% of them, all on engine 0.13.1 and its wider kubb bars (0.
 a thrown kubb's bars to a baton's). The person's bars have not been narrowed on this
 evidence: that waits for the owner's word (Q19 in docs/reference/QUESTIONS.md) and for more
 recorded matches, about 200 throws a cell from 10 or more matches and 5 or more players.
-Gym runs use fit 2 by default (`tools/gym/human-model.json`); `test_meter` and the meter's
+Gym runs used fit 2 by default (now `tools/gym/human-model-0.13.json`; fit 3 since 2027-01-01); `test_meter` and the meter's
 tuning still judge against fit 1 (`tools/gym/human-model-0.7.json`), the hand the bars were
 tuned with.
 
@@ -822,7 +822,7 @@ easy columns below measure the wider Easy meter of 1.3.0 to 3.1.0; Easy's number
 now standard's.
 
 Measured with `lua5.4 tools/meterprobe.lua --n 400 --ranges 4,6,8 --meter <name>` (seed 1;
-the recorded hand is fit 2, `tools/gym/human-model.json`). Before is 1.2.0's standard meter,
+the recorded hand is fit 2, `tools/gym/human-model-0.13.json`). Before is 1.2.0's standard meter,
 0.13's bars and nerves.
 A lone standing kubb, felled at 4 / 6 / 8 m:
 

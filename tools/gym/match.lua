@@ -257,6 +257,7 @@ end
 
 local lastFacts
 local ahead
+local people -- this match's two people (human.person), when the model says how people differ
 local function choose(s, r, m)
 	local a
 	local level, thrower, hand = opt.level, opt.thrower, opt.hand
@@ -270,7 +271,7 @@ local function choose(s, r, m)
 	if thrower == "human" then
 		-- a team's throw level (throw=, 1.3.0) is the meter its person plans on
 		human.meterName = teams and teamOf(s.side).throw or nil
-		a = human.choose(s, r, level, model, hand)
+		a = human.choose(s, r, level, model, hand, people and people[s.side])
 	elseif teams and teamOf(s.side).ahead then
 		if not ahead then
 			ahead = dofile(here .. "/ahead.lua")
@@ -479,6 +480,11 @@ local function play(gi, each)
 		m.ground = GROUND
 	end
 	local r = autothrow.rng(opt.seed * 7919 + gi)
+	if human and human.person and model.people then
+		-- one person a side, the same all match, drawn apart from the throws' own numbers
+		local rp = autothrow.rng(((opt.seed * 7919 + gi) ~ 0x50E0717) & 0x7fffffff)
+		people = { A = human.person(model, rp), B = human.person(model, rp) }
+	end
 	local ti = 0
 	local throws = {}
 	while not match.over(m) do
