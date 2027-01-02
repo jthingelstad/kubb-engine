@@ -232,6 +232,26 @@ Every `Levels` line is a proposal of ours, not a source's.
   "The square arrival"). Still wanted: kubbs taken per baton at a group by the attitude at
   first touch (the forensics record the arrival, docs/notes/gym.md "Arrival").
 
+## field.double: The last field kubb and a base kubb with one baton
+
+- **When:** field, a field kubb standing close in front of a base kubb; and the inkast before
+  it, when one can be laid there.
+- **Play:** Lay the turn's last kubb deep, right in front of a base kubb. Clear the others
+  first, then throw through that one so the base kubb goes with it.
+- **Why:** A base kubb counts only once every field kubb is down, or falls with the last of
+  them (II.B.4a), so the pair is worth two kubbs for one baton only if it is taken last. Set up
+  by the inkast, it is what deep is usually for.
+- **Says who:** pk-deep#p1.2 (Garrick van Buren); ko-2023-referee#p1.2 (Jesse Fraim), who says
+  it is called a field/base double, there by the field kubb rolling back. Taking it last is our
+  reading of the rule, not a source's.
+- **Basis:** player, estimate
+- **Against:** the deep kubb is thrown at from farther back and, left standing, is no help to
+  the thrower. In the engine a baton that fells the front kubb at 8 m fells both in most throws
+  with the kubbs up to 30 cm apart, in half at 45 cm and in under a quarter at 1 m.
+- **Levels:** Proposed: club and pro.
+- **Engine:** built switched off (`core/cpu`, `cpu.tune.double`).
+- **Gym:** `gym versus` with against without; the count of field/base doubles a game.
+
 ## field.through: A lone field kubb driven back to the baseline
 
 - **When:** field, a single field kubb thrown at from an advantage line, base kubbs
