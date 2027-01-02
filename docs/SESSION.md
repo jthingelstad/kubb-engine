@@ -1330,6 +1330,16 @@ While it is on:
   takes the same.
 - A raise action names a kubb and an end, not a place, so a raise needs no frame.
 
+### The computer thinks first
+
+Switched off in every release so far (`cpu.tune.rehearse.on`). A level that tries throws first
+(docs/notes/computer-player.md "Trying a throw first") works its throw out over several calls to
+`session.frame`: each goes on for `tune.throw.cpuTry.budgetMs` of the host's clock, or
+`cpuTry.steps` tries where the host gives none, then returns an ordinary frame with no aim shown.
+A client does nothing for it. The decision comes from the set-up and the seed alone, so
+`cpuPlay`, `check.cpuAction` and a watched match make the same throw, and nothing of it is in the
+snapshot.
+
 ### The computer's turn, fast
 
 - **Watching it faster**: `frame({ dt, speed })`, where `speed` is 1, 2 or 4 (any number

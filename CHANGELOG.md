@@ -49,6 +49,8 @@ Beginner 4 times in 100, and now wins about half.
   native physics or the web runtime with this release.
 
 The numbers are in docs/notes/computer-player.md, "The timing, set again".
+- **Trying a throw first, switched off.** Club and Pro can try a few throws in the physics before
+  choosing one (`core/rehearse`, `cpu.tune.rehearse`). It changes nothing until it is switched on.
 
 ## 4.3.5 (2026-12-29)
 
