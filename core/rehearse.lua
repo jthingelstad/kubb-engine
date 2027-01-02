@@ -108,6 +108,12 @@ function rehearse.better(s, r, level, d)
 		if p and p.role == "field" then ks[#ks + 1] = p; field[id] = true end
 	end
 	if #ks < K.field then return d end
+	-- field.double, at a level that knows it: a kubb with a base kubb close behind it is worth less
+	-- while others stand, and a base kubb felled with the last of them counts (II.B.4a)
+	local dt = tw.cpu.knows("double", level) and tw.cpu.tune.double
+	if dt and dt.chase ~= 0 then
+		for _, p in ipairs(ks) do if tw.cpu.baseBehind(s, p) then field[p.id] = dt.hold end end
+	else dt = nil end
 	local list = candidates(s, d.intent, ks)
 	if #list < 2 then return d end
 	local o = {}
@@ -129,7 +135,13 @@ function rehearse.better(s, r, level, d)
 				local w = world.new { surface = s.surface or "grass", pieces = pieces, ground = false, side = s.side }
 				tw.autothrow.launch(w, s, a)
 				world.run(w)
-				for _, id in ipairs(world.result(w).toppled) do if field[id] then n = n + 1 end end
+				local down, worth, bases = 0, 0, 0
+				for _, id in ipairs(world.result(w).toppled) do
+					local v = field[id]
+					if v then down, worth = down + 1, worth + (v == true and 1 or v)
+					elseif dt and pos[id].role == "base" and pos[id].half ~= s.side then bases = bases + 1 end
+				end
+				n = not dt and down or down == #ks and down + bases * dt.worth or worth
 			end
 			x[k], sum = n, sum + n
 		end

@@ -249,8 +249,13 @@ Every `Levels` line is a proposal of ours, not a source's.
   the thrower. In the engine a baton that fells the front kubb at 8 m fells both in most throws
   with the kubbs up to 30 cm apart, in half at 45 cm and in under a quarter at 1 m.
 - **Levels:** Proposed: club and pro.
-- **Engine:** built switched off (`core/cpu`, `cpu.tune.double`).
-- **Gym:** `gym versus` with against without; the count of field/base doubles a game.
+- **Engine:** built switched off (`core/cpu`, `cpu.tune.double`): the last kubb of an inkast of
+  one to three is laid 14 cm in front of a base kubb.
+- **Gym:** `gym versus` with against without, and `tools/gym/match.lua --plays` for the count. At
+  pro it wins 52.5% (51.4 to 53.6, 2,000 seeds) for turns of one or two kubbs, and as much for up
+  to three. Without it pro never takes a field and a base kubb together (none in 150 games); with
+  it 1.3 times a game. Laid 25 cm in front it wins no more than without, and with every size of
+  turn 43.6%. At club, for a turn of one kubb, it neither wins nor loses (49.8%, 48.2 to 51.3).
 
 ## field.through: A lone field kubb driven back to the baseline
 

@@ -93,3 +93,25 @@ test("rehearse: a host's pause is called between tries and changes nothing", fun
 		expect.eq(a.intent.stance.x, b.intent.stance.x)
 	end)
 end)
+
+-- field.double with it: a kubb laid in front of a base kubb is the last to be thrown at, since
+-- the base kubb behind it counts only once no field kubb stands (II.B.4a)
+test("rehearse: a double waits for the other kubbs when the level chases doubles", function()
+	local function laid()
+		return setup { k("a", 1.9, 7.5), k("d", -0.2, 7.7), k("e", -0.1, 7.62), k("b1", -0.2, 8, "base"), k("b2", 0.7, 8, "base") }
+	end
+	local function first(chase)
+		local t, n = cpu.tune.double, 0
+		local was = t.pro
+		t.pro = chase
+		local ok, err = pcall(on, function()
+			for seed = 1, 12 do if cpu.decide(laid(), autothrow.rng(seed), "pro").intent.on ~= "a" then n = n + 1 end end
+		end)
+		t.pro = was
+		if not ok then error(err, 0) end
+		return n
+	end
+	local without, with = first(0), first(1)
+	expect.truthy(without >= 9, "not chasing, the pair by the base kubb goes first: " .. without .. " of 12")
+	expect.truthy(with <= 2, "chasing, it is left for last: " .. with .. " of 12")
+end)

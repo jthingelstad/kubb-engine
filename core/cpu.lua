@@ -486,6 +486,22 @@ local function lineHit(range, lname, lt, t)
 	return erf(lt.hitHalf / (sd * 1.4142135623730951))
 end
 
+-- field.double: the base kubb standing close behind field kubb f (cpu.tune.double.reach), the
+-- nearest, or nil.
+local function baseBehind(s, f)
+	local reach = cpu.tune.double.reach
+	local b, bd
+	for _, p in ipairs(s.pieces) do
+		if p.role == "base" and p.half ~= s.side and not p.toppled and p.y > f.y then
+			local dx, dy = p.x - f.x, p.y - f.y
+			local d = dx * dx + dy * dy
+			if d <= reach * reach and (not bd or d < bd) then b, bd = p, d end
+		end
+	end
+	return b
+end
+cpu.baseBehind = baseBehind
+
 -- field.line (ko-2017-blasting p1.17, p1.18, p1.20; yt-Io-rxbSB3Ns 1:30): a person moves
 -- along the throwing line until two kubbs stand one behind the other, then throws
 -- through the front one. For every standing field kubb f the stances tried on line py
@@ -514,18 +530,7 @@ local function lineChoice(s, pos, lname, t)
 			if pos[id] and pos[id].role == "field" then standing = standing + 1 end
 		end
 	end
-	local function behindOf(f)
-		if not dt then return nil end
-		local b, bd
-		for _, p in ipairs(s.pieces) do
-			if p.role == "base" and p.half ~= s.side and not p.toppled and p.y > f.y then
-				local dx, dy = p.x - f.x, p.y - f.y
-				local d = dx * dx + dy * dy
-				if d <= dt.reach * dt.reach and (not bd or d < bd) then b, bd = p, d end
-			end
-		end
-		return b
-	end
+	local function behindOf(f) return dt and baseBehind(s, f) end
 	local function try(f, sx)
 		if sx < -hw or sx > hw then return false end
 		local n, lo, hi, range, bad, w = read.lineLane(s, pos, f, sx, py)
