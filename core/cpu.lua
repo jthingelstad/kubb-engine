@@ -452,7 +452,7 @@ local function decideToss(s, r, lname, t)
 	-- field.double: the turn's last kubb in front of the base kubb nearest the corner the
 	-- others went to, one with no field kubb before it already
 	local dt = cpu.tune.double
-	if knows("double", lname) and dt.lay ~= 0 and s.n == s.of and s.of >= dt.layFrom and s.of <= dt.layTo then
+	if knows("double", lname) and dt.lay ~= 0 and s.of and s.n == s.of and s.of >= dt.layFrom and s.of <= dt.layTo then
 		local best, bd
 		for _, p in ipairs(s.pieces) do
 			if p.role == "base" and p.half ~= s.side and not p.toppled then
