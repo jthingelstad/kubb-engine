@@ -903,6 +903,9 @@ club and pro try a few throws in the physics before choosing.
   when it fells more kubbs on average by more than one standard error.
 - **Worth,** side against side in the Gym with the timing of 4.4.0, C physics: club 60.8%
   (57.6 to 64.0), pro 56.8% (54.0 to 59.7). Twenty tries of four throws: 61.7% and 57.3%.
+- **Confirmed as built.** The engine's own version, three throws of twelve tries, on seeds it
+  was never tuned on (`gym versus --fast --n 300 --seed 52001`, `cpu.tune.rehearse.on=1`
+  against off): club 58.4% (55.2 to 61.7), pro 55.7% (52.8 to 58.5).
 - **Count, not position.** Judging each try by how good the position it leaves is (a value fitted
   from the Gym's own games) did no better than counting the kubbs felled: 61.6% and 57.7% for
   the same four throws and twenty tries. So it counts, and carries no table of positions.
