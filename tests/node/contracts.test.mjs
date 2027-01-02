@@ -70,10 +70,10 @@ test('standalone, embedded and held needs agree on automatic raises in every vie
   const { call, lua } = await createEngine();
   t.after(() => lua.global.close());
   call('useTune', { name: 'pointer' });
-  // Captured on engine 3.2 under Wasmoon (the raise recaptured on 4.1.0, whose computer
-  // times both presses). Seed 4006 keeps the ten rulings of the 3.0.3
-  // fixture and the same three automatic raises. Compare the captured embedded
-  // view as well as the paths that should agree with it, even when all paths change.
+  // Captured under Wasmoon on engine 4.4.0, whose computer times its presses with more error.
+  // Seed 4070 has ten rulings of every kind the 3.0.3 fixture had, and three automatic
+  // raises. Compare the captured embedded view as well as the paths that should agree with
+  // it, even when all paths change.
   const fixture = JSON.parse(readFileSync(new URL('../fixtures/session-contract.json', import.meta.url)));
   call('new', fixture.setup);
   for (const expected of fixture.rulings) {

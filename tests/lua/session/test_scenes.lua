@@ -244,7 +244,7 @@ end)
 
 -- Plays a computer match through the door until `n` throws, gathering recordings.
 local function recordings(n, o)
-	local m = { mode = "match", seed = 21, cpu = "both", start = START, maxTurns = 6 }
+	local m = { mode = "match", seed = 22, cpu = "both", start = START, maxTurns = 6 }
 	for k, v in pairs(o or {}) do m[k] = v end
 	call("new", m)
 	local recs, hashes = {}, {}

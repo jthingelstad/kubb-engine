@@ -251,7 +251,7 @@ function golden.matches()
 	-- so a raise by hand stands the kubbs touching it on top.
 	out[n + 2] = {
 		name = "m" .. (n + 2) .. "-sand-off-B-near-stacking",
-		opts = { mode = "match", cpu = "B", seed = 2006, surface = "sand", wind = "off", first = "B",
+		opts = { mode = "match", cpu = "B", seed = 2007, surface = "sand", wind = "off", first = "B",
 			start = START, maxTurns = 10, stacking = true, raising = "hand" },
 		near = { 0.35, 0.75, 1.25, 1.9, 2.0 }, wantHandStack = true,
 	}

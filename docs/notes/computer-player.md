@@ -829,3 +829,60 @@ both ways round, `gym versus --fast`: `level=pro` against
 (49.6 to 50.7). It opens bigger and wins no more often: whatever it gains is under
 about half a game in a hundred. It stays on as a real play that costs nothing, and the 600 games
 above are what too few games look like.
+
+## The timing, set again (4.4.0)
+
+Since 3.2 the computer throws with the timed presses a person does, and 4.1 gave them their
+numbers (`autothrow.tune.presses`, ms). Those were played computer against computer only. On
+2027-01-01 the Gym's people (docs/notes/gym.md, fitted to recorded throws) played them: they won
+48% against Beginner, 7% against Club and under 1% against Pro. A newcomer (hand x2) won 4% against
+Beginner. Club should lose about 4 games in 10 to a typical player, and Beginner about half to a
+newcomer (docs/notes/gym.md; before the presses a newcomer won 62 to 72%). `swingScale`, `nerves` and `apart` no longer reach a computer that presses.
+
+| ms (power, release) | 4.3 | 4.4 | inkast's share | king shot's share |
+| --- | --- | --- | ---: | ---: |
+| Beginner | 100, 90 | 200, 180 | 1 | 0.7 |
+| Club | 50, 32 | 90, 57.6 | 0.6 | 0.75 |
+| Pro | 24, 17 | 33.6, 23.8 | 0.45 | 1 |
+
+One number for every throw did not do: loosened until people could win, it scattered the inkasts
+too, and batons taking three or more kubbs all but went. So an inkast and the king shot have a
+share of the errors of their own.
+
+Club also learned `inkast.depth`, `field.line` and `raise.par`. Side against side, at the old
+timing, each won more at Club than it lost: 66.2%, 58.1% and 53.3%. Without `inkast.depth` people
+beat the new Club 45.8% of the time, and with it 37.9%.
+
+On fresh seeds, against the rows of `docs/reference/play-levels.json`:
+
+| | Club | Real club | Pro | Real pro |
+| --- | ---: | ---: | ---: | ---: |
+| Turns in a game | 17.7 | 8-14 | 9.2 | 6-10 |
+| Field batons that miss | 34.3% | 30-40 | 10.3% | 12-19 |
+| Field batons taking two | 14.1% | 8-13 | 23.9% | 17-23 |
+| Field batons taking three or more | 3.4% | 3-7 | 11.0% | 12-18 |
+| Turns that clear the field | 66.7% | 68-80 | 88.8% | 87-94 |
+| Turns from an advantage line | 29.6% | 15-22 | 9.4% | 8-15 |
+| Base kubbs hit from 8 m | 21.2% | 19-27 | 40.7% | 39-48 |
+| Base kubbs hit from a line | 48.8% | 33-45 | 67.6% | 58-82 |
+| King shots | 65.9% | 62-75 | 96.8% | 84-96 |
+| Kubbs thrown in again | 7.7% | 11-18 | 8.7% | 8-17 |
+
+People win 37.9% (34.8 to 40.9) of 1,000 games against Club. The levels keep their order over 300
+games each: Pro beats Club 99.3%, and people beat Pro 3.0%.
+
+Over 1,000 games each on fresh seeds, a newcomer beats Beginner 50.7% (47.7 to 53.7), the recorded
+people beat it 93.2%, and Club beats it 99.7%. Against real beginners' rows it clears 41.3% of
+fields (35-55), takes two with 3.8% of field batons (1-5), hits 25.1% from a line (20-32) and 45.9%
+of king shots (40-60). It misses 65.2% of field batons (45-60) and hits 18.9% from 8 m (7-13).
+
+A press outside the marks is let down and wound up again, and looser hands do that more: a Club
+throw could take over 10 seconds. Kubb now shows the last two tries (`autothrow.tune.pressTries`),
+so Club and Pro throw within about 4 seconds and Beginner within 8. The modes that time a race keep
+every try.
+
+Still off: Club's games are long, it throws from an advantage line too often, and it throws too
+few kubbs out.
+
+This is Kubb on the web and the apps (`tune/faithfulplan`). The modes with a hand of their own
+(Power, Baseball, Speed) keep the numbers they were measured with, and so does the Playdate.

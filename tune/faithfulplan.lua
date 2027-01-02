@@ -39,9 +39,10 @@ import "core/body"
 import "core/flight"
 import "core/autothrow"
 import "core/throwplan"
+import "core/cpu"
 import "tune/fieldaim"
 
-local body, flight, autothrow, plan = tw.body, tw.flight, tw.autothrow, tw.plan
+local body, flight, autothrow, plan, cpu = tw.body, tw.flight, tw.autothrow, tw.plan, tw.cpu
 
 local tune = {}
 
@@ -83,6 +84,19 @@ tune.hand = {
 	nerves = { pro = 0.85 },       -- core 1 (pro's nervesDeg and nervesLen times this)
 }
 
+-- The computer's timing and what club knows, in Kubb on the web and the apps (4.4.0;
+-- docs/notes/computer-player.md "The timing, set again"): the three presses' errors in ms,
+-- an inkast's and the king shot's share of them, and the plays club has learned. The modes
+-- with their own hand keep the core's numbers (autothrow.tune.modePresses, cpu.modes), and
+-- so does the Playdate.
+tune.presses = {
+	beginner = { power = 200, release = 180, king = 0.7 },
+	club = { power = 90, release = 57.6, drill = 0.6, king = 0.75 },
+	pro = { power = 33.6, release = 23.8, drill = 0.45 },
+}
+tune.knows = { "line", "depth" }   -- cpu.tune plays club learns
+tune.raising = { club = "par" }
+
 -- The arm's release (1.8.0; plan.tune "The arm's release", docs/notes/throw.md): the person's
 -- meters whose baton leaves a hinged hand, its lean the arm's angle at the stop and its turn
 -- the arm's rate plus the plan's wrist, instead of the square arrival's lean curve and
@@ -109,6 +123,14 @@ function tune.apply()
 	end
 	-- Only the faithful hand has been measured on the six/seven corner play.
 	autothrow.tune.inkast.pro.corner = 1
+	for lv, errs in pairs(tune.presses) do
+		for k, v in pairs(errs) do autothrow.tune.presses[lv][k] = v end
+	end
+	for _, name in ipairs(tune.knows) do cpu.tune[name].club = 1 end
+	for lv, policy in pairs(tune.raising) do cpu.raising[lv] = policy end
+	for _, id in ipairs { "field.line", "inkast.depth", "raise.par" } do
+		tw.plays[id].levels = { "club", "pro" }
+	end
 	local ap = autothrow.tune.apart
 	for name, byLevel in pairs(tune.hand) do
 		local t = assert(ap[name], "no autothrow.tune.apart." .. name)

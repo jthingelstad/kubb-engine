@@ -186,7 +186,17 @@ static void giveBody(Ctx *X, lua_State *L, const Body *b) {
 	Body *w = &H.was[i];
 	w->isle = b->isle;
 	int t = H.bodies + (int)i, top = lua_gettop(L), s;
+	// The Lua's step writes all of a moved piece's place. One nudged and back on a whole number of
+	// metres has the same value here, and the table may still hold it as an integer: 1, not 1.0,
+	// which is another hash.
+	int moved = memcmp(&b->z, &w->z, 8) || memcmp(&b->qw, &w->qw, 8) || memcmp(&b->qx, &w->qx, 8)
+		|| memcmp(&b->qy, &w->qy, 8) || memcmp(&b->qz, &w->qz, 8);
 	give(L, t, H.bodyKeys, F_Body, b, w);
+	if (moved) {
+		lua_pushnumber(L, b->x); lua_setfield(L, t, "x");
+		lua_pushnumber(L, b->y); lua_setfield(L, t, "y");
+		lua_pushnumber(L, b->z); lua_setfield(L, t, "z");
+	}
 	if (b->propBy != w->propBy) { pushBody(X, L, b->propBy, 1); lua_setfield(L, t, "propBy"); w->propBy = b->propBy; }
 	for (int j = 0; j < 9; j++) {
 		const double *a = (const double *)((char *)b + ARR_AT[j]);

@@ -311,10 +311,9 @@ test("deterministic: two runs agree, and slices of any size give the same events
 end)
 
 test("a crowded corner's raise, searched in slices, comes out as searched whole", function()
-	-- With 3.2's contacts, four ordinary neighbours first search near 263 s on
-	-- seed 78 and 311 s on seed 101 (on 1.12.0, near 108 s and 162 s). Keep the
-	-- same seeds and run past the raise so its result and the following throw
-	-- are in the comparison.
+	-- Four ordinary neighbours first search near 28 s on seed 45 and 122 s on seed 17
+	-- (4.4.0). Run past the raise so its result and the following throw are in the
+	-- comparison. A change to how the computer throws moves these: look for new seeds.
 	local function byPitch(seed, untilTime, budget)
 		local nc, searched = tw.raising.nearestClear, 0
 		tw.raising.nearestClear = function(...) searched = searched + 1; return nc(...) end
@@ -339,7 +338,7 @@ test("a crowded corner's raise, searched in slices, comes out as searched whole"
 		return out, searched
 	end
 	local searches = 0
-	for _, sample in ipairs { { 78, 305 }, { 101, 355 } } do
+	for _, sample in ipairs { { 45, 90 }, { 17, 160 } } do
 		local seed, untilTime = sample[1], sample[2]
 		local whole, n = byPitch(seed, untilTime, { steps = 1000000 })
 		local sliced, m = byPitch(seed, untilTime, { steps = 8 })
@@ -403,9 +402,23 @@ test("a Court neighbour's throws stay inside its boards", function()
 				local K = e.recording.poseScale
 				for _, b in ipairs(e.recording.bodies) do
 					expect.truthy(b.kind ~= "board", "a board never moves")
+					-- the height it has as it crosses a board's line: a throw may bounce over one
+					-- (4.4.0: a loose club baton does) and come to rest on the far side
+					local px, py, pz
 					for f = 0, b.frames - 1 do
 						local x, y, z = b.poses[f * 7 + 1] / K, b.poses[f * 7 + 2] / K, b.poses[f * 7 + 3] / K
-						if (math.abs(x) > 3.5 or y < -3.5 or y > 11.5) and z < 0.3 then under = under + 1 end
+						if math.abs(x) > 3.5 or y < -3.5 or y > 11.5 then
+							if px then
+								local u = 1
+								if math.abs(x) > 3.5 then u = math.min(u, (3.5 - math.abs(px)) / (math.abs(x) - math.abs(px))) end
+								if y < -3.5 then u = math.min(u, (py + 3.5) / (py - y)) end
+								if y > 11.5 then u = math.min(u, (11.5 - py) / (y - py)) end
+								pz = pz + (z - pz) * u
+							end
+							if (pz or z) < 0.3 then under = under + 1 end
+							break
+						end
+						px, py, pz = x, y, z
 					end
 				end
 			end

@@ -339,16 +339,17 @@ end
 function match.raisePolicy(m, side)
 	local r = m.raising and m.raising[side]
 	if r ~= nil then return r end
+	local mode = tw.modes.hook(m.game, "pressHand")
 	local sides = match.cpuSides(m)
 	if not (sides and sides[side]) and not match.hasPerson(m, side) then
 		-- a team of computer players (0.17.0): the computer at its strongest level
 		local level = match.strongestLevel(m, side)
-		return function(dec, ctx) return tw.cpu.raise(dec, ctx, level) end
+		return function(dec, ctx) return tw.cpu.raise(dec, ctx, level, mode) end
 	end
 	if not sides then return nil end
 	if sides[side] then
 		local level = match.sideLevel(m, side)
-		return function(dec, ctx) return tw.cpu.raise(dec, ctx, level) end
+		return function(dec, ctx) return tw.cpu.raise(dec, ctx, level, mode) end
 	end
 	return tw.cpu.advice
 end

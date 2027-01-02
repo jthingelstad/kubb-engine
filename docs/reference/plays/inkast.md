@@ -237,7 +237,9 @@ See the [paired comparison](../../notes/computer-player.md#paired-pro-comparison
   real play (longer games, more doubles), and club is to be retuned as a whole against
   its new target (owner-2026-11-21#s6), so club lays the row as in 0.11.2 (Jamie's
   decision of 2026-11-21).
-- **Engine:** modelled at pro (0.12.0, `core/cpu` depthSpot; `cpu.tune.depth`, `club = 0`).
+- **Engine:** modelled at pro (0.12.0, `core/cpu` depthSpot; `cpu.tune.depth`, `club = 0`), and
+  since 4.4.0 at club in Kubb on the web and the apps, retuned as a whole as s6 asked
+  (`tune/faithfulplan`; docs/notes/computer-player.md "The timing, set again").
   The kubbs lie end to end in a column down the baton's path: the first in the basket,
   each later one aimed to rest 4 cm in front of the column's front kubb, with the row's
   dead landing and roll (one tap toward the sideline, the plan aiming short by the run on

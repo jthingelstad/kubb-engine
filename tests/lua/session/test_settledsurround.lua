@@ -186,7 +186,8 @@ test("surroundings: a team of computers raising in a mixed match", function()
 		if side == "B" then
 			local others = {}
 			for _, k in ipairs(self:onPitch()) do
-				if k.id ~= piece then others[#others + 1] = { id = k.id, pose = frame.pose(side, k.pose) } end
+				-- (a kubb leaning on another is handed out as it would lie flat)
+				if k.id ~= piece then others[#others + 1] = { id = k.id, pose = frame.pose(side, tw.raising.flat(k.pose)) } end
 			end
 			observed[piece] = { others = others, king = frame.pose(side, self.king.pose) }
 		end

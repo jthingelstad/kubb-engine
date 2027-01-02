@@ -388,7 +388,7 @@ end)
 -- left at (drill.noseFor), which the check holds, so none is taken.
 test("a drill released very early or at the sky end takes no forged noseDown", function()
 	local outside, taken = 0, 0
-	for _, seed in ipairs { 1, 2 } do
+	for _, seed in ipairs { 5, 6 } do
 		local m = match(seed)
 		for _, t in ipairs(m.throws) do
 			local a = t.action
@@ -400,7 +400,7 @@ test("a drill released very early or at the sky end takes no forged noseDown", f
 			end
 		end
 	end
-	expect.truthy(outside > 0, "drills outside 60 to 160 in matches 1 and 2")
+	expect.truthy(outside > 0, "drills outside 60 to 160 in matches 5 and 6")
 	expect.eq(taken, 0, taken .. " of " .. outside .. " forged noses taken")
 end)
 

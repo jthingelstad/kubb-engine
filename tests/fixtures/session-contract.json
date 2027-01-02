@@ -1,12 +1,12 @@
 {
-  "setup": {"mode": "match", "cpu": "both", "seed": 4006, "first": "A", "wind": "off", "start": {"year": 2026, "month": 11, "day": 22, "hour": 12, "min": 0}},
+  "setup": {"mode": "match", "cpu": "both", "seed": 4070, "first": "A", "wind": "off", "start": {"year": 2026, "month": 11, "day": 22, "hour": 12, "min": 0}},
   "box": {"left": 0, "top": 0, "right": 960, "bottom": 540},
   "rulings": [
+    {"flag": "MISS", "ruling": {"code": "miss", "parts": [{"code": "miss"}], "short": "MISS", "text": "missed"}},
     {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
-    {"flag": "MISS", "ruling": {"code": "miss", "parts": [{"code": "miss"}], "short": "MISS", "text": "missed"}},
     {"ruling": {"code": "in", "n": 1, "parts": [{"code": "in", "n": 1}], "short": "IN", "text": "kubb in"}},
-    {"flag": "1 DOWN", "ruling": {"code": "field", "n": 1, "parts": [{"code": "field", "n": 1}], "short": "1 DOWN", "text": "field kubb down"}},
     {"flag": "MISS", "ruling": {"code": "miss", "parts": [{"code": "miss"}], "short": "MISS", "text": "missed"}},
+    {"flag": "1 DOWN", "ruling": {"code": "field", "n": 1, "parts": [{"code": "field", "n": 1}], "short": "1 DOWN", "text": "field kubb down"}},
     {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
     {"flag": "1 DOWN", "ruling": {"code": "base", "n": 1, "parts": [{"code": "base", "n": 1}], "short": "1 DOWN", "text": "base kubb down"}},
     {"ruling": {"code": "inForNow", "parts": [{"code": "inForNow"}], "short": "IN FOR NOW", "text": "kubb in for now"}},
@@ -18,22 +18,22 @@
     "frame": "world",
     "side": "B",
     "standing": {
-      "angle": 1.1186433883217042,
+      "angle": -3.1011233059748826,
       "standing": true,
-      "x": -2.219548067039813,
-      "y": 4.904277568516646
+      "x": 2.010754496588205,
+      "y": 4.6967597588786045
     },
     "lying": {
-      "angle": 1.1186433883217042,
+      "angle": -3.1011233059748826,
       "standing": false,
-      "x": -2.2676074115333877,
-      "y": 4.805331626675416
+      "x": 1.900844561540374,
+      "y": 4.692309345663914
     },
     "seat": {
-      "qw": -0.847615222774984,
+      "qw": -0.020233293014756574,
       "qx": 0,
       "qy": 0,
-      "qz": -0.5306113776768401
+      "qz": 0.9997952859729731
     }
   },
   "refusal": "a cpuPlay is in flight: advance or finish it first"

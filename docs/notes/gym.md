@@ -1206,6 +1206,27 @@ it passes on the core's pieces too. Nothing was retuned.
 What the change does for a person who swings with the offered aim is measured by
 `tools/kingtrap.lua` (docs/notes/throw.md "The king out of the line (1.13.0)").
 
+### 4.4.0: the timed presses, set again
+
+Measured on 2027-01-01 (desktop Lua 5.4, macOS, `--fast`), 4.3.5 → 4.4.0 (CHANGELOG 4.4.0; how the
+numbers were reached: docs/notes/computer-player.md "The timing, set again (4.4.0)"). The gate's
+40 seeds pass at both pairs, on the faithful pieces and the core's. The floors (90%, 85%) stand.
+
+| the person | against | 4.3.5 | 4.4.0 |
+| --- | --- | --- | --- |
+| the recorded people (hand x1) | club | 7% | 37.9% (34.8 to 40.9) |
+| the recorded people (hand x1) | pro | under 1% | 3.0% |
+| the recorded people (hand x1) | beginner | 48% | 93.2% |
+| a newcomer (hand x2) | beginner | 4% | 50.7% (47.7 to 53.7) |
+
+And level against level: club beats beginner 99.7%, pro beats club 99.3%.
+
+Club is inside the owner's 37 to 43 again. **The newcomer against beginner is still the owner's to
+choose.** 4.4.0 puts it at the 0.13 note's figure, about half, where 1.7.0 to 1.13.0 measured 62 to
+72%. Before 4.4.0 nobody had measured people against the presses: the computer's own rows looked right while
+a newcomer lost nearly every game. So a change to `autothrow.tune.presses` is measured against
+people here, not only level against level.
+
 ## Rare helicopters (2026-11-28)
 
 The computer's hand throws with its tilt apart from its shake at every level

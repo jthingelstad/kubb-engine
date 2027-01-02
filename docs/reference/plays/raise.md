@@ -30,7 +30,9 @@ Every `Levels` line is a proposal of ours, not a source's.
   in line, not batons, and looks no baton ahead. Club raises `apart` (the end farthest
   from the nearest other kubb: distance, not batons) and beginner `first`, standing in
   for a random end. The Gym's measures are in docs/notes/gym.md, "Raising by the
-  attacker's batons" and "Raising by level".
+  attacker's batons" and "Raising by level". Since 4.4.0 club raises by it too, in Kubb on
+  the web and the apps (`tune/faithfulplan`; docs/notes/computer-player.md "The timing, set
+  again").
 - **Gym:** the attacker's `g.btc` and `g.cleared`, policy against policy.
 
 ## raise.order: Forced kubbs first, and decide them all before standing one
