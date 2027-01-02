@@ -157,7 +157,7 @@ function golden.matches()
 	out[23] = {
 		name = "m23-sand-light-togo-cpuplay-anyorder",
 		opts = {
-			mode = "match", cpu = "B", computer = "pro", seed = 1032, surface = "sand", wind = "light",
+			mode = "match", cpu = "B", computer = "pro", seed = 1036, surface = "sand", wind = "light",
 			start = START, maxTurns = 8, togo = true, raising = "hand",
 		},
 		person = true, anyOrder = true, cpuPlay = true,

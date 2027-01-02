@@ -28,7 +28,7 @@
     "core/cards.lua": "ec1bd088a06b1dc4f4a8294050800ddde891d25189ee339aa5568cf61f65cafc",
     "core/carrycache.lua": "304edbc9642b8f4477070cfd34c707f5727a0abdf09821ba1398f49a9b285c1b",
     "core/collide.lua": "f8895b08ddcd993c17b9c61d46017822bb996f50ac930a0ca8fd76093f11f3c5",
-    "core/cpu.lua": "07d8ed7fa5e10243e11cf59c298ac2c1f168380ceedf90b885a9092631b2f70f",
+    "core/cpu.lua": "d62b684647de6dc0ed8d420a4126dbf37e58f613581972f5f66fd489107feaf8",
     "core/debris.lua": "8b83667ca5b8e13af488b558820fd07af32734d4d25b685796a63c7fe6b2d700",
     "core/drill.lua": "dfa29e74792ddaa4a6a863a1f2c04d02933e154580ac7fe9c8ee58c500e3249d",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
@@ -134,7 +134,7 @@
     "version.lua": "5bfdcb8ea5bed3b167241e3a79d091a4cff268f6c61883104e68bbefa41bb6ed"
   },
   "bundle": {
-    "sha256": "e07bd08c9066f7e7b1b35ef58627485e80f210d4356165e3fed06d99fbf76409"
+    "sha256": "70819173371a8b24a7f62449d67ac1edf55f7440ece0dc3a3090c7b77d0b83b4"
   },
   "calls": [
     {
