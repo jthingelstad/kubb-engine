@@ -68,3 +68,15 @@ test("a throw in Kubb shows one let-down at most, and is the same throw; a mode 
 	expect.truthy(most > 2, "some throws take more tries")
 	expect.truthy(modeMost > 1, "a mode's clock is whole")
 end)
+
+test("the other modes' computer knows none of the plays Kubb's has learned since", function()
+	local C = tw.cpu
+	for _, play in ipairs({ "double", "pack", "rehearse", "foresee" }) do
+		local was = C.tune[play].on
+		C.tune[play].on = 1
+		for _, level in ipairs({ "beginner", "club", "pro" }) do
+			expect.eq(C.knows(play, level, { pressHand = "standard" }), false, play .. " at " .. level)
+		end
+		C.tune[play].on = was
+	end
+end)
