@@ -885,6 +885,30 @@ in the mix, check the judge on a choice full games have settled, and confirm wha
 `gym versus` on fresh seeds. At club nothing on the list beats its own inkast (choosing best +0.02 ±
 0.23 points a decision, 955 decisions).
 
+**What it found at pro (2027-01-02).** Of some 25 other ways to throw in a kubb, over 1,094 decisions,
+one is better than the pro's own: aimed nearer the corner of the lines, late in a big group. The
+judge lists it as `chase`, but what it does is keep the group in its corner (`inkast.corner`,
+`cpu.tune.pack`): kubbs go out no more often. Look at what a change does before naming it. Full games on fresh seeds agree, 51.5% (50.8 to 52.1, 8,000 games).
+
+**A rule that did not hold.** Fitted to 4,000 recorded choices of which end to stand a kubb on, "not
+close together, side by side too" looked worth +0.3 points a choice at both levels, on games left out
+of the fit. It was the best of some forty curves. On fresh games it was worth +0.06 ± 0.11 at club and
++0.12 ± 0.17 at pro, and in 8,000 full games each club with it won 49.5% (48.6 to 50.4) and pro 50.6%
+(49.9 to 51.3). It was taken out again. Picking the best ends is still worth +0.7 points a
+choice at club and +1.7 at pro, so where kubbs stand does matter; no rule about distance says how.
+
+**Playing the attack out first does hold** (`tools/gym/look.lua`, `look=N` in a spec). Before it stands
+the turn's kubbs a team stands them its own way, then with each kubb in turn on its other end, plays
+the other team's first two batons from each N times, and keeps the way that leaves the most kubbs
+standing. Its tries have a random stream of their own, so it cannot see the throws to come. With
+`look=8`, 3,000 full games on fresh seeds at each level: pro 54.3% (53.0 to 55.6) and club 54.3% (52.8
+to 55.8) against the same level without it.
+
+One baton instead of two gives pro 52.6% and club 53.3%; three give pro 55.9% and club 54.4% (3,000
+games each). Three times the tries beat eight by about a point (pro 51.3%, 50.1 to 52.5; club 51.0%,
+49.4 to 52.7; 2,000 games each). The engine's own (`core/foresee`, `cpu.tune.foresee.pro=1` in a spec)
+is two batons and eight tries, and plays the same games as `look=8`.
+
 **Grading one game.** `match.lua ... --judge <tries> --every-nth 1 --grade 1 --from g --to g` judges
 every throw of game g and adds who threw, the chance of winning before it and where everything stood.
 `--nth-from k` takes only the throws where `(31 * game + throw) % nth` is k: one throw (a big nth), or a

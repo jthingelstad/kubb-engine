@@ -75,6 +75,12 @@ local plays = {
 		levels = { "pro" },
 		say = "Stood on the end that leaves the batons the fewest kubbs one behind another.",
 	},
+	-- core/foresee (built switched off); levels: cpu.tune.foresee
+	["raise.ahead"] = {
+		phase = "raise",
+		levels = { "club", "pro" },
+		say = "Played their first {batons} batons out in the head: more kubbs were left standing this way.",
+	},
 }
 
 tw.plays = plays

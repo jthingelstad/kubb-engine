@@ -259,12 +259,23 @@ end
 
 -- The defender stands the turn's kubbs, and places its punishment kubbs, as its team does.
 -- raise: a policy of the judge's own in the team's place.
+local look
 local function settleFor(m, raise)
 	local n = m.game:need()
 	if n.kind == "raise" or n.kind == "punish" then
 		local d = teamOf(m.game.defender)
 		versus.use(d.label)
-		m.game.raisePolicy = raise or versus.policy(d)
+		local policy = raise or versus.policy(d)
+		if d.look and n.kind == "raise" and raise == nil then
+			look = look or dofile(here .. "/look.lua")
+			policy = look.policy(m, policy, d.level, d.look, { world = newWorld,
+				settle = function(c, p) settleFor(c, p) end, use = function(side) versus.use(teamOf(side).label) end })
+		end
+		if n.kind == "raise" and raise == nil and tw.cpu.knows("foresee", d.level) then
+			if not tw.foresee then import "core/foresee" end
+			policy = tw.foresee.policy(m, policy, d.level) -- the engine's own (cpu.tune.foresee)
+		end
+		m.game.raisePolicy = policy
 		match.settle(m)
 	end
 end

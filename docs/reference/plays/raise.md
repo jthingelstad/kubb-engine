@@ -35,6 +35,23 @@ Every `Levels` line is a proposal of ours, not a source's.
   again").
 - **Gym:** the attacker's `g.btc` and `g.cleared`, policy against policy.
 
+## raise.ahead: Look a baton or two ahead
+
+- **When:** raise, before the turn's first kubb is stood, when any of them has a choice of end.
+- **Play:** Picture the attacker's first two batons at the kubbs as they would stand, and then with
+  a kubb on its other end. Stand them the way that leaves the most standing.
+- **Why:** What counts is the batons the attacker needs, and no distance between kubbs says that by
+  itself. The last half of `raise.par`'s advice.
+- **Says who:** ko-2013-fence#p1.4, ko-2013-fence#p1.5, ko-2013-fence#p1.6 (Chris Hodges)
+- **Basis:** player
+- **Against:** nothing found.
+- **Levels:** Proposed: club and pro. A beginner does not count batons.
+- **Engine:** built switched off (`core/foresee`, `cpu.tune.foresee`): two batons, eight times each,
+  with the level's own mistakes, for the way it would stand them and for each kubb turned over.
+  docs/notes/gym.md "Playing the attack out first does hold".
+- **Gym:** 3,000 full games on fresh seeds at each level: pro 54.3% (53.0 to 55.6) and club 54.3%
+  (52.8 to 55.8) against the same level without it.
+
 ## raise.order: Forced kubbs first, and decide them all before standing one
 
 - **When:** raise, several kubbs to stand.

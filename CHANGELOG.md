@@ -49,6 +49,12 @@ Beginner 4 times in 100, and now wins about half.
   native physics or the web runtime with this release.
 - **Trying a throw first, switched off.** Club and Pro can try a few throws in the physics before
   choosing one (`core/rehearse`, `cpu.tune.rehearse`). It changes nothing until it is switched on.
+- **Looking ahead before standing kubbs, switched off.** Club and Pro can play the other team's first
+  two batons out in the physics before they stand the turn's kubbs (`raise.ahead`, `core/foresee`,
+  `cpu.tune.foresee`). It changes nothing until it is switched on.
+- **Packing the corner, switched off.** Late in a turn of seven kubbs or more Pro can keep its group
+  in the corner, where now it grows inward (`inkast.corner`, `cpu.tune.pack`). It changes nothing
+  until it is switched on.
 - **Chasing a double, switched off.** Pro can lay the last kubb of a small turn in front of a base
   kubb and take the two with one baton once the others are down (`field.double`, `cpu.tune.double`).
   It changes nothing until it is switched on.

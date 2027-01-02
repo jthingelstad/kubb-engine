@@ -922,3 +922,27 @@ club and pro try a few throws in the physics before choosing.
   power costs the hand, and how far a flat baton runs on grass.
 - **Not tried:** inkasts, the king, a game mode's throws with boxes, and the scenery's
   matches (`session/neighbours`).
+
+## Playing the attack out first (built switched off)
+
+`core/foresee`, `cpu.tune.foresee` (`raise.ahead`): before a side of computers stands the
+turn's kubbs, it plays the other team's first batons against each way of standing them.
+
+- **The ways.** The level's own (`raising.policies`), and the same with one kubb at a time on
+  its other end.
+- **The tries.** Each way 8 times, two batons deep, in the physics, with the level's own
+  mistakes. The way that leaves the most field kubbs standing is kept; a tie keeps the level's own.
+- **Worth,** side against side in the Gym with C physics, 3,000 games a level against the same
+  bot without it: club 54.3% (52.8 to 55.8), pro 54.3% (53.0 to 55.6). One baton deep: 53.3% and
+  52.6%. Three: 54.4% and 55.9%. Three times the tries, against 8: 51.0% and 51.3%.
+- **The same everywhere.** The tries are drawn from a stream made from where the kubbs lie, on
+  copies of the match, so nothing of the throws to come is known.
+- **Whose.** Never a side with a person on it, nor one whose policy is named (`m.raising`).
+- **What it costs.** In the web's engine on a fast Mac (three matches a level, `cpuPlay`): a
+  median of 119 ms a turn at club and 184 ms at pro, 501 ms at the most. Opening a saved match
+  does not do it again (40 snapshots a level, one after each throw: 2 ms at the most, and the
+  same hash), since the snapshot holds the kubbs as they were stood. A match made again from its
+  log (`rebuild`, a shared match's check) does, once a turn.
+- **Before it is switched on.** It runs inside `match.settle`, in one piece. On a phone that is a
+  pause a player could see, so the session has to spread it over frames, as it does for a throw
+  tried first. Not timed on a phone yet.

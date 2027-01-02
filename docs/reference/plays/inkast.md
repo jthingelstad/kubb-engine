@@ -37,6 +37,13 @@ See the [paired comparison](../../notes/computer-player.md#paired-pro-comparison
   inkastare stands to build it is another choice (`inkast.stance`, Q17). For one kubb see
   `inkast.single`.
 - **Levels:** Proposed: pro and club always. Beginner and kid do not aim for a corner.
+- **Kept up in a big group** (built switched off for pro, `cpu.tune.pack`): as a group grows, the
+  pro's next kubb drifts inward, as far as 1.35 m from the middle. With this, in a turn of seven or
+  more and from the fourth on, the columns may stand nearer the lines (2.35 m from the middle and 4.08
+  m from the baseline, where it was 2.2 and 4.15), and the group stays 15 to 30 cm further out. In
+  8,000 full games on fresh seeds the pro with it won 51.5% (50.8 to 52.1) against the pro without. It
+  gives away fewer punishment kubbs (0.8% of its kubbs against 1.3%) and rethrows no more (600 games).
+  Most of the gain is in turns of nine or more. Nearer the lines still (2.45 m and 4.05 m) it loses.
 - **Engine:** In 3.2 the faithful tune enables `autothrow.tune.inkast.pro.corner`
   for Pro on grass with six or seven expected field kubbs. The core keeps it off.
   Otherwise modelled in part (`cpu.basket`; `autothrow.basket` until 0.11.1). It picks the

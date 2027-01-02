@@ -121,7 +121,7 @@ local function tossOptions(s, lname)
 	-- what the inkastare of docs/reference/plays/inkast.md do, by the play's name
 	-- inkast.single: one kubb about a metre in from the sideline
 	if (s.of or 0) <= 2 then add("single", { x = 1.5, y = y }) end
-	-- inkast.chase: at the corner of the lines, where a miss goes out and is thrown again
+	-- nearer the corner of the lines (cpu.tune.pack, which this found)
 	add("chase", { x = 2.2, y = 4.2, front = 4.08, maxX = 2.35 })
 	add("chase hard", { x = 2.35, y = 4.12, front = 4.05, maxX = 2.45 })
 	-- inkast.steer: the same spots from further along the baseline, and rolled the other way
@@ -363,7 +363,7 @@ function judge.raises(m, policy, seed, tries, level)
 	if n == 0 or n < (env.minField or 0) then cpu.last = keep; return nil end
 	local list = { { name = "own" } }
 	for i = 1, n do if ends[i] == 2 then list[#list + 1] = { name = "other end", flip = i } end end
-	for _, p in ipairs { "apart", "par", "close", "first" } do if p ~= policy then list[#list + 1] = { name = "all " .. p, policy = p } end end
+	for _, p in ipairs { "apart", "par", "first" } do if p ~= policy then list[#list + 1] = { name = "all " .. p, policy = p } end end
 	local r0, seeds = autothrow.rng(seed), {}
 	-- for learning what makes an end a good one: every kubb on an end drawn at random
 	for _ = 1, env.anyEnds or 0 do list[#list + 1] = { name = "ends at random", any = autothrow.rng(1 + math.floor(r0.next() * 2147483000)) } end
@@ -371,6 +371,9 @@ function judge.raises(m, policy, seed, tries, level)
 	local out = { kind = "raise", n = 1, of = n, turn = turn, pieces = {}, options = {} }
 	for i, o in ipairs(list) do
 		local sum, left = { 0, 0 }, { 0, 0 }
+		-- the kubbs still standing after 1, 2 and 3 batons, over the first half of the tries: what a
+		-- shorter look ahead would choose by
+		local after = { 0, 0, 0 }
 		local base = copy(m)
 		stand(base, o)
 		-- where the kubbs stand, as the other team sees them
@@ -381,6 +384,7 @@ function judge.raises(m, policy, seed, tries, level)
 		for k = 1, tries do
 			local r, c, v = autothrow.rng(seeds[k]), copy(base), nil
 			local h = k <= tries // 2 and 1 or 2
+			local batons, up = 0, 0
 			while true do
 				if match.over(c) then v = c.game.winner == side and 1 or 0; break end
 				env.settle(c)
@@ -395,12 +399,21 @@ function judge.raises(m, policy, seed, tries, level)
 					if s.side ~= side then v = 1 - v end
 					break
 				end
+				if s.kind == "baton" then
+					up = 0
+					for _, p in ipairs(s.pieces) do
+						if p.role == "field" and p.half ~= s.side and not p.toppled then up = up + 1 end
+					end
+					if h == 1 and batons >= 1 and batons <= 3 then after[batons] = after[batons] + up end
+					batons = batons + 1
+				end
 				throw(c, s, r, level)
 			end
 			sum[h] = sum[h] + v
 		end
 		local na, nb = tries // 2, tries - tries // 2
-		out.options[i] = { name = o.name, a = sum[1] / na, b = sum[2] / nb, la = left[1] / na, lb = left[2] / nb, at = at, line = s0 and (s0.forwardY or s0.lineY) }
+		for j = 1, 3 do after[j] = after[j] / na end
+		out.options[i] = { after = after, name = o.name, a = sum[1] / na, b = sum[2] / nb, la = left[1] / na, lb = left[2] / nb, at = at, line = s0 and (s0.forwardY or s0.lineY) }
 	end
 	cpu.last = keep
 	return out

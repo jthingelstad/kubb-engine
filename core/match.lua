@@ -395,8 +395,23 @@ local function seatOf(g, p, pitch)
 	return { qw = qw, qx = qx, qy = qy, qz = qz }
 end
 
+-- raise.ahead (cpu.tune.foresee, switched off): the policy that stands all of this turn's kubbs
+-- for a side of computers whose level plays the attack out first, or nil. Never for a side with a
+-- person on it, nor one whose policy is named outright (m.raising).
+local function foreseen(m, side)
+	local cpu = tw.cpu
+	if not tw.foresee or (m.raising and m.raising[side] ~= nil) or match.hasPerson(m, side) then return nil end
+	local sides = match.cpuSides(m)
+	local level
+	if sides and sides[side] then level = match.sideLevel(m, side) else level = match.strongestLevel(m, side) end
+	level = cpu.levelName({}, level)
+	if not cpu.knows("foresee", level, { pressHand = tw.modes.hook(m.game, "pressHand") }) then return nil end
+	return tw.foresee.policy(m, match.raisePolicy(m, side), level)
+end
+
 function match.settle(m)
 	local g = m.game
+	local ahead, asked
 	local raised, punished = 0, 0
 	local list = {}
 	local pitch = m.ground ~= false and tw.world and tw.world.tune.ground > 0
@@ -405,7 +420,8 @@ function match.settle(m)
 		if n.kind == "raise" then
 			local lying = poseCopy(n.pose)
 			local others, king = surroundings(g, n.side, n.kubb)
-			local c = g:raise(nil, match.raisePolicy(m, n.side))
+			if not asked then asked, ahead = true, foreseen(m, n.side) end
+			local c = g:raise(nil, ahead or match.raisePolicy(m, n.side))
 			raised = raised + 1
 			list[#list + 1] = { kind = "raise", id = n.kubb, side = n.side, which = c.which, lying = lying,
 				standing = poseCopy(c.pose), displaced = c.displaced or false, crowded = c.crowded or false,

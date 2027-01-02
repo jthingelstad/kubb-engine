@@ -174,7 +174,7 @@ test('a fast match ends as the ordinary one does', () => {
 test('positions: every throw is one, with the finest key first, and the values lean on the coarser', () => {
   const [m] = worker('--fast', '--positions', '--level', 'pro', '--seed', '3', '--to', '1');
   assert.ok(m.pos.length > 10);
-  for (const p of m.pos) assert.match(p, /^[AB](t\d+\|\d\|\d\|\d+\|\d+ .* t|b\d\|\d+\|\d+\|\d\|\d\|\d .* b|k\d\|\d k\d k)$/);
+  for (const p of m.pos) assert.match(p, /^[AB](t\d+\|\d\|\d\|\d\|m\d\|\d+\|\d+ .* t|b\d\|\d+\|\d+\|f\d+\|\d\|\d\|\d\|m\d .* b|k\d\|\d k\d k)$/);
   const table = new Map();
   count(table, ['b1|0', 'b'], true);
   for (let i = 0; i < 99; i++) count(table, ['b'], false);

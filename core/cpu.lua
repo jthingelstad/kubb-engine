@@ -99,6 +99,17 @@ cpu.tune = {
 		                 -- two columns grown to the centre line stand a hand apart, and a baton
 		                 -- at the far one's front kubb touches the near one (II.B.11, forfeit)
 	},
+	-- inkast.corner, kept up (built switched off): late in a big group the columns may stand
+	-- nearer the two lines, so the group stays packed in its corner and does not grow inward
+	pack = {
+		on = 1, beginner = 0, club = 0, pro = 0,
+		group = 7,       -- only in a turn of at least this many kubbs ...
+		from = 4,        -- ... from this one on
+		x = 2.2,         -- m from the middle and from the baseline: the spot aimed at
+		y = 4.2,
+		front = 4.08,    -- m from the baseline: no kubb nearer the centre line than this
+		maxX = 2.35,     -- m from the middle: nor nearer the sideline than this (spotMaxX 2.2)
+	},
 	-- field.king (built switched off in 1.4.3, on at every level in 1.5.0): no baton at a field or base kubb on a line that
 	-- passes within reach of the king (toppling it before the field is cleared loses the
 	-- game, I.D) or over a field kubb of the thrower's own half (II.B.11). When the level's
@@ -137,12 +148,19 @@ cpu.tune = {
 		step = 0.6,        -- m to either side of straight behind a kubb
 		purpose = 0x41686561,
 	},
+	-- raise.ahead (built switched off): before it stands the turn's kubbs, play the other team's
+	-- first batons out from each way of standing them (core/foresee). Beginner does not know it
+	foresee = {
+		on = 1, beginner = 0, club = 0, pro = 0,
+		batons = 2,        -- the other team's batons played out
+		tries = 8,         -- times each
+	},
 }
 
 -- What the levels know in a game mode that asks for the computer's hand itself (s.pressHand;
 -- core/modes), where it differs from cpu.tune and cpu.raising: tune/faithfulplan teaches
 -- Kubb's club more, and the modes keep the club they were measured with (4.4.0).
-cpu.modes = { line = { club = 0 }, depth = { club = 0 }, raising = { club = "apart" } }
+cpu.modes = { line = { club = 0 }, depth = { club = 0 }, foresee = { club = 0, pro = 0 }, raising = { club = "apart" } }
 
 -- Does level lname know play `name` of cpu.tune? s: the setup, when there is one.
 local function knows(name, lname, s)
@@ -247,11 +265,13 @@ end
 -- Can a drill rest at (x, y), lying along the throw: inside the spot area, on no field
 -- kubb of the far half, and with none lying in its lane within `short` in front of it
 -- (where it comes down)?
-local function depthFree(s, x, y, short, t)
+local function depthFree(s, x, y, short, t, c)
 	local ax = x < 0 and -x or x
 	local minY = t.spotMinY
 	if cpu.tune.depth.front > minY then minY = cpu.tune.depth.front end
-	if ax > t.spotMaxX or y < s.lineY + minY then return false end
+	local maxX = t.spotMaxX
+	if c then minY, maxX = c.front, c.maxX end
+	if ax > maxX or y < s.lineY + minY then return false end
 	for _, p in ipairs(s.pieces) do
 		if read.farField(s, p) then
 			local ex, ey = extents(p)
@@ -266,10 +286,13 @@ local function depthFree(s, x, y, short, t)
 	return true
 end
 
-local function depthSpot(s, side, ik, t)
+local function depthSpot(s, side, ik, t, lname)
 	local dt = cpu.tune.depth
+	local c = cpu.tune.pack
+	if not (knows("pack", lname) and (s.of or 0) >= c.group and (s.n or 0) >= c.from) then c = nil end
 	local bx = side * ((dt.x ~= 0) and dt.x or t.basketX)
 	local by = s.lineY + (ik.basketY or t.basketY) + dt.back
+	if c then bx, by = side * c.x, s.lineY + c.y end
 	-- where a drill comes down in front of its rest: its run on at this spin, at least
 	-- spotShortLying (a kubb lying there is in its way)
 	local short = tw.drill.slideFor(plan.loftFor(plan.arcFor("drill")), s.surface, ik.spin * plan.tune.spinPerStep)
@@ -289,7 +312,7 @@ local function depthSpot(s, side, ik, t)
 			if col < dt.run then
 				local _, ey = extents(p)
 				local x, y = p.x, p.y - ey - dt.gap - 0.075
-				if depthFree(s, x, y, short, t) then
+				if depthFree(s, x, y, short, t, c) then
 					-- the column nearest the basket across, then its front
 					local cost = math.abs(x - bx) * 100 + y
 					if not best or cost < best - 1e-9 then best, bestX, bestY, bestP = cost, x, y, p end
@@ -301,10 +324,11 @@ local function depthSpot(s, side, ik, t)
 		-- deep enough for a full column (of the kubbs in hand, up to run) in front of it
 		local k = (s.of or 1) - (s.n or 1) + 1
 		if k > dt.run then k = dt.run end
-		local y0 = s.lineY + dt.front + (k - 1) * (0.15 + dt.gap)
+		local y0 = s.lineY + (c and c.front or dt.front) + (k - 1) * (0.15 + dt.gap)
 		if y0 > by then by = y0 end
-		return bx, by, "depth"
+		return bx, by, c and "pack" or "depth"
 	end
+	if best and c then return bestX, bestY, "pack", bestP end
 	if best then return bestX, bestY, "depth", bestP end
 	-- every column full: the next starts beside the innermost column's back kubb
 	local back = inner
@@ -312,7 +336,7 @@ local function depthSpot(s, side, ik, t)
 		if read.farField(s, q) and q.toppled and read.inNow(q) and math.abs(q.x - inner.x) < 0.04 and q.y > back.y and math.abs(q.y - by) < 1 then back = q end
 	end
 	local x, y = back.x - side * t.rowStep, back.y
-	if depthFree(s, x, y, short, t) then return x, y, "column", back end
+	if depthFree(s, x, y, short, t, c) then return x, y, "column", back end
 	return inner.x - side * t.rowStep, inner.y, "row", inner
 end
 
@@ -380,7 +404,7 @@ function cpu.spot(s, side, ik, lname)
 	local t = autothrow.tune
 	local bx, by = side * t.basketX, s.lineY + ((ik and ik.basketY) or t.basketY)
 	if ik and ik.group == 0 then return bx, by, "basket" end
-	if ik and lname and knows("depth", lname, s) then return depthSpot(s, side, ik, t) end
+	if ik and lname and knows("depth", lname, s) then return depthSpot(s, side, ik, t, lname) end
 	if ik and ik.row ~= 0 then
 		-- inkast.roll: rest flank to flank with the innermost kubb lying by the basket, on
 		-- its inner side. The plan lands it short of that across and its spin rolls it
@@ -424,7 +448,7 @@ local function decideToss(s, r, lname, t)
 	-- a kubb aimed beside one already down carries out inkast.roll; one aimed at the
 	-- basket or the clear spot nearest it, inkast.corner
 	local play = (how == "row" or how == "into") and "inkast.roll" or "inkast.corner"
-	if how == "depth" or how == "column" then play = "inkast.depth" end
+	if how == "depth" or how == "column" then play = "inkast.depth" end -- "pack" keeps inkast.corner
 	-- field.double: the turn's last kubb in front of the base kubb nearest the corner the
 	-- others went to, one with no field kubb before it already
 	local dt = cpu.tune.double

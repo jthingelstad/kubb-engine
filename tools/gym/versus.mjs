@@ -45,6 +45,10 @@ export function parseSpec(str, label = 'A') {
         throw new Error(`gym versus: team ${label}: team is 1 to 6 of beginner, club, pro joined by +, got ${v}`);
       }
       spec.team = levels;
+    } else if (k === 'look') {
+      // a team that plays the other's first batons out before it stands the kubbs (tools/gym/look.lua)
+      if (!/^[1-9]\d*$/.test(v)) throw new Error(`gym versus: team ${label}: look is a whole number of tries, got ${v}`);
+      spec.look = Number(v);
     } else if (k === 'ahead') {
       // a computer that tries each baton this many times first (tools/gym/ahead.lua)
       if (!/^[1-9]\d*$/.test(v)) throw new Error(`gym versus: team ${label}: ahead is a whole number of tries, got ${v}`);
@@ -67,7 +71,7 @@ export function parseSpec(str, label = 'A') {
     const rank = { beginner: 1, club: 2, pro: 3 };
     spec.level = spec.team.reduce((a, b) => (rank[b] > rank[a] ? b : a));
   }
-  spec.text = [...(spec.team ? [`team=${spec.team.join('+')}`] : [`level=${spec.level}`]), `thrower=${spec.thrower}`, `raise=${spec.raise}`, ...(spec.ahead ? [`ahead=${spec.ahead}`] : []),
+  spec.text = [...(spec.team ? [`team=${spec.team.join('+')}`] : [`level=${spec.level}`]), `thrower=${spec.thrower}`, `raise=${spec.raise}`, ...(spec.ahead ? [`ahead=${spec.ahead}`] : []), ...(spec.look ? [`look=${spec.look}`] : []),
     ...(spec.hand !== undefined ? [`hand=${spec.hand}`] : []), ...(spec.throw ? [`throw=${spec.throw}`] : []), ...spec.sets.map(([p, v]) => `${p}=${v}`)].join(';');
   return spec;
 }
