@@ -913,5 +913,12 @@ club and pro try a few throws in the physics before choosing.
   watched match, a fast one and a shared match's check make the same throw
   (`tests/lua/session/test_rehearsing.lua`). The session keeps it beside the set-up, never in
   the snapshot. A frame thinks for `tune.throw.cpuTry.budgetMs` and goes on in the next.
+- **A lower throw wins, and is not taken.** The same throws planned 12 degrees of release lower won
+  63.1% at club and 54.8% at pro over 600 games each (20 lower: 64.2% and 56.2%), against the
+  level's own line. It is no better choice of throw. The plan throws a lower arc faster, a baton
+  that lands short then runs on into its kubb (1.68 m against 1.22 at club), and the computer's
+  mistakes are timed in milliseconds, so the harder throw costs it no accuracy. Real players say
+  it does (ko-2017-blasting#p1.5, #p1.6). To settle first, in the throw and not in Choose: what
+  power costs the hand, and how far a flat baton runs on grass.
 - **Not tried:** inkasts, the king, a game mode's throws with boxes, and the scenery's
   matches (`session/neighbours`).
