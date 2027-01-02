@@ -24,6 +24,7 @@ import "core/match"
 import "core/cards"
 import "core/save"
 import "core/autothrow"
+import "core/rehearse"
 import "core/carrycache"
 import "core/wind"
 import "core/raising"
@@ -215,6 +216,50 @@ end
 
 local function rngFor(s, purpose, n)
 	return autothrow.rng(mix(s.seed, purpose, n))
+end
+
+-- The computer's throw at setup, the n-th of the match (docs/SESSION.md "The computer thinks
+-- first"). A level that tries throws first (cpu.tune.rehearse) decides once: the decision is
+-- kept beside the set-up, never in the snapshot or the hash, and the same one is made again
+-- from the seed wherever it is asked for.
+local function cpuChoice(s, setup, n)
+	local cpu, r = tw.cpu, rngFor(s, 1, n)
+	local level = cpu.levelName(setup)
+	if not cpu.knows("rehearse", level, setup) then
+		return autothrow.choose(setup, r, tw.web.tune.throw.cpuScatter)
+	end
+	local K = s.cpuKept
+	if not K or K.setup ~= setup or K.n ~= n then
+		K = { setup = setup, n = n, d = cpu.decide(setup, r, level) }
+		s.cpuKept = K
+	end
+	cpu.last = K.d
+	return autothrow.choose(setup, r, tw.web.tune.throw.cpuScatter, nil, K.d)
+end
+
+-- The same a little at a time, for a frame: nil while it is still thinking. Each frame goes on
+-- until `budgetMs` of the host's clock is spent, or `steps` tries where it has none.
+local function cpuThinking(s, setup, n)
+	local T = s.cpuThinks
+	if not T or T.setup ~= setup or T.n ~= n then
+		T = { setup = setup, n = n, co = coroutine.create(function() return cpuChoice(s, setup, n) end) }
+		s.cpuThinks = T
+	end
+	local slice, rehearse = tw.web.slice, tw.rehearse
+	local clock, K = slice.hostClock(), tw.web.tune.throw.cpuTry
+	local stop, left = clock and clock() + K.budgetMs, K.steps
+	local was = rehearse.pause
+	rehearse.pause = function()
+		if stop then if clock() >= stop then coroutine.yield() end return end
+		if left <= 0 then coroutine.yield() end
+		left = left - 1
+	end
+	local ok, a = coroutine.resume(T.co)
+	rehearse.pause = was
+	if not ok then s.cpuThinks = nil; error(a, 0) end
+	if coroutine.status(T.co) ~= "dead" then return nil end
+	s.cpuThinks = nil
+	return a
 end
 
 -- A number from JSON as a float (JavaScript writes 3.0 as 3).
@@ -1780,11 +1825,23 @@ function Session:frame(inp)
 	if cpu then
 		if ts.mode == "aim" then
 			-- the computer's throw: its aim shows (cpuThink), then its arm plays on the dial
-			local a = autothrow.choose(self.setup, rngFor(self, 1, self.throws), tw.web.tune.throw.cpuScatter)
-			self.cpuAim = a
-			throw.cpuBegin(ts, a)
+			local a
+			if tw.cpu.knows("rehearse", tw.cpu.levelName(self.setup), self.setup) then
+				a = cpuThinking(self, self.setup, self.throws)
+				self.cpuThought = (self.cpuThought or 0) + dt
+			else
+				a = cpuChoice(self, self.setup, self.throws)
+			end
+			if a then
+				self.cpuAim = a
+				throw.cpuBegin(ts, a)
+				-- the time it thought comes off the time its aim shows, down to a glance
+				local T = tw.web.tune.throw
+				ts.cpuWait = math.max(0, math.min(self.cpuThought or 0, T.cpuThink - T.cpuTry.show))
+				self.cpuThought = nil
+			end
 		end
-		ev = throw.cpuFrame(ts, dt)
+		if ts.mode ~= "aim" then ev = throw.cpuFrame(ts, dt) end
 		if ev == "release" then
 			if self.control.cpu then
 				local a = self.cpuAim
@@ -2101,7 +2158,7 @@ function Session:cpuAction(at)
 		return json.decode(json.encode(va))
 	end
 	local ts = self.ts
-	local a = autothrow.choose(self.setup, rngFor(self, 1, self.throws), tw.web.tune.throw.cpuScatter)
+	local a = cpuChoice(self, self.setup, self.throws)
 	throw.cpuBegin(ts, a)
 	local L, how = throw.cpuLaunch(ts, a)
 	ts.playerX, ts.playerY = a.x, a.y
@@ -2163,7 +2220,7 @@ function Session:reasons()
 		local cpu = tw.cpu
 		local saved = cpu.last
 		cpu.last = nil
-		autothrow.choose(lc.setup, rngFor(self, 1, lc.throws), tw.web.tune.throw.cpuScatter)
+		cpuChoice(self, lc.setup, lc.throws)
 		local d = cpu.last
 		cpu.last = saved
 		if type(d) ~= "table" then return nil end

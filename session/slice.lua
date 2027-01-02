@@ -188,4 +188,8 @@ function slice.status(J)
 end
 
 tw.web = tw.web or {}
+-- A computer trying throws first (core/rehearse) stops between tries in a sliced job.
+import "core/rehearse"
+tw.rehearse.pause = function() slice.point() end
+
 tw.web.slice = slice

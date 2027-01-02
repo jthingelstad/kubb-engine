@@ -513,7 +513,8 @@ end
 -- then tune.level). A baton's throw names the piece it is aimed at (`on`, its id: the
 -- front kubb of the lane it aims across), a drill none. The decision's reason is not in
 -- the result, which reaches the session's actions and recordings: it is tw.cpu.last.
-function autothrow.choose(s, r, scale, level)
+-- d: a decision already made (cpu.decide's), in place of making one.
+function autothrow.choose(s, r, scale, level, d)
 	scale = scale or 1
 	local scale0 = scale
 	local t = autothrow.tune
@@ -525,7 +526,7 @@ function autothrow.choose(s, r, scale, level)
 	local lvT = autothrow.cpuLevel(lname)
 	if apart then lvT = apartLevel(lvT, apart.nerves[lname] or 1, apart.tumble[lname] or 1) end
 	local q = { level = lvT, surface = s.surface, law = s.law }
-	local d = cpu.decide(s, r, lname)
+	d = d or cpu.decide(s, r, lname)
 	local it = d.intent
 	local tx, ty = it.tx, it.ty
 	if d.kind == "toss" then

@@ -32,6 +32,7 @@ import "core/read"     -- before autothrow: read finishes loading it (core/read'
 import "core/autothrow"
 import "core/plays"
 import "core/raising"
+import "core/rehearse"
 
 local plan, autothrow, read, plays = tw.plan, tw.autothrow, tw.read, tw.plays
 
@@ -109,6 +110,17 @@ cpu.tune = {
 		pastTo = 1.5,
 		pastEnd = 2.5,
 		step = 0.15,       -- m between the stances tried along the throwing line (its whole width)
+	},
+	-- field.sure (built switched off): try a few throws in the physics before choosing
+	-- (core/rehearse). Beginner does not know it
+	rehearse = {
+		on = 0, beginner = 0, club = 1, pro = 1,
+		field = 2,         -- standing field kubbs or more
+		short = 3,         -- throws tried beside the level's own
+		tries = 12,        -- times each
+		margin = 1,        -- standard errors another must beat its own by
+		step = 0.6,        -- m to either side of straight behind a kubb
+		purpose = 0x41686561,
 	},
 }
 
@@ -758,11 +770,12 @@ end
 function cpu.decide(s, r, level)
 	local t = autothrow.tune
 	local lname = cpu.levelName(s, level)
-	local st = cpu.tune.stream
+	local st, throwRng = cpu.tune.stream, r
 	if st.on ~= 0 and r and r.fork then r = r.fork(st.purpose) end
 	local d
 	if s.kind == "toss" then d = decideToss(s, r, lname, t) else d = decideBaton(s, t, lname) end
 	if s.special and s.kind ~= "toss" then goRound(s, d, t, lname) end
+	if d.kind == "baton" and knows("rehearse", lname, s) then d = tw.rehearse.better(s, throwRng, lname, d) end
 	cpu.last = d
 	return d
 end

@@ -886,3 +886,26 @@ few kubbs out.
 
 This is Kubb on the web and the apps (`tune/faithfulplan`). The modes with a hand of their own
 (Power, Baseball, Speed) keep the numbers they were measured with, and so does the Playdate.
+
+## Trying a throw first (built switched off)
+
+`core/rehearse`, `cpu.tune.rehearse` (`field.sure`): at two standing field kubbs or more,
+club and pro try a few throws in the physics before choosing.
+
+- **The list.** The level's own choice, each field kubb from straight behind it and from
+  0.6 m to either side, and the lines through two kubbs within a metre of each other; never a
+  line `read.kingMargin` calls unsafe.
+- **The short list.** A fitted rule (`rehearse.rule`: what a standing kubb adds by how far it
+  is across the baton's line and past the aim point) picks three. On its own the rule is
+  worth nothing side against side (club 50.1%, pro 51.0%): it only says what to try.
+- **The tries.** Each throw 12 times with the same mistakes, drawn from a stream forked from
+  the throw's, so the computer knows nothing of the throw to come. Another throw is taken
+  when it fells more kubbs on average by more than one standard error.
+- **Worth,** side against side in the Gym with the timing of 4.4.0, C physics: club 60.8%
+  (57.6 to 64.0), pro 56.8% (54.0 to 59.7). Twenty tries of four throws: 61.7% and 57.3%.
+- **The same everywhere.** The decision is made from the set-up and the seed alone, so a
+  watched match, a fast one and a shared match's check make the same throw
+  (`tests/lua/session/test_rehearsing.lua`). The session keeps it beside the set-up, never in
+  the snapshot. A frame thinks for `tune.throw.cpuTry.budgetMs` and goes on in the next.
+- **Not tried:** inkasts, the king, a game mode's throws with boxes, and the scenery's
+  matches (`session/neighbours`).

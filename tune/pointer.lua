@@ -93,6 +93,9 @@ tune.throw = {
 	-- s the computer's aim shows before its arm starts (the match scene's
 	-- cpuThink on the Playdate: 0.9).
 	cpuThink = 0.9,
+	-- a computer that tries throws first (core/rehearse): ms a frame it thinks (or, with no
+	-- host clock, tries a frame), and the least its aim then shows (s).
+	cpuTry = { budgetMs = 6, steps = 2, show = 0.35 },
 	-- times core/autothrow's scatter for the computer (cpuScatter: 1.0).
 	cpuScatter = 1.0,
 	-- decimals kept in the recording's poses: 0.01 mm and 1e-5 of a unit

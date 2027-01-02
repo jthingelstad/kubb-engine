@@ -34,6 +34,12 @@ local plays = {
 		levels = { "pro" },
 		say = "Stood off to the side so {lane} kubbs line up behind the front one.",
 	},
+	-- core/rehearse (built switched off); levels: cpu.tune.rehearse
+	["field.sure"] = {
+		phase = "field",
+		levels = { "club", "pro" },
+		say = "Tried in the head first: this throw takes {takes} kubbs on average, the first idea {took}.",
+	},
 	-- core/cpu decideBaton (0.18.0): a person's default line, the drive close in; named
 	-- when the arc is a drive at a field kubb; levels: cpu.tune.drive
 	["field.drive"] = {

@@ -20,8 +20,10 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Basis:** player
 - **Against:** nothing found. `levels.value` puts numbers on what a baton is worth.
 - **Levels:** Proposed: club and pro. A beginner throws as hard at one kubb as at five.
-- **Engine:** not modelled (0.11.0). The computer aims at the lane with the most kubbs
-  and has no measure of the chance it misses everything.
+- **Engine:** built switched off (`core/rehearse`, `cpu.tune.rehearse`). At two field kubbs
+  or more the computer tries its own choice and a few others in the physics, each several
+  times with its own level's mistakes, and takes another only when it fells clearly more
+  kubbs on average, misses counted. docs/notes/computer-player.md "Trying a throw first".
 - **Gym:** `g.fieldMiss`.
 
 ## field.line: Stand where the kubbs line up

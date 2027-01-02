@@ -449,6 +449,7 @@ local function pitchLoop(P)
 		end
 		P.lastItems = items
 		checkpoint("choose")
+		s.offhand = true -- scenery: no throw tried first (core/rehearse)
 		local a = autothrow.choose(s, P.throwRng, nil, P.levels[s.side])
 		autothrow.launch(w, s, a)
 		-- the sounds (0.16.0): the first contact on each body something strikes, and the
