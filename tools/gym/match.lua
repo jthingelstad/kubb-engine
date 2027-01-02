@@ -31,6 +31,10 @@
 --     position met: the side to throw, then its keys (tools/gym/position.lua).
 --     A spec's ahead=N (with --value FILE, a table tools/gym/value.mjs wrote) is a team that
 --     tries each baton N times in the physics first (tools/gym/ahead.lua).
+--     --plays prints, at the end, how often the computer named each play and what it felled
+--     (a line of JSON a play: throws, hits, kubbs, and field and base kubb together).
+--     --judge N (with --value): was it the right play? One decision in --every-nth is tried
+--     N times every way (tools/gym/judge.lua) and printed.
 --
 -- Match i of seed s is the same match whichever worker plays it: its stream is
 -- autothrow.rng(s * 7919 + i) and its teams are physmatch's (Team A (i - 1) % 6 + 1
@@ -56,7 +60,8 @@ for k = 1, #arg - 1 do if arg[k] == "--engine" then sourceDir = arg[k + 1] end e
 -- another engine (--engine) plays in Lua.
 local fastWanted, otherEngine = false, false
 for k = 1, #arg do
-	if arg[k] == "--fast" then fastWanted = true elseif arg[k] == "--engine" then otherEngine = true end
+	-- (ahead=, a team that tries its throws first: those trials are throws nothing examines)
+	if arg[k] == "--fast" or arg[k]:find("ahead=", 1, true) then fastWanted = true elseif arg[k] == "--engine" then otherEngine = true end
 end
 if fastWanted and not otherEngine and not rawget(_G, "kubbPhysics") then
 	package.cpath = here .. "/../../build/native/?.so;" .. package.cpath
@@ -114,6 +119,12 @@ while i <= #arg do
 	elseif a == "--fast" then opt.fast = true
 	elseif a == "--value" then opt.value = v; i = i + 1
 	elseif a == "--positions" then opt.positions = true
+	elseif a == "--plays" then opt.plays = {}
+	elseif a == "--judge" then opt.judge = tonumber(v); i = i + 1
+	elseif a == "--min-field" then opt.minField = tonumber(v); i = i + 1
+	elseif a == "--judge-kind" then opt.judgeKind = v; i = i + 1
+	elseif a == "--any-ends" then opt.anyEnds = tonumber(v); i = i + 1
+	elseif a == "--every-nth" then opt.nth = tonumber(v); i = i + 1
 	else error("unknown argument " .. a) end
 	i = i + 1
 end
@@ -245,12 +256,13 @@ local function newWorld(s)
 end
 
 -- The defender stands the turn's kubbs, and places its punishment kubbs, as its team does.
-local function settleFor(m)
+-- raise: a policy of the judge's own in the team's place.
+local function settleFor(m, raise)
 	local n = m.game:need()
 	if n.kind == "raise" or n.kind == "punish" then
 		local d = teamOf(m.game.defender)
 		versus.use(d.label)
-		m.game.raisePolicy = versus.policy(d)
+		m.game.raisePolicy = raise or versus.policy(d)
 		match.settle(m)
 	end
 end
@@ -445,6 +457,8 @@ local base = { year = 2026, month = 11, day = 20, hour = 9, min = 0 }
 -- The raising of both sides in a plain run (tools/gym/versus.lua's defaultRaise).
 local plainRaise = dofile(here .. "/versus.lua").defaultRaise(opt.level, opt.thrower)
 
+local judged = nil   -- --judge: looks at a decision before it is made (tools/gym/judge.lua)
+
 -- Plays match gi. each(s, a, ti) is called before every throw and returns how to
 -- throw it: "plain" (world.run), "forensics", or "stop".
 local function play(gi, each)
@@ -496,11 +510,13 @@ local function play(gi, each)
 			-- the defender raises the turn's kubbs and places its punishment kubbs with
 			-- its own policy and numbers (match.setup's settle then finds nothing to do);
 			-- the rest of the setup, the throw and its ruling are the attacker's
+			if judged and judged.raise then judged.raise(m, gi, ti + 1) end
 			settleFor(m)
 			versus.use(teamOf(m.game.attacker).label)
 		end
 		local s = match.setup(m)
 		if not s then break end
+		if judged then judged(m, s, gi, ti + 1) end
 		local a = choose(s, r, m)
 		ti = ti + 1
 		local how = each and each(s, a, ti, m) or "forensics"
@@ -515,7 +531,20 @@ local function play(gi, each)
 			rec, res = forensics.run(w, ctxOf(s, a), s.pieces)
 		end
 		local turn = m.game.turn
+		local named = opt.plays and tw.cpu.last and tw.cpu.last.why.play
 		match.resolve(m, res, not a.legal)
+		if named then
+			local c = opt.plays[named] or { throws = 0, hits = 0, kubbs = 0, both = 0 }
+			opt.plays[named] = c
+			c.throws = c.throws + 1
+			local f, b = 0, 0
+			for _, x in ipairs(m.ruling and m.ruling.parts or {}) do
+				if x.code == "field" then f = x.n elseif x.code == "base" then b = x.n end
+			end
+			if f + b > 0 then c.hits = c.hits + 1 end
+			c.kubbs = c.kubbs + f + b
+			if f > 0 and b > 0 then c.both = c.both + 1 end
+		end
 		if rec then
 			local P = a.plan or {}
 			local o = { m = gi, t = ti, turn = turn, side = s.side, team = teams and teamOf(s.side).label, k = targetRole(s, a), n = s.n, of = s.of,
@@ -673,6 +702,36 @@ assert(opt.out or opt.fast, "--out DIR")
 if opt.out then os.execute('mkdir -p "' .. opt.out .. '/games"') end
 local jf = opt.out and assert(io.open(fmt("%s/throws-%05d-%05d.jsonl", opt.out, opt.from, opt.to), "w")) or io.stdout
 local position = opt.positions and dofile(here .. "/position.lua")
+-- --judge N: one decision in --every-nth (60), by a count that runs on through the matches, is
+-- judged with N tries an option; each prints a line of its own
+if opt.judge then
+	assert(teams and opt.value, "--judge needs --a, --b and --value")
+	local judge = dofile(here .. "/judge.lua")
+	judge.setup { value = dofile(opt.value), position = dofile(here .. "/position.lua"), world = newWorld,
+		anyEnds = opt.anyEnds, minField = opt.minField, settle = settleFor, use = function(side) versus.use(teamOf(side).label) end }
+	local function look(m, s, gi, ti)
+		if teamOf(s.side).thrower ~= "cpu" or (gi * 31 + ti) % (opt.nth or 60) ~= 0 then return end
+		if opt.judgeKind and opt.judgeKind ~= "aims" and s.kind ~= opt.judgeKind then return end
+		local seed = (opt.seed * 104729 + gi * 1009 + ti) & 0x7fffffff
+		local j
+		if opt.judgeKind == "aims" then j = judge.aims(m, s, teamOf(s.side).level, seed, opt.judge)
+		else j = judge.look(m, s, teamOf(s.side).level, seed, opt.judge) end
+		if j then j.m, j.t, j.judged = gi, ti, true; jf:write(json(j), "\n"); jf:flush() end
+	end
+	judged = setmetatable({}, { __call = function(_, ...) return look(...) end })
+	-- --judge-kind raise: which end the defender stands each kubb on
+	if opt.judgeKind == "raise" then
+		local count = 0
+		judged.raise = function(m, gi, ti)
+			if m.game:need().kind ~= "raise" then return end
+			count = count + 1
+			if (gi + count) % (opt.nth or 1) ~= 0 then return end
+			local d = teamOf(m.game.defender)
+			local j = judge.raises(m, versus.policy(d), (opt.seed * 104729 + gi * 1009 + ti) & 0x7fffffff, opt.judge, d.level)
+			if j then j.m, j.t, j.judged = gi, ti, true; jf:write(json(j), "\n"); jf:flush() end
+		end
+	end
+end
 local t0 = os.clock()
 local nThrows, fastThrows = 0, 0
 for gi = opt.from, opt.to do
@@ -758,3 +817,7 @@ if teams then jf:write(json { reads = readsJson() }, "\n") end
 if opt.out then jf:close() end
 if opt.out then print(fmt("gym: matches %d-%d, %d throws, %.2f s%s", opt.from, opt.to, nThrows + fastThrows, os.clock() - t0,
 	opt.fast and (world.native and ", physics in C" or ", physics in Lua") or "")) end
+
+if opt.plays then
+	for name, c in pairs(opt.plays) do print(json { play = name, throws = c.throws, hits = c.hits, kubbs = c.kubbs, both = c.both }) end
+end

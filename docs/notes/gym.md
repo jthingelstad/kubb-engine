@@ -833,14 +833,18 @@ the throws left, the field kubbs standing and the batons they take at best (kubb
 20 cm stand in one chain), the base kubbs of each side, how far forward the team may stand,
 and for an inkast how many heaps the kubbs already down lie in. A rare position leans on
 coarser readings of itself. One game in ten is held back, and the tool prints how often the
-team won beside what the table said.
+team won beside what the table said. A table that is right on average can still be wrong about
+one choice: the first ones left out what a turn leaves standing in the thrower's own half and how
+far off a field kubb is, and called laying a group deep a gain when it lost two games in three.
+Both are counted now. Confirm what a table says in whole games.
 
 **Looking ahead** (`tools/gym/ahead.lua`, `ahead=N` in a spec, with `--value <table>`). Before
 each baton the team lists what it could throw at and from where, throws each of them in the
 physics with its own level's mistakes, and takes the one that leaves the best position by the
 values, when it beats the level's own choice by more than a standard error. It is far too slow for a
 game. It says how much better choices are worth at a level, and the match's line lists every
-choice it changed, which is where to look for a play.
+choice it changed, which is where to look for a play. `AHEAD_COUNT=1` judges a throw by the field
+kubbs it takes instead, and `AHEAD_FIELD=n` looks only with n or more standing.
 
 **The search** (`tools/gym/search.mjs`). Each of the computer's choices is tried at a few
 values against the best found so far, 1,500 seeds both ways round. What looks better plays
@@ -853,6 +857,30 @@ What these find is a finding and not yet a play: see docs/reference/README.md ru
 is also not the only test. A change moves the level's rows
 (docs/reference/play-levels.json), and a trick no real player would use is more likely a
 fault in the physics than a discovery.
+
+**The judge** (`tools/gym/judge.mjs`, `tools/gym/judge.lua`). Was that the right play? At a
+decision it lists what else could have been done, plays each one out many times with the level's own
+mistakes to the end of the turn, and reads the chance of winning from the position left. Every option
+meets the same mistakes, so it measures the choice and not the throw.
+
+    node tools/gym/judge.mjs --spec "level=club" --value <table> --kind toss|baton|raise \
+      --n 200 --tries 24 --nth 8 --jobs 4 --out build/gym/judge.jsonl
+    node tools/gym/judge.mjs --read build/gym/judge.jsonl      the report again
+
+`toss` tries other places for the turn's inkasts, `baton` other kubbs, stances and lofts, `raise` each
+kubb on its other end and every kubb by the plain policies. "Choosing best" picks the best option on
+half the tries and measures it on the other half, because the best of ten measured on the tries that
+picked it looks better than it is.
+
+**The judge is only as good as its table, so examine it first.** With a table learned from a level
+playing itself it liked deep inkasts for seven kubbs or more at club; full games said club wins 40.8%
+of them (38.2 to 43.3). The level never lays deep, so the table had hardly seen such a position.
+`value.mjs --mix "a=1;b=2|c=3"` plays half the games against the level with those numbers changed, both
+ways round. With tables from 16,000 such games the judge puts deep inkasts at club about 16 to 21
+points down a decision, and agrees with full games on laying doubles too. So: put what is to be judged
+in the mix, check the judge on a choice full games have settled, and confirm whatever it finds with
+`gym versus` on fresh seeds. At club nothing on the list beats its own inkast (choosing best +0.02 ±
+0.23 points a decision, 955 decisions).
 
 ## Speed
 

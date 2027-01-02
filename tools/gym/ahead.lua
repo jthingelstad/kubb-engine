@@ -13,6 +13,39 @@ local match, world, autothrow = tw.match, tw.world, tw.autothrow
 local plan, read, cpu = tw.plan, tw.read, tw.cpu
 local ahead = { margin = 1 }   -- standard errors a candidate must beat the level's own by
 local env
+-- AHEAD_COUNT: judge a throw by the field kubbs it takes, not by the position it leaves.
+-- AHEAD_FIELD=n: only with n field kubbs or more standing.
+local COUNT = os.getenv("AHEAD_COUNT") == "1"
+local FIELD = tonumber(os.getenv("AHEAD_FIELD") or 0)
+-- AHEAD_DUMP=file: every candidate looked at, each thrown every time, with the standing field
+-- kubbs as it faces them: one line a decision, for working out what makes a throw good.
+local DUMP = os.getenv("AHEAD_DUMP") and io.open(os.getenv("AHEAD_DUMP"), "a")
+-- AHEAD_SHORT=n: only the level's own and the n others the fitted rule likes best, each thrown
+-- every time. AHEAD_RULE=1: no throws at all, the rule's own pick.
+local SHORT = tonumber(os.getenv("AHEAD_SHORT") or 0)
+local RULE = os.getenv("AHEAD_RULE") == "1"
+local fitted = (SHORT > 0 or RULE) and dofile(os.getenv("AHEAD_TABLE") or "build/gym/short.lua") or nil
+
+-- The rule: the kubbs a baton should take on the line from c's stance to its aim.
+local function guess(c, s, field, level)
+	local w = fitted[level] or fitted.club
+	local sx, sy = c.stance.x, c.stance.y
+	local dx, dy = c.tx - sx, c.ty - sy
+	local r = math.sqrt(dx * dx + dy * dy)
+	local ux, uy = dx / r, dy / r
+	local v = w.r * r / 5 + w.r2 * (r / 5) ^ 2 + w.side * math.abs(ux)
+	for _, p in ipairs(s.pieces) do
+		if field[p.id] then
+			local ax, ay = p.x - sx, p.y - sy
+			local al, lat = ax * ux + ay * uy - r, math.abs(ax * uy - ay * ux)
+			local i, j = 1, 1
+			while fitted.lat[i] and lat >= fitted.lat[i] do i = i + 1 end
+			while fitted.along[j] and al >= fitted.along[j] do j = j + 1 end
+			v = v + ((w[j] or {})[i] or 0)
+		end
+	end
+	return v
+end
 
 function ahead.setup(o) env = o end
 function ahead.key(s) return env.position.keys(env.position.read(s))[1] end
@@ -92,11 +125,29 @@ end
 function ahead.choose(s, r, level, m, tries)
 	ahead.last = nil
 	if s.kind == "toss" or s.kingShot then return autothrow.choose(s, r, 1, level) end
+	local field, standing = {}, 0
+	for _, p in ipairs(s.pieces) do
+		if p.role == "field" and p.half ~= s.side and not p.toppled then field[p.id] = true; standing = standing + 1 end
+	end
+	if standing < FIELD then return autothrow.choose(s, r, 1, level) end
 	local own = cpu.decide(s, r, level)
 	local list = candidates(s, own.intent)
 	local decide = cpu.decide
 	local pick = 1
-	if #list > 1 then
+	if fitted and #list > 1 then
+		local o = {}
+		for i = 2, #list do o[#o + 1] = { guess(list[i], s, field, level), i } end
+		table.sort(o, function(x, y) if x[1] ~= y[1] then return x[1] > y[1] end return x[2] < y[2] end)
+		if RULE then
+			if o[1][1] > guess(list[1], s, field, level) + 0.03 then pick = o[1][2] end
+			ahead.last = { n = #list, took = pick, gain = 0, intent = list[pick], own = own.intent }
+		else
+			local cut = { list[1] }
+			for i = 1, math.min(SHORT, #o) do cut[i + 1] = list[o[i][2]] end
+			list = cut
+		end
+	end
+	if #list > 1 and not RULE then
 		-- the same mistakes for every candidate, from a stream of its own
 		local seeds, f = {}, r.fork(0x41686561)
 		for k = 1, tries do seeds[k] = 1 + math.floor(f.next() * 2147483000) end
@@ -112,9 +163,15 @@ function ahead.choose(s, r, level, m, tries)
 				local w = env.world(s)
 				autothrow.launch(w, s, a)
 				world.run(w)
-				local c = copy(m)
-				match.resolve(c, world.result(w), not a.legal)
-				x[k] = worth(c, s.side)
+				if COUNT then
+					local n = 0
+					if a.legal then for _, id in ipairs(world.result(w).toppled) do if field[id] then n = n + 1 end end end
+					x[k] = n
+				else
+					local c = copy(m)
+					match.resolve(c, world.result(w), not a.legal)
+					x[k] = worth(c, s.side)
+				end
 			end
 		end
 		local function mean(i, to)
@@ -122,8 +179,26 @@ function ahead.choose(s, r, level, m, tries)
 			for k = 1, to do v = v + sums[i][k] end
 			return v / to
 		end
+		if DUMP then
+			local out = {}
+			for i = 1, #list do
+				try(i, 1, tries)
+				local c, ks = list[i], {}
+				for _, p in ipairs(s.pieces) do
+					if p.kind == "kubb" and not p.toppled then
+						ks[#ks + 1] = string.format('["%s",%.4f,%.4f,%.3f,%d]', p.id, p.x, p.y, 2 * math.atan(p.qz or 0, p.qw or 1), field[p.id] and 1 or 0)
+					end
+				end
+				local n0, q = 0, 0
+				for k = 1, tries do if sums[i][k] > 0 then n0 = n0 + 1 end q = q + sums[i][k] ^ 2 end
+				out[i] = string.format('{"on":"%s","x":%.4f,"y":%.4f,"tx":%.4f,"ty":%.4f,"arc":%.2f,"v":%.4f,"hit":%.4f,"q":%.4f%s}', c.on, c.stance.x,
+					c.stance.y, c.tx, c.ty, c.arc or 0, mean(i, tries), n0 / tries, q / tries, i == 1 and ',"k":[' .. table.concat(ks, ",") .. "]" or "")
+			end
+			DUMP:write('{"level":"' .. tostring(level) .. '","c":[' .. table.concat(out, ",") .. "]}\n")
+			DUMP:flush()
+		end
 		-- a third of the tries for all, the rest for the level's own and the best four
-		local first = math.max(1, tries // 3)
+		local first = SHORT > 0 and tries or math.max(1, tries // 3)
 		for i = 1, #list do try(i, 1, first) end
 		local order = {}
 		for i = 2, #list do order[#order + 1] = { i, mean(i, first) } end
