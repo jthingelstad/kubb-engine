@@ -58,6 +58,21 @@ cpu.tune = {
 		weigh = 1,       -- 1: count the kubbs behind the front one as raise.par weighs a pair
 		                 -- (read.lineLane's w); 0: the lane's count less one
 	},
+	-- field.double (built switched off): chase a double. A base kubb counts only once every
+	-- field kubb is down (II.B.4a), so it is the last field kubb that can take one along:
+	-- the last kubb of an inkast is laid right in front of a base kubb, the baton is thrown
+	-- through the two of them, and that kubb is left until the others are down
+	double = {
+		on = 1, beginner = 0, club = 0, pro = 0,
+		chase = 1,       -- 1: the baton lines the two up and leaves the pair for last
+		lay = 1,         -- 1: the inkast sets one up
+		layFrom = 1,     -- only in a turn of at least this many kubbs ...
+		layTo = 10,      -- ... and at most this many
+		gap = 0.25,      -- m from the base kubb's centre to where the last kubb should rest
+		reach = 0.45,    -- m: a base kubb further behind the field kubb than this is no double
+		worth = 1,       -- what the base kubb behind adds to the lane's score, as kubbs
+		hold = 0.5,      -- the score of a kubb with a base kubb behind it while others stand
+	},
 	-- field.drive (built switched off in 0.16.0, on at club and pro in 0.18.0): every baton
 	-- on a person's default line (plan.arcFor: the drive close in, as before at 8 m)
 	-- instead of the line before (plan.sharedArcFor). Built first for a close group only
@@ -410,6 +425,28 @@ local function decideToss(s, r, lname, t)
 	-- basket or the clear spot nearest it, inkast.corner
 	local play = (how == "row" or how == "into") and "inkast.roll" or "inkast.corner"
 	if how == "depth" or how == "column" then play = "inkast.depth" end
+	-- field.double: the turn's last kubb in front of the base kubb nearest the corner the
+	-- others went to, one with no field kubb before it already
+	local dt = cpu.tune.double
+	if knows("double", lname) and dt.lay ~= 0 and s.n == s.of and s.of >= dt.layFrom and s.of <= dt.layTo then
+		local best, bd
+		for _, p in ipairs(s.pieces) do
+			if p.role == "base" and p.half ~= s.side and not p.toppled then
+				local free = true
+				for _, f in ipairs(s.pieces) do
+					if f.role == "field" and f.half ~= s.side and f.x - p.x < 0.3 and p.x - f.x < 0.3
+						and f.y > p.y - dt.reach - 0.3 then free = false end
+				end
+				local d = p.x - tx
+				if d < 0 then d = -d end
+				if free and (not bd or d < bd - 1e-9) then best, bd = p, d end
+			end
+		end
+		if best then
+			intent.tx, intent.ty, intent.spin = best.x, best.y - dt.gap, 0
+			play, how, beside = "field.double", "double", best
+		end
+	end
 	local facts = { basket = side < 0 and "left" or "right", near = near, other = other, coin = coin,
 		spot = how, beside = beside and beside.id, spin = spin, inHand = s.of, kubb = s.n }
 	return { kind = "toss", intent = intent, why = { play = play, facts = facts } }
@@ -469,12 +506,43 @@ local function lineChoice(s, pos, lname, t)
 	local reach = t.laneDeep + lt.reach
 	local best, bx, by, bn, blo, bhi, bscore
 	local py
+	-- field.double: the field kubbs standing, and a base kubb close behind one of them
+	local dt = knows("double", lname) and cpu.tune.double.chase ~= 0 and cpu.tune.double or nil
+	local standing = 0
+	if dt then
+		for _, id in ipairs(s.targets) do
+			if pos[id] and pos[id].role == "field" then standing = standing + 1 end
+		end
+	end
+	local function behindOf(f)
+		if not dt then return nil end
+		local b, bd
+		for _, p in ipairs(s.pieces) do
+			if p.role == "base" and p.half ~= s.side and not p.toppled and p.y > f.y then
+				local dx, dy = p.x - f.x, p.y - f.y
+				local d = dx * dx + dy * dy
+				if d <= dt.reach * dt.reach and (not bd or d < bd) then b, bd = p, d end
+			end
+		end
+		return b
+	end
 	local function try(f, sx)
 		if sx < -hw or sx > hw then return false end
 		local n, lo, hi, range, bad, w = read.lineLane(s, pos, f, sx, py)
 		if bad or n == 0 then return false end
 		local behind = (lt.weigh ~= 0) and w or (n - 1)
 		local score = (1 + lt.carry * behind) * lineHit(range, lname, lt, t)
+		local b = behindOf(f)
+		if b then
+			if n < standing then score = score * dt.hold
+			else
+				-- how far off the line the base kubb stands, over a kubb's width
+				local ux, uy = (f.x - sx) / range, (f.y - py) / range
+				local off = (b.x - f.x) * uy - (b.y - f.y) * ux
+				if off < 0 then off = -off end
+				if off < 0.07 then score = score * (1 + dt.worth * (1 - off / 0.07)) end
+			end
+		end
 		if not bscore or score > bscore + 1e-9 then
 			best, bx, by, bn, blo, bhi, bscore = f, sx, py, n, lo, hi, score
 		end
@@ -493,6 +561,10 @@ local function lineChoice(s, pos, lname, t)
 					try(f, x0 - k * lt.step)
 					try(f, x0 + k * lt.step)
 				end
+			end
+			local b = behindOf(f)
+			if b and f.y > py + 1e-6 and b.y > f.y + 1e-6 then
+				try(f, f.x - (b.x - f.x) * (f.y - py) / (b.y - f.y))
 			end
 			for _, id2 in ipairs(s.targets) do
 				local g = pos[id2]
