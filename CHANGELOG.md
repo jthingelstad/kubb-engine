@@ -43,6 +43,11 @@ Beginner 4 times in 100, and now wins about half.
   were measured with (`autothrow.tune.modePresses`, `cpu.modes`). The Playdate, which takes `core/`
   alone, plays as before.
 
+- **The C physics and the Lua write a snapshot the same.** A kubb stood on a whole number of metres,
+  nudged and back on its spot, was `1` after a throw in C and `1.0` after the same throw in Lua: the same
+  place, another hash. The C now hands a moved piece's whole place back, as the Lua writes it. Take the
+  native physics or the web runtime with this release.
+
 The numbers are in docs/notes/computer-player.md, "The timing, set again".
 
 ## 4.3.5 (2026-12-29)

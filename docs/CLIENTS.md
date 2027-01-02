@@ -62,8 +62,8 @@ API changes.
 
 ## 4.4.0
 
-Sync the tag and carry 4.3 beside it: a match under way, and a match with a client still on 4.3,
-plays on 4.3. Calls, snapshots and recordings are unchanged. In Kubb the computer is
+Sync the tag, including the native physics or the web runtime, and carry 4.3 beside it: a match under
+way, and a match with a client still on 4.3, plays on 4.3. Calls, snapshots and recordings are unchanged. In Kubb the computer is
 less accurate at every level, and Club lines kubbs up, lays them in columns and raises by `raise.par`. The Playdate
 takes nothing from this release.
 
