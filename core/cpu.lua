@@ -63,7 +63,7 @@ cpu.tune = {
 	-- the last kubb of an inkast is laid right in front of a base kubb, the baton is thrown
 	-- through the two of them, and that kubb is left until the others are down
 	double = {
-		on = 1, beginner = 0, club = 0, pro = 0,
+		on = 1, beginner = 0, club = 0, pro = 1,
 		chase = 1,       -- 1: the baton lines the two up and leaves the pair for last
 		lay = 1,         -- 1: the inkast sets one up
 		layFrom = 1,     -- only in a turn of at least this many kubbs ...
@@ -102,7 +102,7 @@ cpu.tune = {
 	-- inkast.corner, kept up (built switched off): late in a big group the columns may stand
 	-- nearer the two lines, so the group stays packed in its corner and does not grow inward
 	pack = {
-		on = 1, beginner = 0, club = 0, pro = 0,
+		on = 1, beginner = 0, club = 0, pro = 1,
 		group = 7,       -- only in a turn of at least this many kubbs ...
 		from = 4,        -- ... from this one on
 		x = 2.2,         -- m from the middle and from the baseline: the spot aimed at
@@ -140,7 +140,7 @@ cpu.tune = {
 	-- field.sure (built switched off): try a few throws in the physics before choosing
 	-- (core/rehearse). Beginner does not know it
 	rehearse = {
-		on = 0, beginner = 0, club = 1, pro = 1,
+		on = 1, beginner = 0, club = 1, pro = 1,
 		field = 2,         -- standing field kubbs or more
 		short = 3,         -- throws tried beside the level's own
 		tries = 12,        -- times each
@@ -151,7 +151,7 @@ cpu.tune = {
 	-- raise.ahead (built switched off): before it stands the turn's kubbs, play the other team's
 	-- first batons out from each way of standing them (core/foresee). Beginner does not know it
 	foresee = {
-		on = 1, beginner = 0, club = 0, pro = 0,
+		on = 1, beginner = 0, club = 1, pro = 1,
 		batons = 2,        -- the other team's batons played out
 		tries = 8,         -- times each
 	},
