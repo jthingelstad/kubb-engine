@@ -242,7 +242,21 @@ function judge.look(m, s, level, seed, tries)
 	for _, p in ipairs(s.pieces) do if p.role == "field" and not p.toppled then shape[#shape + 1] = { p.x, p.y, p.half == side and 1 or 0 } end end
 	local out = { pieces = shape, kind = toss and "toss" or "baton", n = s.n, of = s.of, play = own.why.play, turn = turn,
 		key = env.position.keys(env.position.read(s))[1], options = {} }
-	if #list < 2 then cpu.last = keep; return nil end
+	if #list < 2 and not env.grade then cpu.last = keep; return nil end
+	if env.grade then
+		-- for a report on one game (docs/notes/gym.md "The judge"): who throws, how the match stands, the pitch
+		out.side, out.value = side, env.position.value(env.value, env.position.read(s))
+		out.pitch = {}
+		for _, p in ipairs(s.pieces) do
+			if p.kind ~= "baton" and not p.toppled then
+				out.pitch[#out.pitch + 1] = { p.x, p.y, p.role == "king" and "king" or p.role == "base" and "base" or "field", p.half == side and 1 or 0 }
+			end
+		end
+	end
+	-- a level that tries throws first does so for the throw looked at, and not in the turns played
+	-- out after it, which would take hours
+	local better = tw.rehearse and tw.rehearse.better
+	if better then tw.rehearse.better = function(_, _, _, d) return d end end
 	local isField = {}
 	for _, p in ipairs(s.pieces) do if p.role == "field" and p.half ~= side then isField[p.id] = true end end
 	local seeds = {}
@@ -302,7 +316,12 @@ function judge.look(m, s, level, seed, tries)
 		local na, nb = tries // 2, tries - tries // 2
 		if not toss then row.fa, row.fb = fell[1] / na, fell[2] / nb end
 		row.la, row.lb = left[1] / na, left[2] / nb
-		if toss then row.x, row.y, row.gap = o.x, o.y, o.gap
+		if toss then
+			row.x, row.y, row.gap = o.x, o.y, o.gap
+			if env.grade then
+				local it = (i == 1 and own or tossWith(o, s, autothrow.rng(seeds[1]), level)).intent
+				row.tx, row.ty, row.sx, row.sy = it.tx, it.ty, it.stance and it.stance.x, it.stance and it.stance.y
+			end
 		else
 			local it = o.intent
 			local p = read.byId(s)[it.on]
@@ -310,6 +329,7 @@ function judge.look(m, s, level, seed, tries)
 		end
 		out.options[i] = row
 	end
+	if better then tw.rehearse.better = better end
 	env.use(side)
 	cpu.last = keep
 	return out
@@ -343,7 +363,7 @@ function judge.raises(m, policy, seed, tries, level)
 	if n == 0 or n < (env.minField or 0) then cpu.last = keep; return nil end
 	local list = { { name = "own" } }
 	for i = 1, n do if ends[i] == 2 then list[#list + 1] = { name = "other end", flip = i } end end
-	for _, p in ipairs { "apart", "par", "first" } do if p ~= policy then list[#list + 1] = { name = "all " .. p, policy = p } end end
+	for _, p in ipairs { "apart", "par", "close", "first" } do if p ~= policy then list[#list + 1] = { name = "all " .. p, policy = p } end end
 	local r0, seeds = autothrow.rng(seed), {}
 	-- for learning what makes an end a good one: every kubb on an end drawn at random
 	for _ = 1, env.anyEnds or 0 do list[#list + 1] = { name = "ends at random", any = autothrow.rng(1 + math.floor(r0.next() * 2147483000)) } end

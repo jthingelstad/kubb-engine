@@ -844,7 +844,10 @@ physics with its own level's mistakes, and takes the one that leaves the best po
 values, when it beats the level's own choice by more than a standard error. It is far too slow for a
 game. It says how much better choices are worth at a level, and the match's line lists every
 choice it changed, which is where to look for a play. `AHEAD_COUNT=1` judges a throw by the field
-kubbs it takes instead, and `AHEAD_FIELD=n` looks only with n or more standing.
+kubbs it takes instead, and `AHEAD_FIELD=n` looks only with n or more standing,
+`AHEAD_SHORT=n` tries only the level's own throw and the n others a fitted rule likes best
+(`AHEAD_TABLE`, its weights), `AHEAD_RULE=1` takes the rule's pick with no throws at all, and
+`AHEAD_DUMP=file` writes every throw tried.
 
 **The search** (`tools/gym/search.mjs`). Each of the computer's choices is tried at a few
 values against the best found so far, 1,500 seeds both ways round. What looks better plays
@@ -881,6 +884,13 @@ points down a decision, and agrees with full games on laying doubles too. So: pu
 in the mix, check the judge on a choice full games have settled, and confirm whatever it finds with
 `gym versus` on fresh seeds. At club nothing on the list beats its own inkast (choosing best +0.02 ±
 0.23 points a decision, 955 decisions).
+
+**Grading one game.** `match.lua ... --judge <tries> --every-nth 1 --grade 1 --from g --to g` judges
+every throw of game g and adds who threw, the chance of winning before it and where everything stood.
+`--nth-from k` takes only the throws where `(31 * game + throw) % nth` is k: one throw (a big nth), or a
+share of the game for each core. Try a doubtful throw again with many more tries before calling it a
+mistake: of eight that looked wrong in one pro game on 48 tries, five were luck or too close to call on
+400.
 
 ## Speed
 

@@ -123,6 +123,8 @@ while i <= #arg do
 	elseif a == "--judge" then opt.judge = tonumber(v); i = i + 1
 	elseif a == "--min-field" then opt.minField = tonumber(v); i = i + 1
 	elseif a == "--judge-kind" then opt.judgeKind = v; i = i + 1
+	elseif a == "--nth-from" then opt.nthFrom = tonumber(v); i = i + 1
+	elseif a == "--grade" then opt.grade = tonumber(v); i = i + 1
 	elseif a == "--any-ends" then opt.anyEnds = tonumber(v); i = i + 1
 	elseif a == "--every-nth" then opt.nth = tonumber(v); i = i + 1
 	else error("unknown argument " .. a) end
@@ -708,9 +710,9 @@ if opt.judge then
 	assert(teams and opt.value, "--judge needs --a, --b and --value")
 	local judge = dofile(here .. "/judge.lua")
 	judge.setup { value = dofile(opt.value), position = dofile(here .. "/position.lua"), world = newWorld,
-		anyEnds = opt.anyEnds, minField = opt.minField, settle = settleFor, use = function(side) versus.use(teamOf(side).label) end }
+		grade = opt.grade, anyEnds = opt.anyEnds, minField = opt.minField, settle = settleFor, use = function(side) versus.use(teamOf(side).label) end }
 	local function look(m, s, gi, ti)
-		if teamOf(s.side).thrower ~= "cpu" or (gi * 31 + ti) % (opt.nth or 60) ~= 0 then return end
+		if teamOf(s.side).thrower ~= "cpu" or (gi * 31 + ti) % (opt.nth or 60) ~= (opt.nthFrom or 0) then return end
 		if opt.judgeKind and opt.judgeKind ~= "aims" and s.kind ~= opt.judgeKind then return end
 		local seed = (opt.seed * 104729 + gi * 1009 + ti) & 0x7fffffff
 		local j
