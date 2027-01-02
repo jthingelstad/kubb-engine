@@ -67,8 +67,8 @@ cpu.tune = {
 		chase = 1,       -- 1: the baton lines the two up and leaves the pair for last
 		lay = 1,         -- 1: the inkast sets one up
 		layFrom = 1,     -- only in a turn of at least this many kubbs ...
-		layTo = 10,      -- ... and at most this many
-		gap = 0.25,      -- m from the base kubb's centre to where the last kubb should rest
+		layTo = 3,       -- ... and at most this many (the Gym: more than four loses games)
+		gap = 0.14,      -- m from the base kubb's centre to where the last kubb should rest
 		reach = 0.45,    -- m: a base kubb further behind the field kubb than this is no double
 		worth = 1,       -- what the base kubb behind adds to the lane's score, as kubbs
 		hold = 0.5,      -- the score of a kubb with a base kubb behind it while others stand
@@ -504,7 +504,7 @@ local function lineChoice(s, pos, lname, t)
 	local lt = cpu.tune.line
 	local hw = t.halfWidth
 	local reach = t.laneDeep + lt.reach
-	local best, bx, by, bn, blo, bhi, bscore
+	local best, bx, by, bn, blo, bhi, bscore, bboth
 	local py
 	-- field.double: the field kubbs standing, and a base kubb close behind one of them
 	local dt = knows("double", lname) and cpu.tune.double.chase ~= 0 and cpu.tune.double or nil
@@ -533,6 +533,7 @@ local function lineChoice(s, pos, lname, t)
 		local behind = (lt.weigh ~= 0) and w or (n - 1)
 		local score = (1 + lt.carry * behind) * lineHit(range, lname, lt, t)
 		local b = behindOf(f)
+		local both
 		if b then
 			if n < standing then score = score * dt.hold
 			else
@@ -540,11 +541,11 @@ local function lineChoice(s, pos, lname, t)
 				local ux, uy = (f.x - sx) / range, (f.y - py) / range
 				local off = (b.x - f.x) * uy - (b.y - f.y) * ux
 				if off < 0 then off = -off end
-				if off < 0.07 then score = score * (1 + dt.worth * (1 - off / 0.07)) end
+				if off < 0.07 then score, both = score * (1 + dt.worth * (1 - off / 0.07)), b.id end
 			end
 		end
 		if not bscore or score > bscore + 1e-9 then
-			best, bx, by, bn, blo, bhi, bscore = f, sx, py, n, lo, hi, score
+			best, bx, by, bn, blo, bhi, bscore, bboth = f, sx, py, n, lo, hi, score, both
 		end
 		return true
 	end
@@ -578,7 +579,7 @@ local function lineChoice(s, pos, lname, t)
 			end
 		end
 	end
-	return best, bx, by, bn, blo, bhi, bscore
+	return best, bx, by, bn, blo, bhi, bscore, bboth
 end
 
 -- field.king (1.4.3): the stance and aim for a baton at `first` (a field or base kubb) whose
@@ -684,9 +685,10 @@ local function decideBaton(s, t, lname)
 	-- field.line, at a level that knows it: the stance along the line and the front kubb
 	-- the baton is likely to take the most from (lineChoice; straight behind each kubb is
 	-- one of the stances it weighs). over: the lane field.roles found straight on
-	local lx, ly, lscore, lfacts
+	local lx, ly, lscore, lfacts, double
 	if target.role == "field" and knows("line", lname, s) then
-		local f, sx, sy, n, lo, hi, score = lineChoice(s, pos, lname, t)
+		local f, sx, sy, n, lo, hi, score, both = lineChoice(s, pos, lname, t)
+		double = both
 		if f then
 			-- aimed at the front kubb, moved across the line to the middle of the lane
 			local ux, uy = f.x - sx, f.y - sy
@@ -712,6 +714,7 @@ local function decideBaton(s, t, lname)
 		local x0 = target.x
 		if x0 < -t.halfWidth then x0 = -t.halfWidth elseif x0 > t.halfWidth then x0 = t.halfWidth end
 		if math.abs(lx - x0) > 0.01 then play = "field.line" end
+		if double then play = "field.double" end
 	else
 		st = plan.stance(tx, ty, s.lineY, py, t.halfWidth, {})
 	end
@@ -757,6 +760,7 @@ local function decideBaton(s, t, lname)
 		facts.over, facts.stanceX, facts.range, facts.score = lfacts.over, lx, lfacts.range, lscore
 	end
 	if drive then facts.drive = true end
+	if double then facts.double = double end
 	if kclear then facts.kingClear, facts.kingBy = kclear, kby end
 	if kwide then
 		-- kingSafe false: no stance at any target was safe, and this one passes widest

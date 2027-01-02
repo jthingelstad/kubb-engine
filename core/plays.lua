@@ -61,6 +61,13 @@ local plays = {
 		levels = { "pro" },
 		say = "Laid one behind another down the baton's path, in the {basket} basket.",
 	},
+	-- core/cpu decideToss and lineChoice (built switched off): the turn's last kubb laid in
+	-- front of a base kubb, and the two thrown at as one; cpu.tune.double, off at every level
+	["field.double"] = {
+		phase = "field",
+		levels = { "pro" },
+		say = "Went for the double: the last field kubb and the base kubb behind it.",
+	},
 	-- core/cpu.raise (0.12.0); also a person's automatic raising and the end offered
 	-- first by hand (cpu.advice), which are not the computer's and give no reason
 	["raise.par"] = {
