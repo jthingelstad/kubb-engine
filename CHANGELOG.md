@@ -49,6 +49,9 @@ Beginner 4 times in 100, and now wins about half.
   native physics or the web runtime with this release.
 - **Trying a throw first, switched off.** Club and Pro can try a few throws in the physics before
   choosing one (`core/rehearse`, `cpu.tune.rehearse`). It changes nothing until it is switched on.
+- **Chasing a double, switched off.** Pro can lay the last kubb of a small turn in front of a base
+  kubb and take the two with one baton once the others are down (`field.double`, `cpu.tune.double`).
+  It changes nothing until it is switched on.
 
 The numbers are in docs/notes/computer-player.md, "The timing, set again".
 

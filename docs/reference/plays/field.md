@@ -248,7 +248,7 @@ Every `Levels` line is a proposal of ours, not a source's.
 - **Against:** the deep kubb is thrown at from farther back and, left standing, is no help to
   the thrower. In the engine a baton that fells the front kubb at 8 m fells both in most throws
   with the kubbs up to 30 cm apart, in half at 45 cm and in under a quarter at 1 m.
-- **Levels:** Proposed: club and pro.
+- **Levels:** Proposed: pro. Club lost games by it in the Gym.
 - **Engine:** built switched off (`core/cpu`, `cpu.tune.double`): the last kubb of an inkast of
   one to three is laid 14 cm in front of a base kubb.
 - **Gym:** `gym versus` with against without, and `tools/gym/match.lua --plays` for the count. At
@@ -256,6 +256,10 @@ Every `Levels` line is a proposal of ours, not a source's.
   to three. Without it pro never takes a field and a base kubb together (none in 150 games); with
   it 1.3 times a game. Laid 25 cm in front it wins no more than without, and with every size of
   turn 43.6%. At club, for a turn of one kubb, it neither wins nor loses (49.8%, 48.2 to 51.3).
+  Beside trying throws first (`field.sure`, both sides with it), for turns of one to three: pro
+  53.0% (50.0 to 56.0, 300 seeds), club 40.9% (36.8 to 44.9), and club laying only a turn of one
+  kubb 46.1% (43.2 to 49.0). Told to take a double but never lay one, club plays the same games:
+  its own inkasts do not come near a base kubb, so none is there to take. So it is for pro alone.
 
 ## field.through: A lone field kubb driven back to the baseline
 
