@@ -17,6 +17,34 @@ The notes under them are the release notes as they were written at the time. The
 the tagged commit's. A docs/CLIENTS.md section a note names for a release before 1.8.0 is in that
 release's tag (docs/CLIENTS.md keeps the sections from 1.8.0 on, and those code cites).
 
+## 4.4.0 (2027-01-01)
+
+- **Throws** change for the computer in Kubb, at every level. A person's throw and the other modes
+  are as 4.3.5. Golden hashes move.
+- **Shares a match with** 4.4.x.
+- **For clients** sync as usual and carry 4.3 beside it. See docs/CLIENTS.md "4.4.0".
+
+The computer throws like the teams its levels are modelled on. Since 3.2 the computer times its throw as a
+person does, and the numbers it got were only ever played computer against computer. Simulated
+people, who throw as recorded players do, beat Club 7 times in 100 and Pro less than once. The
+target for Club is about 40, and it is now 38. A newcomer, who misses by twice as much, beat
+Beginner 4 times in 100, and now wins about half.
+
+- **Timing.** Beginner's presses are twice as loose, Club's 1.8 times and Pro's 1.4 times. An inkast has its own share
+  of those errors, and so does the king shot: one number for everything scattered the kubbs as it
+  loosened the batons.
+- **Club learns three plays Pro has:** it lays its kubbs one behind another (`inkast.depth`), stands
+  where kubbs line up (`field.line`) and raises to cost the other team batons (`raise.par`). They
+  were kept from Club on 2026-11-21 until it was retuned as a whole. This is that retune.
+- **No long waits.** A press too early or too late is let down and wound up again. In Kubb the
+  computer shows one let-down at most (`autothrow.tune.pressTries`); a loose hand could take five,
+  and stand there for over 10 seconds. The throw is the same one.
+- **Only in Kubb, on the web and the apps.** Power, Baseball and Speed Kubb keep the computer they
+  were measured with (`autothrow.tune.modePresses`, `cpu.modes`). The Playdate, which takes `core/`
+  alone, plays as before.
+
+The numbers are in docs/notes/computer-player.md, "The timing, set again".
+
 ## 4.3.5 (2026-12-29)
 
 - **Throws** as 4.3.4, but for one rare crowded collision in C (below). No golden hash moves.

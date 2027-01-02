@@ -33,11 +33,20 @@ local autothrow = {}
 autothrow.tune = {
 	-- Gym override. A mode can opt in separately, leaving Kubb on its existing hand.
 	pressHand = 0,
-	presses = { -- independent standard deviations in milliseconds
-		beginner = { power = 100, release = 90, meter = "easy" },
-		club = { power = 50, release = 32, meter = "standard" },
-		pro = { power = 24, release = 17, meter = "hard" },
+	presses = { -- independent standard deviations in milliseconds;
+		-- drill and king: an inkast's and the king shot's share of them
+		beginner = { power = 100, release = 90, meter = "easy", drill = 1, king = 1 },
+		club = { power = 50, release = 32, meter = "standard", drill = 1, king = 1 },
+		pro = { power = 24, release = 17, meter = "hard", drill = 1, king = 1 },
 	},
+	-- the same for a game mode that asks for the hand itself (s.pressHand; core/modes), set
+	-- and measured on its own: tune/faithfulplan changes Kubb's above and not these (4.4.0)
+	modePresses = {
+		beginner = { power = 100, release = 90, meter = "easy", drill = 1, king = 1 },
+		club = { power = 50, release = 32, meter = "standard", drill = 1, king = 1 },
+		pro = { power = 24, release = 17, meter = "hard", drill = 1, king = 1 },
+	},
+	pressTries = 2, -- the most tries a throw in Kubb shows: one let down, then the throw
 	sharedHand = 0, -- all computer throws use the Standard meter and full timed stroke
 	level = "club",          -- the throw level it solves at (tw.plan.levels) when none is given
 	-- the swing's mistakes times this at each level (autothrow.cpuLevel); pro is
@@ -452,6 +461,22 @@ local function press(sol, meter, profile, stream, scale)
 	error("computer hand cannot reach its marks")
 end
 
+-- The clock with only its last `n` tries (4.4.0): a press too early or too late is wound up
+-- again, and a loose hand can do that five times over (10 s and more) before it throws.
+-- The swing is the last try's either way, so the throw is the same one, sooner.
+local function lastTries(clock, n)
+	local tries = clock.attempts
+	local drop = #tries - n
+	if drop <= 0 then return clock end
+	local t0, kept = tries[drop + 1].at, {}
+	for i = drop + 1, #tries do
+		local a = tries[i]
+		kept[#kept + 1] = { at = a.at - t0, power = a.power, finish = a.finish - t0, back = a.back, stop = a.stop }
+	end
+	clock.attempts, clock.seconds = kept, clock.seconds - t0
+	return clock
+end
+
 function autothrow.presses(s)
 	return autothrow.tune.sharedHand == 1 and (s.pressHand or autothrow.tune.pressHand == 1)
 end
@@ -459,11 +484,16 @@ end
 -- Both an opening and a turn. The timing stream is independent of Choose
 -- and TILT. Retain the old stream positions for tilt and subsequent choices
 -- when the Gym reuses a stream. No old swing or release error is applied.
-function autothrow.pressed(s, q, r, lname, scale)
-	local profile = autothrow.tune.presses[lname] or autothrow.tune.presses.club
+function autothrow.pressed(s, q, r, lname, scale, on)
+	local hands = s.pressHand and autothrow.tune.modePresses or autothrow.tune.presses
+	local profile = hands[lname] or hands.club
 	local meter = s.pressHand == "standard" and "standard" or profile.meter
 	local sol = autothrow.solve(q, meter)
-	local sw, clock = press(sol, meter, profile, r.fork(231223), scale)
+	-- an inkast's and the king shot's own share of the timing errors
+	local share = q.projectile == "kubb" and profile.drill or on == "king" and profile.king or 1
+	local sw, clock = press(sol, meter, profile, r.fork(231223), scale * share)
+	-- a mode that asks for the hand itself keeps every try: in a race the time counts
+	if not s.pressHand then clock = lastTries(clock, autothrow.tune.pressTries) end
 	for _ = 1, 9 do r.next() end -- two normals, two flick and three shake draws
 	local pull = r.next() < 0.5 and -1 or 1
 	local tilt = 0
@@ -511,7 +541,7 @@ function autothrow.choose(s, r, scale, level)
 	q.px, q.py, q.tx, q.ty, q.release = st.x, st.y, tx, ty, it.arc
 	local sol, sw, L, clock
 	if autothrow.presses(s) then
-		sol, sw, L, clock = autothrow.pressed(s, q, r, lname, scale0)
+		sol, sw, L, clock = autothrow.pressed(s, q, r, lname, scale0, d.kind ~= "toss" and it.on or nil)
 	else
 		sol = autothrow.solve(q)
 		if q.projectile == "kubb" then

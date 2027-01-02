@@ -112,10 +112,18 @@ cpu.tune = {
 	},
 }
 
--- Does level lname know play `name` of cpu.tune?
-local function knows(name, lname)
+-- What the levels know in a game mode that asks for the computer's hand itself (s.pressHand;
+-- core/modes), where it differs from cpu.tune and cpu.raising: tune/faithfulplan teaches
+-- Kubb's club more, and the modes keep the club they were measured with (4.4.0).
+cpu.modes = { line = { club = 0 }, depth = { club = 0 }, raising = { club = "apart" } }
+
+-- Does level lname know play `name` of cpu.tune? s: the setup, when there is one.
+local function knows(name, lname, s)
 	local p = cpu.tune[name]
-	return p.on ~= 0 and (p[lname] or 0) ~= 0
+	local v = p[lname] or 0
+	local m = s and s.pressHand and cpu.modes[name]
+	if m and m[lname] then v = m[lname] end
+	return p.on ~= 0 and v ~= 0
 end
 cpu.knows = knows
 
@@ -345,7 +353,7 @@ function cpu.spot(s, side, ik, lname)
 	local t = autothrow.tune
 	local bx, by = side * t.basketX, s.lineY + ((ik and ik.basketY) or t.basketY)
 	if ik and ik.group == 0 then return bx, by, "basket" end
-	if ik and lname and knows("depth", lname) then return depthSpot(s, side, ik, t) end
+	if ik and lname and knows("depth", lname, s) then return depthSpot(s, side, ik, t) end
 	if ik and ik.row ~= 0 then
 		-- inkast.roll: rest flank to flank with the innermost kubb lying by the basket, on
 		-- its inner side. The plan lands it short of that across and its spin rolls it
@@ -593,7 +601,7 @@ local function decideBaton(s, t, lname)
 	-- the baton is likely to take the most from (lineChoice; straight behind each kubb is
 	-- one of the stances it weighs). over: the lane field.roles found straight on
 	local lx, ly, lscore, lfacts
-	if target.role == "field" and knows("line", lname) then
+	if target.role == "field" and knows("line", lname, s) then
 		local f, sx, sy, n, lo, hi, score = lineChoice(s, pos, lname, t)
 		if f then
 			-- aimed at the front kubb, moved across the line to the middle of the lane
@@ -790,9 +798,10 @@ end
 -- exposure is how much the end chosen leaves in line (raising.parExposure, summed), over
 -- the most another end would have; tie: they were within raising.tune.parTie, and apart
 -- decided. Never on the game, an action or anything hashed.
-function cpu.raise(dec, ctx, level)
+-- mode: a game mode with its own hand is played (cpu.modes).
+function cpu.raise(dec, ctx, level, mode)
 	local lname = cpu.levelName({}, level)
-	local name = cpu.raising[lname] or "apart"
+	local name = mode and cpu.modes.raising[lname] or cpu.raising[lname] or "apart"
 	local i, info = tw.raising.choose(dec, ctx, name)
 	local c = dec.choices[i]
 	local facts = { level = lname, policy = name, choices = #dec.choices }

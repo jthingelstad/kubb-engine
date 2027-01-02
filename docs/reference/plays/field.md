@@ -43,8 +43,11 @@ Every `Levels` line is a proposal of ours, not a source's.
   behind it, is what `field.angle` argues against.
 - **Levels:** Proposed: club and pro. It is the difference between a group and a double.
   Since 0.12.0 the pro computer knows it; club does not (the Gym found no gain there,
-  and club plays as in 0.11.2 until it is retuned as a whole: owner-2026-11-21#s6).
-- **Engine:** modelled at pro only (0.12.0, `core/cpu` lineChoice; `cpu.tune.line`). For each
+  and club plays as in 0.11.2 until it is retuned as a whole: owner-2026-11-21#s6). It was
+  retuned in 4.4.0, and knows it now.
+- **Engine:** modelled at pro (0.12.0, `core/cpu` lineChoice; `cpu.tune.line`), and since
+  4.4.0 at club in Kubb on the web and the apps (`tune/faithfulplan`): with the timing set
+  again it is worth 58.1% there (docs/notes/computer-player.md "The timing, set again"). For each
   standing field kubb the computer tries the stance straight behind it and, for each kubb
   beyond it within 1.2 m, the point on its throwing line (the baseline or the advantage
   line, inside the stakes) that puts the two one behind the other. It reads the lane along

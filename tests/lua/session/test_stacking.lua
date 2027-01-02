@@ -8,7 +8,7 @@ local session, json = tw.web.session, tw.web.json
 local START = { year = 2026, month = 12, day = 20, hour = 12, min = 0 }
 
 local function opts(stacking)
-	return { mode = "match", seed = 2001, start = START, cpu = "both", maxTurns = 5, stacking = stacking }
+	return { mode = "match", seed = 2006, start = START, cpu = "both", maxTurns = 5, stacking = stacking }
 end
 
 -- A stacked kubb of the match: its id and the id under it, or nil.
