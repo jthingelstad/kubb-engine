@@ -249,8 +249,15 @@ Every `Levels` line is a proposal of ours, not a source's.
   the thrower. In the engine a baton that fells the front kubb at 8 m fells both in most throws
   with the kubbs up to 30 cm apart, in half at 45 cm and in under a quarter at 1 m.
 - **Levels:** Proposed: pro. Club lost games by it in the Gym.
-- **Engine:** built switched off (`core/cpu`, `cpu.tune.double`): the last kubb of an inkast of
-  one to three is laid 14 cm in front of a base kubb.
+- **Engine:** in `core/cpu` (`cpu.tune.double`): the kubb of an inkast of one is laid 14 cm in
+  front of a base kubb. A double that is already there is taken whatever the turn was.
+- **How good the drill must be:** the figures below were measured with a Pro who drilled as well at
+  8 m as at the basket and lined the two up 98 times in 100. At twice the error (65 in 100) laying
+  one in a turn of up to three breaks even (51.0%, 46.2 to 55.8, 150 seeds), and at three times (37
+  in 100) it loses (45.3%, 41.0 to 49.7). A drill near the baseline now misses three times as much
+  (`autothrow.tune.deepDrill`, an estimate from the owner's doubt that many drillers can place one
+  at 7.5 m), and laying one only in a turn of one kubb neither wins nor loses (50.7%, 48.1 to 53.2,
+  and with the built drill 49.2%, 46.7 to 51.7, 300 seeds each).
 - **Gym:** `gym versus` with against without, and `tools/gym/match.lua --plays` for the count. At
   pro it wins 52.5% (51.4 to 53.6, 2,000 seeds) for turns of one or two kubbs, and as much for up
   to three. Without it pro never takes a field and a base kubb together (none in 150 games); with

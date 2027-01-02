@@ -67,7 +67,9 @@ cpu.tune = {
 		chase = 1,       -- 1: the baton lines the two up and leaves the pair for last
 		lay = 1,         -- 1: the inkast sets one up
 		layFrom = 1,     -- only in a turn of at least this many kubbs ...
-		layTo = 3,       -- ... and at most this many (the Gym: more than four loses games)
+		layTo = 1,       -- ... and at most this many. With a deep drill that misses as a person's
+		                 -- does, laying one in a turn of up to three lost games (45.3%), and in a
+		                 -- turn of one it neither wins nor loses (50.7%, 48.1 to 53.2, 300 seeds)
 		gap = 0.14,      -- m from the base kubb's centre to where the last kubb should rest
 		reach = 0.45,    -- m: a base kubb further behind the field kubb than this is no double
 		worth = 1,       -- what the base kubb behind adds to the lane's score, as kubbs

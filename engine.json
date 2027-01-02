@@ -19,7 +19,7 @@
     "note": "pitch/ (room/ before 0.13) began as src/net's lobby.js, seats.js and sync.js in Lua, now the one implementation; tests/pitch/vectors/ are a frozen corpus recorded from this commit (docs/PITCH.md)"
   },
   "files": {
-    "core/autothrow.lua": "532f94d5611faba2cd65fb7115658c513d42841a612f025a4cb00ee58453ca4e",
+    "core/autothrow.lua": "c8b53656b6c405df2704d3c635a91481bc27150b693740b02e06616463c43e26",
     "core/bench.lua": "be07b63b07cc161b83f899b9e52dded28986ca93019570a76cfba75bdacf0d65",
     "core/body.lua": "3b49fb7c694ebc04de574981e79bcd87056536c6a5a48daaebc0bd50bda06bfe",
     "core/botnames.lua": "457957b46ec74c60d4fa691371d2de44b10c0f8ec825093c76e8deab6b23abcf",
@@ -28,7 +28,7 @@
     "core/cards.lua": "ec1bd088a06b1dc4f4a8294050800ddde891d25189ee339aa5568cf61f65cafc",
     "core/carrycache.lua": "304edbc9642b8f4477070cfd34c707f5727a0abdf09821ba1398f49a9b285c1b",
     "core/collide.lua": "f8895b08ddcd993c17b9c61d46017822bb996f50ac930a0ca8fd76093f11f3c5",
-    "core/cpu.lua": "d62b684647de6dc0ed8d420a4126dbf37e58f613581972f5f66fd489107feaf8",
+    "core/cpu.lua": "e8ba851b7bfab54adbe8911c55c73da92ec1a754e4a45a21dae8c4c10d535b90",
     "core/debris.lua": "8b83667ca5b8e13af488b558820fd07af32734d4d25b685796a63c7fe6b2d700",
     "core/drill.lua": "dfa29e74792ddaa4a6a863a1f2c04d02933e154580ac7fe9c8ee58c500e3249d",
     "core/drills.lua": "ae4113243ab8d677abc80310bad9e998f8da7380b193e1405b311662904a0103",
@@ -127,14 +127,14 @@
     "session/watch.lua": "1d2c137443acf984ce8f42f246e8015348232f15bb56c5dbd44634b29d5460a2",
     "session/wide.lua": "ec26b25dd3c4e90563d35b0bddd6519e482507fa6bad050362fe0681a5d34021",
     "tune/faithful.lua": "c59dd221da7162a874a02540ec4d9284e8e0328d2e6251719b94c016cdd73e59",
-    "tune/faithfulplan.lua": "1b0bae092baed4dad439948f6a116feb01fd93368b66f08cf214f429666c7e14",
+    "tune/faithfulplan.lua": "b3b3034133499b41f15c14500fe1a10f2c6fc6de8c43b5c9ef7bbec31864ade2",
     "tune/fieldaim.lua": "54c6279454367bc1971eb8f59579bdedbaf4c7c0d6e32d2a99002e14336679ba",
     "tune/pointer.lua": "7d4226d27094525aa728aa4e03095ddb0b7cc4e253444c2ab9a741c988fd6cfc",
     "tune/touch.lua": "9aba1340b7d6e09b2cbdcfba6dcf2ffa5e9e03211e8221151455431fccb35c0a",
     "version.lua": "5bfdcb8ea5bed3b167241e3a79d091a4cff268f6c61883104e68bbefa41bb6ed"
   },
   "bundle": {
-    "sha256": "70819173371a8b24a7f62449d67ac1edf55f7440ece0dc3a3090c7b77d0b83b4"
+    "sha256": "544823e063658bce51ee5e95552ad57857de7caabf0040e241ebdc3d9a3059ab"
   },
   "calls": [
     {
